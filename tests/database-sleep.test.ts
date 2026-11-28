@@ -14,7 +14,6 @@ test('the consent banner and privacy page read the statistics switch from the Da
  assert.match(page,/analyticsPrivacy\(statistics!\), cachedNewsletterDisclosure\(\)/);
  assert.doesNotMatch(page,/analytics\.publicConfig\(\)|newsletter\.disclosure\(\)/);
  assert.match(read('src/app/api/admin/analytics/route.ts'),/revalidatePublicSettings\(\);revalidatePath\('\/','layout'\);[\s\S]*revalidatePublicSettings\(\);revalidatePath\('\/','layout'\);/);
- assert.match(read('src/app/api/admin/newsletter/route.ts'),/command\.action==='settings'\)\{revalidatePublicSettings\(\)/);
 });
 
 test('unknown addresses are answered from the cached index before any page query',()=>{
@@ -52,4 +51,18 @@ test('the published index alone resolves every public address, so the guard neve
  assert.ok(addresses.includes('blog')&&addresses.includes('blog/one'));
  for(const slug of addresses)assert.ok(resolvePage(index,slug),`index misses ${slug}`);
  for(const slug of ['wp-login.php','blog/draft','gibts/nicht','.env'])assert.equal(resolvePage(index,slug),undefined,slug);
+});
+
+test('public widgets read cached lists; the writes that change them expire the cache',()=>{
+ assert.match(read('src/app/api/reservations/route.ts'),/const settings = await publicSettings\('cache'\);/);
+ assert.match(read('src/app/api/newsletter/subscribe/route.ts'),/json\(await cachedNewsletterInfo\(/);
+ assert.match(read('src/app/api/admin/newsletter/route.ts'),/if\(command\.action!=='pump'\)revalidatePublicSettings\(\);/);
+ const consultations=read('src/app/api/consultations/route.ts');
+ assert.match(consultations,/slots:await cachedAvailability\(\)/);assert.match(consultations,/revalidateConsultations\(\);\n  return json\(booked,201\);/);
+ assert.match(read('src/app/api/admin/consultations/route.ts'),/if\(input\.action!=='seen'\)revalidateConsultations\(\);/);
+ assert.match(read('src/app/api/commerce/catalog/route.ts'),/json\(await cachedCatalog\(\)\)/);
+ assert.match(read('src/app/api/commerce/webhook/route.ts'),/await handleStripeEvent\(event\);revalidateCatalog\(\);/);
+ const publishing=read('src/lib/publishing-cache.ts');
+ assert.match(publishing,/revalidateTag\('ws-consultations-public',\{expire:0\}\);revalidateTag\('ws-commerce-catalog',\{expire:0\}\);/);
+ assert.match(read('src/lib/server/public-widgets.ts'),/consultationsTag = 'ws-consultations-public';\nexport const catalogTag = 'ws-commerce-catalog';/);
 });

@@ -11,3 +11,6 @@ export const publicSettingsTag = 'ws-public-settings';
 export const cachedAnalyticsConfig = unstable_cache(() => analytics.publicConfig(), ['ws-analytics-public-v1', databaseCacheNamespace], { tags: [publicSettingsTag], revalidate: false });
 export const cachedNewsletterDisclosure = unstable_cache(() => newsletter.disclosure(), ['ws-newsletter-disclosure-v1', databaseCacheNamespace], { tags: [publicSettingsTag], revalidate: false });
 export function revalidatePublicSettings() { revalidateTag(publicSettingsTag, { expire: 0 }); }
+// The signup form asks whether the newsletter (or a group) is open on every page that shows it; reading the newsletter
+// state means reading every subscriber. Newsletter commands expire the tag; mail readiness is re-read every 5 minutes.
+export const cachedNewsletterInfo = unstable_cache((group: string) => newsletter.publicInfo(group || undefined), ['ws-newsletter-info-v1', databaseCacheNamespace], { tags: [publicSettingsTag], revalidate: 300 });
