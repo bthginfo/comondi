@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+// Neon bills compute while the database is awake and only suspends after five quiet minutes. Public traffic, crawlers
+// and idle admin tabs must therefore not query Postgres on every request. These checks keep the cached paths wired.
+const read=(file:string)=>readFileSync(file,'utf8');
+
+test('the consent banner and privacy page read the statistics switch from the Data Cache',()=>{
+ assert.match(read('src/app/api/analytics/config/route.ts'),/cachedAnalyticsConfig\(\)/);
+ const page=read('src/components/site/published-page.tsx');
+ // The statistics switch is rendered into the page (consent banner and privacy notice) from the cached read.
+ assert.match(page,/page\.slug === 'datenschutz' \? await cachedAnalyticsConfig\(\) : undefined;/);
+ assert.match(page,/analyticsPrivacy\(statistics!\), cachedNewsletterDisclosure\(\)/);
+ assert.doesNotMatch(page,/analytics\.publicConfig\(\)|newsletter\.disclosure\(\)/);
+ assert.match(read('src/app/api/admin/analytics/route.ts'),/revalidatePublicSettings\(\);revalidatePath\('\/','layout'\);[\s\S]*revalidatePublicSettings\(\);revalidatePath\('\/','layout'\);/);
+ assert.match(read('src/app/api/admin/newsletter/route.ts'),/command\.action==='settings'\)\{revalidatePublicSettings\(\)/);
+});
+
+test('unknown addresses are answered from the cached index before any page query',()=>{
+ const page=read('src/components/site/published-page.tsx');
+ const guard=page.indexOf('if (!resolvePage(index, slug, query)) return null;'),snapshot=page.indexOf('await publicPageSnapshot(slug)');
+ assert.ok(guard>0&&snapshot>guard);
+});
+
+test('bots are dropped before the Postgres rate limit; signed-out admin probes and the favicon use cached reads',()=>{
+ const event=read('src/app/api/analytics/event/route.ts');
+ assert.ok(event.indexOf('bot|crawler|spider')<event.indexOf('await rateLimit('));
+ const language=read('src/lib/admin-i18n/server.ts');
+ assert.match(language,/signedIn \? \(await getDraftConfig\(\)/);assert.match(language,/cachedWorkspaceLanguage\(\)/);
+ const branding=read('src/lib/workspace-push/branding.ts');
+ assert.match(branding,/const files = await cachedFiles\(version\);/);assert.match(branding,/revalidateTag\(brandIconTag, \{ expire: 0 \}\);/);
+});
+
+test('the live statistics view polls once a minute and pauses after ten minutes',()=>{
+ const panel=read('src/lib/workspace/analytics-panel.ts');
+ assert.match(panel,/const livePollMs=60_000,liveWatchMs=10\*60_000;/);
+ assert.doesNotMatch(panel,/20_000/);
+});
+
+test('the published index alone resolves every public address, so the guard never hides a real page',async()=>{
+ const seed=(await import('../src/data/content.json')).default;
+ const {projectPublicContent,packPublicSnapshot,unpackPublicSnapshot}=await import('../src/lib/public-projection');
+ const {resolvePage,publicPages}=await import('../src/lib/blog');
+ type Content=import('../src/lib/types').WebsiteContent;type Post=import('../src/lib/types').BlogPost;
+ const content=structuredClone(seed) as Content;
+ content.config.blog={enabled:true,title:'Aktuelles',description:'Beiträge',slug:'blog',layout:'cards',showInNavigation:false,navLabel:'Aktuelles'};
+ const post:Post={id:'one',slug:'one',title:'Beitrag',excerpt:'Auszug',author:'Unternehmen',date:'2026-10-28',updatedAt:'2026-10-28',status:'published',seo:{title:'Beitrag',description:'Auszug'},sections:structuredClone(content.pages[0].sections)};
+ content.posts=[post,{...structuredClone(post),id:'draft',slug:'draft',status:'draft'}];
+ const index=unpackPublicSnapshot<{content:Content}>(packPublicSnapshot({content:projectPublicContent(content),siteUrl:'https://example.test'})).content;
+ const addresses=publicPages(content).map(page=>page.slug);
+ assert.ok(addresses.includes('blog')&&addresses.includes('blog/one'));
+ for(const slug of addresses)assert.ok(resolvePage(index,slug),`index misses ${slug}`);
+ for(const slug of ['wp-login.php','blog/draft','gibts/nicht','.env'])assert.equal(resolvePage(index,slug),undefined,slug);
+});

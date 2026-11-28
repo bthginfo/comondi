@@ -14,8 +14,7 @@ import { clubTimelineItems } from '@/lib/club/fixtures';
 import { publicClubFixtures } from '@/lib/club/public-fixtures';
 import { pageMetadata } from '@/lib/metadata';
 import { createSection } from '@/lib/section-library';
-import { analytics } from '@/lib/server/analytics/store';
-import { newsletter } from '@/lib/server/newsletter/store';
+import { cachedAnalyticsConfig, cachedNewsletterDisclosure } from '@/lib/server/analytics/public';
 import { StructuredData } from '@/components/structured-data';
 import { PublicSiteView } from './public-site-view';
 import { DocumentLanguage } from './document-language';
@@ -57,11 +56,12 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
   const post = content.posts?.find(post => page.id === 'post-' + post.id);
   const { scripts = [], ...banner } = content.config.consent;
   const tracking = publicConsentScriptPage(page);
-  // The public statistics settings are rendered with the page instead of being requested on every visit.
-  // Changing them revalidates all pages (api/admin/analytics); measurement itself still starts only after consent.
-  const statistics = tracking || page.slug === 'datenschutz' ? await analytics.publicConfig() : undefined;
+  // The public statistics settings are rendered with the page instead of being requested on every visit, and read
+  // from the Data Cache (tag ws-public-settings) so rendering a page does not wake the database either. Changing them
+  // expires the tag and revalidates all pages (api/admin/analytics); measurement itself still starts only after consent.
+  const statistics = tracking || page.slug === 'datenschutz' ? await cachedAnalyticsConfig() : undefined;
   if (page.slug === 'datenschutz') {
-    const disclosures = await Promise.all([analyticsPrivacy(statistics!), newsletter.disclosure()]);
+    const disclosures = await Promise.all([analyticsPrivacy(statistics!), cachedNewsletterDisclosure()]);
     for (const [index, anchor] of ['webstatistik', 'newsletter'].entries()) {
       const disclosure = disclosures[index];
       if (disclosure) sections.push({
