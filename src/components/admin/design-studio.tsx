@@ -272,6 +272,10 @@ export function DesignStudio({ content, media, onUpload, onChange, dirty, busy, 
   </div>;
 }
 
+// This site ships a fixed brand icon (src/app/layout.tsx), so the favicon maker would save an icon the public site never
+// shows. The starter, whose layout serves /workspace-branding/favicon-32.png, keeps it on.
+const FAVICON_FROM_LOGO = false;
+
 function LogoPanel({ config, palette, logoVisible, hint, onChange, onPick }: { config: SiteConfig; palette: ColorPalette; logoVisible: boolean; hint?: string; onChange: (patch: Partial<SiteConfig["theme"]>) => void; onPick: () => void }) {
   const { t } = useAdminLanguage();
   const logo = config.theme.logo;
@@ -316,7 +320,7 @@ function LogoPanel({ config, palette, logoVisible, hint, onChange, onPick }: { c
     <section className="cms-design-group" aria-labelledby="cms-logo-heading">
       <h3 id="cms-logo-heading">{t("Logo")}</h3>
       <p className="cms-hint">{hint ?? t("Erscheint oben links auf jeder Seite im Design „Panorama“. Am besten eine PNG- oder WebP-Datei mit transparentem Hintergrund.")}</p>
-      {!logoVisible && <Notice>{t("Ihr aktuelles Design zeigt den Namen als Schriftzug und kein Logo in der Kopfzeile. Das Logo erscheint in „Panorama“ und „Liquid Glass“; als Favicon können Sie es in jedem Design verwenden.")}</Notice>}
+      {!logoVisible && <Notice>{FAVICON_FROM_LOGO ? t("Ihr aktuelles Design zeigt den Namen als Schriftzug und kein Logo in der Kopfzeile. Das Logo erscheint in „Panorama“ und „Liquid Glass“; als Favicon können Sie es in jedem Design verwenden.") : t("Ihr aktuelles Design zeigt den Namen als Schriftzug und kein Logo in der Kopfzeile. Das Logo erscheint in „Panorama“ und „Liquid Glass“.")}</Notice>}
       <div className="cms-logo-stage" style={{ background: palette.background, color: palette.text }}>
         {logo?.url ? <img src={logo.url} alt={logo.alt || config.name} /> : <span className="cms-logo-empty"><ImageIcon size={22} aria-hidden="true" />{t("Noch kein Logo")}</span>}
         {(!logo?.url || logo.showName !== false) && <strong>{config.name}</strong>}
@@ -327,7 +331,7 @@ function LogoPanel({ config, palette, logoVisible, hint, onChange, onPick }: { c
         <Toggle label={t("Namen neben dem Logo zeigen")} checked={logo.showName !== false} onChange={showName => onChange({ logo: { ...logo, showName } })} hint={t("Ausschalten, wenn der Name schon im Logo steht.")} />
       </>}
     </section>
-    {logo?.url && <section className="cms-design-group" aria-labelledby="cms-favicon-heading">
+    {FAVICON_FROM_LOGO && logo?.url && <section className="cms-design-group" aria-labelledby="cms-favicon-heading">
       <h3 id="cms-favicon-heading">{t("Favicon aus dem Logo")}</h3>
       <p className="cms-hint">{t("Das kleine Symbol im Browser-Tab. Es wird sofort übernommen und ist nicht Teil des Entwurfs.")}</p>
       <div className="cms-favicon-maker">
