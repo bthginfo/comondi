@@ -17,6 +17,8 @@ export const POST=handler(async(request:Request)=>{
   sameOrigin(request);
   const body=await readJson(request,20000);
   if(body&&typeof body==='object'&&'website' in body&&body.website)return json({ok:true});
+  // Nobody fills in name, email, message and consent in under 1.5 s: such posts are dropped silently, like the honeypot.
+  if(body&&typeof body==='object'&&'elapsedMs' in body&&typeof body.elapsedMs==='number'&&body.elapsedMs>=0&&body.elapsedMs<1500)return json({ok:true});
   const data=inquirySchema.parse(body);
   // Per network only: a site-wide limit would let whoever used it up block every real customer's inquiry.
   await rateLimit(ipKey(request,'contact'),5,15*60);const now=new Date().toISOString();const settings=await cachedSettings();

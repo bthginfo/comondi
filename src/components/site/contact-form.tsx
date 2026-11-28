@@ -47,7 +47,7 @@ export function ContactForm({ editable = false, copy, informal = false, compact 
         body: JSON.stringify({
           name: data.get("name"), email: data.get("email"), phone: data.get("phone") ?? "",
           subject: compact ? String(data.get("subject") || "").trim() || undefined : data.get("subject"), message: data.get("message"), kind,
-          consent: data.get("consent") === "on", website: data.get("website") ?? "", startedAt,
+          consent: data.get("consent") === "on", website: data.get("website") ?? "", elapsedMs: Date.now() - startedAt,
         }),
       });
       const result = await response.json().catch(() => ({}));
