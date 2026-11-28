@@ -10,8 +10,8 @@ test('the consent banner and privacy page read the statistics switch from the Da
  assert.match(read('src/app/api/analytics/config/route.ts'),/cachedAnalyticsConfig\(\)/);
  const page=read('src/components/site/published-page.tsx');
  // The statistics switch is rendered into the page (consent banner and privacy notice) from the cached read.
- assert.match(page,/page\.slug === 'datenschutz' \? await cachedAnalyticsConfig\(\) : undefined;/);
- assert.match(page,/analyticsPrivacy\(statistics!\), cachedNewsletterDisclosure\(\)/);
+ assert.match(page,/tracking \|\| privacyPage \? await cachedAnalyticsConfig\(\) : undefined;/);
+ assert.match(page,/analyticsPrivacy\(statistics!, privacyLanguage\), cachedNewsletterDisclosure\(privacyLanguage\)/);
  assert.doesNotMatch(page,/analytics\.publicConfig\(\)|newsletter\.disclosure\(\)/);
  assert.match(read('src/app/api/admin/analytics/route.ts'),/revalidatePublicSettings\(\);revalidatePath\('\/','layout'\);[\s\S]*revalidatePublicSettings\(\);revalidatePath\('\/','layout'\);/);
 });

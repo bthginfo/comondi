@@ -8,5 +8,23 @@
       "path": "/api/internal/cleanup",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "src/app/api/queues/social-publishing/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "website-social-publishing-v1"
+        }
+      ]
+    },
+    "src/app/api/internal/newsletter/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "website-newsletter-v1"
+        }
+      ]
+    }
+  }
 }

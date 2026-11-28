@@ -9,7 +9,7 @@ import { analytics } from './store';
 // awake. They live in the shared Data Cache instead; settings changes expire the tag.
 export const publicSettingsTag = 'ws-public-settings';
 export const cachedAnalyticsConfig = unstable_cache(() => analytics.publicConfig(), ['ws-analytics-public-v1', databaseCacheNamespace], { tags: [publicSettingsTag], revalidate: false });
-export const cachedNewsletterDisclosure = unstable_cache(() => newsletter.disclosure(), ['ws-newsletter-disclosure-v1', databaseCacheNamespace], { tags: [publicSettingsTag], revalidate: false });
+export const cachedNewsletterDisclosure = unstable_cache((language: 'de' | 'en' = 'de') => newsletter.disclosure(language), ['ws-newsletter-disclosure-v2', databaseCacheNamespace], { tags: [publicSettingsTag], revalidate: false });
 export function revalidatePublicSettings() { revalidateTag(publicSettingsTag, { expire: 0 }); }
 // The signup form asks whether the newsletter (or a group) is open on every page that shows it; reading the newsletter
 // state means reading every subscriber. Newsletter commands expire the tag; mail readiness is re-read every 5 minutes.

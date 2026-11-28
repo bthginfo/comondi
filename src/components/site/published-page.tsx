@@ -59,9 +59,11 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
   // The public statistics settings are rendered with the page instead of being requested on every visit, and read
   // from the Data Cache (tag ws-public-settings) so rendering a page does not wake the database either. Changing them
   // expires the tag and revalidates all pages (api/admin/analytics); measurement itself still starts only after consent.
-  const statistics = tracking || page.slug === 'datenschutz' ? await cachedAnalyticsConfig() : undefined;
-  if (page.slug === 'datenschutz') {
-    const disclosures = await Promise.all([analyticsPrivacy(statistics!), cachedNewsletterDisclosure()]);
+  // German and English privacy pages (the consent banner links /en/privacy on English pages) get the disclosures.
+  const privacyPage = page.slug === 'datenschutz' || page.slug === 'en/privacy', privacyLanguage = page.slug === 'en/privacy' ? 'en' : 'de';
+  const statistics = tracking || privacyPage ? await cachedAnalyticsConfig() : undefined;
+  if (privacyPage) {
+    const disclosures = await Promise.all([analyticsPrivacy(statistics!, privacyLanguage), cachedNewsletterDisclosure(privacyLanguage)]);
     for (const [index, anchor] of ['webstatistik', 'newsletter'].entries()) {
       const disclosure = disclosures[index];
       if (disclosure) sections.push({

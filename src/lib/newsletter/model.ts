@@ -87,7 +87,15 @@ export type SubscriberView=Pick<Subscriber,'id'|'email'|'revision'|'status'|'gro
 export type Workspace={settings:Settings;groups:Group[];subscribers:SubscriberView[];campaigns:CampaignView[];brand:Brand;mailReady:boolean};
 
 export const zeroMetrics=():Metrics=>({requested:0,confirmed:0,sent:0,unsubscribed:0});
-export function newsletterDisclosure(provider:string){
+export function newsletterDisclosure(provider:string,language:'de'|'en'='de'){
+ if(language==='en')return {
+  title:'Newsletter',
+  paragraphs:[
+   'If you subscribe to the newsletter, we use your email address to send it and store the time of subscription and confirmation, the consent version and the page you subscribed on. The subscription only becomes active once you confirm it by email. The legal basis is your consent under Art. 6(1)(a) GDPR.',
+   'We use '+provider+' for delivery. Recipients may be grouped by interests or topics for sending. We count subscriptions, confirmations, sends and unsubscriptions in aggregate. Newsletter emails contain no tracking pixels and no personalised click redirects. If an issue contains images, your email program may load them from our hosting; the hosting service then receives the technically necessary connection data. With your consent to the website statistics, visits can be attributed to the newsletter via general campaign parameters.',
+   'You can withdraw your consent at any time using the unsubscribe link in every issue. Unconfirmed subscriptions expire after 48 hours. After you unsubscribe, we use the details only to block further mailings and, where necessary, to prove consent. You can reach us using the contact details above.',
+  ],
+ };
  return {
   title:'Newsletter',
   paragraphs:[

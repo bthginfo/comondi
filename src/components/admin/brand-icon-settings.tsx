@@ -135,7 +135,9 @@ export function BrandIconSettings({ language, showMember = true }: { language: A
     }
   }
 
-  const visibleIcons = showMember ? iconTypes : iconTypes.filter(kind => kind !== "member");
+  // The public site ships a fixed brand icon (src/app/layout.tsx); an uploaded favicon would only change /admin and
+  // /members, so the website favicon is not offered here.
+  const visibleIcons = iconTypes.filter(kind => kind !== "favicon" && (showMember || kind !== "member"));
   return <section className={`cms-form-section ${styles.section}`} aria-labelledby="cms-public-icons-heading">
     <h3 id="cms-public-icons-heading">{en ? "Public icons" : "Öffentliche Symbole"}</h3>
     <p>{en ? "Browsers and app installations can access these icons publicly. Use PNG, JPEG, WebP or AVIF images up to 3 MB." :

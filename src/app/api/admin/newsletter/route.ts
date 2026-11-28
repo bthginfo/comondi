@@ -17,7 +17,7 @@ export const POST=handler(async request=>{
  try{
   if(command.action!=='pump')await newsletter.command(command);
   if(command.action!=='pump')revalidatePublicSettings();
-  if(command.action==='settings')revalidatePath('/datenschutz');
+  if(command.action==='settings'){revalidatePath('/datenschutz');revalidatePath('/en/privacy');}
   let wakePending=false;
   if(command.action==='pump'||command.action==='queue'||command.action==='settings'&&command.settings.enabled){
    try{await wakeNewsletter();}catch{wakePending=true;}
