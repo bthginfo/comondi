@@ -26,6 +26,16 @@ const journeyShots = [
 /** Planets that are not in focus fade back to this brightness. */
 const journeyDim = 0.3;
 
+/**
+ * Phones, tablets, small screens and low-power devices keep the poster: the WebGL scene (three.js,
+ * textures, shader compilation) blocked their main thread for seconds right after the first paint.
+ */
+function posterOnly() {
+  const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+  return matchMedia("(pointer: coarse), (max-width: 760px)").matches || device.connection?.saveData === true
+    || (device.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4;
+}
+
 export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mondi", poster = "/comondi/planet-poster.webp", motionSettings = defaultComondiMotion, ambientPaused = false, interactionHint, desktopHint, journey }: {
   label?: string; poster?: string; motionSettings?: ComondiMotionSettings;
   ambientPaused?: boolean; interactionHint?: string; desktopHint?: string;
@@ -53,14 +63,28 @@ export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mond
   }, [ambientPaused, motionSettings]);
   useEffect(() => {
     const element = host.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      setActivated(true);
-      observer.disconnect();
-    }, { rootMargin: "180px" });
+    if (!element || posterOnly()) return;
+    // The scene starts once it is near the viewport and the page is settled: after the load event and an
+    // idle period, or at the first interaction, whichever comes first. Until then the poster is the hero.
+    let near = false, settled = false, idle = 0, timer = 0;
+    const interactions = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    const stop = () => {
+      observer.disconnect(); removeEventListener("load", afterLoad);
+      interactions.forEach(type => removeEventListener(type, interact));
+      if (idle) cancelIdleCallback(idle);
+      clearTimeout(timer);
+    };
+    const start = () => { if (!near || !settled) return; stop(); setActivated(true); };
+    const interact = () => { settled = true; start(); };
+    const afterLoad = () => {
+      const ready = () => { idle = 0; settled = true; start(); };
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(ready, { timeout: 2500 }); else timer = window.setTimeout(ready, 600);
+    };
+    const observer = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; start(); }, { rootMargin: "180px" });
     observer.observe(element);
-    return () => observer.disconnect();
+    interactions.forEach(type => addEventListener(type, interact, { passive: true }));
+    if (document.readyState === "complete") afterLoad(); else addEventListener("load", afterLoad, { once: true });
+    return stop;
   }, []);
   useEffect(() => {
     const element = stage.current;
