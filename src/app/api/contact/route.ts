@@ -9,6 +9,7 @@ import type { Inquiry } from '@/lib/types';
 import {outcomeProof} from '@/lib/server/analytics/outcome-proof';
 import {publishedContent} from '@/lib/content';
 import {notifyWorkspaceAccounts} from '@/lib/workspace-push/store';
+import {isRepeatedContact} from '@/lib/contact-limits';
 
 export const runtime='nodejs';
 export const maxDuration=30;
@@ -16,9 +17,12 @@ export const POST=handler(async(request:Request)=>{
   sameOrigin(request);
   const body=await readJson(request,20000);
   if(body&&typeof body==='object'&&'website' in body&&body.website)return json({ok:true});
-  const data=inquirySchema.parse(body);await rateLimit(ipKey(request,'contact'),5,15*60);await rateLimit('contact:all',60,60*60);const now=new Date().toISOString();const settings=await cachedSettings();
+  const data=inquirySchema.parse(body);
+  // Per network only: a site-wide limit would let whoever used it up block every real customer's inquiry.
+  await rateLimit(ipKey(request,'contact'),5,15*60);const now=new Date().toISOString();const settings=await cachedSettings();
   if(data.kind==='partnership'&&!(await publishedContent()).config.modules?.creator?.enabled)throw new AppError('Das Kooperationsformular ist derzeit nicht verfügbar.',404);
   const inquiry:Inquiry={id:randomUUID(),name:data.name,email:data.email,phone:data.phone,subject:data.kind==='partnership'?'Kooperation · '+data.subject:data.subject,kind:data.kind,message:data.message,createdAt:now,status:'new',note:'',consentAt:now,emailStatus:settings.smtp.enabled?'pending':'not-configured'};
+  if(await isRepeatedContact(rateLimit,inquiry))throw new AppError('Diese Nachricht ist bereits bei uns eingegangen. Wir melden uns bei Ihnen.',409);
   await setRecord('inquiries',inquiry.id,inquiry);
   after(() => notifyWorkspaceAccounts('cms', ['cms-owner'], 'inquiries'));
   // The inquiry is stored first; the notification is sent after the response, so a slow or failing mail server never delays the visitor.

@@ -39,8 +39,9 @@ const route=handler(async(request:Request)=>{
   if(method!=='GET')sameOrigin(request);
   if(action==='login'&&method==='POST'){
     const {password,login}=z.object({password:z.string().min(1).max(1000),login:staffLogin.optional()}).strict().parse(await readJson(request,3000));
-    // Per network and site-wide, so a distributed guessing attempt is slowed down as well.
-    await rateLimit(ipKey(request,'login'),8,15*60);await rateLimit('login:all',60,15*60);
+    // Per network only. A site-wide limit would let anyone lock every member of staff out with made-up attempts from a
+    // few networks, so a correct password would be refused because of strangers.
+    await rateLimit(ipKey(request,'login'),8,15*60);
     const verified=await checkPassword(password,login);
     if(!verified)throw new AppError('Die Zugangsdaten sind nicht korrekt.',401);
     await createSession(verified,login);return json({ok:true});
