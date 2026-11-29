@@ -27,13 +27,13 @@ const journeyShots = [
 const journeyDim = 0.3;
 
 /**
- * Phones, tablets, small screens and low-power devices keep the poster: the WebGL scene (three.js,
- * textures, shader compilation) blocked their main thread for seconds right after the first paint.
+ * The planet animates on every device, phones included (the owner's choice): the scene only starts after the page has
+ * loaded and gone idle (see below), so it no longer blocks the first paint. Only visitors who asked their browser to
+ * save data keep the poster.
  */
 function posterOnly() {
-  const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-  return matchMedia("(pointer: coarse), (max-width: 760px)").matches || device.connection?.saveData === true
-    || (device.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4;
+  const device = navigator as Navigator & { connection?: { saveData?: boolean } };
+  return device.connection?.saveData === true;
 }
 
 export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mondi", poster = "/comondi/planet-poster.webp", motionSettings = defaultComondiMotion, ambientPaused = false, interactionHint, desktopHint, journey }: {

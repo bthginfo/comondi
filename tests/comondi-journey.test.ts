@@ -53,10 +53,12 @@ test('the journey setting defaults to on and older content without it stays vali
   assert.equal(comondiMotionSchema.safeParse({...defaultComondiMotion, heroJourney: 'ja'}).success, false);
 });
 
-test('the WebGL planet waits for a settled page and stays a poster on phones and low-power devices', async () => {
+test('the WebGL planet animates on phones too, but waits for a settled page; only Save-Data keeps the poster', async () => {
   const {readFileSync} = await import('node:fs');
   const source = readFileSync('src/components/site/comondi/planet-scene.tsx', 'utf8');
-  for (const gate of ['(pointer: coarse)', 'max-width: 760px', 'saveData', 'hardwareConcurrency', 'deviceMemory']) assert.ok(source.includes(gate), gate);
+  const gate = source.slice(source.indexOf('function posterOnly()'), source.indexOf('export function PlanetScene'));
+  assert.match(gate, /saveData === true/);
+  for (const removed of ['(pointer: coarse)', 'max-width: 760px', 'hardwareConcurrency', 'deviceMemory']) assert.ok(!gate.includes(removed), removed);
   // three.js is imported only after the load event and an idle period, or at the first interaction
   assert.match(source, /addEventListener\("load", afterLoad/);
   assert.match(source, /requestIdleCallback\(ready/);
