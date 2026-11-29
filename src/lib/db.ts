@@ -215,6 +215,22 @@ export async function rateLimit(key:string,max:number,windowSeconds:number):Prom
   const rows=await query(`INSERT INTO ws_limits(key,count,reset_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN ws_limits.reset_at<now() THEN 1 ELSE ws_limits.count+1 END, reset_at=CASE WHEN ws_limits.reset_at<now() THEN now()+$2*interval '1 second' ELSE ws_limits.reset_at END RETURNING count,reset_at`,[key,windowSeconds]);
   if(Number(rows[0].count)>max){if(blockedUntil.size>=2048)blockedUntil.delete(blockedUntil.keys().next().value!);blockedUntil.set(key,new Date(rows[0].reset_at as string).getTime());throw new AppError('Bitte versuchen Sie es in einigen Minuten erneut.',429);}
 }
+/**
+ * Limits on credentials count failures only. `failureLimit` refuses before a credential is checked once `max` failures
+ * are recorded for the key in the current window; `recordFailure` adds one after a wrong credential. Correct credentials
+ * never use up the allowance.
+ */
+export async function failureLimit(key:string,max:number):Promise<void>{
+  await initialize();
+  if(!sql){const entry=(await readLocal()).records['limit:'+key] as {count:number;reset:number}|undefined;if(entry&&entry.reset>=Date.now()&&entry.count>=max)throw new AppError('Bitte versuchen Sie es in einigen Minuten erneut.',429);return;}
+  const rows=await query(`SELECT count FROM ws_limits WHERE key=$1 AND reset_at>=now()`,[key]);
+  if(rows[0]&&Number(rows[0].count)>=max)throw new AppError('Bitte versuchen Sie es in einigen Minuten erneut.',429);
+}
+export async function recordFailure(key:string,windowSeconds:number):Promise<void>{
+  await initialize();
+  if(!sql){await withLocal(store=>{const entry=store.records['limit:'+key] as {count:number;reset:number}|undefined;const now=Date.now();if(!entry||entry.reset<now)store.records['limit:'+key]={count:1,reset:now+windowSeconds*1000};else entry.count++;});return;}
+  await query(`INSERT INTO ws_limits(key,count,reset_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN ws_limits.reset_at<now() THEN 1 ELSE ws_limits.count+1 END, reset_at=CASE WHEN ws_limits.reset_at<now() THEN now()+$2*interval '1 second' ELSE ws_limits.reset_at END`,[key,windowSeconds]);
+}
 export async function getSettings():Promise<SiteSettings>{return (await getRecord<SiteSettings>('settings','site'))??structuredClone(defaultSettings);}
 export function publicSettings(settings:SiteSettings):SiteSettings{return {...settings,smtp:{...settings.smtp,password:undefined,passwordSet:Boolean(settings.smtp.password)}};}
 export async function listInquiries():Promise<Inquiry[]>{
