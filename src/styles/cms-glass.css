@@ -605,6 +605,16 @@
 /* Private canvas tools (selection bar above the canvas) */
 .cms-app--glass .cms-editor--glass [data-private-canvas-content] { color: var(--cms-accent-text); }
 
+/* Toolbar beside the canvas: the page picker shortens before it covers its buttons (settings, new page, preview) and
+   a long status shortens with an ellipsis (whole text as tooltip). Nothing overlaps from 761px up. */
+@media (min-width: 761px) {
+  .cms-app--glass .cms-editor--glass .cms-editor-lead { min-width: min-content; }
+  .cms-app--glass .cms-editor--glass .cms-page-choice .cms-select-wrap { flex: 0 1 auto; min-width: 120px; }
+  .cms-app--glass .cms-editor--glass .cms-page-choice .cms-select { min-width: 0; width: 100%; }
+  .cms-app--glass .cms-editor--glass .cms-page-choice > :is(.cms-icon-button, .cms-preview-open) { flex: none; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar { flex: 0 4 auto; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar > [role="status"] { min-width: 0; overflow: hidden; }
+}
 /* Tablet widths: smaller panes */
 @media (max-width: 1279px) and (min-width: 761px) {
   .cms-app--glass .cms-editor--glass .cms-editor-panes { grid-template-columns: 240px minmax(0, 1fr) 320px; }

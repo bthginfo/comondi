@@ -86,8 +86,9 @@ export function DraftStatus({ busy, dirty, pending, local = false, english = fal
       : time ? text(`Entwurf gespeichert um ${time} · noch nicht veröffentlicht`, `Draft saved at ${time} · not published yet`)
         : text("Entwurf gespeichert · noch nicht veröffentlicht", "Draft saved · not published yet");
   }
-  return <span className={`${styles.status} ${tone}`} role="status" aria-atomic="true">
+  // A narrow toolbar shortens the label with an ellipsis; the tooltip keeps the whole text.
+  return <span className={`${styles.status} ${tone}`} role="status" aria-atomic="true" title={label}>
     <Icon key={label} size={15} className={Icon === LoaderCircle ? styles.spinning : styles.mark} aria-hidden="true" />
-    {label}
+    <span className={styles.label}>{label}</span>
   </span>;
 }
