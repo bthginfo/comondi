@@ -54,12 +54,14 @@ export interface SectionDesign extends CmsAppearance {
   width: "normal" | "wide" | "full"; imageSide: "left" | "right"; columns: 2 | 3 | 4; animation: "none" | "reveal" | "parallax"; align: "left" | "center";
 }
 export interface Section { id: string; type: SectionType; name: string; visible: boolean; anchor?: string; content: SectionContent; design: SectionDesign }
-export interface PageContent { id: string; slug: string; title: string; locale: string; translationKey?: string; seo: {title: string; description: string; image?: string; noindex?: boolean}; sections: Section[] }
+/** Own texts for shared links (Open Graph, Twitter). Present = own mode; an empty field uses the search text. */
+export interface ShareTexts { title?: string; description?: string }
+export interface PageContent { id: string; slug: string; title: string; locale: string; translationKey?: string; seo: {title: string; description: string; image?: string; noindex?: boolean; share?: ShareTexts}; sections: Section[] }
 export interface NavItem { label: string; href: string }
 export interface FooterColumn {id:string;title:string;links:NavItem[]}
 export interface FooterConfig {brandText:string;ctaLabel:string;ctaHref:string;addressHeading:string;contactHeading:string;navigationHeading:string;copyright:string;showAddress:boolean;showContact:boolean;showHours:boolean;showCookieSettings:boolean;showBackToTop:boolean;columns:FooterColumn[];legalLinks:NavItem[]}
 export interface BlogConfig {enabled:boolean;title:string;description:string;slug:string;layout:'cards'|'editorial'|'list';showInNavigation:boolean;navLabel:string}
-export interface BlogPost {id:string;slug:string;title:string;excerpt:string;author:string;date:string;updatedAt:string;status:'draft'|'published';cover?:ImageValue;sections:Section[];seo:{title:string;description:string;image?:string;noindex?:boolean}}
+export interface BlogPost {id:string;slug:string;title:string;excerpt:string;author:string;date:string;updatedAt:string;status:'draft'|'published';cover?:ImageValue;sections:Section[];seo:{title:string;description:string;image?:string;noindex?:boolean;share?:ShareTexts}}
 export interface ColorPalette {primary:string;accent:string;background:string;text:string;surface:string;border:string}
 export type SiteLanguage = "de" | "en";
 export interface LocalizedSiteCopy {
@@ -122,6 +124,8 @@ export interface SiteConfig {
   designVariant?:DesignVariant;
   consent: {enabled: boolean; title: string; text: string; english?: import("./consent/model").ConsentBannerCopy; scripts?: import("./consent/model").ConsentScript[]}; analytics: {googleId: string; matomoUrl: string; matomoSiteId: string};
   footer?:FooterConfig;blog?:BlogConfig;
+  /** Website-wide search and sharing defaults. `shareImage`: preview image for pages without their own. */
+  seo?:{shareImage?:string};
 }
 export interface WebsiteContent { version: 1; config: SiteConfig; pages: PageContent[];posts?:BlogPost[];templates?:Partial<Record<RouteTemplateKey,RouteTemplate>> }
 export interface Revision {id: string; createdAt: string; label: string; content?: WebsiteContent}

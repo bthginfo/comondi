@@ -3,7 +3,9 @@
 import { SettingsAreaNav } from "./settings-area-nav";
 import {defaultEmailTemplates} from "@/lib/email-templates";
 import { useEffect, useState } from "react";
-import type { SiteConfig, SiteSettings } from "@/lib/types";
+import type { MediaAsset, SiteConfig, SiteSettings } from "@/lib/types";
+import type { MediaActions } from "./media-manager";
+import { DefaultShareImageSetting } from "./share-fields";
 import { ArrowDown, ArrowUp, Button, Check, Eye, EyeOff, Field, IconButton, Input, Mail, Notice, Plus, Select, ShieldCheck, Textarea, Toggle, Trash2, api, errorMessage } from "./admin-ui";
 import { emptyMenu } from "@/lib/restaurant-menu/model";
 import { emptyReservationSettings } from "@/lib/reservations/model";
@@ -22,7 +24,7 @@ export const settingTabs = [{ id: "general", title: "Allgemein" }, { id: "app", 
 export type SettingTab = typeof settingTabs[number]["id"];
 const ownerSettingTabs = new Set<SettingTab>(["app", "email", "security"]);
 
-export function SiteSettingsPanel({ onOpenDesign, initialTab="general", onOpenCommerce, onOpenDocuments, contentOnly=false, savedPublishingEnabled=false, savedAiEnabled=false, savedSocialEnabled=false, savedClubManagementEnabled=false, onExport, config, settings, onConfigChange, onSaveConfig, configDirty, configBusy, onSaveSettings, onDirtyChange, onStartTour }: { onOpenDesign?: () => void; initialTab?:SettingTab; onOpenCommerce?:()=>void;onOpenDocuments?:()=>void; contentOnly?:boolean; savedPublishingEnabled?:boolean; savedAiEnabled?:boolean; savedSocialEnabled?:boolean; savedClubManagementEnabled?:boolean; onExport?:()=>void; config: SiteConfig; settings: SiteSettings; onConfigChange: (config: SiteConfig) => void; onSaveConfig: () => Promise<void>; configDirty: boolean; configBusy: boolean; onSaveSettings: (settings: SiteSettings) => Promise<SiteSettings>; onDirtyChange: (dirty: boolean) => void; onStartTour?: () => void }) {
+export function SiteSettingsPanel({ onOpenDesign, initialTab="general", onOpenCommerce, onOpenDocuments, contentOnly=false, savedPublishingEnabled=false, savedAiEnabled=false, savedSocialEnabled=false, savedClubManagementEnabled=false, onExport, config, settings, onConfigChange, onSaveConfig, configDirty, configBusy, onSaveSettings, onDirtyChange, onStartTour, media, onUpload }: { media?: MediaAsset[]; onUpload?: MediaActions["onUpload"]; onOpenDesign?: () => void; initialTab?:SettingTab; onOpenCommerce?:()=>void;onOpenDocuments?:()=>void; contentOnly?:boolean; savedPublishingEnabled?:boolean; savedAiEnabled?:boolean; savedSocialEnabled?:boolean; savedClubManagementEnabled?:boolean; onExport?:()=>void; config: SiteConfig; settings: SiteSettings; onConfigChange: (config: SiteConfig) => void; onSaveConfig: () => Promise<void>; configDirty: boolean; configBusy: boolean; onSaveSettings: (settings: SiteSettings) => Promise<SiteSettings>; onDirtyChange: (dirty: boolean) => void; onStartTour?: () => void }) {
   const { t, language, hasLanguagePreference, resetLanguage } = useAdminLanguage();
   const [tab, setTab] = useState<SettingTab>(initialTab); const [local, setLocal] = useState(settings); const [busy, setBusy] = useState(false); const [testing, setTesting] = useState(false); const [error, setError] = useState(""); const [testResult, setTestResult] = useState(""); const [smtpPasswordVisible, setSmtpPasswordVisible] = useState(false);
   useEffect(() => { setLocal(settings); }, [settings]);
@@ -52,6 +54,7 @@ export function SiteSettingsPanel({ onOpenDesign, initialTab="general", onOpenCo
       <BrandIconSettings language={language} showMember={savedClubManagementEnabled} />
     </>}
     {tab === "general" && <><SettingsHeader title={t("Allgemein")}>{t("Name und Adresse Ihrer Website. Änderungen an den Website-Inhalten werden zunächst als Entwurf gespeichert.")}</SettingsHeader><div className="cms-form-section"><h3>{t("Unternehmen")}</h3><Field label={t("Name der Website")}><Input value={config.name} onChange={event => field("name", event.target.value)} /></Field><Field label={t("Vollständiger Unternehmensname")}><Input value={config.legalName} onChange={event => field("legalName", event.target.value)} /></Field><Field label={t("Zusatzzeile")}><Input value={config.tagline} onChange={event => field("tagline", event.target.value)} /></Field></div>
+      {media && onUpload && <DefaultShareImageSetting config={config} onChange={onConfigChange} media={media} onUpload={onUpload} />}
       <div className="cms-form-section">
         <h3>{t("Spracheinstellungen")}</h3>
         <Field label={t("Standardsprache der Website")} hint={t("Gilt für die Startseite nach der nächsten Veröffentlichung.")}>

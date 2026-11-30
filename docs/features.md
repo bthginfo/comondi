@@ -28,7 +28,7 @@
 | SMTP-Benachrichtigungen | Enthalten, standardmäßig aus | Eigene SMTP-Verbindung im CMS |
 | Karten, Videos und Einwilligungen | Enthalten | Externe Medien erst nach Zustimmung |
 | GA4 / Matomo | Enthalten, ohne vorkonfigurierte IDs | CMS; Einwilligung und tatsächliche Einrichtung nötig |
-| SEO, Sitemap, Robots, Open Graph, JSON-LD, `llms.txt` | Enthalten | Seiten-/Site-Einstellungen; JSON-LD passend zum Betrieb erweitern |
+| SEO, Sitemap, Robots, Open Graph, JSON-LD, `llms.txt` | Enthalten | Seiten-/Site-Einstellungen; Open Graph nutzt die Suchtexte oder optional eigene Teilen-Texte (`seo.share`), Seiten ohne eigenes Bild das Standard-Vorschaubild (`config.seo.shareImage`); JSON-LD passend zum Betrieb erweitern |
 | Suchergebnis-Titel und Meta-Beschreibungen prüfen | Enthalten | Übersicht → Startcheck. Hinweise zu fehlenden und wiederholten Angaben. |
 | Inhaber-Zugang und persönliche Teamzugänge | Enthalten | Team & Zugänge. Redaktion bearbeitet Entwürfe, das Shop-Team wickelt Bestellungen ab. |
 | Betriebscheck mit letzten gespeicherten Bestätigungen | Enthalten | Übersicht. E-Mail-Test, Zahlungsstand und Zustand aktiver Social-Kanäle. |

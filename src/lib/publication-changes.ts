@@ -68,6 +68,7 @@ function pageFields(before: PageContent, after: PageContent, beforePath: string,
     ...scalar("Meta-Beschreibung", before.seo.description, after.seo.description),
     ...scalar("Sprache", before.locale, after.locale),
     ...(!equal(before.seo.image, after.seo.image) ? [{ name: "Vorschaubild geändert" }] : []),
+    ...(!equal(before.seo.share, after.seo.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
     ...(!equal(Boolean(before.seo.noindex), Boolean(after.seo.noindex)) ? [{ name: "Indexierung geändert" }] : []),
     ...sectionFields(before.sections, after.sections)];
 }
@@ -94,6 +95,7 @@ export function publicationChanges(published: Snapshot, draft: Snapshot, pathFor
     changes.push({ id: "template:" + key, name: templateNames[key] ?? key, kind: "changed", fields: [
       ...scalar("SEO-Titel", a?.seo?.title, b?.seo?.title),
       ...scalar("Meta-Beschreibung", a?.seo?.description, b?.seo?.description),
+      ...(!equal(a?.seo?.share, b?.seo?.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
       ...sectionFields(a?.sections ?? [], b?.sections ?? []),
     ] });
   }
@@ -104,6 +106,7 @@ export function publicationChanges(published: Snapshot, draft: Snapshot, pathFor
       navigation: "Navigation", footer: "Fußzeile", footerText: "Fußzeile", theme: "Gestaltung", designVariant: "Gestaltung",
       modules: "Module", consent: "Einwilligung", analytics: "Analyse", blog: "Blog",
       locales: "Sprachfassungen", defaultAdminLanguage: "Sprache", defaultWebsiteLanguage: "Sprache",
+      seo: "Standard-Vorschaubild geändert",
     };
     changes.push({ id: "config", name: "Website-Einstellungen", kind: "changed",
       fields: [...new Set(changed.map(key => labels[key] ?? "Unternehmensdaten"))].map(name => ({ name })) });
@@ -115,6 +118,7 @@ export function publicationChanges(published: Snapshot, draft: Snapshot, pathFor
     if (equal(a, b)) continue;
     changes.push({ id: "post:" + id, name: (b ?? a)!.title, kind: !a ? "added" : !b ? "removed" : "changed", fields: [
       ...scalar("Seitentitel", a?.title, b?.title), ...scalar("Seitenadresse", a?.slug, b?.slug),
+      ...(!equal(a?.seo.share, b?.seo.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
       ...sectionFields(a?.sections ?? [], b?.sections ?? []),
     ] });
   }

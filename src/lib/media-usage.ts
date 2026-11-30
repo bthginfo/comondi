@@ -23,7 +23,9 @@ export function mediaUsage(url: string, draft: WebsiteContent, published?: Websi
       if (contains(page.seo, url)) add(`${page.title} · Vorschaubild${suffix}`);
     }
     for (const post of content.posts ?? []) if (contains(post, url)) add(`Beitrag: ${post.title}${suffix}`);
-    if (contains(content.config, url)) add(`Website-Einstellungen${suffix}`);
+    const { seo: siteSeo, ...config } = content.config;
+    if (contains(siteSeo, url)) add(`Website-Einstellungen · Standard-Vorschaubild${suffix}`);
+    if (contains(config, url)) add(`Website-Einstellungen${suffix}`);
   };
   scan(draft, "");
   const draftPlaces = new Set(places);

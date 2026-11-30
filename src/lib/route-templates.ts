@@ -64,7 +64,12 @@ export function applyRouteTemplate(
     ...page.seo, title: token(layout.seo.title, page.seo.title),
     description: token(layout.seo.description, page.seo.description),
     image: layout.seo.image || page.seo.image,
-    noindex: page.seo.noindex === true || layout.seo.noindex === true
+    noindex: page.seo.noindex === true || layout.seo.noindex === true,
+    // Own share texts of the template follow the SEO fields: placeholders filled in, empty fields keep the page's own.
+    ...(layout.seo.share ? { share: {
+      title: token(layout.seo.share.title ?? '', page.seo.share?.title ?? ''),
+      description: token(layout.seo.share.description ?? '', page.seo.share?.description ?? '')
+    } } : {})
   };
   const sections = layout.sections.length ? layout.sections.flatMap(section => {
     if (section.id === TEMPLATE_CONTENT_ID) return bindContent(section);
