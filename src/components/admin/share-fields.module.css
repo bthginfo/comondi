@@ -15,4 +15,4 @@
 .image :global(.cms-hint) { margin:0; }
 .actions { display:flex; flex-wrap:wrap; gap:8px; }
 .siteImage { display:block; width:min(100%,420px); aspect-ratio:1.91; margin:14px 0 10px; object-fit:cover; border:1px solid var(--cms-line,rgba(60,60,67,.13)); border-radius:var(--cms-r-sm,10px); background:var(--cms-fill,rgba(118,118,128,.1)); }
-.siteHint { margin:10px 0 0; }
+:global(.cms-form-section) > p.siteHint { margin-top:10px; }
