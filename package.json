@@ -25,6 +25,7 @@
     "backup:restore": "node --conditions=react-server --import=tsx scripts/backup-site.ts restore",
     "recovery:preview": "node scripts/recovery-preview.mjs",
     "content:comondi-subpages": "node --conditions=react-server --env-file-if-exists=.env.local --import=tsx scripts/content/comondi-subpages.ts",
+    "content:comondi-share-default": "node --conditions=react-server --env-file-if-exists=.env.local --import=tsx scripts/content/comondi-share-default.ts",
     "help:capture": "tsx scripts/help-guides/capture.mjs"
   },
   "dependencies": {
