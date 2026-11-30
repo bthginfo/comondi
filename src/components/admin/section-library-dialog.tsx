@@ -5,6 +5,7 @@ import { createContext, useContext, useState } from 'react';
 import { sectionLibraryForModules } from '@/lib/section-library';
 import { recentLibraryItems, rememberSectionType, searchSectionLibrary, type SectionPlacement } from '@/lib/assistant/section-search';
 import type { SiteConfig, SectionType } from '@/lib/types';
+import { comondiPreviewGroups } from '@/lib/comondi-sections';
 import { Button, EmptyState, Modal, Plus, SearchField, Select } from './admin-ui';
 
 export const CreatorLibraryContext = createContext(false);
@@ -13,6 +14,7 @@ export const Scroll3dLibraryContext = createContext(false);
 export const HospitalityLibraryContext = createContext<SiteConfig['modules']>(undefined);
 
 const previewGroups: Record<string, string> = {
+  ...comondiPreviewGroups,
   'restaurant-menu': 'list', reservation: 'contact',
   'showcase-hero': 'hero', 'scroll-story': 'split', 'project-stage': 'gallery', 'project-index': 'cards', 'editorial-index': 'list',
   'scene-sequence': 'gallery', 'workflow-demo': 'steps',

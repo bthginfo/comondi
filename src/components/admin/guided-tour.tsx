@@ -8,7 +8,10 @@ import type { AdminView } from "./admin-app";
 
 type EditorArea = "preview" | "outline" | "properties";
 type SettingsArea = "design" | "navigation" | "email" | "app";
+/** Stable names of the tour steps; a visual guide on the Help page can start the tour at one of them. */
+export type TourStepId = "pages" | "tap" | "change" | "publish" | "save" | "app";
 type TourStep = {
+  id: TourStepId;
   view: AdminView;
   area: string;
   title: string;
@@ -35,34 +38,43 @@ const appStep = {
   selectors: [".cms-workspace-app-settings [data-workspace-app-install]", ".cms-workspace-app-settings"],
 };
 
-/** Thirty seconds, three gestures: tap, change, publish. Everything else lives in contextual hints and Help. */
+/** Thirty seconds: choose a page, then three gestures (tap, change, publish). Everything else lives in contextual hints and Help. */
 const tourSteps: TourStep[] = [
   {
-    view: "editor", editor: "preview", area: "1 · Antippen", title: "Tippen Sie auf das, was Sie ändern möchten.",
+    id: "pages", view: "pages", area: "Seiten", title: "Wählen Sie die Seite, die Sie ändern möchten.",
+    text: "„Seiten bearbeiten“ zeigt zuerst alle Seiten als Karten mit Stand, Abschnitten und SEO-Hinweis. Die Startseite steht oben; ein Klick auf eine Karte öffnet den Editor.",
+    hint: "Im Editor führt „Alle Seiten“ hierher zurück. Ungespeicherte Änderungen bleiben dabei erhalten.",
+    selectors: [".cms-page-overview [data-page-overview-home]", ".cms-page-overview"],
+  },
+  {
+    id: "tap", view: "editor", editor: "preview", area: "1 · Antippen", title: "Tippen Sie auf das, was Sie ändern möchten.",
     text: "Hier sehen Sie Ihre Website so, wie Besucher sie sehen. Ein Tipp auf eine Überschrift, einen Text oder ein Bild wählt es aus.",
     hint: "Neue Inhalte ergänzen Sie mit „Abschnitt einfügen“ direkt zwischen zwei Abschnitten.",
     selectors: [".cms-editor .cms-preview", ".cms-editor"],
   },
   {
-    view: "editor", editor: "preview", area: "2 · Ändern", title: "Ändern Sie es direkt.",
+    id: "change", view: "editor", editor: "preview", area: "2 · Ändern", title: "Ändern Sie es direkt.",
     text: "Schreiben Sie direkt in den Text. Bilder, Links und Farben des Abschnitts finden Sie im Bereich daneben, auf dem Handy unten. „Fertig“ schließt ihn wieder.",
     hint: "Jede Änderung lässt sich mit „Rückgängig“ oder ⌘/Strg + Z zurücknehmen.",
     selectors: [".cms-editor .cms-inspector", ".cms-editor .cms-preview"],
   },
   {
-    view: "editor", editor: "preview", audience: "owner", area: "3 · Veröffentlichen", title: "Veröffentlichen, wenn alles passt.",
+    id: "publish", view: "editor", editor: "preview", audience: "owner", area: "3 · Veröffentlichen", title: "Veröffentlichen, wenn alles passt.",
     text: "„Veröffentlichen“ speichert Ihre Änderungen und zeigt kurz, was online geht. Erst danach sehen Besucher die neue Fassung.",
     hint: "Frühere Fassungen finden Sie unter „Versionen“. Farben und Schriften ändern Sie im Bereich „Design“.",
     selectors: [".cms-editor .cms-editor-actions", ".cms-editor .cms-editor-toolbar"],
   },
   {
-    view: "editor", editor: "preview", audience: "staff", area: "3 · Speichern", title: "Speichern, wenn alles passt.",
+    id: "save", view: "editor", editor: "preview", audience: "staff", area: "3 · Speichern", title: "Speichern, wenn alles passt.",
     text: "„Speichern“ sichert Ihre Arbeit als Entwurf. Die Veröffentlichung übernimmt der Inhaber des CMS.",
     hint: "Jede Änderung lässt sich mit „Rückgängig“ zurücknehmen.",
     selectors: [".cms-editor .cms-editor-actions", ".cms-editor .cms-editor-toolbar"],
   },
-  { ...appStep, view: "account", audience: "staff" },
+  { ...appStep, id: "app", view: "account", audience: "staff" },
 ];
+
+/** Steps a visual guide may start the tour at (tests check that every guide names one of them). */
+export const tourStepIds: readonly TourStepId[] = tourSteps.map(step => step.id);
 
 export type ContextualHelpTopic = { view: AdminView; area: string; title: string; text: string; hint: string; terms: string };
 
@@ -161,15 +173,18 @@ function restoreFocus(opener: HTMLElement | null) {
   if (previousTabIndex === null) target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
 }
 
-export function GuidedTour({ availableViews, owner, onNavigate, onClose }: {
+/** `startAt` begins at a later step (from a visual guide on the Help page), else at the first. */
+export function GuidedTour({ availableViews, owner, onNavigate, onClose, startAt }: {
   availableViews: readonly AdminView[];
   owner: boolean;
   onNavigate: (view: AdminView) => void;
   onClose: () => void;
+  startAt?: TourStepId;
 }) {
   const { t: adminText } = useAdminLanguage();
   const [mounted, setMounted] = useState(false);
-  const [index, setIndex] = useState(0);
+  const steps = tourSteps.filter(item => availableViews.includes(item.view) && (!item.audience || item.audience === (owner ? "owner" : "staff")));
+  const [index, setIndex] = useState(() => Math.max(0, steps.findIndex(item => item.id === startAt)));
   const [spotlight, setSpotlight] = useState<Rect | null>(null);
   const [missing, setMissing] = useState(false);
   const [viewport, setViewport] = useState<Viewport>({ width: 1024, height: 768 });
@@ -182,7 +197,6 @@ export function GuidedTour({ availableViews, owner, onNavigate, onClose }: {
   const focusInstall = useRef(false);
   const callbacks = useRef({ onNavigate, onClose });
   const id = useId().replace(/:/g, "");
-  const steps = tourSteps.filter(item => availableViews.includes(item.view) && (!item.audience || item.audience === (owner ? "owner" : "staff")));
   const stepIndex = Math.min(index, steps.length - 1);
   const step = steps[stepIndex];
 

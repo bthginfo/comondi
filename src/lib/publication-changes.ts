@@ -13,7 +13,8 @@ const templateNames: Record<string, string> = {
   "shop-search": "Shop · Suchergebnisse",
 };
 
-function equal(a: unknown, b: unknown): boolean {
+/** Deep equality for stored content, independent of key order. */
+export function equal(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (Array.isArray(a) || Array.isArray(b)) {
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => equal(value, b[i]));

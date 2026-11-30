@@ -11,6 +11,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { SEARCH_SNIPPET_LIMITS } from '../src/lib/search-readiness.mjs';
 
 const require = createRequire(import.meta.url);
 const args = process.argv.slice(2);
@@ -303,8 +304,8 @@ for (const entry of report.pages) {
     for (const image of v.findings.images) add(image.issue.startsWith('Alt') ? 'error' : 'warning', `Bild ${image.issue}: …${image.src}`);
     if (name === 'mobile' && v.vitals.lcpMs > 2500) add('warning', `LCP lokal ${v.vitals.lcpMs} ms (Ziel ≤ 2500 ms; im Feld mit echten Besuchern prüfen)`);
     if (v.vitals.cls > 0.1) add('warning', `Layoutverschiebung CLS ${v.vitals.cls} (Ziel ≤ 0,1)`);
-    if (name === 'desktop' && (v.findings.meta.titleLength < 15 || v.findings.meta.titleLength > 65)) add('warning', `Seitentitel mit ${v.findings.meta.titleLength} Zeichen: „${v.findings.meta.title}“`);
-    if (name === 'desktop' && (v.findings.meta.descriptionLength < 70 || v.findings.meta.descriptionLength > 165)) add('warning', `Meta-Beschreibung mit ${v.findings.meta.descriptionLength} Zeichen`);
+    if (name === 'desktop' && (v.findings.meta.titleLength < SEARCH_SNIPPET_LIMITS.title.min || v.findings.meta.titleLength > SEARCH_SNIPPET_LIMITS.title.max)) add('warning', `Seitentitel mit ${v.findings.meta.titleLength} Zeichen: „${v.findings.meta.title}“`);
+    if (name === 'desktop' && (v.findings.meta.descriptionLength < SEARCH_SNIPPET_LIMITS.description.min || v.findings.meta.descriptionLength > SEARCH_SNIPPET_LIMITS.description.max)) add('warning', `Meta-Beschreibung mit ${v.findings.meta.descriptionLength} Zeichen`);
   }
 }
 report.issues = issues;

@@ -5,13 +5,14 @@ import {useAdminLanguage} from './admin-language';
 import type {AdminView} from './admin-app';
 import styles from './help-cards.module.css';
 
-type Props={commerce?:boolean;appointments?:boolean;onNavigate:(view:AdminView)=>void;onEmail?:()=>void};
-export function HelpCards({commerce,appointments,onNavigate,onEmail}:Props) {
+/** `available` limits the cards to areas the person may open; `skip` leaves out areas a visual guide already shows. */
+type Props={commerce?:boolean;appointments?:boolean;onNavigate:(view:AdminView)=>void;onEmail?:()=>void;available?:(view:AdminView)=>boolean;skip?:readonly AdminView[]};
+export function HelpCards({commerce,appointments,onNavigate,onEmail,available=()=>true,skip=[]}:Props) {
   const {language}=useAdminLanguage();
   const t=(de:string,en:string)=>language==='en'?en:de;
-  const cards: {id:AdminView;icon:typeof Mail;title:string;steps:readonly string[];sketch:readonly string[]}[] = [
-    {id:'editor' as const,icon:PanelsTopLeft,title:t('Website und Partnerlinks','Website and partner links'),
-      steps:[t('Wähle eine Sprache und die passende Seite.','Choose a language and a page.'),
+  const all: {id:AdminView;icon:typeof Mail;title:string;steps:readonly string[];sketch:readonly string[]}[] = [
+    {id:'pages' as const,icon:PanelsTopLeft,title:t('Website und Partnerlinks','Website and partner links'),
+      steps:[t('Wähle die Seite in der Übersicht. Die Startseite steht oben.','Choose a page in the overview. The homepage is at the top.'),
         t('Klicke in der Vorschau oder im Seitenaufbau auf den Abschnitt.','Open the section in the preview or outline.'),
         t('Prüfe Links und Kennzeichnung. Speichere und veröffentliche.','Review links and labels. Save and publish.')],sketch:['DE / EN',t('Abschnitt','Section'),t('Vorschau','Preview')]},
     ...(commerce?[{id:'commerce' as const,icon:ShoppingBag,title:t('Shop und Produkte','Shop and products'),
@@ -31,6 +32,8 @@ export function HelpCards({commerce,appointments,onNavigate,onEmail}:Props) {
         t('Lege den Bearbeitungsstatus fest und speichere eine Notiz.','Set the inquiry status and save a note.'),
         t('Speichere die Verbindung und prüfe den Versand über eine Testmail.','Save the connection and check delivery with a test email.')],sketch:[t('Neue Nachricht','New message'),t('Antwort','Reply'),t('Notiz','Note')]},
   ];
+  const cards=all.filter(card=>available(card.id)&&!skip.includes(card.id));
+  if(!cards.length)return null;
   return <section className={styles.section}>
     <h2>{t('Direkt zu deinem nächsten Schritt','Find your next step')}</h2>
     <div className={styles.grid}>{cards.map(card=>{

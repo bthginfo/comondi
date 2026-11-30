@@ -428,6 +428,8 @@
 .cms-app--glass .cms-editor-menu {
   display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 11px; border: 0; border-radius: var(--cms-r-pill);
   background: var(--cms-fill); color: var(--cms-ink); font: 600 14px/1 var(--cms-font); cursor: pointer;
+  /* "Menü" and "Alle Seiten" keep one line; the page title next to them shortens instead. */
+  flex: none; white-space: nowrap;
 }
 .cms-app--glass .cms-editor-menu:hover { background: var(--cms-fill-2); }
 .cms-app--glass .cms-editor--glass .cms-page-choice { display: flex; align-items: center; gap: 2px; min-width: 0; }

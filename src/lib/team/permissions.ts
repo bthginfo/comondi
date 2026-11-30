@@ -1,10 +1,12 @@
 import type { AdminRole } from '../auth-session';
 
 export const workspaceRoles = ['owner', 'editor', 'shop'] as const;
-const editorViews = new Set(['editor', 'design', 'blog', 'templates', 'media', 'restaurant-menu']);
+// Help is open to the editorial team too: the visual guides there follow the same areas (src/lib/help-guides.ts).
+const editorViews = new Set(['pages', 'editor', 'design', 'blog', 'templates', 'media', 'restaurant-menu', 'help']);
 
 export function workspaceHome(role: AdminRole) {
-  return role === 'editor' ? 'editor' : role === 'shop' ? 'commerce' : 'dashboard';
+  // Editors start with the page overview, the entry to "Seiten bearbeiten".
+  return role === 'editor' ? 'pages' : role === 'shop' ? 'commerce' : 'dashboard';
 }
 
 export function canOpenWorkspace(role: AdminRole, view: string) {

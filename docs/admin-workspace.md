@@ -4,6 +4,8 @@ Stand 26. November 2026 · Template 1.46.1.
 
 Seit 1.47.0 folgt die Verwaltung dem Liquid-Glass-Konzept in [CMS-Gestaltung](cms-design.md): Akzent aus der Markenfarbe, gläserne schwebende Ebenen, Fokusmodus für „Seiten bearbeiten“ und „Design“, hell und dunkel. Die Verwaltung nutzt eine gemeinsame Arbeitsoberfläche mit gruppierter Navigation, einer Bereichssuche (Strg/⌘ K), klaren Speicherzuständen und einer mobilen Schnellnavigation. Website-Inhalte, Social-Studio und Planer sind direkt erreichbar. Lange Einrichtungsanleitungen werden erst über Hilfe oder aufklappbare Hinweise angezeigt. Das öffentliche Website-Design bleibt unabhängig.
 
+Seit 30. November 2026 beginnt „Seiten bearbeiten“ mit einer Seitenübersicht (Startseite oben, alle Seiten als Karten mit Stand, Abschnitten, SEO-Hinweis und Navigation, Suche und Filter, `/admin?view=pages`), siehe [Seitenübersicht](page-overview.md). Die Hilfe zeigt bebilderte Schritt-für-Schritt-Anleitungen mit Bildschirmfotos aus dem co:mondi-CMS und ist auch für die Redaktion erreichbar, siehe [Bebilderte Anleitungen](help-guides.md).
+
 ## Post-Planer im Alltag
 
 1. Die Woche zeigt die echten Beitragsmotive, Kanal, Uhrzeit und Status. „Heute“ springt zurück; Monat und Beitragsliste bieten andere Ansichten. Die zuletzt gewählte Ansicht wird nur lokal im Browser gemerkt.

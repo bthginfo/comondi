@@ -171,6 +171,22 @@ export const comondiSectionGuides: Partial<Record<SectionType, ComondiSectionGui
 
 export const comondiPageSectionTypes = Object.keys(comondiSectionGuides) as SectionType[];
 
+/**
+ * Sketch of every co:mondi section in the section library and on the cards of the page overview: the closest standard
+ * diagram (admin.css), so a planet opening, the service worlds and a legal text look different at a glance. Types
+ * without an entry (comondi-legal, comondi-article) keep the plain text diagram.
+ */
+export const comondiPreviewGroups: Readonly<Record<string, string>> = {
+  "comondi-hero": "hero", "comondi-planet-hero": "hero", "comondi-inner": "statement",
+  "comondi-proof": "logos", "comondi-constellation": "logos", "comondi-intro": "split",
+  "comondi-worlds": "services", "comondi-map": "map", "comondi-places": "map", "comondi-pairs": "comparison", "comondi-terms": "comparison",
+  "comondi-process": "steps", "comondi-after": "steps", "comondi-route": "timeline", "comondi-service-work": "timeline",
+  "comondi-culture": "cards", "comondi-values": "columns", "comondi-formats": "columns",
+  "comondi-team": "team", "comondi-portraits": "team", "comondi-contact": "contact",
+  "comondi-cta": "cta", "comondi-next": "cta", "comondi-faq": "faq", "comondi-questions": "list",
+  "comondi-articles": "cards", "comondi-related": "cards", "comondi-magazine": "gallery",
+};
+
 /** Facts written as "Bezeichnung: Wert" per line; an optional first line without a colon is the title. */
 export function factLines(value?: string): { title?: string; facts: { term: string; detail: string }[] } {
   const lines = (value || "").split("\n").map(line => line.trim()).filter(Boolean);
