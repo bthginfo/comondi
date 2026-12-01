@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
@@ -271,4 +272,9 @@ test('every section of the new subpages renders from fields the CMS can edit', (
       if (label === null) assert.ok(!item[field as keyof typeof item] || (Array.isArray(item[field as keyof typeof item]) && !(item[field as keyof typeof item] as unknown[]).length), `${slug} ${section.id} ${item.id} fills ${field}, which its CMS fields hide`);
     }
   }
+});
+
+test('a card link stays clickable on the whole card while the text reveal moves its paragraph', () => {
+  const css = readFileSync('src/components/site/comondi/comondi-pages.module.css', 'utf8');
+  for (const name of ['relatedTitle', 'magTitle']) assert.match(css, new RegExp(`\\.${name}::after \\{ content: ''; position: absolute; z-index: 1; inset: 0;`), name);
 });

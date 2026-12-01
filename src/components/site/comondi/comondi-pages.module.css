@@ -331,7 +331,8 @@ button.qItem:hover { border-color: color-mix(in srgb, var(--cm-world-light) 50%,
 .relatedPlanet { width: 84px; }
 .relatedItem .eyebrow { color: var(--cm-world-light); margin-bottom: 8px; }
 .relatedTitle { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
-.relatedTitle::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+/* z-index: while the text reveal moves the card's paragraph (a transform), it would lie above the link's surface. */
+.relatedTitle::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; }
 .site[data-cm-editable="true"] .relatedTitle::after { display: none; }
 .relatedTitle svg { flex: none; margin-top: 3px; color: var(--cm-world-light); }
 .section .relatedTitle h2, .section .relatedTitle h3 { font-size: calc(clamp(20px, 1.9cqi, 26px) * var(--cm-scale, 1)); }
@@ -499,7 +500,7 @@ button.magChip:hover { border-color: #d5dfff6b; color: var(--cm-global-text); }
 .magFormats { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .magFormats li { padding: 3px 9px; border: 1px solid #c8d7ff38; border-radius: 100px; color: var(--cm-muted); font-weight: 650; letter-spacing: .02em; text-transform: none; }
 .magTitle { display: block; min-height: 28px; margin-top: 10px; }
-.magTitle::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.magTitle::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; }
 .site[data-cm-editable="true"] .magTitle::after { display: none; }
 .section .magLead .magTitle h2 { font-size: calc(clamp(32px, 3.8cqi, 56px) * var(--cm-scale, 1)); }
 .section .magTeaser { max-width: 50ch; margin-top: 12px; font-size: 17px; }
