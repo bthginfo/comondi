@@ -154,6 +154,11 @@
 }
 .mobileMenu[open] { animation: menuIn 290ms var(--cm-ease) both; }
 .mobileMenu::backdrop { background: #030715a8; backdrop-filter: blur(9px); }
+/* CMS canvas: the menu opens in place (not modal) and hangs from the sticky header, so it stays inside the preview;
+   a veil dims the page below it (the site clips it). It is darker than the website's backdrop, so the page stays
+   behind the menu even where a browser draws no blur. */
+.site[data-cm-editable="true"] .mobileMenu { position: absolute; z-index: 2; width: min(95%, 560px); max-height: min(70dvh, 620px); }
+.site[data-cm-editable="true"] .header[data-cm-menu="open"]::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 100dvh; background: #030715d1; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 .mobileMenuSheet { padding: 18px 20px 12px; }
 .mobileMenuTop { display: flex; justify-content: space-between; align-items: center; padding: 0 3px 14px; }
 .mobileMenuLinks { display: grid; gap: 4px; }

@@ -74,3 +74,24 @@ test("without a picture the canvas shows what the website shows, with the chip t
   assert.match(css, /\.ws-editable-text\{caret-color:currentColor\}/);
 });
 
+
+test("on the canvas the website's menu opens inside the preview; the website keeps its modal menu", () => {
+  const nav = read("src/components/site/comondi/comondi-navigation.tsx");
+  // The website: a modal dialog over the page, which stops scrolling behind it.
+  assert.match(nav, /if \(menu\.open\) return;\s*menu\.showModal\(\);\s*setOpen\(true\);/);
+  assert.match(nav, /documentStyle\.overflow = "hidden";/);
+  // The canvas: a modal dialog would lie over the whole CMS (the top layer ignores the preview), so the menu opens in
+  // place and closes beside it, with Escape and when the preview switches to the desktop layout.
+  assert.match(nav, /if \(editable\) \{\s*if \(menu\.open\) menu\.close\(\);\s*else \{ menu\.show\(\); setOpen\(true\); \}\s*return;\s*\}/);
+  assert.match(nav, /document\.addEventListener\("pointerdown", closeOutside, true\);/);
+  assert.match(nav, /if \(!toggle\.current\?\.offsetWidth\) menu\?\.close\(\);/);
+  assert.match(nav, /data-cm-menu=\{editable && open \? "open" : undefined\}/);
+  const css = read("src/components/site/comondi/comondi.module.css");
+  assert.match(css, /\.site\[data-cm-editable="true"\] \.mobileMenu \{ position: absolute; z-index: 2;/);
+  assert.match(css, /\.site\[data-cm-editable="true"\] \.header\[data-cm-menu="open"\]::after \{ content: ""; position: absolute; z-index: 1;/);
+  // The header's toolbar ("Navigation bearbeiten") moves below the open menu; the section tools step aside.
+  const tools = read("src/components/admin/canvas-editor-tools.tsx");
+  assert.match(tools, /chromeTarget\.querySelector<HTMLElement>\("dialog\[open\]"\)/);
+  assert.match(tools, /const next = menuOpen \? \{ chrome: chromeAt \} :/);
+  assert.match(tools, /attributes: true, attributeFilter: \["open"\]/);
+});

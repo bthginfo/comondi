@@ -85,7 +85,9 @@ export function CanvasEditorTools({ page, onChange, selectedSectionId, onSection
     const chromeTarget = chrome && chromeElement.current && container.contains(chromeElement.current) ? chromeElement.current : null;
     if (chromeTarget) {
       const rect = chromeTarget.getBoundingClientRect(); const height = (chromeBar.current?.getBoundingClientRect().height || 40) / scale;
-      const anchor = chrome === "header" ? (rect.bottom - base.top) / scale + 6 : (rect.top - base.top) / scale + 10;
+      // The website's menu, opened on the canvas, hangs from the header: the toolbar goes below it and covers no entry.
+      const menu = chrome === "header" ? chromeTarget.querySelector<HTMLElement>("dialog[open]")?.getBoundingClientRect() : undefined;
+      const anchor = chrome === "header" ? (Math.max(rect.bottom, menu?.bottom ?? 0) - base.top) / scale + 6 : (rect.top - base.top) / scale + 10;
       const top = Math.min(Math.max(anchor, topVisible + 9 / scale), bottomVisible - height - 8);
       if (rect.bottom > (viewport?.top || 0) && rect.top < (viewport?.bottom || window.innerHeight)) chromeAt = { top: Math.round(Math.max(0, top)), right: Math.round(Math.max(8, Math.min(container.offsetWidth - 100, (base.right - rect.right) / scale + 9))) };
     }
@@ -96,9 +98,11 @@ export function CanvasEditorTools({ page, onChange, selectedSectionId, onSection
       const rect = derivedTarget.getBoundingClientRect();
       if (rect.bottom > (viewport?.top || 0) && rect.top < (viewport?.bottom || window.innerHeight)) derivedAt = { top: Math.round(Math.max(0, Math.min(Math.max((rect.top - base.top) / scale + 6, topVisible + 9 / scale), bottomVisible - 48))), left: Math.round(Math.max(8, Math.min(container.offsetWidth - 260, (rect.left - base.left) / scale + 6))) };
     }
-    const next = { section, item: entry, gap, chrome: chromeAt, derived: derivedAt }; setPositions(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+    // While the website's menu is open on the canvas, the section tools would lie on top of it; only the header's stay.
+    const menuOpen = Boolean(container.querySelector(".ws-site header dialog[open]"));
+    const next = menuOpen ? { chrome: chromeAt } : { section, item: entry, gap, chrome: chromeAt, derived: derivedAt }; setPositions(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
   }, [activeId, activeItem, item, itemSection?.type, activeSection, lockedKey, chrome, derived]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const container = root.current; if (!container) return; let frame = 0; const schedule = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; measure(); }); }; const observer = new ResizeObserver(schedule); observer.observe(container); const mutation = new MutationObserver(schedule); mutation.observe(container, { childList: true, subtree: true, characterData: true }); window.addEventListener("resize", schedule); window.addEventListener("scroll", schedule, true); container.addEventListener("load", schedule, true); schedule(); return () => { observer.disconnect(); mutation.disconnect(); window.removeEventListener("resize", schedule); window.removeEventListener("scroll", schedule, true); container.removeEventListener("load", schedule, true); if (frame) cancelAnimationFrame(frame); }; }, [measure, page]);
+  useEffect(() => { const container = root.current; if (!container) return; let frame = 0; const schedule = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; measure(); }); }; const observer = new ResizeObserver(schedule); observer.observe(container); const mutation = new MutationObserver(schedule); mutation.observe(container, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["open"] }); window.addEventListener("resize", schedule); window.addEventListener("scroll", schedule, true); container.addEventListener("load", schedule, true); schedule(); return () => { observer.disconnect(); mutation.disconnect(); window.removeEventListener("resize", schedule); window.removeEventListener("scroll", schedule, true); container.removeEventListener("load", schedule, true); if (frame) cancelAnimationFrame(frame); }; }, [measure, page]);
   function select(sectionId: string, itemId?: string) { setHoverSection(sectionId); onSectionSelect?.(sectionId); if (itemId) { if (hoveredItemElement.current?.dataset.itemId !== itemId) hoveredItemElement.current = null; const target = { sectionId, itemId }; setActiveItem(target); onItemSelect?.(sectionId, itemId); } }
   function announce(text: string) { setAnnouncement(text); }
   function changeSection(next: Section) { onChange({ ...page, sections: page.sections.map(section => section.id === next.id ? next : section) }); }

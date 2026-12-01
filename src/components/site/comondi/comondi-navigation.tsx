@@ -23,6 +23,7 @@ export function ComondiNavigation({ site, slug, editable, motionEnabled, paused,
   onToggleMotion: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
   const [open, setOpen] = useState(false);
   const path = `/${slug}`;
@@ -32,8 +33,27 @@ export function ComondiNavigation({ site, slug, editable, motionEnabled, paused,
 
   useEffect(() => {
     if (!open) return;
+    const menu = dialog.current;
+    if (editable) {
+      // In the CMS the menu opens inside the canvas, not over the whole CMS (see show): Escape or a tap beside it closes
+      // it, and so does a canvas that switches to the desktop layout (the menu button is then hidden).
+      const closeOutside = (event: PointerEvent) => {
+        const target = event.target as Node;
+        if (!menu?.contains(target) && !toggle.current?.contains(target)) menu?.close();
+      };
+      const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") menu?.close(); };
+      const layout = new ResizeObserver(() => { if (!toggle.current?.offsetWidth) menu?.close(); });
+      if (toggle.current) layout.observe(toggle.current);
+      document.addEventListener("pointerdown", closeOutside, true);
+      document.addEventListener("keydown", closeOnEscape);
+      return () => {
+        layout.disconnect();
+        document.removeEventListener("pointerdown", closeOutside, true);
+        document.removeEventListener("keydown", closeOnEscape);
+      };
+    }
     const viewport = matchMedia("(min-width: 901px)");
-    const closeOnDesktop = () => { if (viewport.matches) dialog.current?.close(); };
+    const closeOnDesktop = () => { if (viewport.matches) menu?.close(); };
     const documentStyle = document.documentElement.style;
     const originalOverflow = documentStyle.overflow;
     documentStyle.overflow = "hidden";
@@ -42,11 +62,21 @@ export function ComondiNavigation({ site, slug, editable, motionEnabled, paused,
       viewport.removeEventListener("change", closeOnDesktop);
       documentStyle.overflow = originalOverflow;
     };
-  }, [open]);
+  }, [open, editable]);
 
   const show = () => {
-    if (!dialog.current || dialog.current.open) return;
-    dialog.current.showModal();
+    const menu = dialog.current;
+    if (!menu) return;
+    // The website opens the menu as a modal dialog over the page. In the CMS canvas a modal dialog would cover the whole
+    // CMS (the top layer ignores the preview frame), so there it opens in place, hangs from the sticky header and
+    // stays inside the preview; the button closes it again.
+    if (editable) {
+      if (menu.open) menu.close();
+      else { menu.show(); setOpen(true); }
+      return;
+    }
+    if (menu.open) return;
+    menu.showModal();
     setOpen(true);
   };
   const dismissOnNavigation = (event: MouseEvent<HTMLElement>) => {
@@ -62,7 +92,7 @@ export function ComondiNavigation({ site, slug, editable, motionEnabled, paused,
     </ContentLink>;
   });
 
-  return <header className={styles.header}>
+  return <header className={styles.header} data-cm-menu={editable && open ? "open" : undefined}>
     <div className={styles.headerInner}>
       {brand()}
       <nav className={styles.desktopNav} aria-label="Hauptnavigation">{links()}</nav>
@@ -70,7 +100,7 @@ export function ComondiNavigation({ site, slug, editable, motionEnabled, paused,
         <ContentLink href={cta} current={current(safeHref(cta))} editable={editable} className={styles.headerCta}>
           {ctaLabel}<ArrowUpRight size={16} aria-hidden="true" />
         </ContentLink>
-        <button type="button" className={styles.menuToggle} onClick={show} aria-expanded={open} aria-controls={id} aria-haspopup="dialog" aria-label="Menü öffnen">
+        <button ref={toggle} type="button" className={styles.menuToggle} onClick={show} aria-expanded={open} aria-controls={id} aria-haspopup="dialog" aria-label="Menü öffnen">
           <Menu size={24} aria-hidden="true" />
         </button>
       </div>
