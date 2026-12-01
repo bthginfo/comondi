@@ -163,9 +163,11 @@ export function ComondiSection({ section, site, editable = false, selected, onSe
   const phone = (entry: ContentItem, i: number) => (entry.phone || editable) && <ContentLink editable={editable} href={`tel:${entry.phone?.replace(/[^+\d]/g, "") || ""}`} className={styles.personLink}>
     <Phone size={17} aria-hidden="true" />{itemText(entry, i, "phone", "span")}
   </ContentLink>;
+  const initials = (entry: ContentItem) => <span className={styles.initials} aria-hidden="true">{entry.title.split(/\s+/).slice(0,2).map(name => name[0]).join("")}</span>;
+  // Without a portrait the website shows the initials; the canvas shows them too, with the chip to add a picture.
   const portrait = (entry: ContentItem, i: number) => entry.image || editable ?
-    <EditableImage image={entry.image} editable={editable} className={styles.portrait} onChange={value => updateItem(i, "image", value)} /> :
-    <span className={styles.initials} aria-hidden="true">{entry.title.split(/\s+/).slice(0,2).map(name => name[0]).join("")}</span>;
+    <EditableImage image={entry.image} editable={editable} className={styles.portrait} onChange={value => updateItem(i, "image", value)} fallback={editable ? initials(entry) : undefined} /> :
+    initials(entry);
   const wrapStyle = {
     "--cm-section-ink": d.textColor || "var(--cm-global-text)",
     "--cm-section-muted": d.textColor ? `color-mix(in srgb, ${d.textColor} 78%, transparent)` : "var(--cm-muted)",
@@ -306,7 +308,7 @@ export function ComondiSection({ section, site, editable = false, selected, onSe
     case "comondi-articles":
       content = <div className={styles.sectionInner}>{intro()}<div className={styles.articleGrid}>
         {items.map((entry,i) => <article key={entry.id} data-item-id={entry.id} data-cm-tilt="" className={styles.articleCard} data-world={(i+1)%4}>
-          <div className={styles.articleArt}>{entry.image || editable ? <EditableImage image={entry.image} editable={editable} className={styles.articleImage} onChange={value => updateItem(i,"image",value)} /> : <><div className={styles.worldPlanet} aria-hidden="true" /><AtlasPlanet world={(i+1)%4} /></>}</div>
+          <div className={styles.articleArt}>{entry.image || editable ? <EditableImage image={entry.image} editable={editable} className={styles.articleImage} onChange={value => updateItem(i,"image",value)} fallback={editable ? <><div className={styles.worldPlanet} aria-hidden="true" /><AtlasPlanet world={(i+1)%4} /></> : undefined} /> : <><div className={styles.worldPlanet} aria-hidden="true" /><AtlasPlanet world={(i+1)%4} /></>}</div>
           <div className={styles.articleCopy}>{itemText(entry,i,"meta","span",styles.eyebrow)}
             <ContentLink href={entry.href} editable={editable} editField="href" editItemId={entry.id} className={styles.articleTitle}>
               {itemText(entry,i,"title","h3")}<ArrowUpRight size={22} aria-hidden="true" />

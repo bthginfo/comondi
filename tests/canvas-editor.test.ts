@@ -57,4 +57,20 @@ test("header, footer and derived parts name where they are edited", () => {
   assert.match(site, /source=\{derivedFrom\(editable, contactSource, \{ settings: "contact" \}\)\}/);
   const pages = read("src/components/site/comondi/comondi-pages.tsx");
   assert.match(pages, /aria-label="Kapitel dieses Beitrags" \{\.\.\.derivedFrom\(props\.editable,/);
+  assert.match(read("src/components/admin/section-inspector-controls.tsx"), /!section\.visible && <div className="cms-inspector-canvas-hint" data-section-hidden="">/);
 });
+
+test("without a picture the canvas shows what the website shows, with the chip to add one", () => {
+  const initials = createElement("span", { className: "initials" }, "EL");
+  const canvas = renderToStaticMarkup(createElement(EditableImage, { editable: true, fallback: initials }));
+  assert.match(canvas, /ws-image-editable--stand-in/);
+  assert.match(canvas, /<span class="initials">EL<\/span>/);
+  assert.doesNotMatch(canvas, /ws-image-empty/);
+  assert.match(canvas, /Bild hinzufügen/);
+  assert.match(renderToStaticMarkup(createElement(EditableImage, { editable: true })), /ws-image-empty/, "without a stand-in the empty field stays");
+  assert.equal(renderToStaticMarkup(createElement(EditableImage, { fallback: initials })), "", "the website renders its own stand-in, not the editor's");
+  const css = read("src/styles/admin-refinements.css");
+  assert.match(css, /\.ws-section-selected\{outline-color:var\(--cms-accent/);
+  assert.match(css, /\.ws-editable-text\{caret-color:currentColor\}/);
+});
+

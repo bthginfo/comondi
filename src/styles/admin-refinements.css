@@ -124,3 +124,10 @@
 .cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty::before{content:attr(data-placeholder);opacity:.62;pointer-events:none}
 .cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty{outline:1px dashed currentColor;outline-offset:4px}
 .cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty + .ws-editable-text[data-placeholder]:empty{margin-inline-start:1em}
+/* Selection, text outlines and the text cursor on the canvas follow the CMS accent like the toolbars and the hover
+   outline (cms-glass.css), not the starter's green; the cursor takes the text colour, so it stays visible on dark sections. */
+.cms-canvas-editor .ws-site .ws-section-selected{outline-color:var(--cms-accent, #688f36)!important}
+.cms-canvas-editor .ws-site .ws-editable-text{caret-color:currentColor}
+.cms-canvas-editor .ws-site .ws-editable-text:hover{outline-color:var(--cms-accent, #6e9449)}
+.cms-canvas-editor .ws-site .ws-editable-text:focus{outline-color:var(--cms-ring, var(--cms-accent, #6e9449));background:color-mix(in srgb, var(--cms-accent, #6e9449) 9%, transparent)}
+.cms-canvas-editor .ws-site [data-icon-item-id][data-icon-section-id]:focus-visible{outline-color:var(--cms-ring, var(--cms-accent, #6f913a))}

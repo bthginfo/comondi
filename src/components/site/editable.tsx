@@ -127,9 +127,12 @@ export function ContentLink({ href, editable, children, className = "", label, d
 const positions: ImagePosition[] = ["0% 0%", "50% 0%", "100% 0%", "0% 50%", "50% 50%", "100% 50%", "0% 100%", "50% 100%", "100% 100%"];
 const positionLabels = ["Oben links", "Oben mittig", "Oben rechts", "Mitte links", "Bildmitte", "Mitte rechts", "Unten links", "Unten mittig", "Unten rechts"];
 
-export function EditableImage({ image, editable: canEdit, onChange, className = "", priority = false, sizes, caption = false, onOpen, openLabel, editLabel = "Bild bearbeiten" }: {
+export function EditableImage({ image, editable: canEdit, onChange, className = "", priority = false, sizes, caption = false, onOpen, openLabel, editLabel = "Bild bearbeiten", fallback }: {
   image?: ImageValue; editable?: boolean; onChange?: (image: ImageValue) => void; className?: string;
   priority?: boolean; sizes?: string; caption?: boolean; onOpen?: (button: HTMLButtonElement) => void; editLabel?: string; openLabel?: string;
+  /** Canvas only: what the website shows without a picture (a planet, initials). It stands in for the empty picture
+   * field, so the canvas looks like the website, and the chip offers to add a picture. */
+  fallback?: ReactNode;
 }) {
   const { t } = useAdminLanguage();
   const editable = useSectionContentEditable(canEdit);
@@ -186,6 +189,8 @@ export function EditableImage({ image, editable: canEdit, onChange, className = 
   if (!image && !editable) return null;
   const displayImage = localMediaOnly ? isolatedImage(image) : image;
   const current = displayImage ?? { src: "", alt: "", position: "50% 50%" as ImagePosition };
+  const standIn = editable && !current.src && fallback !== undefined;
+  const chipLabel = t(standIn ? "Bild hinzufügen" : editLabel);
   async function upload(file?: File) {
     if (!file) return;
     setUploadError("");
@@ -207,16 +212,16 @@ export function EditableImage({ image, editable: canEdit, onChange, className = 
     } catch (reason) { setUploadError(reason instanceof Error ? reason.message : "Bitte versuchen Sie es erneut."); }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
   }
-  return <figure ref={figureRef} className={`ws-image ${className}${editable ? " ws-image-editable" : ""}${compact ? " ws-image-editable--compact" : ""}`}>
+  return <figure ref={figureRef} className={`ws-image ${className}${editable ? " ws-image-editable" : ""}${compact ? " ws-image-editable--compact" : ""}${standIn ? " ws-image-editable--stand-in" : ""}`}>
     {current.src ? <img src={current.src} alt={current.alt} width={displayImage?.width||1300} height={displayImage?.height||900} srcSet={displayImage?.srcSet}
       style={{ objectPosition: current.position }} loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined} decoding="async" sizes={sizes||image?.sizes} />
-      : <div className="ws-image-empty"><ImagePlus aria-hidden="true" /><span>{t("Bild hinzufügen")}</span></div>}
+      : standIn ? fallback : <div className="ws-image-empty"><ImagePlus aria-hidden="true" /><span>{t("Bild hinzufügen")}</span></div>}
     {!editable && current.src && onOpen && <button type="button" className="ws-gallery-open-image" aria-label={openLabel ? `${openLabel} – ${current.alt || current.caption || "Photo"}` : `${current.alt || current.caption || "Bild"} – Großansicht öffnen`} aria-haspopup="dialog" onClick={event => { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget); }}><span className="ws-gallery-open-cue" aria-hidden="true"><Maximize2 size={20} /></span></button>}
     {caption && current.caption && <figcaption>{current.caption}</figcaption>}
     {editable && <button type="button" className={`ws-image-edit-button${compact ? " ws-image-edit-button--compact" : ""}`} aria-controls={panelId}
-      aria-label={compact ? t(editLabel) : undefined} title={compact ? t(editLabel) : undefined}
-      onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}><ImagePlus size={16} aria-hidden="true" />{compact ? null : <> {t(editLabel)}</>}</button>}
+      aria-label={compact ? chipLabel : undefined} title={compact ? chipLabel : undefined}
+      onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}><ImagePlus size={16} aria-hidden="true" />{compact ? null : <> {chipLabel}</>}</button>}
     {editable && <dialog ref={dialogRef} id={panelId} className="ws-image-dialog" aria-labelledby={`${panelId}-title`}
       onCancel={() => setOpen(false)} onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) setOpen(false); }}>
       <div className="ws-image-dialog-head"><h2 id={`${panelId}-title`}>{t("Bild bearbeiten")}</h2><button type="button" className="ws-icon-button" aria-label={t("Schließen")} onClick={() => setOpen(false)}><X size={21} /></button></div>

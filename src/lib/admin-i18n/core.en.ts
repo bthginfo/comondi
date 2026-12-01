@@ -1604,5 +1604,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Kartenpunkte: die verlinkten Einträge dieses Abschnitts.": "Map pins: the linked entries of this section.",
   "Themenfilter: Die Themen entstehen aus der Zeile über dem Titel der Beiträge.": "Topic filter: the topics come from the line above each article's title.",
   "Kapitelübersicht: Sie entsteht aus den Kapitelüberschriften dieses Beitrags.": "Chapter index: it is built from this article's chapter headings.",
-  "Karte: Orte und Namen kommen aus den Einträgen dieses Abschnitts, die Beschriftung der Verbindung steht darunter.": "Map: places and names come from this section's entries; the label of the connection is below."
+  "Karte: Orte und Namen kommen aus den Einträgen dieses Abschnitts, die Beschriftung der Verbindung steht darunter.": "Map: places and names come from this section's entries; the label of the connection is below.",
+  "Ausgeblendet: Dieser Abschnitt erscheint nicht auf der Website. Die Vorschau zeigt ihn blass, damit Sie ihn weiter bearbeiten können.": "Hidden: this section does not appear on the website. The preview shows it faded so you can keep editing it."
 };

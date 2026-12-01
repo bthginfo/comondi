@@ -86,9 +86,11 @@ function useKit({ section, editable, level, onChange }: ComondiPageSectionProps)
     <ContentLink href={entry.href} editable={editable} editField="href" editItemId={entry.id} className={className}>
       {entry.label || editable ? itemText(entry, index, "label", "span") : <span>{entry.title}</span>}<ArrowUpRight size={17} aria-hidden="true" />
     </ContentLink> : null;
+  const initials = (entry: ContentItem, className: string) => <span className={`${className} ${styles.pgInitials}`} aria-hidden="true">{entry.title.split(/\s+/).slice(0, 2).map(name => name[0]).join("")}</span>;
+  // Without a photo the website shows the initials; the canvas shows them too, with the chip to add a picture.
   const photo = (entry: ContentItem, index: number, className: string, sizes: string) => entry.image || editable ?
-    <EditableImage image={entry.image} editable={editable} className={className} sizes={sizes} onChange={value => updateItem(index, "image", value)} /> :
-    <span className={`${className} ${styles.pgInitials}`} aria-hidden="true">{entry.title.split(/\s+/).slice(0, 2).map(name => name[0]).join("")}</span>;
+    <EditableImage image={entry.image} editable={editable} className={className} sizes={sizes} onChange={value => updateItem(index, "image", value)} fallback={editable ? initials(entry, styles.pgInitials) : undefined} /> :
+    initials(entry, className);
   const contact = (entry: ContentItem, index: number) => <>
     {(entry.email || editable) && <ContentLink editable={editable} href={`mailto:${entry.email || ""}`} className={styles.pgContact}><Mail size={16} aria-hidden="true" />{itemText(entry, index, "email", "span")}</ContentLink>}
     {(entry.phone || editable) && <ContentLink editable={editable} href={`tel:${entry.phone?.replace(/[^+\d]/g, "") || ""}`} className={styles.pgContact}><Phone size={16} aria-hidden="true" />{itemText(entry, index, "phone", "span")}</ContentLink>}
@@ -631,7 +633,8 @@ function ArticleSection(props: ComondiPageSectionProps) {
         </p>}
         {k.actions()}
       </div>
-      {k.c.image || props.editable ? <EditableImage image={k.c.image} editable={props.editable} className={styles.articleCover} priority sizes="(max-width: 760px) 100vw, 40vw" onChange={value => k.update("image", value)} />
+      {k.c.image || props.editable ? <EditableImage image={k.c.image} editable={props.editable} className={styles.articleCover} priority sizes="(max-width: 760px) 100vw, 40vw" onChange={value => k.update("image", value)}
+        fallback={props.editable ? <div className={styles.articleVisual} aria-hidden="true"><Planet world={world} className={styles.articlePlanet} /></div> : undefined} />
         : <div className={styles.articleVisual} aria-hidden="true"><Planet world={world} className={styles.articlePlanet} /></div>}
     </div>
     <div className={styles.articleBody}>
