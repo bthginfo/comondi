@@ -4,6 +4,7 @@ import { defaultDesign } from './section-library';
 import { applyRouteTemplate, blogFeedType } from './route-templates';
 import { resolveShopPage, shopPublicPages } from './commerce/route-pages';
 import { isCommerceDestination } from './commerce/pages';
+import { searchTitle } from './search-readiness.mjs';
 
 export const BLOG_SECTION_TYPES = new Set(['blog-cards', 'blog-editorial', 'blog-list']);
 
@@ -74,7 +75,7 @@ export function blogPostPage(post: BlogPost, content: WebsiteContent, preview = 
   };
   const base: PageContent = {
     id: 'post-' + post.id, slug: config.slug + '/' + post.slug, title: post.title, locale: 'de',
-    seo: { ...post.seo, title: post.seo.title || post.title + ' | ' + content.config.name, description: post.seo.description || post.excerpt },
+    seo: { ...post.seo, title: post.seo.title || searchTitle('', post.title, content.config.name), description: post.seo.description || post.excerpt },
     sections: [intro, ...post.sections]
   };
   return applyRouteTemplate(base, content.templates?.['blog-post'],

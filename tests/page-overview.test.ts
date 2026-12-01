@@ -62,9 +62,10 @@ test("shop pages are hidden while the shop is offline", () => {
 
 test("search notes use the snippet lengths of the visual review", () => {
   const { title, description } = SEARCH_SNIPPET_LIMITS;
-  assert.deepEqual([title.min, title.max, description.min, description.max], [15, 65, 70, 165]);
+  assert.deepEqual([title.min, title.maxWidth, description.min, description.ideal, description.max], [15, 580, 70, 120, 155]);
   assert.deepEqual(searchSnippetCheck({ slug: "a", seo: { title: "", description: "" } }).issues.map(issue => issue.field + ":" + issue.kind), ["title:missing", "description:missing"]);
   assert.deepEqual(searchSnippetCheck({ slug: "a", seo: { title: "Kurz", description: "x".repeat(200) } }).issues.map(issue => issue.kind + ":" + issue.length), ["short:4", "long:200"]);
+  assert.deepEqual(searchSnippetCheck({ slug: "a", seo: { title: "W".repeat(40), description: "x".repeat(156) } }).issues.map(issue => issue.field + ":" + issue.kind), ["title:long", "description:long"], "titles by width (40 × W is too wide), descriptions above 155 characters");
   assert.deepEqual(searchSnippetCheck({ slug: "a", seo: { title: "", description: "", noindex: true } }), { noindex: true, issues: [] });
   assert.deepEqual(searchSnippetCheck({ slug: "a", seo: goodSeo }).issues, []);
   const twin = { slug: "b", seo: { title: "  " + goodSeo.title.toUpperCase(), description: goodSeo.description + " Mit Termin." } };
@@ -77,7 +78,7 @@ test("each card shows the most important search note and how many follow", () =>
   draft.pages = [page("home", ""), page("leer", "leer", { seo: { title: "", description: "" } }), page("lang", "lang", { seo: { title: "x".repeat(80), description: goodSeo.description } }), page("privat", "privat", { seo: { title: "", description: "", noindex: true } }), page("gut", "gut")];
   const list = entries(draft);
   assert.deepEqual(byId(list, "leer").seo, { state: "issue", more: 1, field: "title", kind: "missing" });
-  assert.deepEqual(byId(list, "lang").seo, { state: "issue", more: 0, field: "title", kind: "long", length: 80 });
+  assert.deepEqual(byId(list, "lang").seo, { state: "issue", more: 0, field: "title", kind: "long", length: 80, width: 800 });
   assert.deepEqual(byId(list, "privat").seo, { state: "noindex" });
   assert.deepEqual(byId(list, "gut").seo, { state: "ok" });
 });

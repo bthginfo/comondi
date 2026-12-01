@@ -13,7 +13,7 @@ gespeicherter Entwurf, veröffentlichter Stand). Es gibt keine zusätzliche Anfr
 - **Alle weiteren Seiten als Karten** mit gestapelter Skizze der ersten sichtbaren Abschnitte, Titel, Adresse, Stand
   („Veröffentlicht“, „Änderungen nicht veröffentlicht“, „Noch nie veröffentlicht“, zusätzlich „Ungespeichert“ für
   Änderungen nur in diesem Browser), Zahl der Abschnitte (mit ausgeblendeten), ob die Seite im Hauptmenü steht, und einem
-  SEO-Hinweis (Titel 15–65, Beschreibung 70–165 Zeichen, doppelte Texte, noindex).
+  SEO-Hinweis (Titel ab 15 Zeichen und in der Trefferliste vollständig sichtbar, also bis etwa 580 px in Arial 20 px, meist 55–65 Zeichen; Beschreibung 70–155 Zeichen, ideal 120–155; doppelte Texte, noindex).
 - **Bereiche:** Seiten mit Unterseiten bilden eine Gruppe. Bei co:mondi sind das „Vier Welten für eure Transformation“
   (`/leistungen` mit den vier Leistungsseiten) und „Perspektiven, Einblicke und neue Verbindungen“ (`/aktuelles` mit den
   Beiträgen). Weil die Seitentitel bei co:mondi ganze Überschriften sind, steht die Adresse des Bereichs in der

@@ -10,6 +10,7 @@ import { SectionPreview } from "./section-library-dialog";
 import type { CSSProperties } from "react";
 import { publicationChanges } from "@/lib/publication-changes";
 import { publishIssueMessages } from "@/lib/publish-check";
+import { searchHints } from "@/lib/search-hints";
 import type { AdminMessageValues } from "@/lib/admin-i18n/locale";
 import { ApiError, ArrowRight, Button, Modal, Notice, errorMessage } from "./admin-ui";
 import type { PreviewDevice } from "./preview-frame";
@@ -66,6 +67,9 @@ export function PublicationReview({ state, onClose, onConfirm, busy, error, onRe
   const issues = publishIssueMessages(state.draft);
   const draftPages = new Set(state.draft.pages.map(page => page.id));
   const firstPage = changes.find(change => draftPages.has(change.id))?.id;
+  // Search texts of the pages this publication adds or changes (same rule as the SEO fields); they never block.
+  const changedPages = state.draft.pages.filter(page => changes.some(change => change.id === page.id && change.kind !== "removed"));
+  const hints = searchHints(changedPages, state.draft.pages);
   const design = designChanges(state.published.config, state.draft.config);
   return <Modal title={t("Veröffentlichung prüfen")} description={t("Vergleichen Sie den gespeicherten Entwurf mit dem aktuellen Stand Ihrer Website.")}
     wide busy={busy} onClose={onClose} footer={<>
@@ -76,6 +80,7 @@ export function PublicationReview({ state, onClose, onConfirm, busy, error, onRe
       {failure.kind === "retry" && <span>{t("Ihr Entwurf bleibt gespeichert. Sie können es gleich noch einmal versuchen.")}</span>}
       {failure.kind === "conflict" && onReload && <Button onClick={onReload}>{t("Aktuellen Stand laden")}</Button>}</div></Notice>}
     {issues.length > 0 && <Notice tone="error"><strong>{t("Vor dem Veröffentlichen bitte ergänzen:")}</strong><ul className="cms-review-issues">{issues.slice(0, 5).map((issue, index) => <li key={index}>{t(issue.message, issue.values)}</li>)}</ul></Notice>}
+    {hints.length > 0 && <Notice><strong>{t("Hinweise zur Suche (blockieren die Veröffentlichung nicht):")}</strong><ul className="cms-review-issues">{hints.slice(0, 6).map((hint, index) => <li key={index}>{t(hint.message, hint.values)}</li>)}</ul>{hints.length > 6 && <span>{t("Weitere {p1} Hinweise zeigt die Seitenübersicht.", { p1: hints.length - 6 })}</span>}</Notice>}
     {onPreview && <div className="cms-review-preview" role="group" aria-label={t("Entwurf in der Vorschau prüfen")}>
       <span>{t("Entwurf ansehen als")}</span>
       {devices.map(device => <Button key={device.id} variant="quiet" disabled={busy} onClick={() => onPreview(firstPage, device.id)}><device.icon size={16} aria-hidden="true" />{t(device.label)}</Button>)}

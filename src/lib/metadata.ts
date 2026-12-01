@@ -2,11 +2,14 @@ import type {Metadata} from 'next';
 import type {PageContent,WebsiteContent} from './types';
 import {hasBilingualHomepage,languageForSlug,languageUrls,publishedPagePath} from './site-languages';
 import {shareImage,shareTexts} from './share-metadata';
+import {searchTitle} from './search-readiness.mjs';
 
 export function pageMetadata(page:PageContent,content:WebsiteContent,base:string,pages:readonly PageContent[]=content.pages):Metadata{
   const url=base+publishedPagePath(page.slug,hasBilingualHomepage(pages));
   const post=page.id.startsWith('post-')?content.posts?.find(post=>page.id===`post-${post.id}`):undefined;
-  const title=page.seo.title||`${page.title} | ${content.config.name}`;
+  // The own SEO title exactly as written; otherwise the page name, with the website's name while the result still appears in
+  // full in search results (about 580 px, src/lib/search-readiness.mjs), else without it.
+  const title=page.seo.title||searchTitle('',page.title,content.config.name);
   const description=page.seo.description;
   // Shared links use the search texts unless the page has its own share texts; <title> and description stay as they are.
   const share=shareTexts(page.seo.share,{title,description});
