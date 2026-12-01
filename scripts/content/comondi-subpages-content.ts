@@ -209,7 +209,7 @@ export function buildSubpages(current: WebsiteContent): Record<SubpageSlug, Subp
     },
 
     'leistungen/hybride-zusammenarbeit': {
-      seo: seo('Hybride Zusammenarbeit und Organisationsentwicklung | co:mondi', 'Hybride Zusammenarbeit mit co:mondi: Wir verbinden etablierte Methoden mit agilen Ansätzen, passend zu euren Strukturen, Ressourcen und Menschen.'),
+      seo: seo('Hybride Zusammenarbeit & Organisationsentwicklung | co:mondi', 'Hybride Zusammenarbeit mit co:mondi: Wir verbinden etablierte Methoden mit agilen Ansätzen, passend zu euren Strukturen, Ressourcen und Menschen.'),
       sections: [
         section('hybride-zusammenarbeit-start', 'comondi-planet-hero', 'Einstieg Hybride Zusammenarbeit', {
           subheading: 'Hybride Welt · Hybride Zusammenarbeit',
@@ -406,7 +406,7 @@ export function buildSubpages(current: WebsiteContent): Record<SubpageSlug, Subp
     },
 
     'aktuelles/outdoor-agile-survivor': {
-      seo: seo('Outdoor Agile Survivor | co:mondi', 'Outdoor Agile Survivor: agile Methoden draußen gemeinsam erleben und die Erfahrungen in den Arbeitsalltag übertragen. Mit den Modulen Scrum, Team, Eco und Live.'),
+      seo: seo('Outdoor Agile Survivor | co:mondi', 'Outdoor Agile Survivor: agile Methoden draußen gemeinsam erleben und in den Arbeitsalltag übertragen. Mit den Modulen Scrum, Team, Eco und Live.'),
       sections: [
         section('outdoor-agile-survivor-beitrag', 'comondi-article', 'Beitrag', {
           subheading: 'Zusammenarbeit & Agilität',
@@ -427,7 +427,7 @@ export function buildSubpages(current: WebsiteContent): Record<SubpageSlug, Subp
     },
 
     'aktuelles/abschluss-und-dann': {
-      seo: seo('Abschluss – und dann? | co:mondi', 'Abschluss – und dann? Ein zweitägiger Kurs mit Methoden der systemischen Beratung, um die eigene Situation zu reflektieren und den nächsten Schritt zu finden.'),
+      seo: seo('Abschluss – und dann? | co:mondi', 'Abschluss – und dann? Ein zweitägiger Kurs mit Methoden der systemischen Beratung: die eigene Situation reflektieren, den nächsten Schritt finden.'),
       sections: [
         section('abschluss-und-dann-beitrag', 'comondi-article', 'Beitrag', {
           subheading: 'Menschen & Entwicklung',
@@ -469,7 +469,7 @@ export function buildSubpages(current: WebsiteContent): Record<SubpageSlug, Subp
     },
 
     kontakt: {
-      seo: seo('Kontakt – lasst uns über euer Vorhaben sprechen | co:mondi', 'Kontaktiert Eva Lohmüller und Sebastian Kunerl bei co:mondi. Unternehmensberatung für Projekte, agile Transformation und Veränderung. München und Stuttgart.'),
+      seo: seo('Kontakt – lasst uns über euer Vorhaben sprechen | co:mondi', 'Kontaktiert Eva Lohmüller und Sebastian Kunerl: co:mondi berät aus München und Stuttgart zu Projekten, agiler Transformation und Veränderung.'),
       sections: [
         section('anfrage', 'comondi-contact', 'Kontakt', {
           subheading: 'Kontakt',

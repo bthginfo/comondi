@@ -12,6 +12,7 @@ import before from './fixtures/comondi-subpages-before.json';
 import type { CmsState, PageContent, Section, WebsiteContent } from '../src/lib/types';
 import { SECTION_TYPES } from '../src/lib/types';
 import { sectionSchema, websiteSchema } from '../src/lib/validation';
+import { searchSnippetCheck } from '../src/lib/search-readiness.mjs';
 import { createSection, sectionLibrary } from '../src/lib/section-library';
 import { sectionCapabilities } from '../src/components/admin/section-capabilities';
 import { comondiPageSectionTypes, comondiSectionGuides, entryWorld, factLines, magazineTopics, planetWorld, questionsHref, worldForText } from '../src/lib/comondi-sections';
@@ -93,8 +94,8 @@ test('the seed carries the new subpages with their own composition and checked m
   for (const slug of SUBPAGE_SLUGS) {
     const page = pageBySlug(newContent, slug);
     assert.deepEqual(page.sections, built[slug].sections, `${slug} matches the builder`);
-    assert.ok(page.seo.title.length >= 15 && page.seo.title.length <= 65, `${slug} title length ${page.seo.title.length}`);
-    assert.ok(page.seo.description.length >= 70 && page.seo.description.length <= 160, `${slug} description length ${page.seo.description.length}`);
+    // The search result rule (src/lib/search-readiness.mjs): titles in full up to about 580 px, descriptions at most 155 characters.
+    assert.deepEqual(searchSnippetCheck(page).issues, [], `${slug} search texts: ${page.seo.title} / ${page.seo.description.length} characters`);
     assert.ok(page.sections[0].content.heading.trim(), `${slug} opens with a heading`);
     assert.ok(!page.sections.some(section => ['comondi-inner', 'comondi-worlds', 'comondi-process', 'comondi-culture', 'comondi-proof', 'comondi-team', 'comondi-cta', 'comondi-legal'].includes(section.type)), `${slug} repeats no start page block`);
     const ids = page.sections.map(section => section.id);
