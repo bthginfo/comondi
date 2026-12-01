@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Check, Flag, Mail, MessagesSquare,
 import type { ComondiDesign, ContentItem, Section, SectionContent, SiteConfig } from "@/lib/types";
 import { entryWorld, factLines, magazineTopics, planetWorld, questionsHref, worldForText } from "@/lib/comondi-sections";
 import { ContentLink, EditableImage, EditableText } from "../editable";
+import { derivedFrom } from "../derived";
 import { AtlasPlanet } from "./atlas-planet";
 import { styles } from "./styles";
 
@@ -530,7 +531,7 @@ function PlacesSection(props: ComondiPageSectionProps) {
         {k.itemText(entry, index, "meta", "span", styles.eyebrow)}{k.itemText(entry, index, "title", k.sub)}{k.itemText(entry, index, "text", "p", styles.placeAddress)}
       </li>)}</ul>
     </div>
-    <div className={styles.placeMap} aria-hidden="true">
+    <div className={styles.placeMap} aria-hidden="true" {...derivedFrom(props.editable, "Karte: Orte und Namen kommen aus den Einträgen dieses Abschnitts, die Beschriftung der Verbindung steht darunter.")}>
       <svg viewBox="0 0 100 62.5" focusable="false">
         <g className={styles.placeGrid}>{[12.5, 25, 37.5, 50].map(y => <line key={`y${y}`} x1="0" x2="100" y1={y} y2={y} />)}{[20, 40, 60, 80].map(x => <line key={`x${x}`} y1="0" y2="62.5" x1={x} x2={x} />)}</g>
         {arc && <path d={arc} className={styles.placeArc} />}
@@ -558,7 +559,7 @@ function MagazineSection(props: ComondiPageSectionProps) {
   return <div className={styles.pgWrap}><div className={styles.magazine}>
     <div className={styles.magHead}>{k.text("subheading", "span", styles.eyebrow)}{k.text("heading", "p", styles.pgTitle)}{k.text("text", "p", styles.pgLead)}</div>
     {topics.length > 1 && (props.editable
-      ? <div className={styles.magFilter}>{k.text("attribution", "span", styles.magFilterLabel)}<span className={styles.magChip}>{k.text("caption", "span")}</span>{topics.map(name => <span key={name} className={styles.magChip}>{name}</span>)}</div>
+      ? <div className={styles.magFilter}>{k.text("attribution", "span", styles.magFilterLabel)}<span className={styles.magChip}>{k.text("caption", "span")}</span>{topics.map(name => <span key={name} className={styles.magChip} {...derivedFrom(props.editable, "Themenfilter: Die Themen entstehen aus der Zeile über dem Titel der Beiträge.")}>{name}</span>)}</div>
       : <div className={styles.magFilter} role="group" aria-label={k.c.attribution || "Nach Thema filtern"}>
         {k.c.attribution && <span className={styles.magFilterLabel} aria-hidden="true">{k.c.attribution}</span>}
         <button type="button" className={styles.magChip} aria-pressed={!topic} onClick={() => setTopic(undefined)}>{k.c.caption || "Alle"}</button>
@@ -635,7 +636,7 @@ function ArticleSection(props: ComondiPageSectionProps) {
     </div>
     <div className={styles.articleBody}>
       <div className={styles.articleAside}>
-        {k.items.length > 1 && <nav className={styles.toc} aria-label="Kapitel dieses Beitrags"><ol>{k.items.map((entry, index) => <li key={entry.id}>
+        {k.items.length > 1 && <nav className={styles.toc} aria-label="Kapitel dieses Beitrags" {...derivedFrom(props.editable, "Kapitelübersicht: Sie entsteht aus den Kapitelüberschriften dieses Beitrags.")}><ol>{k.items.map((entry, index) => <li key={entry.id}>
           <a href={`#${chapterId(index)}`} aria-current={!props.editable && active === index ? "location" : undefined}><span aria-hidden="true">{pad(index + 1)}</span>{entry.title}</a>
         </li>)}</ol></nav>}
         {(facts.facts.length > 0 || props.editable) && <aside className={styles.facts}>

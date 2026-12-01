@@ -36,6 +36,8 @@ export function EditableText({ as: Tag = "p", value, editable, onChange, classNa
     role={editable && !nativeHeading ? "textbox" : undefined} tabIndex={editable ? 0 : undefined}
     aria-label={editable && !nativeHeading ? t(label ?? "Text direkt bearbeiten") : undefined}
     aria-multiline={editable && !nativeHeading ? true : undefined} spellCheck={editable ? true : undefined}
+    // Canvas only: an empty field says what belongs there; outside the selected section it is not shown (canvas-editor.css).
+    data-placeholder={editable && !value ? t(nativeHeading ? "Überschrift eingeben" : Tag === "span" ? "Beschriftung eingeben" : "Text eingeben") : undefined}
     onPaste={editable ? (event) => {
       event.preventDefault();
       const text = event.clipboardData.getData("text/plain");
@@ -91,15 +93,17 @@ export function safeHref(href?: string) {
   return "#";
 }
 
-export function ContentLink({ href, editable, children, className = "", label, download, target, sponsored, current, editField, editItemId }: {
+export function ContentLink({ href, editable, children, className = "", label, download, target, sponsored, current, editField, editItemId, source }: {
   href?: string; editable?: boolean; children: ReactNode; className?: string; label?: string;
   download?: boolean; target?: "_blank"; sponsored?: boolean; current?: "page";
   editField?: "primaryHref" | "secondaryHref" | "href"; editItemId?: string;
+  /** Canvas only: where a link that is not edited here comes from (derivedFrom in derived.ts). Not on the website. */
+  source?: Record<`data-${string}`, string>;
 }) {
   const {t} = useAdminLanguage();
   const canEdit = useSectionContentEditable(editable);
   const { clientAnchors } = useContext(SiteInteractionContext);
-  if (editable) return <div className={className} data-content-link="">{children}
+  if (editable) return <div className={className} data-content-link="" {...source}>{children}
     {canEdit && editField && <button type="button" className="cms-canvas-link" data-canvas-link={editField}
       data-canvas-link-item={editItemId} aria-label={t("Linkziel bearbeiten")} title={t("Linkziel bearbeiten")}>
       <Link2 size={15} aria-hidden="true" />
@@ -142,6 +146,18 @@ export function EditableImage({ image, editable: canEdit, onChange, className = 
   const panelId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const figureRef = useRef<HTMLElement>(null);
+  // Small pictures (portraits, avatars, thumbnails) get the icon alone: the labelled chip would cover them and their
+  // neighbours ("Bild bearbeiten" over every face).
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const figure = figureRef.current;
+    if (!editable || !figure || typeof ResizeObserver === "undefined") return;
+    const measure = () => { const { width, height } = figure.getBoundingClientRect(); setCompact(width > 0 && (width < 170 || height < 90)); };
+    const observer = new ResizeObserver(measure);
+    observer.observe(figure); measure();
+    return () => observer.disconnect();
+  }, [editable]);
   useEffect(() => {
     if (!open) return;
     if (providedMedia !== undefined) {
@@ -191,15 +207,16 @@ export function EditableImage({ image, editable: canEdit, onChange, className = 
     } catch (reason) { setUploadError(reason instanceof Error ? reason.message : "Bitte versuchen Sie es erneut."); }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
   }
-  return <figure className={`ws-image ${className}${editable ? " ws-image-editable" : ""}`}>
+  return <figure ref={figureRef} className={`ws-image ${className}${editable ? " ws-image-editable" : ""}${compact ? " ws-image-editable--compact" : ""}`}>
     {current.src ? <img src={current.src} alt={current.alt} width={displayImage?.width||1300} height={displayImage?.height||900} srcSet={displayImage?.srcSet}
       style={{ objectPosition: current.position }} loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined} decoding="async" sizes={sizes||image?.sizes} />
       : <div className="ws-image-empty"><ImagePlus aria-hidden="true" /><span>{t("Bild hinzufügen")}</span></div>}
     {!editable && current.src && onOpen && <button type="button" className="ws-gallery-open-image" aria-label={openLabel ? `${openLabel} – ${current.alt || current.caption || "Photo"}` : `${current.alt || current.caption || "Bild"} – Großansicht öffnen`} aria-haspopup="dialog" onClick={event => { event.preventDefault(); event.stopPropagation(); onOpen(event.currentTarget); }}><span className="ws-gallery-open-cue" aria-hidden="true"><Maximize2 size={20} /></span></button>}
     {caption && current.caption && <figcaption>{current.caption}</figcaption>}
-    {editable && <button type="button" className="ws-image-edit-button" aria-controls={panelId}
-      onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}><ImagePlus size={16} /> {t(editLabel)}</button>}
+    {editable && <button type="button" className={`ws-image-edit-button${compact ? " ws-image-edit-button--compact" : ""}`} aria-controls={panelId}
+      aria-label={compact ? t(editLabel) : undefined} title={compact ? t(editLabel) : undefined}
+      onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}><ImagePlus size={16} aria-hidden="true" />{compact ? null : <> {t(editLabel)}</>}</button>}
     {editable && <dialog ref={dialogRef} id={panelId} className="ws-image-dialog" aria-labelledby={`${panelId}-title`}
       onCancel={() => setOpen(false)} onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) setOpen(false); }}>
       <div className="ws-image-dialog-head"><h2 id={`${panelId}-title`}>{t("Bild bearbeiten")}</h2><button type="button" className="ws-icon-button" aria-label={t("Schließen")} onClick={() => setOpen(false)}><X size={21} /></button></div>

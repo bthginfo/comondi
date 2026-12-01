@@ -1588,5 +1588,21 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "„{p1}“ wurde aus dem Entwurf gelöscht.": "“{p1}” was deleted from the draft.",
   "Wählen Sie die Seite, die Sie ändern möchten.": "Choose the page you want to change.",
   "„Seiten bearbeiten“ zeigt zuerst alle Seiten als Karten mit Stand, Abschnitten und SEO-Hinweis. Die Startseite steht oben; ein Klick auf eine Karte öffnet den Editor.": "“Edit pages” first shows every page as a card with its status, sections and search note. The homepage is at the top; select a card to open the editor.",
-  "Im Editor führt „Alle Seiten“ hierher zurück. Ungespeicherte Änderungen bleiben dabei erhalten.": "In the editor, “All pages” brings you back here. Unsaved changes are kept."
+  "Im Editor führt „Alle Seiten“ hierher zurück. Ungespeicherte Änderungen bleiben dabei erhalten.": "In the editor, “All pages” brings you back here. Unsaved changes are kept.",
+  "Überschrift eingeben": "Enter a heading",
+  "Beschriftung eingeben": "Enter a label",
+  "Text eingeben": "Enter text",
+  "Abschnitt öffnen": "Open section",
+  "Kopfbereich bearbeiten": "Edit header",
+  "Fußbereich bearbeiten": "Edit footer",
+  "Kopfbereich · aus den Einstellungen": "Header · from the settings",
+  "Fußbereich · aus den Einstellungen": "Footer · from the settings",
+  "Navigation bearbeiten": "Edit navigation",
+  "Link zur übergeordneten Seite: Er folgt dem Menüpunkt in den Einstellungen „Navigation & Fußbereich“.": "Link to the parent page: it follows the menu item in the settings “Navigation & footer”.",
+  "E-Mail-Adresse und Anschrift kommen aus den Einstellungen „Kontakt & Öffnungszeiten“.": "Email address and postal address come from the settings “Contact & opening hours”.",
+  "Kontaktformular: Die Beschriftungen ändern Sie in den Angaben dieses Abschnitts unter „Formulartexte“.": "Contact form: change its labels in this section's details under “Form texts”.",
+  "Kartenpunkte: die verlinkten Einträge dieses Abschnitts.": "Map pins: the linked entries of this section.",
+  "Themenfilter: Die Themen entstehen aus der Zeile über dem Titel der Beiträge.": "Topic filter: the topics come from the line above each article's title.",
+  "Kapitelübersicht: Sie entsteht aus den Kapitelüberschriften dieses Beitrags.": "Chapter index: it is built from this article's chapter headings.",
+  "Karte: Orte und Namen kommen aus den Einträgen dieses Abschnitts, die Beschriftung der Verbindung steht darunter.": "Map: places and names come from this section's entries; the label of the connection is below."
 };

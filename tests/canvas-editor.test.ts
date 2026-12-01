@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ContentLink, EditableImage, EditableText } from "../src/components/site/editable";
+import { derivedFrom } from "../src/components/site/derived";
+
+// Canvas editor (ported from the Hagn CMS): grips in CMS colours, compact image chips, empty optional fields only in
+// the selected section, header and footer that name their settings, and derived parts that name their source. None of
+// it may reach the website's markup.
+const read = (file: string) => readFileSync(file, "utf8");
+const image = { src: "/comondi/og.png", alt: "Beispiel", position: "50% 50%" as const };
+
+test("canvas-only markup stays off the website", () => {
+  assert.deepEqual(derivedFrom(false, "Aus den Einstellungen", { settings: "contact" }), {});
+  assert.deepEqual(derivedFrom(true, "Aus den Einstellungen", { settings: "contact", section: "s1" }), { "data-cms-source": "Aus den Einstellungen", "data-cms-source-section": "s1", "data-cms-source-settings": "contact" });
+  const link = renderToStaticMarkup(createElement(ContentLink, { href: "mailto:info@example.org", source: derivedFrom(false, "Quelle", { settings: "contact" }), children: "info@example.org" }));
+  assert.equal(link, '<a href="mailto:info@example.org" class="">info@example.org</a>');
+  const text = renderToStaticMarkup(createElement(EditableText, { value: "Hallo", as: "p" }));
+  assert.equal(text, '<p class="">Hallo</p>');
+  assert.equal(renderToStaticMarkup(createElement(EditableText, { value: "", as: "p" })), "");
+  const figure = renderToStaticMarkup(createElement(EditableImage, { image }));
+  assert.ok(!/compact|data-cms|ws-image-edit-button/.test(figure), figure);
+});
+
+test("the canvas marks empty fields and derived links", () => {
+  const empty = renderToStaticMarkup(createElement(EditableText, { value: "", as: "span", editable: true }));
+  assert.match(empty, /data-placeholder="Beschriftung eingeben"/);
+  assert.match(renderToStaticMarkup(createElement(EditableText, { value: "", as: "h2", editable: true })), /data-placeholder="Überschrift eingeben"/);
+  assert.doesNotMatch(renderToStaticMarkup(createElement(EditableText, { value: "Text", as: "p", editable: true })), /data-placeholder/);
+  const link = renderToStaticMarkup(createElement(ContentLink, { href: "mailto:a@b.de", editable: true, source: derivedFrom(true, "Quelle", { settings: "contact" }), children: "a@b.de" }));
+  assert.match(link, /data-content-link="" data-cms-source="Quelle" data-cms-source-settings="contact"/);
+});
+
+test("grips and chips use the CMS colours; empty optional fields show in the selected section only", () => {
+  const refinements = read("src/styles/admin-refinements.css");
+  assert.match(refinements, /\.cms-canvas-link\{[^}]*background:var\(--cms-surface[^}]*color:var\(--cms-accent-text/);
+  assert.match(refinements, /\.cms-canvas-link > svg\{[^}]*stroke:currentColor!important/);
+  assert.match(refinements, /\[data-section-id\]:not\(\.ws-section-selected\):not\(:hover\):not\(:focus-within\) \.cms-canvas-link\{visibility:hidden!important\}/);
+  assert.match(refinements, /\.ws-image-edit-button > svg\{[^}]*color:inherit!important/);
+  assert.match(read("src/components/site/editable.tsx"), /setCompact\(width > 0 && \(width < 170 \|\| height < 90\)\)/);
+  const canvas = read("src/styles/canvas-editor.css");
+  assert.match(canvas, /\[data-section-id\]:not\(\.ws-section-selected\) :is\(\.ws-editable-text\[data-placeholder\]:not\(:focus\), \[data-content-link\]:has\(> \.ws-editable-text\[data-placeholder\]:not\(:focus\)\), \.ws-image-editable:has\(> \.ws-image-empty\)\) \{ display: none !important; \}/);
+});
+
+test("header, footer and derived parts name where they are edited", () => {
+  const tools = read("src/components/admin/canvas-editor-tools.tsx");
+  assert.match(tools, /Kopfbereich · aus den Einstellungen/);
+  assert.match(tools, /onOpenSettings\("navigation"\)/);
+  assert.match(tools, /onOpenSettings\("contact"\)/);
+  assert.match(tools, /closest<HTMLElement>\("\[data-cms-source\]"\)/);
+  assert.match(read("src/components/admin/page-editor.tsx"), /<CanvasEditorTools onOpenSettings=\{embedded \? undefined : onOpenSettings\}/);
+  assert.match(read("src/components/admin/admin-app.tsx"), /<PageEditor onOpenSettings=\{owner \? openSettings : undefined\}/);
+  const site = read("src/components/site/comondi/comondi.tsx");
+  assert.match(site, /aria-label="Übergeordnete Seite" className=\{styles\.backNav\} \{\.\.\.derivedFrom\(editable,/);
+  assert.match(site, /source=\{derivedFrom\(editable, contactSource, \{ settings: "contact" \}\)\}/);
+  const pages = read("src/components/site/comondi/comondi-pages.tsx");
+  assert.match(pages, /aria-label="Kapitel dieses Beitrags" \{\.\.\.derivedFrom\(props\.editable,/);
+});

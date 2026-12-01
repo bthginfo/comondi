@@ -76,3 +76,19 @@
   .cms-repeater-actions > .cms-button { min-height: 38px; font-size: 12px; }
   .cms-icon-picker-field { min-height: 46px !important; }
 }
+/* Empty optional fields (a second button, a line above the heading, a picture a design can show) are not on the website.
+   The canvas shows them only in the selected section, where they can be filled in; elsewhere it looks like the site. */
+.ws-site.ws-site-editable [data-section-id]:not(.ws-section-selected) :is(.ws-editable-text[data-placeholder]:not(:focus), [data-content-link]:has(> .ws-editable-text[data-placeholder]:not(:focus)), .ws-image-editable:has(> .ws-image-empty)) { display: none !important; }
+/* Header and footer toolbar: they come from the settings (CanvasEditorTools, onOpenSettings). */
+.cms-canvas-chrome-toolbar { border-top: 2px solid var(--cms-accent, #c03f8f); }
+.cms-canvas-chrome-toolbar .cms-canvas-section-label { max-width: none; }
+/* Section toolbars give way to the persistent controls on touch screens; header and footer have none, so theirs stays,
+   with its label, wrapping on narrow canvases. */
+@media (max-width: 700px), (hover: none) and (pointer: coarse) { .cms-canvas-section-toolbar.cms-canvas-chrome-toolbar { display: flex; } }
+@container cms-canvas (max-width: 800px) { .cms-canvas-chrome-toolbar .cms-canvas-section-label { display: block; flex: 1 0 100%; white-space: normal; padding-bottom: 2px; } }
+/* Note on a part the design derives from other content or the settings (data-cms-source, derived.ts). */
+.cms-canvas-derived { position: absolute; z-index: 9; pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: min(460px, calc(100% - 16px)); padding: 6px 6px 6px 10px; border-radius: 8px; border-top: 2px solid var(--cms-accent, #c03f8f); background: var(--cms-surface, #fff); color: var(--cms-ink, #1d1d1f); font-size: 12px; line-height: 1.4; box-shadow: 0 4px 18px #0000002e; transform: scale(var(--cms-preview-inverse-scale, 1)); transform-origin: top left; }
+.cms-canvas-derived > svg { flex: none; color: var(--cms-accent-text, var(--cms-accent, #c03f8f)); }
+.cms-canvas-derived > span { flex: 1 1 180px; min-width: 0; }
+.cms-canvas-derived > .cms-canvas-text-button { color: var(--cms-accent-text, var(--cms-accent, #c03f8f)); font-weight: 600; }
+.cms-canvas-editor .ws-site [data-cms-source]:hover { outline: 1px dashed var(--cms-accent, #c03f8f); outline-offset: 3px; }

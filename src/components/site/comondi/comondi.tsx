@@ -24,6 +24,7 @@ import type { ComondiDesign } from "@/lib/types";
 import { styles } from "./styles";
 import { ComondiPageSection, hasComondiPageSection } from "./comondi-pages";
 import { planetWorld } from "@/lib/comondi-sections";
+import { derivedFrom } from "../derived";
 
 export function ComondiSite({ page, site, editable, selectedSectionId, onSectionSelect, onSectionChange, fallback }: VariantSiteProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -66,7 +67,8 @@ export function ComondiSite({ page, site, editable, selectedSectionId, onSection
   const sections = page.sections.filter(section => section.visible || editable);
   const firstSectionId = sections[0]?.id;
   // The Atlas map places the page's service worlds as pins around the opening.
-  const worldPins = (sections.find(section => section.type === "comondi-worlds")?.content.items ?? []).filter(entry => entry.href).map(entry => ({ id: entry.id, title: entry.title, href: entry.href }));
+  const worldPinSection = sections.find(section => section.type === "comondi-worlds");
+  const worldPins = (worldPinSection?.content.items ?? []).filter(entry => entry.href).map(entry => ({ id: entry.id, title: entry.title, href: entry.href }));
   // The Kosmos opening travels through the same service worlds, each with the planet it has in the explorer.
   const worldsSection = sections.find(section => section.type === "comondi-worlds");
   const journeyWorlds = useMemo<JourneyWorld[]>(() => (worldsSection?.content.items ?? [])
@@ -81,11 +83,11 @@ export function ComondiSite({ page, site, editable, selectedSectionId, onSection
     {!editable && designReview && <DesignSwitch design={design} onChange={setDesign} />}
     <ComondiNavigation site={site} slug={page.slug} editable={editable} motionEnabled={settings.enabled} paused={paused} onToggleMotion={toggleMotion} />
     <Main id="hauptinhalt" tabIndex={editable ? undefined : -1} data-site-main={editable ? "" : undefined}>
-      {parent && <nav aria-label="Übergeordnete Seite" className={styles.backNav}>
+      {parent && <nav aria-label="Übergeordnete Seite" className={styles.backNav} {...derivedFrom(editable, "Link zur übergeordneten Seite: Er folgt dem Menüpunkt in den Einstellungen „Navigation & Fußbereich“.", { settings: "navigation" })}>
         <ContentLink href={parent.href} editable={editable} className={styles.textLink}><ArrowLeft size={17} aria-hidden="true" /> {parent.label}</ContentLink>
       </nav>}
       {sections.map(section => section.type.startsWith("comondi-") ? <SectionHeadingProvider key={`${page.id}-${section.id}`} sectionId={section.id}>
-        <ComondiSection ambientPaused={paused} design={design} worldPins={worldPins} journeyWorlds={journeyWorlds} section={section} site={site} editable={editable} selected={selectedSectionId === section.id}
+        <ComondiSection ambientPaused={paused} design={design} worldPins={worldPins} worldPinSection={worldPinSection && { id: worldPinSection.id, name: worldPinSection.name || worldPinSection.content.heading }} journeyWorlds={journeyWorlds} section={section} site={site} editable={editable} selected={selectedSectionId === section.id}
           onSelect={() => onSectionSelect?.(section.id)} onChange={onSectionChange}
           pageId={page.id} hideSecondary={parent?.href === section.content.secondaryHref && firstSectionId === section.id} />
       </SectionHeadingProvider> : fallback(section))}
@@ -119,8 +121,10 @@ export function ComondiSite({ page, site, editable, selectedSectionId, onSection
   </div>;
 }
 
-export function ComondiSection({ section, site, editable = false, selected, onSelect, onChange, ambientPaused = false, pageId, hideSecondary, design = "kosmos", worldPins = [], journeyWorlds = [] }: VariantSectionProps & {
+export function ComondiSection({ section, site, editable = false, selected, onSelect, onChange, ambientPaused = false, pageId, hideSecondary, design = "kosmos", worldPins = [], worldPinSection, journeyWorlds = [] }: VariantSectionProps & {
   ambientPaused?: boolean; pageId?: string; hideSecondary?: boolean; design?: ComondiDesign; worldPins?: { id: string; title: string; href?: string }[];
+  /** The section the Atlas map takes its pins from when the opening has no links of its own (canvas note). */
+  worldPinSection?: { id: string; name: string };
   journeyWorlds?: JourneyWorld[];
 }) {
   const { content: c, design: d } = section;
@@ -175,6 +179,7 @@ export function ComondiSection({ section, site, editable = false, selected, onSe
     ...(d.buttonTextColor ? { "--cm-button-text": d.buttonTextColor } : {}),
   } as CSSProperties;
   const explorer = { items, editable, editItem: updateItem, feedback: settings.enabled && settings.interactionFeedback };
+  const contactSource = "E-Mail-Adresse und Anschrift kommen aus den Einstellungen „Kontakt & Öffnungszeiten“.";
 
   let content;
   switch (section.type) {
@@ -200,7 +205,8 @@ export function ComondiSection({ section, site, editable = false, selected, onSe
         <div className={styles.heroCopy}>{copy}</div>
         <div className={styles.heroVisual}>
           <div className={styles.heroGlow} aria-hidden="true" />
-          {design === "atlas" ? <AtlasMap editable={editable} label={c.image?.alt} links={related.length ? related.map(({ entry }) => ({ id: entry.id, title: entry.title, href: entry.href })) : worldPins} /> : editable ? <div className={styles.sceneEdit}>
+          {design === "atlas" ? <AtlasMap editable={editable} label={c.image?.alt} links={related.length ? related.map(({ entry }) => ({ id: entry.id, title: entry.title, href: entry.href })) : worldPins}
+            source={related.length ? derivedFrom(editable, "Kartenpunkte: die verlinkten Einträge dieses Abschnitts.") : derivedFrom(editable, `Kartenpunkte: die verlinkten Welten aus dem Abschnitt „${worldPinSection?.name ?? "Leistungswelten"}“.`, { section: worldPinSection?.id })} /> : editable ? <div className={styles.sceneEdit}>
             <EditableImage image={c.image} editable priority className={styles.sceneEditImage} onChange={value => update("image",value)} />
             {hint && <div className={styles.heroEditHint} data-item-id={hint.id}>{itemText(hint,hintIndex,"title","span")}{itemText(hint,hintIndex,"text")}</div>}
           </div> : <PlanetScene motionSettings={settings} poster={c.image?.src} label={c.image?.alt}
@@ -270,10 +276,10 @@ export function ComondiSection({ section, site, editable = false, selected, onSe
         <div className={styles.contactIntro}>
           {text("subheading", "span", styles.eyebrow)}{text("heading", "h2")}{text("text")}
         </div>
-        <div className={styles.formCard}><ContactForm editable={editable} informal compact copy={c.form} askPhone={Boolean(site.phone?.trim())} /></div>
+        <div className={styles.formCard} {...derivedFrom(editable, "Kontaktformular: Die Beschriftungen ändern Sie in den Angaben dieses Abschnitts unter „Formulartexte“.", { section: section.id })}><ContactForm editable={editable} informal compact copy={c.form} askPhone={Boolean(site.phone?.trim())} /></div>
         <div className={styles.contactDetails}>
-          <ContentLink editable={editable} href={`mailto:${site.email}`} className={styles.contactEmail}><Mail size={20} aria-hidden="true" />{site.email}<ArrowUpRight size={18} aria-hidden="true" /></ContentLink>
-          <address className={styles.contactAddress}><MapPin size={20} aria-hidden="true" /><span>{site.address}<br />{site.postalCode} {site.city}</span></address>
+          <ContentLink editable={editable} href={`mailto:${site.email}`} className={styles.contactEmail} source={derivedFrom(editable, contactSource, { settings: "contact" })}><Mail size={20} aria-hidden="true" />{site.email}<ArrowUpRight size={18} aria-hidden="true" /></ContentLink>
+          <address className={styles.contactAddress} {...derivedFrom(editable, contactSource, { settings: "contact" })}><MapPin size={20} aria-hidden="true" /><span>{site.address}<br />{site.postalCode} {site.city}</span></address>
           {(c.attribution || editable) && text("attribution", "p", styles.contactPeopleLabel)}
           <div className={styles.contactPeople}>{items.map((entry,i) => <article key={entry.id} data-item-id={entry.id} className={styles.contactPerson}>
             <div className={styles.contactPortrait}>{portrait(entry,i)}</div>

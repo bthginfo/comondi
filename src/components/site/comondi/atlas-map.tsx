@@ -36,10 +36,12 @@ const pinAngles = [208, 300, 22, 128, 250, 70];
  * The Atlas opening: two worlds — one drawn as terrain, one as a grid — overlap in the
  * co:mondi colour. The service worlds sit on an orbit around both and link to their pages.
  */
-export function AtlasMap({ links, editable = false, label }: { links: { id: string; title: string; href?: string }[]; editable?: boolean; label?: string }) {
+export function AtlasMap({ links, editable = false, label, source }: { links: { id: string; title: string; href?: string }[]; editable?: boolean; label?: string;
+  /** Canvas only: where the pins come from (derivedFrom); no attributes on the website. */
+  source?: Record<`data-${string}`, string> }) {
   const pins = links.slice(0, pinAngles.length);
   const id = useId().replace(/:/g, "");
-  return <div className={styles.atlasMap}>
+  return <div className={styles.atlasMap} {...source}>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label || "Zwei Welten, die sich überschneiden"}>
       <defs>
         <clipPath id={`${id}-left`}><circle cx={left.x} cy={left.y} r={left.r} /></clipPath>
