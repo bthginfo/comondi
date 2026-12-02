@@ -169,7 +169,7 @@ Das Ziel ist **nicht** eine Kopie der alten Folien im neuen Look, sondern **die 
 
 ### Schritt 1 · Alles lesen
 
-- **Mit Python:** den Baustein am Ende dieses Abschnitts ausführen, dann `folien = pptx_lesen()` und `pptx_uebersicht(folien)`. Er liest jede Folie in der richtigen Reihenfolge: Titel, Texte mit Einrückungsebene (auch in Gruppen), Tabellen, Diagrammwerte, Bilder (entpackt nach `pptx_bilder/`, mit Flächenanteil auf der Folie), Sprechernotizen und ob die Folie ausgeblendet ist. Er braucht keine Zusatzpakete.
+- **Mit Python:** den Baustein am Ende dieses Abschnitts ausführen, dann `folien = pptx_lesen()` und `pptx_uebersicht(folien)`. Er liest jede Folie in der richtigen Reihenfolge: Titel, Texte mit Einrückungsebene (auch in Gruppen), Tabellen, Diagrammwerte, Bilder (entpackt nach `pptx_bilder/` – auch Fotos in Platzhaltern, als Füllung runder Formen, in Gruppen und als Folienhintergrund –, mit Flächenanteil und fertigem Verweis `asset:folieNN_M`), Sprechernotizen und ob die Folie ausgeblendet ist. Er braucht keine Zusatzpakete.
 - **Ohne Python:** die PowerPoint mit den Mitteln deiner Plattform lesen. Diagrammwerte, Tabellen und Notizen besonders sorgfältig übernehmen; was du nicht lesen kannst, als `[…]` markieren und in der Antwort nennen.
 
 ### Schritt 2 · Inventar
@@ -225,10 +225,11 @@ Für die 2–4 wichtigsten Momente – die zentrale Idee, das Systembild, die ei
 
 ### Schritt 6 · Bilder
 
-- **Übernehmen:** Fotos, Screenshots, Produktbilder, inhaltliche Grafiken – meist Bilder mit größerem Flächenanteil.
-- **Weglassen:** Logos, Hintergründe, Deko-Elemente und Icons der alten Vorlage. Das Studio bringt eigene Icons und den Markenrahmen von {{brand.name}} mit.
-- **Mit Python einbetten:** `keynote_datei(DECK, bilder={'werkstatt': '/mnt/data/pptx_bilder/folie05_1.jpg'})` und auf der Folie `image: asset:werkstatt`. Nur JPG, PNG, GIF, WebP oder SVG – EMF, WMF und TIFF auslassen und als Bildidee beschreiben.
-- **Ohne Python:** `image:` mit einer Bildidee („Foto der neuen Werkstatt aus der alten Folie 5“). Der Nutzer zieht das Bild im Bearbeiten-Modus hinein.
+- **Immer übernehmen:** Fotos von Personen (Porträts neuer Kolleginnen und Kollegen, Team, Sprecher), Fotos von Orten und Produkten, Screenshots und inhaltliche Grafiken. Ein Porträt ist der Kern seiner Folie – nie durch einen Platzhalter ersetzen.
+- **Weglassen:** Logos, Deko-Elemente und Icons der alten Vorlage (`pptx_uebersicht` markiert Bilder, die auf vielen Folien wiederkehren). Das Studio bringt eigene Icons und den Markenrahmen von {{brand.name}} mit.
+- **Mit Python:** `pptx_uebersicht` zeigt je Bild den fertigen Verweis, z. B. `image: asset:folie05_1`. Genau so ins Skript schreiben – in `image:` der Folie (`media`, `fullbleed`, `title`, `persona`, `quote`, `mockup`) oder bei `people` in `items` je Person. `keynote_datei(DECK)` bettet diese Bilder selbst ein und meldet jedes fehlende Bild. Eigene Namen gehen über `bilder={'werkstatt': '/pfad/foto.jpg'}`.
+- **Layout mit Bildplatz wählen:** Hat die alte Folie ein Foto, braucht die neue einen Bildplatz – eine Begrüßung mit Porträt und zwei Fragen wird `media` (Fragen als `items`), nicht `qa`.
+- **Ohne Python** (oder über die CMS-Verbindung, die keine Bilddateien überträgt): `image:` mit einer Bildidee („Porträt von Philipp Gersten aus der alten Folie 5“) und dem Nutzer in der Antwort sagen, welche Fotos er einsetzen muss. Bei vielen Fotos besser: im Studio Menü (…) → „PowerPoint importieren“ – das übernimmt alle Fotos automatisch; danach kannst du die Präsentation überarbeiten (`asset:`-Verweise unverändert lassen).
 
 ### Schritt 7 · Sprechernotizen
 
@@ -242,45 +243,65 @@ Die Notizen der PowerPoint sind die Grundlage: auf 40–90 gesprochene Wörter b
 - [ ] Jede Folie hat eine passende Vorlage oder eine bewusst entworfene eigene Szene; Layout-Mix, nie dreimal dasselbe hintereinander.
 - [ ] Keine alten Farben, Schriften, Logos oder Rahmen – nur der Markenrahmen (Teil 01).
 - [ ] Zahlen identisch mit dem Original, mit `source`.
+- [ ] Jedes Foto der PowerPoint (vor allem Porträts) steht als `asset:folieNN_M` auf seiner Folie; `keynote_datei` meldet keine fehlenden Bilder.
 - [ ] Sprache durchgehend; bei zweisprachigen Präsentationen alle `@en`-Felder.
 
 ### Schritt 9 · Antwort
 
-Ergebnis ausliefern (mit Python `keynote_datei(DECK)` und Download-Link; ohne Python das komplette Skript als einen Codeblock (Abschnitt 00, „Ausgabe – ohne Code-Interpreter“)) und in zwei, drei Sätzen sagen: aus wie vielen PowerPoint-Folien wie viele Keynote-Folien wurden, was zusammengelegt oder in die Notizen verschoben wurde, welche Bilder noch fehlen.
+Ergebnis ausliefern (mit Python `keynote_datei(DECK)` und Download-Link; ohne Python das komplette Skript als einen Codeblock (Abschnitt 00, „Ausgabe – ohne Code-Interpreter“)) und in zwei, drei Sätzen sagen: aus wie vielen PowerPoint-Folien wie viele Folien wurden, wie viele Fotos übernommen sind, was zusammengelegt oder in die Notizen verschoben wurde, welche Bilder noch fehlen.
 
 Wer lieber selbst zuordnet, nutzt im Studio Menü (…) → „PowerPoint importieren“: ein Layout-Vorschlag je Folie mit Begründung, frei änderbar – auch ganz ohne KI.
 
 ### Python-Baustein: PowerPoint lesen
 
 ```python
-import os, posixpath, zipfile
+import io, os, posixpath, tempfile, zipfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 
 NS = {
     'p': 'http://schemas.openxmlformats.org/presentationml/2006/main',
     'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
     'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
     'c': 'http://schemas.openxmlformats.org/drawingml/2006/chart',
+    'mc': 'http://schemas.openxmlformats.org/markup-compatibility/2006',
 }
 R_ID = '{%s}id' % NS['r']
 R_EMBED = '{%s}embed' % NS['r']
+EINBETTBAR = ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg')
 
 
 def pptx_finden():
-    """Neueste hochgeladene .pptx-Datei."""
-    gefunden = [os.path.join(o, n) for o in {'/mnt/data', os.getcwd()} if os.path.isdir(o) for n in os.listdir(o) if n.lower().endswith('.pptx')]
+    """Neueste hochgeladene .pptx-Datei (Claude: /mnt/user-data/uploads, ChatGPT: /mnt/data)."""
+    orte = dict.fromkeys(['/mnt/user-data/uploads', '/mnt/data', '/mnt/user-data/outputs', os.getcwd()])
+    gefunden = [os.path.join(o, n) for o in orte if os.path.isdir(o) for n in os.listdir(o) if n.lower().endswith('.pptx')]
     if not gefunden:
-        raise FileNotFoundError('Keine .pptx gefunden - Pfad angeben: pptx_lesen("/mnt/data/datei.pptx").')
+        raise FileNotFoundError('Keine .pptx gefunden - Pfad angeben: pptx_lesen("/pfad/zur/datei.pptx").')
     return max(gefunden, key=os.path.getmtime)
+
+
+def pptx_bilder_ordner():
+    """Beschreibbarer Ordner für die entpackten Bilder; keynote_datei() sucht dort nach asset:folieNN_M."""
+    for basis in (os.getcwd(), tempfile.gettempdir()):
+        if os.access(basis, os.W_OK):
+            return os.path.join(basis, 'pptx_bilder')
+    raise PermissionError('Kein beschreibbarer Ordner für Bilder.')
 
 
 def pptx_lesen(pfad=None, bilder_ordner=None):
     """Liest eine PowerPoint vollständig: je Folie Titel, Texte (mit Einrückungsebene), Tabellen,
-    Diagrammwerte, Bilder (werden entpackt) und Sprechernotizen. Nur Standardbibliothek."""
+    Diagrammwerte, Bilder und Sprechernotizen. Bilder werden entpackt – auch Fotos in Platzhaltern, als
+    Füllung einer Form (runde Porträts), in Gruppen und als Folienhintergrund – und heißen wie ihr
+    Verweis im Skript: folie05_1 → image: asset:folie05_1. Nur Standardbibliothek; mit PIL wird zugeschnitten."""
     pfad = pfad or pptx_finden()
     paket = zipfile.ZipFile(pfad)
     namen = set(paket.namelist())
-    ziel = bilder_ordner or os.path.join(os.path.dirname(os.path.abspath(pfad)), 'pptx_bilder')
+    ziel = bilder_ordner or pptx_bilder_ordner()
+    os.makedirs(ziel, exist_ok=True)
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
 
     def lesen(teil):
         return ET.fromstring(paket.read(teil)) if teil in namen else None
@@ -313,23 +334,106 @@ def pptx_lesen(pfad=None, bilder_ordner=None):
             reihen.append({'name': ' '.join(v.text or '' for v in ser.findall('c:tx//c:v', NS)), 'kategorien': [v.text for v in ser.findall('c:cat//c:pt/c:v', NS)] or [v.text for v in ser.findall('c:xVal//c:pt/c:v', NS)], 'werte': werte})
         return {'art': art, 'titel': ' '.join(t.text or '' for t in wurzel.findall('.//c:title//a:t', NS)), 'reihen': reihen}
 
+    platz_cache = {}
+
+    def platzhalter(teil):
+        """Größen der Platzhalter eines Layouts samt Master – Fotos in Platzhaltern erben dort ihre Größe."""
+        if not teil or teil in platz_cache:
+            return platz_cache.get(teil, {})
+        groessen = {}
+        wurzel = lesen(teil)
+        if wurzel is not None:
+            for ziel_teil, typ in beziehungen(teil).values():
+                if typ == 'slideMaster' and ziel_teil:
+                    groessen.update(platzhalter(ziel_teil))
+            for form in wurzel.iter():
+                if form.tag.rsplit('}', 1)[-1] not in ('sp', 'pic'):
+                    continue
+                ph = form.find('./*/p:nvPr/p:ph', NS)
+                ext = form.find('p:spPr/a:xfrm/a:ext', NS)
+                if ph is None or ext is None:
+                    continue
+                masse = (int(ext.get('cx')), int(ext.get('cy')))
+                if ph.get('idx'):
+                    groessen[('idx', ph.get('idx'))] = masse
+                groessen[('type', ph.get('type', 'body'))] = masse
+        platz_cache[teil] = groessen
+        return groessen
+
     praesentation = lesen('ppt/presentation.xml')
     groesse = praesentation.find('p:sldSz', NS)
-    flaeche = int(groesse.get('cx')) * int(groesse.get('cy')) if groesse is not None else 1
+    breite, hoehe = (int(groesse.get('cx')), int(groesse.get('cy'))) if groesse is not None else (12192000, 6858000)
     prels = beziehungen('ppt/presentation.xml')
     folien = []
     for nr, eintrag in enumerate(praesentation.find('p:sldIdLst', NS), 1):
         teil = prels[eintrag.get(R_ID)][0]
         wurzel = lesen(teil)
         frels = beziehungen(teil)
+        layout_teil = next((z for z, typ in frels.values() if typ == 'slideLayout'), None)
         folie = {'nr': nr, 'ausgeblendet': wurzel.get('show') == '0', 'titel': '', 'texte': [], 'tabellen': [], 'diagramme': [], 'bilder': [], 'notizen': ''}
+
+        def bild(fuellung, form=None, hintergrund=False):
+            blip = fuellung.find('a:blip', NS) if fuellung is not None else None
+            quelle = frels.get(blip.get(R_EMBED), (None, ''))[0] if blip is not None else None
+            if not quelle or quelle not in namen:
+                return
+            info = form.find('./*/p:cNvPr', NS) if form is not None else None
+            ph = form.find('./*/p:nvPr/p:ph', NS) if form is not None else None
+            ausdehnung = form.find('p:spPr/a:xfrm/a:ext', NS) if form is not None else None
+            masse = (breite, hoehe) if hintergrund else (int(ausdehnung.get('cx')), int(ausdehnung.get('cy'))) if ausdehnung is not None else None
+            if masse is None and ph is not None:
+                groessen = platzhalter(layout_teil)
+                masse = groessen.get(('idx', ph.get('idx'))) or groessen.get(('type', ph.get('type', 'body')))
+            name = f"folie{nr:02d}_{len(folie['bilder']) + 1}"
+            endung = posixpath.splitext(quelle)[1].lower()
+            daten = paket.read(quelle)
+            schnitt = fuellung.find('a:srcRect', NS)
+            raender = [max(0, int(schnitt.get(k, 0))) / 100000 for k in 'ltrb'] if schnitt is not None else [0, 0, 0, 0]
+            hinweis = ''
+            if Image and (endung in ('.tif', '.tiff', '.bmp') or (sum(raender) > 0.005 and endung in ('.jpg', '.jpeg', '.png', '.webp'))):
+                try:
+                    foto = Image.open(io.BytesIO(daten))
+                    b, h = foto.size
+                    if sum(raender) > 0.005:
+                        foto = foto.crop((round(b * raender[0]), round(h * raender[1]), round(b * (1 - raender[2])), round(h * (1 - raender[3]))))
+                    puffer = io.BytesIO()
+                    if endung in ('.jpg', '.jpeg'):
+                        foto.convert('RGB').save(puffer, 'JPEG', quality=90)
+                    else:
+                        foto.save(puffer, 'PNG')
+                        endung = '.png'
+                    daten = puffer.getvalue()
+                except Exception:
+                    pass
+            if endung not in EINBETTBAR:
+                hinweis = f'nicht einbettbar ({endung}) - als Bildidee beschreiben'
+            datei = None
+            if not hinweis:
+                datei = os.path.join(ziel, name + ('.jpg' if endung == '.jpeg' else endung))
+                with open(datei, 'wb') as ausgabe:
+                    ausgabe.write(daten)
+            folie['bilder'].append({
+                'asset': name if datei else None,
+                'datei': datei,
+                'quelle': quelle,
+                'beschreibung': (info.get('descr') or info.get('name') or '') if info is not None else '',
+                'flaeche_prozent': round(100 * masse[0] * masse[1] / (breite * hoehe)) if masse else None,
+                'hintergrund': hintergrund,
+                'hinweis': hinweis,
+            })
 
         def formen(baum):
             for form in baum:
                 art = form.tag.rsplit('}', 1)[-1]
-                if art == 'grpSp':
+                if art == 'AlternateContent':
+                    zweig = form.find('mc:Fallback', NS)
+                    zweig = zweig if zweig is not None else form.find('mc:Choice', NS)
+                    if zweig is not None:
+                        formen(zweig)
+                elif art == 'grpSp':
                     formen(form)
                 elif art == 'sp':
+                    bild(form.find('p:spPr/a:blipFill', NS), form)
                     platz = form.find('p:nvSpPr/p:nvPr/p:ph', NS)
                     typ = platz.get('type', 'body') if platz is not None else 'text'
                     koerper = form.find('p:txBody', NS)
@@ -350,19 +454,9 @@ def pptx_lesen(pfad=None, bilder_ordner=None):
                         if daten:
                             folie['diagramme'].append(daten)
                 elif art == 'pic':
-                    blip = form.find('.//a:blip', NS)
-                    quelle = frels.get(blip.get(R_EMBED), (None, ''))[0] if blip is not None else None
-                    if not quelle or quelle not in namen:
-                        continue
-                    os.makedirs(ziel, exist_ok=True)
-                    datei = os.path.join(ziel, f"folie{nr:02d}_{len(folie['bilder']) + 1}{posixpath.splitext(quelle)[1].lower()}")
-                    with open(datei, 'wb') as ausgabe:
-                        ausgabe.write(paket.read(quelle))
-                    info = form.find('p:nvPicPr/p:cNvPr', NS)
-                    ausdehnung = form.find('p:spPr/a:xfrm/a:ext', NS)
-                    anteil = round(100 * int(ausdehnung.get('cx')) * int(ausdehnung.get('cy')) / flaeche) if ausdehnung is not None else None
-                    folie['bilder'].append({'datei': datei, 'beschreibung': (info.get('descr') or info.get('name') or '') if info is not None else '', 'flaeche_prozent': anteil})
+                    bild(form.find('p:blipFill', NS), form)
 
+        bild(wurzel.find('p:cSld/p:bg/p:bgPr/a:blipFill', NS), hintergrund=True)
         formen(wurzel.find('p:cSld/p:spTree', NS))
         for ziel_teil, typ in frels.values():
             if typ == 'notesSlide' and ziel_teil:
@@ -372,11 +466,16 @@ def pptx_lesen(pfad=None, bilder_ordner=None):
                     if platz is not None and platz.get('type') == 'body':
                         folie['notizen'] = '\n'.join(absaetze(form))
         folien.append(folie)
+    # Dasselbe Bild auf vielen Folien ist Logo oder Deko der alten Vorlage.
+    haeufig = Counter(b['quelle'] for f in folien for b in {x['quelle']: x for x in f['bilder']}.values())
+    for f in folien:
+        for b in f['bilder']:
+            b['wiederkehrend'] = haeufig[b['quelle']] if haeufig[b['quelle']] >= 3 else 0
     return folien
 
 
 def pptx_uebersicht(folien):
-    """Druckt den Inhalt kompakt – die Grundlage für Gliederung und Zuordnung."""
+    """Druckt den Inhalt kompakt – die Grundlage für Gliederung und Zuordnung, mit dem fertigen Bildverweis."""
     for f in folien:
         print(f"\n=== Folie {f['nr']}{' (ausgeblendet)' if f['ausgeblendet'] else ''}: {f['titel'] or '(ohne Titel)'}")
         for block in f['texte']:
@@ -388,15 +487,25 @@ def pptx_uebersicht(folien):
             for reihe in d['reihen']:
                 print(f"    {reihe['name']}: " + ', '.join(f'{k} = {w}' for k, w in zip(reihe['kategorien'], reihe['werte'])))
         for b in f['bilder']:
-            print(f"  [Bild, {b['flaeche_prozent']} % der Folie] {b['datei']} {b['beschreibung']}")
+            art = 'Hintergrundbild' if b['hintergrund'] else 'Bild'
+            groesse = f"{b['flaeche_prozent']} % der Folie" if b['flaeche_prozent'] is not None else 'Größe unbekannt'
+            if b['hinweis']:
+                print(f"  [{art}, {groesse}] {b['hinweis']} {b['beschreibung']}")
+            elif b['wiederkehrend']:
+                print(f"  [{art}, {groesse}, auf {b['wiederkehrend']} Folien - Logo oder Deko, weglassen] asset:{b['asset']}")
+            else:
+                print(f"  [{art}, {groesse}] image: asset:{b['asset']}  {b['beschreibung']}")
         if f['notizen']:
             print('  Notizen: ' + f['notizen'].replace('\n', ' '))
+    anzahl = sum(1 for f in folien for b in f['bilder'] if b['asset'] and not b['wiederkehrend'])
+    if anzahl:
+        print(f"\n{anzahl} Bilder entpackt. Den Verweis (image: asset:folieNN_M) so ins Skript schreiben - keynote_datei() bettet die Bilder selbst ein.")
 ```
 
 Aufruf:
 
 ```python
-folien = pptx_lesen()        # neueste .pptx in /mnt/data – oder pptx_lesen('/mnt/data/alt.pptx')
+folien = pptx_lesen()        # neueste hochgeladene .pptx – oder pptx_lesen('/mnt/user-data/uploads/alt.pptx')
 pptx_uebersicht(folien)      # Inventar zum Lesen; die Daten stecken in folien[i]['texte'], ['tabellen'], ['diagramme'], ['bilder'], ['notizen']
 ```
 

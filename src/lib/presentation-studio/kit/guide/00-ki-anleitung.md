@@ -42,8 +42,8 @@ Die Datei ist Präsentation und Editor in einem. Sie besteht aus diesen Teilen:
 
 1. **Neue Präsentation** aus einem Briefing (Chat, Notizen, Word, PDF, Excel, PowerPoint): Deck-Skript schreiben → `keynote_datei(DECK)` → Download-Link.
 2. **Bestehende Präsentation ändern**, wenn die Datei schon eine enthält (der Titel im Kopfblock ist dann nicht „Präsentations-Studio“): `print(skript())` lesen, gezielt ändern, mit `keynote_datei(DECK)` neu schreiben. Felder `id`, `layer`, `anim`, `geo` und `tweaks` sowie `asset:`-Verweise unverändert lassen – sie stammen aus dem Bearbeiten-Modus.
-3. **Alte PowerPoint ins Design von {{brand.name}} überführen** (der Nutzer legt die .pptx zusammen mit dieser Datei in den Chat): alles auslesen (Python-Baustein „PowerPoint lesen“ in Abschnitt 04), Story neu bauen, je Folie die passende Vorlage oder eine eigene Szene, Daten exakt übernehmen, Bilder einbetten – das ganze Vorgehen mit Qualitätsprüfung steht in **Abschnitt 04, Teil 6**. Nicht Folie für Folie abbilden. Will der Nutzer selbst zuordnen: im Studio Menü (…) → „PowerPoint importieren“ (Vorschlag je Folie, frei änderbar).
-4. **Bilder einbetten**, die der Nutzer hochlädt: `keynote_datei(DECK, bilder={'team': '/mnt/data/team.jpg'})` und in der Folie `image: asset:team`.
+3. **Alte PowerPoint ins Design von {{brand.name}} überführen** (der Nutzer legt die .pptx zusammen mit dieser Datei in den Chat): alles auslesen (Python-Baustein „PowerPoint lesen“ in Abschnitt 04), Story neu bauen, je Folie die passende Vorlage oder eine eigene Szene, Daten exakt übernehmen, Fotos übernehmen (Porträts immer) – das ganze Vorgehen mit Qualitätsprüfung steht in **Abschnitt 04, Teil 6**. Nicht Folie für Folie abbilden. Will der Nutzer selbst zuordnen: im Studio Menü (…) → „PowerPoint importieren“ (Vorschlag je Folie, frei änderbar).
+4. **Bilder einbetten**, die der Nutzer hochlädt: `keynote_datei(DECK, bilder={'team': '/mnt/user-data/uploads/team.jpg'})` (ChatGPT: `/mnt/data/team.jpg`) und in der Folie `image: asset:team`.
 5. **Vorlagen anpassen und eigene Folien gestalten**: Abschnitt 04 (Vorlage wählen und anpassen) und 05 (eigene Szenen mit Beispiel), alle Vorlagen-Skripte im Vorlagen-Katalog (Abschnitt 06).
 6. **Fragen zur Bedienung** beantworten (Abschnitt „Bedienung“ unten).
 
@@ -81,27 +81,32 @@ Etwa eine Folie pro Minute plus Titel, Agenda, Kapitel und Abschluss: **10 min �
 4. **Eine Aussage pro Folie.** Headline = ganzer Satz mit Punkt, zweite Zeile in `subtitle`.
 5. **Jede Folie hat `notes: |`** als letztes Feld: 40–90 Wörter Sprechertext, zwei Leerzeichen eingerückt.
 6. **Keine erfundenen Fakten**: keine Zahlen, Zitate, Studien, Kunden, Namen oder Quellen, die nicht im Briefing/Material stehen oder allgemein belegt sind. Fehlt etwas: Platzhalter `[…]` oder `source: Beispieldaten`, und in `notes` darauf hinweisen. Die Zahlen in den Archetypen sind Beispieldaten – nie übernehmen.
-7. **Bilder**: vom Nutzer hochgeladene Bilder über `bilder=` einbetten. Sonst bei `image:` eine Bildidee in einem Satz – sie erscheint als gestalteter Platzhalter, den der Nutzer im Bearbeiten-Modus ersetzt. `asset:hero` ist ein mitgeliefertes Beispielfoto der Marke. Andere `asset:`-Namen nie erfinden.
+7. **Bilder**: vom Nutzer hochgeladene Bilder über `bilder=` einbetten, Fotos aus einer mitgelieferten PowerPoint über ihren Verweis `asset:folieNN_M` (Abschnitt 04, Teil 6) – ein Porträt nie durch einen Platzhalter ersetzen. Sonst bei `image:` eine Bildidee in einem Satz – sie erscheint als gestalteter Platzhalter, den der Nutzer im Bearbeiten-Modus ersetzt. `asset:hero` ist ein mitgeliefertes Beispielfoto der Marke. Andere `asset:`-Namen nie erfinden – nur `asset:hero`, eigene Namen aus `bilder=` und die Verweise aus `pptx_uebersicht`.
 8. **Rhythmus**: nie dreimal hintereinander dasselbe Layout; alle 4–6 Folien eine Atempause (`statement`, `chapter`, `fullbleed`, `quote`); ab 12 Folien Kapitel.
 9. **Vorlagen zuerst**: Für jede Folie eine passende Vorlage aus der Bibliothek wählen (Übersicht am Ende dieses Teils, Skript mit `archetyp('id')`) – Diagramme (`columns`, `line`, `donut`, `kpi`, `funnel`, `rings`, `waterfall`, `versus`, `progress`), Vergleiche (`table`, `options`, `matrix`, `compare`, `swot`, `venn`), Abläufe (`process`, `timeline`, `roadmap`, `journey`, `pyramid`, `cycle`, `stairs`, `tree`, `checklist`), Raster (`icongrid`), Text (`prose`, `textcols`, `bigtext`, `qa`, `letter`), Produkt & UX (`hub`, `phases`, `pipeline`, `insight`, `sequence`, `kit`, `areas`, `device`, `persona`, `mockup`), freie Szenen. Eigene Szenen (`custom`) dort, wo keine Vorlage passt, und für 2–4 Schlüsselmomente.
 10. Kein Emoji, keine Ausrufezeichen-Ketten.
 
 ## Python-Baustein (Code-Interpreter)
 
-Führe **zuerst diesen Baustein unverändert aus**. Er findet diese Datei (hochgeladene Dateien liegen meist in `/mnt/data`), liest Skript und Bibliothek und schreibt die neue Präsentation.
+Führe **zuerst diesen Baustein unverändert aus**. Er findet diese Datei (hochgeladene Dateien liegen bei Claude in `/mnt/user-data/uploads`, bei ChatGPT in `/mnt/data`), liest Skript und Bibliothek und schreibt die neue Präsentation.
 
 ```python
-import base64, html, io, json, os, re, secrets
+import base64, html, io, json, os, re, secrets, tempfile
 
 LAYOUTS = ["title","chapter","statement","bullets","cards","process","timeline","stats","compare","media","fullbleed","quote","chart","orbit","code","people","agenda","closing","custom","columns","line","donut","matrix","funnel","journey","roadmap","table","text","summary","swot","pyramid","kpi","options","rings","progress","cycle","venn","tree","icongrid","waterfall","versus","stairs","checklist","prose","textcols","bigtext","qa","letter","hub","phases","pipeline","insight","sequence","kit","areas","device","persona","mockup"]
 DECK_RE = re.compile(r'(<\!--KN:DECK--><script[^>]*>\n?)(.*?)(<\/script><\!--/KN:DECK-->)', re.S)
 DATA_RE = re.compile(r'(<\!--KN:DATA--><script[^>]*>)(.*?)(<\/script><\!--/KN:DATA-->)', re.S)
 
 
+def such_ordner():
+    """Wo Chat-KIs hochgeladene und erzeugte Dateien ablegen: Claude (/mnt/user-data/…), ChatGPT (/mnt/data), Arbeitsordner."""
+    return list(dict.fromkeys(['/mnt/user-data/uploads', '/mnt/data', '/mnt/user-data/outputs', os.getcwd()]))
+
+
 def studio_finden():
     """Neueste HTML-Datei mit dieser Anleitung (hochgeladen oder zuletzt erzeugt)."""
     gefunden = set()
-    for ordner in {'/mnt/data', os.getcwd()}:
+    for ordner in such_ordner():
         if not os.path.isdir(ordner):
             continue
         for name in os.listdir(ordner):
@@ -194,17 +199,36 @@ def _bild(pfad):
         raise ValueError(f'{pfad}: nur jpg, png, gif, webp oder svg.')
     with open(pfad, 'rb') as datei:
         daten = datei.read()
-    if len(daten) > 1_500_000 and mime in ('jpeg', 'png', 'webp'):
+    if len(daten) > 900_000 and mime in ('jpeg', 'png', 'webp'):
+        # Große Fotos verkleinern, damit die Datei handlich bleibt (2000 px reichen für jede Folie).
         try:
             from PIL import Image
             bild = Image.open(io.BytesIO(daten))
-            bild.thumbnail((2400, 2400))
+            bild.thumbnail((2000, 2000))
             puffer = io.BytesIO()
-            bild.convert('RGB').save(puffer, 'JPEG', quality=85)
-            daten, mime = puffer.getvalue(), 'jpeg'
+            if mime == 'png' and bild.mode in ('RGBA', 'LA', 'P'):
+                bild.save(puffer, 'PNG', optimize=True)
+            else:
+                bild.convert('RGB').save(puffer, 'JPEG', quality=85)
+                mime = 'jpeg'
+            if puffer.tell() < len(daten):
+                daten = puffer.getvalue()
+            else:
+                mime = {'jpg': 'jpeg', 'jpeg': 'jpeg'}.get(endung, endung)
         except Exception:
             pass
     return f'data:image/{mime};base64,' + base64.b64encode(daten).decode('ascii')
+
+
+def _pptx_bild(name):
+    """Ein von pptx_lesen() entpacktes Bild (folie05_1.jpg …) – in einem der Ordner, die pptx_lesen() benutzt."""
+    for basis in dict.fromkeys([os.getcwd(), tempfile.gettempdir(), '/mnt/data', '/home/claude']):
+        bilder = os.path.join(basis, 'pptx_bilder')
+        if os.path.isdir(bilder):
+            for datei in sorted(os.listdir(bilder)):
+                if os.path.splitext(datei)[0] == name:
+                    return os.path.join(bilder, datei)
+    return None
 
 
 def keynote_datei(deck, bilder=None, quelle=None, dateiname=None):
@@ -221,6 +245,13 @@ def keynote_datei(deck, bilder=None, quelle=None, dateiname=None):
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', name):
             raise ValueError(f'Bildname "{name}": nur Buchstaben, Ziffern, - und _.')
         assets[name] = _bild(pfad)
+    # Bilder aus der PowerPoint (asset:folie05_1 …) bettet die Funktion selbst ein.
+    for name in dict.fromkeys(re.findall(r'asset:([A-Za-z0-9_-]+)', deck)):
+        if name not in assets and _pptx_bild(name):
+            assets[name] = _bild(_pptx_bild(name))
+    fehlend = [name for name in dict.fromkeys(re.findall(r'asset:([A-Za-z0-9_-]+)', deck)) if name not in assets]
+    if fehlend:
+        hinweise.append('Bilder fehlen und erscheinen als Platzhalter: ' + ', '.join('asset:' + n for n in fehlend) + ' - Datei mit bilder={...} übergeben oder pptx_lesen() erneut ausführen.')
     treffer = re.search(r'^title\s*:\s*(.+)$', deck, re.M)
     titel = treffer.group(1).strip() if treffer else 'Präsentation'
     sicher = re.sub(r'<(/script|!--)', r'<\\\1', deck, flags=re.I)
@@ -232,14 +263,14 @@ def keynote_datei(deck, bilder=None, quelle=None, dateiname=None):
     for alt, neu in (('ä', 'ae'), ('ö', 'oe'), ('ü', 'ue'), ('ß', 'ss')):
         name = name.replace(alt, neu)
     name = re.sub(r'[^a-z0-9]+', '-', name).strip('-')[:60] or 'praesentation'
-    ordner = '/mnt/data' if os.path.isdir('/mnt/data') and os.access('/mnt/data', os.W_OK) else os.getcwd()
+    ordner = next((o for o in ('/mnt/user-data/outputs', '/mnt/data') if os.path.isdir(o) and os.access(o, os.W_OK)), os.getcwd())
     ziel = os.path.join(ordner, name + '.html')
     if os.path.abspath(ziel) == os.path.abspath(quelle):
         ziel = os.path.join(ordner, name + '-' + secrets.token_hex(2) + '.html')
     with open(ziel, 'w', encoding='utf-8') as datei:
         datei.write(seite)
     anzahl = len(re.findall(r'^layout\s*:', deck, re.M))
-    print(f'{anzahl} Folien -> {ziel}')
+    print(f'{anzahl} Folien, {len([n for n in dict.fromkeys(re.findall(r"asset:([A-Za-z0-9_-]+)", deck)) if n in assets])} Bilder -> {ziel}')
     print('\n'.join(hinweise) if hinweise else 'Keine Hinweise.')
     return ziel
 ```
@@ -297,7 +328,7 @@ Gib das Skript **nicht zusätzlich** im Chat aus, außer der Nutzer fragt danach
 - **Seitenleiste** links mit allen Folien (ein- und ausklappbar, merkt sich den Zustand): Klick öffnet die Folie, Ziehen sortiert um, das Auge blendet eine Folie beim Präsentieren aus (Taste **H** im Bearbeiten-Modus). Im Vollbild, mit Referentenansicht oder im Auto-Modus ist sie weg.
 - Werkzeugleiste: „+ Folie“ und „+ Element“ öffnen die Bibliothek nach Themen; Text, Rechteck, Kreis, Linie, Pfeil und weitere Formen direkt wählen und auf die Folie klicken oder aufziehen (Shift = Quadrat/gerade Linie, Esc = abbrechen); „Layout prüfen“ findet Überstände und Überlagerungen, Rückgängig/Wiederholen, Sonne/Mond = dunkel/hell (`D` Präsentation, `Shift+D` Folie), **Strg+S** speichern in dieselbe Datei, **Strg+Shift+S** speichern unter.
 - Seitenleiste: Folien per Ziehen umsortieren (eine Linie zeigt die Zielstelle), `Alt+↑/↓` verschiebt die aktuelle Folie, Auge = beim Präsentieren ausblenden, Sonne/Mond = nur diese Folie hell oder dunkel.
-- Menü (…): Mit KI erstellen oder überarbeiten (kopiert eine Anleitung für jede KI; die Antwort mit Strg+V einfügen), PowerPoint importieren (Layout-Vorschlag mit Begründung je Folie, frei änderbar), Als HTML-Datei herunterladen, PDF, Als PowerPoint exportieren (bearbeitbare .pptx mit dem Master von {{brand.name}}, mit Animationen und Notizen – auf Wunsch der Nutzerin einfach darauf hinweisen), Hilfe. Ein Deck-Skript mit **Strg+V** einfügen oder als .txt-Datei auf das Fenster ziehen ersetzt oder ergänzt die Präsentation.
+- Menü (…): Mit KI erstellen oder überarbeiten (kopiert eine Anleitung für jede KI; die Antwort mit Strg+V einfügen), PowerPoint importieren (Layout-Vorschlag mit Begründung je Folie, frei änderbar), Als HTML-Datei herunterladen, PDF, Als PowerPoint exportieren (bearbeitbare .pptx mit dem Master von {{brand.name}}, mit Animationen und Notizen – auf Wunsch der Nutzerin einfach darauf hinweisen), Hilfe. Ein Deck-Skript mit **Strg+V** einfügen oder als .txt-Datei auf das Fenster ziehen ersetzt oder ergänzt die Präsentation. Eine ältere Studio-Datei (.html) auf das Fenster ziehen übernimmt ihre Folien und Bilder in diese Version – so lässt sich eine alte Datei mit der aktuellen Engine präsentieren und exportieren.
 - Sprache: Zweisprachige Präsentationen haben einen DE/EN-Umschalter (Folien, Notizen, Referentenansicht).
 
 ## Bibliothek – Übersicht der Archetypen
