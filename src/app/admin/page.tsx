@@ -10,8 +10,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!session?.role) redirect('/admin/login');
   const role = session.role;
   const { view, page } = await searchParams;
-  // co:mondi has no "Vorlagen" area (retiredViews in admin-app.tsx): an old address opens the overview.
+  // co:mondi has no "Vorlagen" area and no newsletter (retiredViews in admin-app.tsx): old addresses open the overview.
   if (view === 'documents') redirect('/admin');
+  if (view === 'newsletter') redirect('/admin');
   const requested = typeof view === 'string' && views.has(view as AdminView) && canOpenWorkspace(role,view) ? view as AdminView : workspaceHome(role);
   // /admin?view=editor&page=<id> opens that page directly; the workspace checks that it exists in the draft.
   const initialPageId = requested === 'editor' && typeof page === 'string' && page.length > 0 && page.length <= 500 ? page : undefined;

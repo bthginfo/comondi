@@ -12,7 +12,7 @@ const groups = [
   { title: ["Website", "Website"], ids: ["editor", "design", "pages", "blog", "media", "brand-kit", "restaurant-menu", "templates"], expanded: true },
   { title: ["Tagesgeschäft", "Daily work"], ids: ["inquiries", "appointments", "reservations", "commerce", "orders", "presentations", "cards"], expanded: true },
   { title: ["Verein & Training", "Club & training"], ids: ["club", "coach"], expanded: true },
-  { title: ["Kommunikation", "Communications"], ids: ["social", "planner", "newsletter"], expanded: false },
+  { title: ["Kommunikation", "Communications"], ids: ["social", "planner"], expanded: false },
   { title: ["Einstellungen & Hilfe", "Settings & help"], ids: ["settings", "account", "team", "agents", "security", "help"], expanded: false },
 ];
 

@@ -1,12 +1,6 @@
-import { adminMetadata } from '@/lib/admin-i18n/server';
-import {requireOwnerPage} from '@/lib/team/owner-page';
-import {AdminApp} from '@/components/admin/admin-app';
+import { redirect } from 'next/navigation';
 
-export function generateMetadata() {
-  return adminMetadata('/admin/newsletter');
-}
-
-export default async function Page(){
- await requireOwnerPage();
- return <AdminApp initialView="newsletter"/>;
+/** co:mondi works without the newsletter (retiredViews in admin-app.tsx): the old address opens the overview. */
+export default function NewsletterPage() {
+  redirect('/admin');
 }

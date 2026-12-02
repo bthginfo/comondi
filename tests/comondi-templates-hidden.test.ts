@@ -13,7 +13,7 @@ test('the "Vorlagen" area is retired in the co:mondi CMS, "Seitenvorlagen" stays
   assert.ok(nav.length > 100, 'navigation list found');
   assert.doesNotMatch(nav, /id: "documents"/);
   assert.match(nav, /id: "templates"/, 'Seitenvorlagen stay');
-  assert.match(app, /export const retiredViews: ReadonlySet<AdminView> = new Set<AdminView>\(\["documents"\]\);/);
+  assert.match(app, /export const retiredViews: ReadonlySet<AdminView> = new Set<AdminView>\(\["documents", "newsletter"\]\);/);
   assert.match(app, /function navigate\(next: AdminView,after\?:\(\)=>void,toolApproved=false\) \{\n    if \(retiredViews\.has\(next\)\) return false;/);
   assert.doesNotMatch(app, /onOpenDocuments=/, 'the settings no longer link to the area');
   assert.doesNotMatch(source('src/components/admin/workspace-navigation.tsx'), /"documents"/);
@@ -26,4 +26,19 @@ test('the "Vorlagen" area is retired in the co:mondi CMS, "Seitenvorlagen" stays
   assert.match(source('src/app/admin/vorlagen/page.tsx'), /redirect\('\/admin'\)/);
   // Automatic e-mails keep their stored or default templates: the store and its route stay.
   assert.match(source('src/app/api/admin/business-documents/route.ts'), /saveBusinessSettings|getBusinessSettings/);
+});
+
+// co:mondi does not send newsletters: the area is gone from navigation, search and the section library; the old
+// addresses open the overview. Analytics only shows a newsletter tab when a newsletter is active, so it stays hidden.
+test('the newsletter is retired in the co:mondi CMS', async () => {
+  const app = source('src/components/admin/admin-app.tsx');
+  const nav = app.match(/^const nav = \[(.*)\] as const;$/m)?.[1] ?? '';
+  assert.doesNotMatch(nav, /id:\s*"newsletter"/);
+  assert.match(app, /new Set<AdminView>\(\["documents", "newsletter"\]\)/);
+  assert.doesNotMatch(source('src/components/admin/workspace-navigation.tsx'), /"newsletter"/);
+  assert.doesNotMatch(settingAreaTerms('general'), /newsletter/);
+  assert.match(source('src/app/admin/page.tsx'), /if \(view === 'newsletter'\) redirect\('\/admin'\);/);
+  assert.match(source('src/app/admin/newsletter/page.tsx'), /redirect\('\/admin'\)/);
+  const { availableSectionLibrary } = await import('../src/lib/section-library');
+  assert.equal(availableSectionLibrary().some(item => item.type.startsWith('newsletter-')), false);
 });

@@ -129,6 +129,8 @@ export const sectionLibrary: {type:SectionType;name:string;description:string;ca
 export function sectionLibraryForModules(creatorEnabled: boolean, commerceConfigured: boolean, scroll3dEnabled = false, hospitality?: SiteConfig['modules']) {
   return sectionLibrary
     .filter(item => item.type !== 'scroll-3d' || scroll3dEnabled)
+    // co:mondi has no newsletter: neither the sign-up nor the showcase is offered.
+    .filter(item => !item.type.startsWith('newsletter-'))
     .filter(item => item.type !== 'restaurant-menu' || hospitality?.restaurantMenu?.enabled)
     .filter(item => item.type !== 'reservation' || hospitality?.reservations?.enabled)
     .filter(item => !item.type.startsWith('creator-') || creatorEnabled || (item.type === 'creator-shop' && commerceConfigured))

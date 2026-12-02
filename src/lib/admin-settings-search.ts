@@ -1,6 +1,6 @@
 type SettingArea = { id: string; title: string };
 const terms: Record<string, string> = {
- general: "name website adresse domain sprache language zeitzone module social studio präsentationen präsentations-studio folien powerpoint planer newsletter ki shop buchung reservierung speisekarte backup vorschaubild teilen share open graph",
+ general: "name website adresse domain sprache language zeitzone module social studio präsentationen präsentations-studio folien powerpoint planer ki shop buchung reservierung speisekarte backup vorschaubild teilen share open graph",
  app: "app installieren favicon icon symbole push benachrichtigung notification darstellung dunkel hell dark mode nachtmodus",
  contact: "kontakt contact telefon phone e-mail anschrift adresse zeiten hours öffnung öffnungszeiten",
  navigation: "menü menu link footer fußbereich header",
