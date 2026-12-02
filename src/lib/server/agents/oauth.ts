@@ -1,4 +1,4 @@
-import {createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
 import {MCP_LIFETIMES,MCP_SCOPES,mcpScopesSchema,type McpControl,type McpKey,type McpLifetime,type McpScope} from '../../agents/model';
 import {ACCESS_TOKEN_SECONDS,AUTHORIZATION_PARAMS,CODE_SECONDS,MCP_OAUTH_PATHS,MCP_RESOURCE_PATH,type AuthorizationParams} from '../../agents/oauth';
@@ -17,10 +17,13 @@ import {ClientMetadataError,clientName,loopbackRedirect,redirectMatches,redirect
  * DCR). Redirect URIs are matched exactly against what the client registered; no host list.
  *
  * Tokens: an access token lives one hour. A public client's refresh token is rotated on every use (OAuth 2.1 §4.3.1);
- * presenting a replaced one again revokes the whole connection, except within 60 seconds when it is a retry of a lost
- * response. A confidential client (client secret) keeps its refresh token, as Google's account linking expects; the
- * secret binds it. Every refresh token ends with the connection. Codes, tokens and client secrets are stored as SHA-256
- * hashes; nothing secret is kept in the CMS document. PKCE S256 is required for every client.
+ * the last 50 replaced ones are remembered, and presenting any of them again revokes the whole connection (audited as
+ * REFRESH_REUSED). The one exception is idempotent: within 60 seconds after a rotation, the replaced token gets exactly
+ * the response of that rotation again (a lost response or two parallel refreshes), never a second branch of tokens.
+ * That response is kept sealed with a key derived from the replaced token and the server secret, so the stored
+ * record alone reveals nothing. A confidential client (client secret) keeps its refresh token, as Google's account
+ * linking expects; the secret binds it. Every refresh token ends with the connection. Codes, tokens and client secrets
+ * are stored as SHA-256 hashes; nothing secret is kept in the CMS document. PKCE S256 is required for every client.
  */
 export class OAuthError extends Error{constructor(public error:string,message:string,public status=400){super(message);}}
 
@@ -41,13 +44,20 @@ export type OAuthClientKind='metadata'|'dynamic'|'manual';
 export type OAuthClient={clientId:string;name:string;redirectUris:string[];secretHash:string|null;metadataHost:string|null;kind:OAuthClientKind};
 export type OAuthAppView={clientId:string;name:string;redirectUris:string[];createdAt:string;revokedAt:string|null;lastUsedAt:string|null;status:'active'|'revoked';connections:number};
 export type AuthorizationRequest={clientId:string;redirectUri:string;codeChallenge:string;state:string|null;scopes:McpScope[];resource:string};
-type CodeRecord={clientId:string;redirectUri:string;challenge:string;scopes:McpScope[];resource:string;lifetime:McpLifetime;label:string;owner:string;client:string;host:string;kind:OAuthClientKind;createdAt:string;expiresAt:string;usedAt:string|null;keyId:string|null};
-type GrantRecord={keyId:string;clientId:string;resource:string;access:{hash:string;expiresAt:string}[];refresh:string;previous:{hash:string;rotatedAt:string}|null;createdAt:string;refreshedAt:string};
+type CodeRecord={clientId:string;redirectUri:string;challenge:string;scopes:McpScope[];resource:string;lifetime:McpLifetime;label:string;owner:string;client:string;host:string;kind:OAuthClientKind;createdAt:string;expiresAt:string;usedAt:string|null;keyId:string|null;
+ /** A second redemption with valid bindings; the first one revokes what it issued when it sees this. */
+ reusedAt?:string|null};
+type GrantRecord={keyId:string;clientId:string;resource:string;access:{hash:string;expiresAt:string}[];refresh:string;
+ /** Refresh tokens rotated out (the newest RETIRED_REFRESH_TOKENS): presenting one again revokes the connection. */
+ retired?:{hash:string;at:string}[];
+ /** The response of the last rotation, sealed with the replaced token (see seal): a retry within 60 seconds gets exactly it. */
+ replay?:{hash:string;at:string;sealed:string}|null;
+ createdAt:string;refreshedAt:string};
 export type TokenResponse={access_token:string;token_type:'Bearer';expires_in:number;refresh_token:string;scope:string};
 type Access=ReturnType<typeof createAgentAccess>;
 
 export const OAUTH_COLLECTIONS={clients:'mcp-oauth-clients',codes:'mcp-oauth-codes',grants:'mcp-oauth-grants'} as const;
-const REFRESH_RETRY_MS=60_000,MAX_CLIENTS=200,MAX_APPS=20,PKCE=/^[A-Za-z0-9._~-]{43,128}$/;
+const REFRESH_RETRY_MS=60_000,RETIRED_REFRESH_TOKENS=50,MAX_CLIENTS=200,MAX_APPS=20,PKCE=/^[A-Za-z0-9._~-]{43,128}$/;
 const sha=(kind:string,value:string)=>createHash('sha256').update('cms-mcp-oauth-'+kind+'-v1\0'+value).digest('hex');
 const same=(a:string,b:string)=>a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const s256=(verifier:string)=>createHash('sha256').update(verifier).digest('base64url');
@@ -55,6 +65,20 @@ const compact=(id:string)=>id.replaceAll('-','');
 const keyIdOf=(value:string)=>[value.slice(0,8),value.slice(8,12),value.slice(12,16),value.slice(16,20),value.slice(20)].join('-');
 const expired=(key:McpKey,at:string)=>Boolean(key.expiresAt&&Date.parse(key.expiresAt)<=Date.parse(at));
 const registeredClientId=/^mcpc_[a-f0-9]{32}$/;
+
+/** The server secret (AUTH_SECRET) for keys that must not follow from stored data alone; without one (local development), a random value per process. */
+const processSecret=randomBytes(32).toString('base64url');
+export const oauthServerSecret=()=>{const value=process.env.AUTH_SECRET;return value&&value.length>=32?value:processSecret;};
+/** AES-256-GCM with a key from the refresh token that was just replaced and the server secret; the grant id is bound as associated data. */
+const sealKey=(refreshToken:string)=>createHmac('sha256','cms-mcp-oauth-replay-v1\0'+oauthServerSecret()).update(refreshToken).digest();
+function seal(refreshToken:string,keyId:string,value:unknown){
+ const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',sealKey(refreshToken),iv);cipher.setAAD(Buffer.from(keyId));
+ const body=Buffer.concat([cipher.update(JSON.stringify(value),'utf8'),cipher.final()]);
+ return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64url');
+}
+function unseal<T>(refreshToken:string,keyId:string,sealed:string):T|null{
+ try{const raw=Buffer.from(sealed,'base64url'),decipher=createDecipheriv('aes-256-gcm',sealKey(refreshToken),raw.subarray(0,12));decipher.setAAD(Buffer.from(keyId));decipher.setAuthTag(raw.subarray(12,28));return JSON.parse(Buffer.concat([decipher.update(raw.subarray(28)),decipher.final()]).toString('utf8')) as T;}catch{return null;}
+}
 
 /** The canonical resource of this site's MCP endpoint; scheme and host case and a trailing slash are tolerated. */
 export function sameResource(value:string,canonical:string):boolean{
@@ -152,16 +176,25 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   return{redirect:responseUrl(request.redirectUri,{code,state:request.state,iss:ctx.origin})};
  }
 
- /** Client authentication at the token and revocation endpoints: public clients send client_id, registered confidential ones their secret. */
+ /**
+  * Client authentication at the token and revocation endpoints: public clients send client_id, registered confidential
+  * clients their secret with the method they registered (RFC 7591); OAuth apps of the owner may use either secret method,
+  * because consoles differ. Only one method per request (RFC 6749 §2.3).
+  */
  async function authenticateClient(form:URLSearchParams,authorization:string|null){
-  let clientId=form.get('client_id'),secret=form.get('client_secret');const basic=/^Basic ([A-Za-z0-9+/=]+)$/i.exec(authorization??'');
-  if(basic){let decoded:string[];try{decoded=Buffer.from(basic[1],'base64').toString('utf8').split(':');decoded=[decodeURIComponent(decoded[0]??''),decodeURIComponent(decoded.slice(1).join(':'))];}catch{throw new OAuthError('invalid_client','Malformed client credentials',401);}
-   if(clientId&&clientId!==decoded[0])throw new OAuthError('invalid_request','client_id does not match the credentials');clientId=decoded[0];secret=decoded[1];}
+  let clientId=form.get('client_id'),secret=form.get('client_secret'),method:OAuthClientAuth=secret?'client_secret_post':'none';
+  const basic=/^Basic ([A-Za-z0-9+/=]+)$/i.exec(authorization??'');
+  if(basic){
+   if(form.has('client_secret'))throw new OAuthError('invalid_request','Use only one client authentication method');
+   let decoded:string[];try{decoded=Buffer.from(basic[1],'base64').toString('utf8').split(':');decoded=[decodeURIComponent(decoded[0]??''),decodeURIComponent(decoded.slice(1).join(':'))];}catch{throw new OAuthError('invalid_client','Malformed client credentials',401);}
+   if(clientId&&clientId!==decoded[0])throw new OAuthError('invalid_request','client_id does not match the credentials');clientId=decoded[0];secret=decoded[1];method=secret?'client_secret_basic':'none';
+  }
   if(!clientId)throw new OAuthError('invalid_client','client_id is required',401);
   if(registeredClientId.test(clientId)){
    const client=await records.get<RegisteredClient>(OAUTH_COLLECTIONS.clients,clientId);
    if(!client||client.manual?.revokedAt)throw new OAuthError('invalid_client','Unknown or revoked client',401);
    if(client.secretHash?!secret||!same(sha('client',secret),client.secretHash):Boolean(secret))throw new OAuthError('invalid_client','Client authentication failed',401);
+   if(client.secretHash&&!client.manual&&method!==client.authMethod)throw new OAuthError('invalid_client','Use the registered token_endpoint_auth_method ('+client.authMethod+')',401);
    return{clientId,registered:client};
   }
   if(!clientId.startsWith('https://')||clientId.length>1000||secret)throw new OAuthError('invalid_client','Unknown client',401);
@@ -175,28 +208,41 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   return{response,access:{hash:sha('token',accessToken),expiresAt:new Date(until).toISOString()},refresh:sha('token',refreshToken)};
  }
  const single=(form:URLSearchParams)=>{for(const name of new Set(form.keys()))if(form.getAll(name).length>1)throw new OAuthError('invalid_request','Repeated parameter '+name.replace(/[^a-z_]/gi,'').slice(0,40));};
+ /** A reused code or refresh token: the connection ends at once, its token records go, the audit names why. */
+ async function endConnection(keyId:string,code:'CODE_REUSED'|'REFRESH_REUSED'){await access.revoke(keyId);await records.remove(OAUTH_COLLECTIONS.grants,keyId);await audit(keyId,'oauth_token','rejected',code);}
 
  async function exchangeCode(form:URLSearchParams,authorization:string|null,origin:string):Promise<TokenResponse>{
-  const code=form.get('code')??'',verifier=form.get('code_verifier')??'';
+  const code=form.get('code')??'',verifier=form.get('code_verifier')??'',redirectUri=form.get('redirect_uri');
   const {clientId,registered}=await authenticateClient(form,authorization);
   if(!/^[A-Za-z0-9_-]{43}$/.test(code))throw new OAuthError('invalid_grant','Invalid authorization code');
-  const at=now(),hash=sha('code',code);let first=false as boolean;
-  // Single use: the first redemption marks the code, whatever its outcome; a second one also revokes what the first issued.
-  const record=await records.update<CodeRecord>(OAUTH_COLLECTIONS.codes,hash,current=>{first=!current.usedAt;return current.usedAt?current:{...current,usedAt:at};});
-  if(!record)throw new OAuthError('invalid_grant','Invalid or expired authorization code');
-  if(!first){if(record.keyId){await access.revoke(record.keyId);await records.remove(OAUTH_COLLECTIONS.grants,record.keyId);await audit(record.keyId,'oauth_token','rejected','CODE_REUSED');}throw new OAuthError('invalid_grant','The authorization code was already used');}
-  if(Date.parse(record.expiresAt)<=Date.parse(at))throw new OAuthError('invalid_grant','The authorization code has expired');
-  if(record.clientId!==clientId)throw new OAuthError('invalid_grant','The authorization code was issued to another client');
-  if(form.get('redirect_uri')!==record.redirectUri)throw new OAuthError('invalid_grant','redirect_uri does not match the authorization request');
-  if(!PKCE.test(verifier)||!same(s256(verifier),record.challenge))throw new OAuthError('invalid_grant','PKCE verification failed');
   const resource=origin+MCP_RESOURCE_PATH;
-  if(record.resource!==resource||form.has('resource')&&!sameResource(form.get('resource')!,resource))throw new OAuthError('invalid_target','The resource is not this MCP server');
+  if(form.has('resource')&&!sameResource(form.get('resource')!,resource))throw new OAuthError('invalid_target','The resource is not this MCP server');
+  const at=now(),hash=sha('code',code),proof=PKCE.test(verifier)?s256(verifier):'';
+  const mismatch=(record:CodeRecord)=>record.clientId!==clientId?new OAuthError('invalid_grant','The authorization code was issued to another client')
+   :redirectUri!==record.redirectUri?new OAuthError('invalid_grant','redirect_uri does not match the authorization request')
+   :!proof||!same(proof,record.challenge)?new OAuthError('invalid_grant','PKCE verification failed')
+   :record.resource!==resource?new OAuthError('invalid_target','The resource is not this MCP server'):null;
+  // Single use, decided atomically: only a redemption that matches client, redirect URI, PKCE and resource spends the
+  // code, so whoever merely saw a code cannot burn it. A second matching redemption is reuse and ends the connection.
+  let verdict=null as OAuthError|'redeem'|'reused'|'expired'|null;
+  const record=await records.update<CodeRecord>(OAUTH_COLLECTIONS.codes,hash,current=>{
+   const problem=mismatch(current);if(problem){verdict=problem;return current;}
+   if(current.usedAt){verdict='reused';return current.reusedAt?current:{...current,reusedAt:at};}
+   if(Date.parse(current.expiresAt)<=Date.parse(at)){verdict='expired';return current;}
+   verdict='redeem';return{...current,usedAt:at};
+  });
+  if(!record||verdict===null)throw new OAuthError('invalid_grant','Invalid or expired authorization code');
+  if(verdict instanceof OAuthError)throw verdict;
+  if(verdict==='reused'){if(record.keyId)await endConnection(record.keyId,'CODE_REUSED');throw new OAuthError('invalid_grant','The authorization code was already used');}
+  if(verdict==='expired')throw new OAuthError('invalid_grant','The authorization code has expired');
   let key:McpKey;
   try{key=await access.connect({label:record.label,scopes:record.scopes,lifetime:record.lifetime,owner:record.owner,oauth:{client:record.client,host:record.host,kind:record.kind},reference:hash});}
   catch(error){if(error instanceof AgentAccessError)throw new OAuthError('invalid_grant',error.code==='AGENT_LIMIT'?'The CMS already has 20 active connections':'Agent access is switched off');throw error;}
   const tokens=newTokens(key,at);
-  await records.set(OAUTH_COLLECTIONS.grants,key.id,{keyId:key.id,clientId,resource,access:[tokens.access],refresh:tokens.refresh,previous:null,createdAt:at,refreshedAt:at} satisfies GrantRecord);
-  await records.update<CodeRecord>(OAUTH_COLLECTIONS.codes,hash,current=>({...current,keyId:key.id}));
+  await records.set(OAUTH_COLLECTIONS.grants,key.id,{keyId:key.id,clientId,resource,access:[tokens.access],refresh:tokens.refresh,retired:[],replay:null,createdAt:at,refreshedAt:at} satisfies GrantRecord);
+  // A second redemption between the update above and this one has marked the code: one of the two always sees the other.
+  const linked=await records.update<CodeRecord>(OAUTH_COLLECTIONS.codes,hash,current=>({...current,keyId:key.id}));
+  if(linked?.reusedAt){await endConnection(key.id,'CODE_REUSED');throw new OAuthError('invalid_grant','The authorization code was already used');}
   if(registered&&!registered.usedAt)await records.update<RegisteredClient>(OAUTH_COLLECTIONS.clients,clientId,current=>({...current,usedAt:at}));
   await audit(key.id,'oauth_token','success','AUTHORIZATION_CODE');
   return tokens.response;
@@ -206,25 +252,36 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   const value=form.get('refresh_token')??'',match=/^cmsort_([a-f0-9]{32})\.[A-Za-z0-9_-]{43}$/.exec(value);
   const {clientId,registered}=await authenticateClient(form,authorization),confidential=Boolean(registered?.secretHash);
   if(!match)throw new OAuthError('invalid_grant','Invalid refresh token');
-  const keyId=keyIdOf(match[1]),control:McpControl=await access.control(),at=now(),key=control.keys.find(k=>k.id===keyId);
+  const keyId=keyIdOf(match[1]),control:McpControl=await access.control(),at=now(),key=control.keys.find(k=>k.id===keyId),resource=origin+MCP_RESOURCE_PATH;
   if(!control.enabled||!key?.oauth||key.revokedAt||expired(key,at))throw new OAuthError('invalid_grant','The connection was revoked or has expired');
-  if(form.has('resource')&&!sameResource(form.get('resource')!,origin+MCP_RESOURCE_PATH))throw new OAuthError('invalid_target','The resource is not this MCP server');
+  if(form.has('resource')&&!sameResource(form.get('resource')!,resource))throw new OAuthError('invalid_target','The resource is not this MCP server');
   if(form.has('scope')&&requestedScopes(form.get('scope')!).some(scope=>!key.scopes.includes(scope)))throw new OAuthError('invalid_scope','A refresh cannot add scopes');
-  const hash=sha('token',value),tokens=newTokens(key,at);let outcome='unknown' as 'rotated'|'retry'|'reused'|'kept'|'unknown';
+  const hash=sha('token',value),tokens=newTokens(key,at),sealed=confidential?'':seal(value,keyId,{...tokens.response,expiresAt:tokens.access.expiresAt});
+  let outcome='unknown' as 'rotated'|'replay'|'reused'|'kept'|'unknown';
   const grant=await records.update<GrantRecord>(OAUTH_COLLECTIONS.grants,keyId,current=>{
    outcome='unknown';
-   if(current.clientId!==clientId||current.resource!==origin+MCP_RESOURCE_PATH)return current;
+   if(current.clientId!==clientId||current.resource!==resource)return current;
    const live=current.access.filter(entry=>Date.parse(entry.expiresAt)>Date.parse(at)).slice(0,1);
    // Confidential clients keep their refresh token (bound by the client secret); only the access token is new.
    if(confidential){if(!same(current.refresh,hash))return current;outcome='kept';return{...current,access:[tokens.access,...live],refreshedAt:at};}
-   const previous=current.previous&&same(current.previous.hash,hash)?current.previous:null;
-   if(same(current.refresh,hash))outcome='rotated';
-   else if(previous&&Date.parse(at)-Date.parse(previous.rotatedAt)<=REFRESH_RETRY_MS)outcome='retry';
-   else{if(previous)outcome='reused';return current;}
-   return{...current,access:[tokens.access,...live],refresh:tokens.refresh,previous:outcome==='rotated'?{hash,rotatedAt:at}:current.previous,refreshedAt:at};
+   if(same(current.refresh,hash)){
+    outcome='rotated';
+    return{...current,access:[tokens.access,...live],refresh:tokens.refresh,retired:[...current.retired??[],{hash,at}].slice(-RETIRED_REFRESH_TOKENS),replay:{hash,at,sealed},refreshedAt:at};
+   }
+   // The token replaced by the last rotation, again within 60 seconds: the same response, nothing new is issued.
+   if(current.replay&&same(current.replay.hash,hash)&&Date.parse(at)-Date.parse(current.replay.at)<=REFRESH_RETRY_MS){outcome='replay';return current;}
+   if(current.retired?.some(entry=>same(entry.hash,hash)))outcome='reused';
+   return current;
   });
-  if(grant&&outcome==='reused'){await access.revoke(keyId);await records.remove(OAUTH_COLLECTIONS.grants,keyId);await audit(keyId,'oauth_token','rejected','REFRESH_REUSED');throw new OAuthError('invalid_grant','The refresh token was already used; the connection has been revoked');}
+  if(grant&&outcome==='reused'){await endConnection(keyId,'REFRESH_REUSED');throw new OAuthError('invalid_grant','The refresh token was already used; the connection has been revoked');}
   if(!grant||outcome==='unknown')throw new OAuthError('invalid_grant','Invalid refresh token');
+  if(outcome==='replay'){
+   const previous=grant.replay?unseal<TokenResponse&{expiresAt:string}>(value,keyId,grant.replay.sealed):null;
+   if(!previous)throw new OAuthError('invalid_grant','Invalid refresh token');
+   const {expiresAt,...response}=previous;
+   await audit(keyId,'oauth_token','success','REFRESH_REPLAY');
+   return{...response,expires_in:Math.max(1,Math.floor((Date.parse(expiresAt)-Date.parse(at))/1000))};
+  }
   await audit(keyId,'oauth_token','success','REFRESH');
   return outcome==='kept'?{...tokens.response,refresh_token:value}:tokens.response;
  }
@@ -322,12 +379,16 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   const active=new Set(control.keys.filter(k=>k.oauth&&!k.revokedAt&&!expired(k,at)).map(k=>k.id));
   return clients.filter(client=>client.manual).map(client=>appView(client,grants.filter(grant=>grant.clientId===client.clientId&&active.has(grant.keyId)).length)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
  }
- /** Daily: expired codes, grants of ended connections, unused registrations. */
+ /** Daily: expired codes, grants of ended connections, sealed retry responses past their minute, unused registrations. */
  async function cleanup(){
   const at=now(),control=await access.control(),live=new Set(control.keys.filter(k=>k.oauth&&!k.revokedAt&&!expired(k,at)).map(k=>k.id));
   const before=new Date(Date.parse(at)-10*60_000).toISOString();
   await records.prune(OAUTH_COLLECTIONS.codes,before,'createdAt');
-  for(const grant of await records.list<GrantRecord>(OAUTH_COLLECTIONS.grants))if(!live.has(grant.keyId))await records.remove(OAUTH_COLLECTIONS.grants,grant.keyId);
+  const stale=(replay:GrantRecord['replay'])=>Boolean(replay&&Date.parse(at)-Date.parse(replay.at)>REFRESH_RETRY_MS);
+  for(const grant of await records.list<GrantRecord>(OAUTH_COLLECTIONS.grants)){
+   if(!live.has(grant.keyId))await records.remove(OAUTH_COLLECTIONS.grants,grant.keyId);
+   else if(stale(grant.replay))await records.update<GrantRecord>(OAUTH_COLLECTIONS.grants,grant.keyId,current=>stale(current.replay)?{...current,replay:null}:current);
+  }
   await cleanupClients(at);
  }
 

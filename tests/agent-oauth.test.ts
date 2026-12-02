@@ -201,10 +201,11 @@ test('codes: wrong verifier, reuse, wrong redirect, expiry, other client and pla
  const {body:{client_id:clientId}}=await registerClient(f);
  const exchange=(code:string,overrides:Record<string,string>={})=>f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_id:clientId,resource,...overrides});
  const error=async(response:Response)=>({status:response.status,error:(await response.json()).error as string,cache:response.headers.get('cache-control')});
- // Wrong verifier: refused, and the code is spent.
+ // Wrong verifier: refused; the code stays with whoever holds the verifier (it is only spent by a matching redemption).
  let code=await codeFor(f,clientId);
  assert.deepEqual(await error(await exchange(code,{code_verifier:'w'.repeat(50)})),{status:400,error:'invalid_grant',cache:'no-store'});
- assert.equal((await error(await exchange(code))).error,'invalid_grant','single use even after a failed attempt');
+ assert.equal((await exchange(code)).status,200,'a failed attempt does not burn the code');
+ assert.equal((await error(await exchange(code))).error,'invalid_grant','single use after the successful redemption');
  // Reuse after success: refused and the issued connection is revoked.
  code=await codeFor(f,clientId);
  const issued=await (await exchange(code)).json();
@@ -271,18 +272,21 @@ test('revocation, audience and refresh rotation: revoked connections stop at onc
  const revoked=await mcpCall(f,{authorization:'Bearer '+tokens.access_token});
  assert.equal(revoked.status,401);assert.match(revoked.headers.get('www-authenticate')!,/error="invalid_token"/);
  assert.equal((await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json()).error,'invalid_grant');
- // Rotation: a lost response may be retried within 60 seconds; a replay later revokes the connection.
+ // Rotation: a lost response may be retried within 60 seconds and gets exactly the same tokens; a replay later revokes the connection.
  tokens=await tokensFor(f,clientId);
  const first=await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json();
  assert.match(first.refresh_token,/^cmsort_/);assert.notEqual(first.refresh_token,tokens.refresh_token);
+ f.advance(5000);
  const retry=await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json();
- assert.match(retry.access_token,/^cmsoat_/,'retry within 60 seconds');
- assert.equal((await (await f.token({grant_type:'refresh_token',refresh_token:first.refresh_token,client_id:clientId})).json()).error,'invalid_grant','the lost branch is closed');
+ assert.deepEqual([retry.access_token,retry.refresh_token,retry.scope],[first.access_token,first.refresh_token,first.scope],'retry within 60 seconds: the same response');
+ assert.equal(retry.expires_in,first.expires_in-5,'expires_in counts down from the first response');
+ const second=await (await f.token({grant_type:'refresh_token',refresh_token:first.refresh_token,client_id:clientId})).json();
+ assert.match(second.refresh_token,/^cmsort_/,'the only branch continues');
  f.advance(61_000);
  const replay=await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json();
  assert.equal(replay.error,'invalid_grant');
  assert.ok(f.control.keys.at(-1)!.revokedAt,'replay revokes the connection');
- assert.equal((await mcpCall(f,{authorization:'Bearer '+retry.access_token})).status,401);
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+second.access_token})).status,401);
  assert.ok(f.audits.some(entry=>entry.code==='REFRESH_REUSED'));
  // RFC 7009: the client ends its own connection.
  tokens=await tokensFor(f,clientId);
@@ -460,4 +464,123 @@ test('iss (RFC 9207) on every authorization response: success, error and denial 
  const metadata=await (await f.fetcher(origin+'/.well-known/oauth-authorization-server')).json();
  assert.equal(metadata.authorization_response_iss_parameter_supported,true);assert.equal(metadata.issuer,origin);
  assert.deepEqual(metadata.token_endpoint_auth_methods_supported,['none','client_secret_post','client_secret_basic']);
+});
+
+// Regression tests of the security review (December 2026). Each names its finding.
+
+/** A public DCR client with one approved connection, driven through oauth.token as the token endpoint does. */
+async function publicConnection(f:Fixture){
+ const {body:{client_id:clientId}}=await registerClient(f);
+ const tokens=await tokensFor(f,clientId,['cms:read']);
+ const refresh=(token:string)=>f.oauth.token(new URLSearchParams({grant_type:'refresh_token',refresh_token:token,client_id:clientId}),null,origin);
+ const failure=(token:string)=>refresh(token).then(()=>null,(error:{error?:string})=>error.error??'thrown');
+ return{clientId,tokens,refresh,failure,keyId:f.control.keys.at(-1)!.id};
+}
+
+test('finding 1: a refresh token replayed within 60 s gets the same tokens, never a second branch; retired tokens revoke later',async()=>{
+ // Reviewer's race.mts: legit rotates R0 → R1, an attacker presents the stolen R0 30 s later.
+ const f=fixture();await f.enable();
+ const {tokens,refresh,failure,keyId}=await publicConnection(f);
+ const legit=await refresh(tokens.refresh_token);
+ f.advance(30_000);
+ const attacker=await refresh(tokens.refresh_token);
+ assert.deepEqual([attacker.refresh_token,attacker.access_token],[legit.refresh_token,legit.access_token],'the replay gets exactly the rotated pair, nothing new');
+ assert.ok(f.audits.some(entry=>entry.keyId===keyId&&entry.code==='REFRESH_REPLAY'),'the replay is audited');
+ // The client's R1 is not displaced: it keeps working.
+ const next=await refresh(legit.refresh_token);
+ assert.match(next.refresh_token,/^cmsort_/);assert.equal(f.control.keys.at(-1)!.revokedAt,null);
+ // An hour later the attacker uses R1 (retired by the client's rotation): reuse, the connection ends, audited.
+ f.advance(3600_000);
+ assert.equal(await failure(attacker.refresh_token),'invalid_grant');
+ assert.ok(f.control.keys.at(-1)!.revokedAt,'reuse of a retired token revokes the connection');
+ assert.ok(f.audits.some(entry=>entry.keyId===keyId&&entry.code==='REFRESH_REUSED'));
+ assert.equal(await failure(next.refresh_token),'invalid_grant','the current token ends with the connection');
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+next.access_token})).status,401);
+ assert.equal((await f.records.store.get(OAUTH_COLLECTIONS.grants,keyId)),null,'token records removed');
+});
+
+test('finding 1: older retired tokens are reuse too; parallel refreshes share one result; unknown tokens are only refused',async()=>{
+ const f=fixture();await f.enable();
+ // An older token (two rotations back) inside the minute of its own rotation: not the last rotation, so it is reuse.
+ let c=await publicConnection(f);
+ const r1=await c.refresh(c.tokens.refresh_token),r2=await c.refresh(r1.refresh_token);
+ assert.match(r2.refresh_token,/^cmsort_/);
+ assert.equal(await c.failure(c.tokens.refresh_token),'invalid_grant');
+ assert.ok(f.control.keys.find(key=>key.id===c.keyId)!.revokedAt,'R0 after R1 was used revokes');
+ // Two parallel refreshes with the same token (a client with two workers): both get the same pair, the connection lives.
+ c=await publicConnection(f);
+ const [a,b]=await Promise.all([c.refresh(c.tokens.refresh_token),c.refresh(c.tokens.refresh_token)]);
+ assert.equal(a.refresh_token,b.refresh_token);assert.equal(a.access_token,b.access_token);
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+a.access_token})).status,200);
+ assert.match((await c.refresh(a.refresh_token)).refresh_token,/^cmsort_/,'the shared token continues the chain');
+ // The retry window is one minute: after it, the replaced token is reuse.
+ c=await publicConnection(f);
+ await c.refresh(c.tokens.refresh_token);f.advance(61_000);
+ assert.equal(await c.failure(c.tokens.refresh_token),'invalid_grant');
+ assert.ok(f.control.keys.find(key=>key.id===c.keyId)!.revokedAt);
+ // A token that was never issued (right connection id, random rest) is refused without revoking: no revocation by guessing.
+ c=await publicConnection(f);
+ const forged='cmsort_'+c.keyId.replaceAll('-','')+'.'+'A'.repeat(43);
+ assert.equal(await c.failure(forged),'invalid_grant');
+ assert.equal(f.control.keys.find(key=>key.id===c.keyId)!.revokedAt,null,'an unknown token does not end the connection');
+ // The stored retry response is sealed: neither token appears in the records, and it is dropped after its minute.
+ const rotated=await c.refresh(c.tokens.refresh_token);
+ assert.ok(![...f.records.data.values()].some(value=>JSON.stringify(value).includes(rotated.refresh_token)||JSON.stringify(value).includes(rotated.access_token)));
+ f.advance(61_000);await f.oauth.cleanup();
+ assert.equal((await f.records.store.get<{replay:unknown}>(OAUTH_COLLECTIONS.grants,c.keyId))!.replay,null,'cleanup removes the sealed response');
+ // Only the newest 50 retired tokens are kept.
+ let current=rotated.refresh_token;for(let i=0;i<55;i++){f.advance(61_000);current=(await c.refresh(current)).refresh_token;}
+ assert.equal((await f.records.store.get<{retired:unknown[]}>(OAUTH_COLLECTIONS.grants,c.keyId))!.retired.length,50);
+});
+
+test('finding 5: a redemption with wrong bindings does not burn the code; a fast second redemption still revokes',async()=>{
+ const f=fixture();await f.enable();
+ // Reviewer's misc3.mts: a third party presents the code with another client_id, then with a wrong verifier and redirect.
+ const {body:{client_id:clientId}}=await registerClient(f);
+ const exchange=(code:string,overrides:Record<string,string>={})=>f.oauth.token(new URLSearchParams({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_id:clientId,...overrides}),null,origin);
+ const failure=(promise:Promise<unknown>)=>promise.then(()=>null,(error:{error?:string;message?:string})=>error.message);
+ let code=await codeFor(f,clientId);
+ assert.match((await failure(exchange(code,{client_id:'https://x.example/c',redirect_uri:'https://x.example/',code_verifier:'w'.repeat(50)})))!,/another client/);
+ assert.match((await failure(exchange(code,{code_verifier:'w'.repeat(50)})))!,/PKCE/);
+ assert.match((await failure(exchange(code,{redirect_uri:'https://agent.test/other'})))!,/redirect_uri/);
+ assert.match((await exchange(code)).access_token,/^cmsoat_/,'the legitimate client still redeems it');
+ // After the redemption, a mismatching second attempt is only refused (no revocation by a mere observer) …
+ const keyId=f.control.keys.at(-1)!.id;
+ assert.ok(await failure(exchange(code,{code_verifier:'w'.repeat(50)})));
+ assert.equal(f.control.keys.find(key=>key.id===keyId)!.revokedAt,null);
+ // … while a matching one (code and verifier known) is reuse and ends the connection.
+ assert.match((await failure(exchange(code)))!,/already used/);
+ assert.ok(f.control.keys.find(key=>key.id===keyId)!.revokedAt);
+ // Race: the second redemption arrives while the first is still creating the connection (before the code knows its key).
+ code=await codeFor(f,clientId);
+ const connect=f.access.connect;let second:Promise<string|null|undefined>|undefined;
+ f.access.connect=async input=>{second=failure(exchange(code));await second;return connect(input);};
+ const first=await failure(exchange(code));
+ f.access.connect=connect;
+ assert.match((await second)!,/already used/);assert.match(first!,/already used/,'the first redemption sees the second and withdraws');
+ const raced=f.control.keys.at(-1)!;
+ assert.ok(raced.revokedAt,'the connection created by the first redemption is revoked');
+ assert.ok(f.audits.some(entry=>entry.keyId===raced.id&&entry.code==='CODE_REUSED'));
+ assert.equal(await f.records.store.get(OAUTH_COLLECTIONS.grants,raced.id),null);
+});
+
+test('client authentication follows the registered token_endpoint_auth_method; one method per request',async()=>{
+ const f=fixture();await f.enable();
+ const basicOf=(id:string,secret:string)=>'Basic '+Buffer.from(encodeURIComponent(id)+':'+encodeURIComponent(secret)).toString('base64');
+ const exchange=async(clientId:string,auth:{secret?:string;basic?:string})=>{
+  const code=await codeFor(f,clientId);
+  return f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',...(auth.basic?{}:{client_id:clientId}),...(auth.secret?{client_secret:auth.secret}:{})},auth.basic?{authorization:auth.basic}:{});
+ };
+ const post=(await registerClient(f,{token_endpoint_auth_method:'client_secret_post'})).body;
+ assert.equal((await exchange(post.client_id,{basic:basicOf(post.client_id,post.client_secret)})).status,401,'registered for post: Basic is refused');
+ assert.equal((await exchange(post.client_id,{secret:post.client_secret})).status,200,'post works');
+ const basic=(await registerClient(f,{token_endpoint_auth_method:'client_secret_basic'})).body;
+ assert.equal((await exchange(basic.client_id,{secret:basic.client_secret})).status,401,'registered for Basic: secret in the body is refused');
+ const refused=await exchange(basic.client_id,{secret:basic.client_secret});
+ assert.equal((await refused.json()).error,'invalid_client');
+ assert.equal((await exchange(basic.client_id,{basic:basicOf(basic.client_id,basic.client_secret)})).status,200,'Basic works');
+ // Two methods in one request.
+ const code=await codeFor(f,basic.client_id);
+ const both=await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_secret:basic.client_secret},{authorization:basicOf(basic.client_id,basic.client_secret)});
+ assert.equal(both.status,400);assert.equal((await both.json()).error,'invalid_request');
 });
