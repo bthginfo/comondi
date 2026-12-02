@@ -1,4 +1,4 @@
-import type {McpLifetime,McpScope} from './model';
+import type {McpOAuthLifetime,McpScope} from './model';
 
 /**
  * OAuth for the MCP agent access (claude.ai custom connectors and other OAuth-only MCP clients). The site is its own
@@ -49,15 +49,21 @@ export function consentReturnPath(value:unknown):string|null{
  try{const url=new URL(value,'https://cms.invalid');return url.origin==='https://cms.invalid'&&url.pathname===MCP_OAUTH_PATHS.authorize&&value.startsWith(MCP_OAUTH_PATHS.authorize)?url.pathname+url.search:null;}catch{return null;}
 }
 
+/** A name that claims a known AI vendor while the verified host does not belong to it (see client-metadata.ts). */
+export type VendorClaim={vendor:string;hosts:string[]};
 /** What the consent page shows; built on the server after the request and the client were validated. */
 export type AgentConsentView={
  params:AuthorizationParams;
  proof:string;
  siteName:string;
- client:{name:string;metadataHost:string|null;kind:'metadata'|'dynamic'|'manual'};
+ /** `host`: the verified address that leads the page (metadata document host, else the redirect host); `name` is self-declared unless `kind` is manual. */
+ client:{name:string;metadataHost:string|null;kind:'metadata'|'dynamic'|'manual';host:string;claim:VendorClaim|null};
  redirect:{uri:string;host:string;loopback:boolean};
- scopes:{scope:McpScope;checked:boolean;locked:boolean}[];
- lifetime:McpLifetime;
+ /** Only `cms:read` starts checked; `requested` marks what the client asked for. */
+ scopes:{scope:McpScope;checked:boolean;locked:boolean;requested:boolean}[];
+ lifetime:McpOAuthLifetime;
  label:string;
+ /** Self-registered and metadata-document clients need the extra „Ich kenne diese Anwendung“ confirmation. */
+ confirm:boolean;
  canApprove:boolean;
 };

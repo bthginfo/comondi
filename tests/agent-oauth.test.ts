@@ -4,10 +4,14 @@ import {createHash} from 'node:crypto';
 import {Client,StreamableHTTPClientTransport,UnauthorizedError,discoverOAuthServerInfo,type OAuthClientProvider,type OAuthDiscoveryState,type StoredOAuthClientInformation,type StoredOAuthTokens} from '@modelcontextprotocol/client';
 import {createAgentAccess,type AgentAudit} from '../src/lib/server/agents/access';
 import {agentHttp,type AgentToolAdapter} from '../src/lib/server/agents/transport';
-import {createAgentOAuth,consentProof,validConsentProof,OAUTH_COLLECTIONS,type RecordStore} from '../src/lib/server/agents/oauth';
+import {createAgentOAuth,consentClient,consentProof,consentScopes,validConsentProof,OAUTH_COLLECTIONS,type RecordStore} from '../src/lib/server/agents/oauth';
 import {registerHttp,resourceMetadataHttp,revokeHttp,serverMetadataHttp,tokenHttp,type OAuthHttpDeps} from '../src/lib/server/agents/oauth-http';
-import {clientMetadataUrlProblem,fetchClientMetadataDocument,parseClientMetadataDocument,publicAddress,redirectMatches,redirectUriProblem,type ClientMetadataDocument} from '../src/lib/server/agents/client-metadata';
-import {defaultMcpControl,offeredMcpScopes,type McpControl,type McpScope} from '../src/lib/agents/model';
+import {clientMetadataUrlProblem,fetchClientMetadataDocument,parseClientMetadataDocument,publicAddress,redirectMatches,redirectUriProblem,vendorClaim,type ClientMetadataDocument} from '../src/lib/server/agents/client-metadata';
+import {createConsentGuard} from '../src/lib/agents/consent-guard';
+import {readFileSync} from 'node:fs';
+import {adminModuleEnglish} from '../src/lib/admin-i18n/modules.en';
+import {adminCoreEnglish} from '../src/lib/admin-i18n/core.en';
+import {defaultMcpControl,MCP_OAUTH_LIFETIMES,offeredMcpScopes,type McpControl,type McpScope} from '../src/lib/agents/model';
 import {consentReturnPath,MCP_OAUTH_PATHS,pickAuthorizationParams} from '../src/lib/agents/oauth';
 
 const origin='https://cms.test',resource=origin+'/api/mcp';
@@ -57,7 +61,7 @@ function fixture({presentations=false}={}){
   return new Response('not found',{status:404});
  }) as typeof fetch;
  const enable=async()=>{await access.admin({action:'settings',baseRevision:control.revision,enabled:true},'admin');};
- const approve=(params:URLSearchParams|Record<string,string>,scopes:McpScope[]=['cms:read','cms:draft'],lifetime='30')=>oauth.decide(pickAuthorizationParams(params instanceof URLSearchParams?params:new URLSearchParams(params)),{approve:true,scopes,lifetime,label:'Claude (claude.ai)',owner:'admin'},{origin,offered:offered()});
+ const approve=(params:URLSearchParams|Record<string,string>,scopes:McpScope[]=['cms:read','cms:draft'],lifetime='30',confirmed=true)=>oauth.decide(pickAuthorizationParams(params instanceof URLSearchParams?params:new URLSearchParams(params)),{approve:true,scopes,lifetime,label:'Claude (claude.ai)',confirmed,owner:'admin'},{origin,offered:offered()});
  const token=(form:Record<string,string>,headers:Record<string,string>={})=>fetcher(origin+MCP_OAUTH_PATHS.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',...headers},body:new URLSearchParams(form)});
  return{access,oauth,records,audits,fetcher,enable,approve,token,deps,mcp,metadataFetches,get control(){return control;},get reads(){return reads;},advance:(ms:number)=>{time+=ms;}};
 }
@@ -227,10 +231,10 @@ test('codes: wrong verifier, reuse, wrong redirect, expiry, other client and pla
  assert.equal((await error(await exchange(code,{client_id:otherClient}))).error,'invalid_grant');
  code=await codeFor(f,clientId);
  assert.equal((await error(await exchange(code,{resource:'https://other.test/api/mcp'}))).error,'invalid_target');
- // PKCE S256 is required: plain or missing challenges go back to the client as errors.
+ // PKCE S256 is required: plain or missing challenges become errors for the client (as a link for a self-registered client).
  for(const extra of [{code_challenge_method:'plain'},{code_challenge:''},{response_type:'token'},{resource:'https://other.test/api/mcp'}] as Record<string,string>[]){
   const check=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId,extra))),origin);
-  assert.ok(!check.ok&&check.redirect);const back=new URL(check.redirect);
+  assert.ok(!check.ok&&check.redirect===null&&check.back);const back=new URL(check.back.url);
   assert.equal(back.origin+back.pathname,'https://agent.test/callback');assert.equal(back.searchParams.get('state'),'s1');assert.equal(back.searchParams.get('iss'),origin);assert.ok(back.searchParams.get('error'));
  }
  // Denied consent goes back with access_denied and creates nothing.
@@ -373,6 +377,13 @@ test('consent page helpers: proof bound to session and parameters for 15 minutes
  assert.equal(validConsentProof('session-a',{...params,redirect_uri:'https://evil.test/cb'},proof,at+60_000),false,'other parameters');
  assert.equal(validConsentProof('session-a',params,proof,at+16*60_000),false,'expired');
  assert.equal(validConsentProof('session-a',params,'123.abc',at),false);
+ // The key mixes in the server secret: a known session id alone cannot forge a proof.
+ const secret='s'.repeat(40);
+ assert.equal(validConsentProof('session-a',params,consentProof('session-a',params,at,secret),at,secret),true);
+ assert.equal(validConsentProof('session-a',params,consentProof('session-a',params,at,secret),at,'t'.repeat(40)),false,'other server secret');
+ const saved=process.env.AUTH_SECRET;
+ try{process.env.AUTH_SECRET='a'.repeat(40);const signed=consentProof('session-a',params,at);process.env.AUTH_SECRET='b'.repeat(40);assert.equal(validConsentProof('session-a',params,signed,at),false,'AUTH_SECRET is part of the key');process.env.AUTH_SECRET='short';assert.equal(validConsentProof('session-a',params,consentProof('session-a',params,at),at),true,'local development without AUTH_SECRET: a secret per process');}
+ finally{if(saved===undefined)delete process.env.AUTH_SECRET;else process.env.AUTH_SECRET=saved;}
  const repeated=pickAuthorizationParams(new URLSearchParams('client_id=a&client_id=b&state=x'));
  assert.deepEqual(repeated.repeated,['client_id']);
  assert.equal(consentReturnPath('/admin/agents/authorize?client_id=x&state=y'),'/admin/agents/authorize?client_id=x&state=y');
@@ -458,7 +469,7 @@ test('iss (RFC 9207) on every authorization response: success, error and denial 
  const success=new URL((await f.approve(authorizeParams(clientId))).redirect);
  assert.equal(success.searchParams.get('iss'),origin);assert.equal(success.searchParams.get('state'),'s1');
  const error=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId,{code_challenge_method:'plain'}))),origin);
- assert.ok(!error.ok&&error.redirect);assert.equal(new URL(error.redirect).searchParams.get('iss'),origin);
+ assert.ok(!error.ok&&error.redirect===null&&error.back);assert.equal(new URL(error.back.url).searchParams.get('iss'),origin);
  const denied=new URL((await f.oauth.decide(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId))),{approve:false,owner:'admin'},{origin,offered:offeredMcpScopes(false)})).redirect);
  assert.equal(denied.searchParams.get('iss'),origin);
  const metadata=await (await f.fetcher(origin+'/.well-known/oauth-authorization-server')).json();
@@ -583,4 +594,115 @@ test('client authentication follows the registered token_endpoint_auth_method; o
  const code=await codeFor(f,basic.client_id);
  const both=await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_secret:basic.client_secret},{authorization:basicOf(basic.client_id,basic.client_secret)});
  assert.equal(both.status,400);assert.equal((await both.json()).error,'invalid_request');
+});
+
+test('finding 3: errors of self-registered and metadata-document clients are never redirected automatically; OAuth apps keep RFC behaviour',async()=>{
+ const f=fixture();await f.enable();
+ // Reviewer's misc3.mts: a DCR client registers an arbitrary redirect and sends a broken request.
+ const {body:{client_id:evil}}=await registerClient(f,{client_name:'Claude',redirect_uris:['https://evil.example/phish']});
+ const check=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams({client_id:evil,redirect_uri:'https://evil.example/phish',response_type:'token',state:'x'})),origin);
+ assert.ok(!check.ok&&check.redirect===null,'no automatic redirect to a self-registered address');
+ assert.ok(check.back,'a plain link instead');assert.equal(check.back.host,'evil.example');
+ const back=new URL(check.back.url);assert.equal(back.origin+back.pathname,'https://evil.example/phish');assert.equal(back.searchParams.get('error'),'unsupported_response_type');assert.equal(back.searchParams.get('state'),'x');
+ // The same for a metadata-document client (Claude Code with a loopback redirect).
+ const viaDocument=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(claudeCode,{redirect_uri:'http://localhost:4100/callback',code_challenge_method:'plain'}))),origin);
+ assert.ok(!viaDocument.ok&&viaDocument.redirect===null&&viaDocument.back?.host==='localhost:4100');
+ // A later decision with broken parameters is refused, not redirected.
+ await assert.rejects(()=>f.oauth.decide(pickAuthorizationParams(new URLSearchParams({...authorizeParams(evil,{redirect_uri:'https://evil.example/phish'}),response_type:'token'})),{approve:true,scopes:['cms:read'],lifetime:'30',label:'x',confirmed:true,owner:'admin'},{origin,offered:offeredMcpScopes(false)}),/Autorisierungscode/);
+ // An OAuth app the owner created keeps the RFC 6749 §4.1.2.1 redirect.
+ const {app}=await f.oauth.createApp({operationId:crypto.randomUUID(),name:'Gemini',redirectUris:['https://oauth-redirect.googleusercontent.com/r/p']},'admin');
+ const manual=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(app.clientId,{redirect_uri:'https://oauth-redirect.googleusercontent.com/r/p',code_challenge_method:'plain'}))),origin);
+ assert.ok(!manual.ok&&typeof manual.redirect==='string');assert.equal(new URL(manual.redirect).searchParams.get('error'),'invalid_request');
+ // Unknown clients and foreign redirect URIs still get neither a redirect nor a link.
+ const foreign=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(evil,{redirect_uri:'https://other.example/cb'}))),origin);
+ assert.ok(!foreign.ok&&foreign.redirect===null&&!foreign.back);
+});
+
+test('finding 4: the verified host leads, vendor names on foreign hosts are flagged, the connection is named after the host',()=>{
+ for(const [name,host] of [['Claude','evil.example'],['Claude Connector','claude.ai.evil.example'],['Сlaude','evil.example'],['C1aude','evil.example'],['ChatGPT','chatgpt.com.evil.example'],['Chat GPT','evil.example'],['OpenAI Agent','localhost:3000'],['Gemini','evil.googleusercontent.com'],['Google Workspace','evil.example'],['Microsoft Copilot','evil.azure-apim.net'],['𝐂𝐥𝐚𝐮𝐝𝐞','evil.example']] as const)
+  assert.ok(vendorClaim(name,host),name+' at '+host);
+ for(const [name,host] of [['Claude','claude.ai'],['Claude Code','claude.ai'],['Claude','mcp.claude.com'],['Anthropic','anthropic.com'],['ChatGPT','chatgpt.com'],['OpenAI','platform.openai.com'],['Gemini','gemini.google.com'],['Gemini Enterprise','oauth-redirect.googleusercontent.com'],['Copilot Studio','global.consent.azure-apim.net'],['Microsoft Copilot','copilotstudio.microsoft.com'],['ChatGPT for Google Drive','chatgpt.com'],['Mein Agent','agent.example'],['Cursor','cursor.com']] as const)
+  assert.equal(vendorClaim(name,host),null,name+' at '+host);
+ assert.deepEqual(vendorClaim('Claude','evil.example'),{vendor:'Claude (Anthropic)',hosts:['claude.ai','claude.com','anthropic.com']});
+ // Consent presentation: host first, label from the host, confirmation for everything but OAuth apps of the owner.
+ const dynamic=consentClient({clientId:'mcpc_'+'a'.repeat(32),name:'Claude',redirectUris:[],secretHash:null,metadataHost:null,kind:'dynamic'},'https://evil.example/cb');
+ assert.deepEqual(dynamic,{host:'evil.example',claim:{vendor:'Claude (Anthropic)',hosts:['claude.ai','claude.com','anthropic.com']},label:'evil.example',confirm:true});
+ const document=consentClient({clientId:claude,name:'Claude',redirectUris:[],secretHash:null,metadataHost:'claude.ai',kind:'metadata'},'https://claude.ai/api/mcp/auth_callback');
+ assert.deepEqual(document,{host:'claude.ai',claim:null,label:'claude.ai',confirm:true});
+ const spoofedDocument=consentClient({clientId:'https://evil.example/client.json',name:'ChatGPT',redirectUris:[],secretHash:null,metadataHost:'evil.example',kind:'metadata'},'https://chatgpt.com/connector_platform_oauth_redirect');
+ assert.equal(spoofedDocument.host,'evil.example','the document host, not the redirect, identifies the client');assert.ok(spoofedDocument.claim);
+ const manual=consentClient({clientId:'mcpc_'+'b'.repeat(32),name:'Gemini',redirectUris:[],secretHash:'x',metadataHost:null,kind:'manual'},'https://evil.example/cb');
+ assert.deepEqual(manual,{host:'evil.example',claim:null,label:'Gemini (evil.example)',confirm:false},'the owner named the app');
+ // The page source: host leads, the self-declared name is marked, the claim is shown.
+ const page=readFileSync('src/components/admin/agent-consent.tsx','utf8');
+ assert.match(page,/<strong className=\{styles\.host\}>\{client\.host\}<\/strong>/);assert.match(page,/nicht bestätigt/);assert.match(page,/client\.claim &&/);
+});
+
+test('finding 2: approval needs a second of visible, focused use and a real interaction; only read access starts checked',async()=>{
+ // Fake timers for the guard.
+ let clock=0;const timers=new Map<number,{at:number;run:()=>void}>();let next=1;
+ const schedule=(run:()=>void,ms:number)=>{const id=next++;timers.set(id,{at:clock+ms,run});return id;};
+ const tick=(ms:number)=>{clock+=ms;for(const [id,timer] of [...timers])if(timer.at<=clock){timers.delete(id);timer.run();}};
+ const changes:boolean[]=[];
+ const guard=createConsentGuard({visible:true,focused:true,schedule,cancel:id=>timers.delete(id as number),onChange:armed=>changes.push(armed)});
+ // The double click of a hijacking page: a press on the button, a resting cursor – nothing arms, however long.
+ guard.handle({type:'pointerdown',trusted:true,onApprove:true});
+ guard.handle({type:'pointermove',x:300,y:400,trusted:true});guard.handle({type:'pointermove',x:303,y:402,trusted:true});
+ tick(5000);assert.equal(guard.armed(),false,'a click on the button and a few pixels of jitter do not count');
+ // Synthetic events from scripts never count.
+ guard.handle({type:'keydown',trusted:false,onApprove:false});guard.handle({type:'pointerdown',trusted:false,onApprove:false});guard.handle({type:'pointermove',x:500,y:500,trusted:false});
+ assert.equal(guard.armed(),false);
+ // A real movement arms (the second has passed).
+ guard.handle({type:'pointermove',x:320,y:410,trusted:true});
+ assert.equal(guard.armed(),true);
+ // Leaving the window disarms and forgets the interaction; back again: a fresh second and a fresh interaction.
+ guard.handle({type:'blur'});assert.equal(guard.armed(),false);
+ guard.handle({type:'focus'});guard.handle({type:'keydown',trusted:true,onApprove:false});
+ tick(999);assert.equal(guard.armed(),false,'not before one second');
+ tick(1);assert.equal(guard.armed(),true);
+ guard.handle({type:'hidden'});assert.equal(guard.armed(),false,'a hidden page disarms');
+ guard.handle({type:'visible'});tick(2000);assert.equal(guard.armed(),false,'interaction is needed again');
+ guard.handle({type:'pointerdown',trusted:true,onApprove:false});assert.equal(guard.armed(),true,'a tap elsewhere on the page counts');
+ // Opened in the background: nothing runs until the window is focused.
+ const background=createConsentGuard({visible:true,focused:false,schedule,cancel:id=>timers.delete(id as number),onChange:()=>{}});
+ background.handle({type:'keydown',trusted:true,onApprove:false});tick(3000);assert.equal(background.armed(),false);
+ background.handle({type:'focus'});tick(1000);assert.equal(background.armed(),true);
+ guard.dispose();background.dispose();
+ assert.deepEqual(changes,[true,false,true,false,true]);
+ // Only „Seiten lesen“ starts checked; requested rights are marked, not granted.
+ assert.deepEqual(consentScopes(offeredMcpScopes(true),['cms:read','cms:draft','presentations:write']).map(entry=>[entry.scope,entry.checked,entry.requested]),
+  [['cms:read',true,true],['cms:draft',false,true],['social:draft',false,false],['analytics:read',false,false],['presentations:read',false,true],['presentations:write',false,true]]);
+ // The confirmation is enforced on the server for self-registered and metadata-document clients, not for OAuth apps.
+ const f=fixture();await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ await assert.rejects(()=>f.approve(authorizeParams(clientId),['cms:read'],'30',false),/Anwendung kennen/);
+ await assert.rejects(()=>f.approve(authorizeParams(claude,{redirect_uri:'https://claude.ai/api/mcp/auth_callback'}),['cms:read'],'30',false),/Anwendung kennen/);
+ assert.ok((await f.approve(authorizeParams(clientId),['cms:read'],'30',true)).redirect.includes('code='));
+ const {app}=await f.oauth.createApp({operationId:crypto.randomUUID(),name:'Copilot Studio',redirectUris:['https://agent.test/callback']},'admin');
+ assert.ok((await f.approve(authorizeParams(app.clientId),['cms:read'],'30',false)).redirect.includes('code='),'the owner created this app');
+ // The component wires the guard, the confirmation and the read-only default, and every text has an English version.
+ const page=readFileSync('src/components/admin/agent-consent.tsx','utf8');
+ assert.match(page,/createConsentGuard\(/);assert.match(page,/disabled=\{!ready \|\| !armed\}/);assert.match(page,/data-consent-approve/);
+ assert.match(page,/!ready \|\| !isArmed\(\)/,'a submit by keyboard is checked too');
+ const english=(text:string)=>Object.hasOwn(adminModuleEnglish,text)||Object.hasOwn(adminCoreEnglish,text);
+ const missing=[...page.matchAll(/\bt\("([^"]+)"/g)].map(match=>match[1]).filter(text=>!english(text));
+ assert.deepEqual(missing,[]);
+});
+
+test('OAuth connections last at most 365 days: no Endless at the consent, in the decision or in connect',async()=>{
+ assert.ok(!(MCP_OAUTH_LIFETIMES as readonly string[]).includes('endless'));assert.equal(MCP_OAUTH_LIFETIMES.at(-1),'365');
+ const f=fixture();await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ await assert.rejects(()=>f.approve(authorizeParams(clientId),['cms:read'],'endless'),/365/);
+ await assert.rejects(()=>f.access.connect({label:'x',scopes:['cms:read'],lifetime:'endless',owner:'admin',oauth:{client:'x',host:'agent.test',kind:'dynamic'},reference:'r'}),/365/);
+ const code=new URL((await f.approve(authorizeParams(clientId),['cms:read'],'365')).redirect).searchParams.get('code')!;
+ const tokens=await (await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_id:clientId})).json();
+ const key=f.control.keys.at(-1)!;
+ assert.equal(Date.parse(key.expiresAt!)-Date.parse(key.createdAt),365*86400_000,'the longest choice is 365 days');
+ f.advance(365*86400_000+1000);
+ assert.equal((await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).status,400,'refresh ends with the connection');
+ // API keys keep Endless.
+ assert.equal((await f.access.admin({action:'create',baseRevision:f.control.revision,operationId:crypto.randomUUID(),label:'Key',lifetime:'endless',scopes:['cms:read']},'admin')).replayed,false);
+ const page=readFileSync('src/components/admin/agent-consent.tsx','utf8');
+ assert.match(page,/MCP_OAUTH_LIFETIMES\.map/);assert.doesNotMatch(page,/endless/i);
 });

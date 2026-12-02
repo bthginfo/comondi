@@ -21,6 +21,6 @@ export default async function AgentAuthorizePage({searchParams}:{searchParams:Pr
  const config=await publishedContent().then(content=>content.config).catch(()=>undefined);
  const accentStyle=cmsAccentVariables(deriveCmsAccent(config?brandCandidates(config.theme,config.designVariant??1):[]));
  if(page.kind==='bounce')return <><meta httpEquiv="refresh" content={'0;url='+page.url}/><AgentConsentNotice siteName={config?.name} accentStyle={accentStyle} continueUrl={page.url}/></>;
- if(page.kind==='error')return <AgentConsentNotice siteName={config?.name} accentStyle={accentStyle} message={page.message} detail={page.detail}/>;
+ if(page.kind==='error')return <AgentConsentNotice siteName={config?.name} accentStyle={accentStyle} message={page.message} detail={page.detail} back={page.back}/>;
  return <AgentConsent view={page.view} accentStyle={accentStyle}/>;
 }

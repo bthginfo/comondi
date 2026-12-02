@@ -1,9 +1,9 @@
 import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
-import {MCP_LIFETIMES,MCP_SCOPES,mcpScopesSchema,type McpControl,type McpKey,type McpLifetime,type McpScope} from '../../agents/model';
-import {ACCESS_TOKEN_SECONDS,AUTHORIZATION_PARAMS,CODE_SECONDS,MCP_OAUTH_PATHS,MCP_RESOURCE_PATH,type AuthorizationParams} from '../../agents/oauth';
+import {MCP_OAUTH_LIFETIMES,MCP_SCOPES,mcpScopesSchema,type McpControl,type McpKey,type McpLifetime,type McpScope} from '../../agents/model';
+import {ACCESS_TOKEN_SECONDS,AUTHORIZATION_PARAMS,CODE_SECONDS,MCP_OAUTH_PATHS,MCP_RESOURCE_PATH,type AuthorizationParams,type VendorClaim} from '../../agents/oauth';
 import {AgentAccessError,type AgentAudit,type createAgentAccess} from './access';
-import {ClientMetadataError,clientName,loopbackRedirect,redirectMatches,redirectUriProblem,type ClientMetadataDocument} from './client-metadata';
+import {ClientMetadataError,clientName,loopbackRedirect,redirectMatches,redirectUriProblem,vendorClaim,type ClientMetadataDocument} from './client-metadata';
 
 /**
  * The CMS as OAuth 2.1 authorization server for its own MCP endpoint (MCP authorization 2026-07-28):
@@ -97,13 +97,32 @@ export function authorizationServerMetadata(origin:string,scopes:readonly McpSco
   client_id_metadata_document_supported:true,authorization_response_iss_parameter_supported:true};
 }
 
-/** The consent page proves on approval that it was shown in this session for exactly these parameters (CSRF), for 15 minutes. */
+/**
+ * The consent page proves on approval that it was shown in this session for exactly these parameters (CSRF), for 15
+ * minutes. The key mixes the server secret into the session id, so knowing a session id alone cannot forge a proof.
+ */
 const canonicalParams=(params:AuthorizationParams)=>JSON.stringify(AUTHORIZATION_PARAMS.map(name=>[name,params[name]??null]));
-export function consentProof(sessionId:string,params:AuthorizationParams,at=Date.now()){const issued=String(Math.floor(at/1000));return issued+'.'+createHmac('sha256','cms-mcp-consent-v1\0'+sessionId).update(issued+'\0'+canonicalParams(params)).digest('base64url');}
-export function validConsentProof(sessionId:string,params:AuthorizationParams,proof:unknown,at=Date.now()){
+export function consentProof(sessionId:string,params:AuthorizationParams,at=Date.now(),secret=oauthServerSecret()){const issued=String(Math.floor(at/1000));return issued+'.'+createHmac('sha256','cms-mcp-consent-v2\0'+secret+'\0'+sessionId).update(issued+'\0'+canonicalParams(params)).digest('base64url');}
+export function validConsentProof(sessionId:string,params:AuthorizationParams,proof:unknown,at=Date.now(),secret=oauthServerSecret()){
  if(typeof proof!=='string'||!/^\d{1,12}\.[A-Za-z0-9_-]{43}$/.test(proof))return false;
  const issued=Number(proof.split('.')[0])*1000;if(!(issued<=at+60_000&&at-issued<=15*60_000))return false;
- return same(proof,consentProof(sessionId,params,issued));
+ return same(proof,consentProof(sessionId,params,issued,secret));
+}
+
+/**
+ * How the consent page presents a client. The verified host leads (the metadata document's host, else the redirect
+ * host); the name is the client's own claim except for OAuth apps of the owner. A name that claims a known AI vendor
+ * whose hosts it does not use is flagged; the connection is named after the host, not after the claim. Self-registered
+ * and metadata-document clients need an extra confirmation.
+ */
+/** The rights on the consent page: only „Seiten lesen“ starts checked (and stays on); what the client asked for is marked, not granted. */
+export function consentScopes(offered:readonly McpScope[],requested:readonly McpScope[]){
+ const asked=new Set(requested);if(asked.has('presentations:write'))asked.add('presentations:read');
+ return offered.map(scope=>({scope,checked:scope==='cms:read',locked:scope==='cms:read',requested:asked.has(scope)}));
+}
+export function consentClient(client:OAuthClient,redirectUri:string):{host:string;claim:VendorClaim|null;label:string;confirm:boolean}{
+ const redirectHost=new URL(redirectUri).host,host=client.metadataHost??redirectHost,manual=client.kind==='manual';
+ return{host,claim:manual?null:vendorClaim(client.name,host),label:(manual?client.name+' ('+redirectHost+')':host).slice(0,80),confirm:!manual};
 }
 
 /** Where the authorization response goes: the requested redirect URI plus the parameters, iss always included (RFC 9207). */
@@ -119,9 +138,14 @@ const registrationSchema=z.object({
  token_endpoint_auth_method:z.string().max(100).optional(),
 });
 
+/**
+ * `redirect`: an error response to send the browser to at once (RFC 6749 §4.1.2.1), only for OAuth apps of the owner.
+ * `back`: the same response as a plain link for self-registered and metadata-document clients, whose redirect URI anyone
+ * can choose; the page shows the error and the host, and the person decides whether to follow it.
+ */
 export type AuthorizationCheck=
  |{ok:true;request:AuthorizationRequest;client:OAuthClient}
- |{ok:false;redirect:null;error:string;message:string;detail?:string}
+ |{ok:false;redirect:null;error:string;message:string;detail?:string;back?:{url:string;host:string}}
  |{ok:false;redirect:string;error:string;message:string};
 
 export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(entry:AgentAudit)=>Promise<void>;clientMetadata:(clientId:string)=>Promise<ClientMetadataDocument>;now?:()=>string}){
@@ -135,7 +159,7 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   return{clientId,name:doc.name,redirectUris:doc.redirectUris,secretHash:null,metadataHost:doc.host,kind:'metadata'};
  }
 
- /** Errors about the client or its redirect URI are shown on the page; all others go back to the client (RFC 6749 §4.1.2.1). */
+ /** Errors about the client or its redirect URI are shown on the page; all others go back to the client (RFC 6749 §4.1.2.1), automatically only for OAuth apps of the owner. */
  async function validateAuthorization(params:AuthorizationParams&{repeated?:string[]},origin:string):Promise<AuthorizationCheck>{
   const fail=(error:string,message:string,detail?:string):AuthorizationCheck=>({ok:false,redirect:null,error,message,...(detail?{detail}:{})});
   if(params.repeated?.some(name=>name==='client_id'||name==='redirect_uri'))return fail('invalid_request','Die Anfrage enthält Angaben doppelt.');
@@ -147,7 +171,10 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   const redirectUri=params.redirect_uri??'';
   if(!redirectUri||redirectUriProblem(redirectUri)||!client.redirectUris.some(uri=>redirectMatches(uri,redirectUri)))return fail('invalid_request','Die Rückleitungsadresse gehört nicht zu diesem Client. Aus Sicherheitsgründen wird nicht weitergeleitet.');
   const state=params.state??null;
-  const back=(error:string,message:string,description:string):AuthorizationCheck=>({ok:false,redirect:responseUrl(redirectUri,{error,error_description:description,state,iss:origin}),error,message});
+  const back=(error:string,message:string,description:string):AuthorizationCheck=>{
+   const url=responseUrl(redirectUri,{error,error_description:description,state,iss:origin});
+   return client.kind==='manual'?{ok:false,redirect:url,error,message}:{ok:false,redirect:null,error,message,back:{url,host:new URL(redirectUri).host}};
+  };
   if(params.repeated?.length)return back('invalid_request','Die Anfrage enthält Angaben doppelt.','Repeated authorization parameters');
   if(params.response_type!=='code')return back('unsupported_response_type','Nur der Ablauf mit Autorisierungscode wird unterstützt.','Only response_type=code is supported');
   if(params.code_challenge_method!=='S256'||!PKCE.test(params.code_challenge??''))return back('invalid_request','PKCE mit S256 ist erforderlich.','PKCE with code_challenge_method=S256 is required');
@@ -158,14 +185,15 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
  }
 
  /** The owner's decision on the consent page; returns where the browser goes next. */
- async function decide(params:AuthorizationParams&{repeated?:string[]},input:{approve:boolean;scopes?:unknown;lifetime?:unknown;label?:unknown;owner:string},ctx:{origin:string;offered:readonly McpScope[]}):Promise<{redirect:string}>{
+ async function decide(params:AuthorizationParams&{repeated?:string[]},input:{approve:boolean;scopes?:unknown;lifetime?:unknown;label?:unknown;confirmed?:unknown;owner:string},ctx:{origin:string;offered:readonly McpScope[]}):Promise<{redirect:string}>{
   const check=await validateAuthorization(params,ctx.origin);
   if(!check.ok){if(check.redirect)return{redirect:check.redirect};throw new OAuthError(check.error,check.message);}
   const {request,client}=check;
   if(!input.approve)return{redirect:responseUrl(request.redirectUri,{error:'access_denied',error_description:'The CMS owner denied access',state:request.state,iss:ctx.origin})};
+  if(consentClient(client,request.redirectUri).confirm&&input.confirmed!==true)throw new OAuthError('invalid_request','Bitte bestätigen Sie, dass Sie diese Anwendung kennen und die Verbindung selbst gestartet haben.');
   const scopes=mcpScopesSchema.safeParse(input.scopes);
   if(!scopes.success||scopes.data.some(scope=>!ctx.offered.includes(scope)))throw new OAuthError('invalid_scope','Bitte nur angebotene Rechte wählen; „Seiten lesen“ ist immer dabei.');
-  const lifetime=z.enum(MCP_LIFETIMES).safeParse(input.lifetime);if(!lifetime.success)throw new OAuthError('invalid_request','Bitte eine Gültigkeit wählen.');
+  const lifetime=z.enum(MCP_OAUTH_LIFETIMES).safeParse(input.lifetime);if(!lifetime.success)throw new OAuthError('invalid_request','Bitte eine Gültigkeit von höchstens 365 Tagen wählen.');
   const label=clientName(input.label,'');if(!label)throw new OAuthError('invalid_request','Bitte einen Namen für die Verbindung angeben.');
   const control=await access.control(),at=now();
   if(!control.enabled)throw new OAuthError('access_denied','Der MCP-Zugang ist ausgeschaltet.',404);
@@ -237,7 +265,7 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   if(verdict==='expired')throw new OAuthError('invalid_grant','The authorization code has expired');
   let key:McpKey;
   try{key=await access.connect({label:record.label,scopes:record.scopes,lifetime:record.lifetime,owner:record.owner,oauth:{client:record.client,host:record.host,kind:record.kind},reference:hash});}
-  catch(error){if(error instanceof AgentAccessError)throw new OAuthError('invalid_grant',error.code==='AGENT_LIMIT'?'The CMS already has 20 active connections':'Agent access is switched off');throw error;}
+  catch(error){if(error instanceof AgentAccessError)throw new OAuthError('invalid_grant',error.code==='AGENT_LIMIT'?'The CMS already has 20 active connections':error.code==='AGENT_DISABLED'?'Agent access is switched off':'The connection could not be created');throw error;}
   const tokens=newTokens(key,at);
   await records.set(OAUTH_COLLECTIONS.grants,key.id,{keyId:key.id,clientId,resource,access:[tokens.access],refresh:tokens.refresh,retired:[],replay:null,createdAt:at,refreshedAt:at} satisfies GrantRecord);
   // A second redemption between the update above and this one has marked the code: one of the two always sees the other.

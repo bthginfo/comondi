@@ -68,6 +68,27 @@ export function clientName(value:unknown,fallback='MCP-Client'):string{
  return text||fallback;
 }
 
+/**
+ * Names of well-known AI vendors and the hosts that belong to them (the host itself or a subdomain; `exact` only that
+ * host). A client may call itself anything; when its name claims one of these vendors but its verified host (metadata
+ * document, else redirect) belongs to none of the vendors it names, the consent page warns.
+ */
+const VENDORS:{vendor:string;names:string[];domains:string[];exact?:string[]}[]=[
+ {vendor:'Claude (Anthropic)',names:['claude','anthropic'],domains:['claude.ai','claude.com','anthropic.com']},
+ {vendor:'ChatGPT (OpenAI)',names:['chatgpt','openai'],domains:['chatgpt.com','openai.com']},
+ {vendor:'Gemini (Google)',names:['gemini','google'],domains:['google.com'],exact:['oauth-redirect.googleusercontent.com']},
+ {vendor:'Copilot (Microsoft)',names:['copilot','microsoft'],domains:['microsoft.com'],exact:['global.consent.azure-apim.net']},
+];
+// Latin look-alikes from Cyrillic and Greek, and digits used as letters, so „Сlaude“ or „C1aude“ still count as Claude.
+const LOOKALIKES:Record<string,string>={'а':'a','в':'b','е':'e','ё':'e','к':'k','м':'m','н':'h','о':'o','р':'p','с':'c','т':'t','у':'y','х':'x','і':'i','ї':'i','ј':'j','ӏ':'l','ԁ':'d','ԛ':'q','ԝ':'w','ѕ':'s','һ':'h','ɡ':'g','α':'a','β':'b','ε':'e','ι':'i','κ':'k','ν':'v','ο':'o','ρ':'p','τ':'t','υ':'u','χ':'x','0':'o','1':'l','|':'l'};
+const skeleton=(value:string)=>[...value.normalize('NFKC').toLowerCase()].map(char=>LOOKALIKES[char]??char).join('').normalize('NFKD').replace(/[^a-z0-9]/g,'');
+export function vendorClaim(name:string,host:string):{vendor:string;hosts:string[]}|null{
+ const text=skeleton(name),hostname=host.toLowerCase().replace(/:\d+$/,'').replace(/^\[|\]$/g,'').replace(/\.$/,'');
+ const named=VENDORS.filter(entry=>entry.names.some(word=>text.includes(word)));
+ if(!named.length||named.some(entry=>entry.domains.some(domain=>hostname===domain||hostname.endsWith('.'+domain))||entry.exact?.includes(hostname)))return null;
+ return{vendor:named[0].vendor,hosts:[...named[0].domains,...named[0].exact??[]]};
+}
+
 /** Validates a fetched document: its client_id must equal the URL, it must name redirect URIs and be a public client. */
 export function parseClientMetadataDocument(clientId:string,value:unknown):ClientMetadataDocument{
  if(!value||typeof value!=='object'||Array.isArray(value))throw new ClientMetadataError('The client metadata document is not a JSON object.');

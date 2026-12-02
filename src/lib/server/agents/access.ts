@@ -1,5 +1,5 @@
 import {createHash,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
-import {defaultMcpControl,mcpAdminSchema,mcpControlSchema,mcpOAuthConnectionSchema,mcpScopesSchema,MCP_CAPABILITIES,type McpControl,type McpKey,type McpKeyView,type McpLifetime,type McpScope,type McpWorkspace} from '../../agents/model';
+import {defaultMcpControl,mcpAdminSchema,mcpControlSchema,mcpOAuthConnectionSchema,mcpScopesSchema,MCP_CAPABILITIES,MCP_OAUTH_LIFETIMES,type McpControl,type McpKey,type McpKeyView,type McpLifetime,type McpScope,type McpWorkspace} from '../../agents/model';
 
 export class AgentAccessError extends Error{constructor(message:string,public status=409,public code='AGENT_REQUEST'){super(message);}}
 export type AgentGrant={keyId:string;owner:string;scopes:McpScope[];control:McpControl;notAfter:string};
@@ -67,8 +67,9 @@ export function createAgentAccess(repo:AgentAccessRepository,now=()=>new Date().
   if(repo.ownerActive&&!await repo.ownerActive(key.createdBy))throw new AgentAccessError('Der zugehörige Administrationszugang ist nicht mehr freigegeben.',401,'AGENT_OWNER');
   return{keyId:key.id,owner:key.createdBy,scopes:key.scopes,control,notAfter:new Date(Math.min(Date.parse(at)+60000,Date.parse(access.expiresAt),key.expiresAt?Date.parse(key.expiresAt):Infinity)).toISOString()};
  }
- /** A connection approved through OAuth: an ordinary key in „KI & Agenten“ (limits, scopes, lifetime, revocation, audit) whose hash no bearer key can match. */
+ /** A connection approved through OAuth: an ordinary key in „KI & Agenten“ (limits, scopes, lifetime of at most 365 days, revocation, audit) whose hash no bearer key can match. */
  async function connect(input:{label:string;scopes:McpScope[];lifetime:McpLifetime;owner:string;oauth:{client:string;host:string;kind?:'metadata'|'dynamic'|'manual'};reference:string}):Promise<McpKey>{
+  if(!(MCP_OAUTH_LIFETIMES as readonly string[]).includes(input.lifetime))throw new AgentAccessError('OAuth-Verbindungen gelten höchstens 365 Tage.',400,'AGENT_LIFETIME');
   const id=randomUUID(),scopes=mcpScopesSchema.parse(input.scopes),oauth=mcpOAuthConnectionSchema.parse(input.oauth),hash=keyHash('oauth\0'+id+'\0'+randomBytes(32).toString('base64url')),operationId=randomUUID();let key:McpKey|undefined;
   await repo.mutateControl(previous=>{
    const current=mcpControlSchema.parse(previous??defaultMcpControl()),at=now();
