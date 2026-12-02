@@ -15,9 +15,10 @@ function useLocale() {
 
 async function call<T>(url: string, init?: RequestInit & { keepalive?: boolean }): Promise<T> {
   const response = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...init?.headers }, credentials: "same-origin" });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok && response.status !== 409) throw new Error((body as { error?: string }).error || String(response.status));
-  return body as T;
+  const body = await response.json().catch(() => ({})) as { error?: string; reason?: string };
+  // A 409 is an answer only when it names its reason (merge conflict, old base, missing files); otherwise an error.
+  if (!response.ok && !(response.status === 409 && body.reason)) throw new Error(body.error || String(response.status));
+  return body as unknown as T;
 }
 
 /** Exchanges the secret of the link's address fragment for a cookie of this presentation, then opens it. */

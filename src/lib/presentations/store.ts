@@ -1,17 +1,17 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
-import { AppError, deleteRecord, getDraftConfig, getRecord, listRecords, mutateRecord, recordsByKeyRange, setRecord, updateExistingRecord } from "../db";
+import { AppError, deleteRecord, getDraftConfig, getRecord, listRecords, mutateRecord, recordParts, recordsByKeyRange, setRecord, updateExistingRecord } from "../db";
 import { digest } from "../security";
 import { noteActivity } from "../team/activity";
 import type { AdminRole } from "../auth-session";
 import type { StaffAccount } from "../team/model";
 import { presentationStudioEnabledIn } from "./enabled";
-import { readAsset, removeAssets, storeAsset, toDataUrl } from "./assets";
+import { assetInfo, assetLimits, inspectAsset, readAsset, removeAssets, storeAsset, toDataUrl } from "./assets";
 import { deckFacts, mergeScripts, normalizeScript, slideLabel } from "./merge";
 import { validateDeck } from "./validate";
 import { pinnedConfigOf, currentLogo } from "./studio";
 import {
-  AUTO_VERSION_MS, MAX_ASSETS, MAX_COMMENTS, MAX_LINKS, MAX_PRESENTATION_ASSET_BYTES, MAX_SLIDES, MAX_THUMBNAIL_BYTES, MAX_VERSIONS, MERGE_BASES, PRESENCE_TTL_MS,
+  AUTO_VERSION_MS, MAX_ASSETS, MAX_COMMENTS, MAX_LINKS, MAX_SLIDES, MAX_STORED_FILES, MAX_THUMBNAIL_BYTES, MAX_VERSIONS, MERGE_BASES, PENDING_ASSET_MS, PRESENCE_TTL_MS,
   atLeast, titleSchema, type AssetRef, type ConflictChoice, type MergeConflict, type Person, type PresenceEntry, type PresentationAccess, type PresentationComment,
   type PresentationRecord, type PresentationRole, type PresentationSummary, type PresentationVersion, type PresentationView, type ShareLink, type StoredShareLink,
   type VersionKind, type VersionSummary,
@@ -37,8 +37,32 @@ export type Actor =
   | { kind: "admin"; person: Person; siteRole: AdminRole }
   | { kind: "guest"; person: Person; linkId: string; role: "view" | "edit" };
 
-type Stats = { comments?: number; mentions?: Record<string, number>; knownAssets?: string[] };
+/**
+ * `files`: every file this presentation stored (hash → bytes), also when only a version, a merge base or an unsaved
+ * upload still holds it: the quota counts them, the cleanup (releaseFiles) removes what nothing holds any more.
+ * `knownAssets`: the same as hashes without sizes, in records of early 1.56 builds (taken over on the next upload).
+ */
+type Stats = { comments?: number; mentions?: Record<string, number>; files?: Record<string, number>; knownAssets?: string[] };
 type Stored = PresentationRecord & Stats;
+
+type RecordUpdate = <T>(collection: string, id: string, update: (record: T) => T) => Promise<T | null>;
+let updateRecord: RecordUpdate = updateExistingRecord;
+/**
+ * Tests only: the database path of updateExistingRecord calls the update again when another write came first (compare
+ * and swap); the local file store is atomic and never does. Tests replay those retries through this.
+ */
+export function replacePresentationRecordUpdate(update: RecordUpdate | null) {
+  updateRecord = update ?? updateExistingRecord;
+}
+
+const hashesOf = (assets: Record<string, AssetRef>) => new Set(Object.values(assets).map(ref => ref.hash));
+/**
+ * The assets a new state keeps: the names its script uses, plus uploads of the last PENDING_ASSET_MS nobody saved yet
+ * (the person who uploaded them may still be saving; someone else's save in between must not drop them).
+ */
+function keptAssets(assets: Record<string, AssetRef>, used: Set<string>, at: number) {
+  return Object.fromEntries(Object.entries(assets).filter(([name, ref]) => used.has(name) || (ref.uploadedAt !== undefined && at - Date.parse(ref.uploadedAt) < PENDING_ASSET_MS)));
+}
 
 function missing(): never {
   throw new AppError("Diese Präsentation ist nicht mehr vorhanden oder nicht freigegeben.", 404);
@@ -180,27 +204,101 @@ function facts(script: string) {
   return deck;
 }
 
+/** Stores the merge base of a revision; true when an old one went (its files may be free now, see releaseFiles). */
 async function writeBase(id: string, revision: number, script: string, assets: Record<string, AssetRef>) {
   await setRecord(REVS, revKey(id, revision), { id, revision, script, assets, at: now() });
-  if (revision > MERGE_BASES) await deleteRecord(REVS, revKey(id, revision - MERGE_BASES)).catch(() => {});
+  if (revision <= MERGE_BASES) return false;
+  await deleteRecord(REVS, revKey(id, revision - MERGE_BASES)).catch(() => {});
+  return true;
 }
 
+/** Stores a version; `rotated` when old versions went (their files may be free now, see releaseFiles). */
 async function writeVersion(record: Pick<Stored, "id" | "revision" | "title" | "script" | "assets" | "slides">, kind: VersionKind, label: string, by: Person) {
   const at = now();
   const version: PresentationVersion = { id: `${at}-${randomBytes(3).toString("hex")}`, presentationId: record.id, revision: record.revision, title: record.title, script: record.script, assets: record.assets, label: label.slice(0, 80), kind, at, by, slides: record.slides };
   await setRecord(VERSIONS, `${record.id}:${version.id}`, version);
-  const all = await versionRecords(record.id);
+  // Only ids, kinds and times: the scripts stay in the database.
+  const all = (await recordParts<{ kind: VersionKind; at: string }>(VERSIONS, { kind: ["kind"], at: ["at"] }, { from: `${record.id}:`, to: `${record.id}:￿` }))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  let rotated = false;
   if (all.length > MAX_VERSIONS) {
     // Automatic versions go first; named ones stay as long as possible.
     const surplus = all.length - MAX_VERSIONS;
     const order = [...all.filter(entry => entry.kind === "auto"), ...all.filter(entry => entry.kind !== "auto")];
-    for (const entry of order.slice(0, surplus)) await deleteRecord(VERSIONS, `${record.id}:${entry.id}`);
+    for (const entry of order.slice(0, surplus)) await deleteRecord(VERSIONS, entry.id);
+    rotated = true;
   }
-  return version;
+  return { version, rotated };
 }
 
 async function versionRecords(id: string): Promise<PresentationVersion[]> {
   return (await recordsByKeyRange<PresentationVersion>(VERSIONS, `${id}:`, `${id}:￿`)).sort((a, b) => a.at.localeCompare(b.at));
+}
+
+// ---- Files: quota and cleanup ---------------------------------------------------------------------------------------
+
+/** Every file the presentation holds (hash → bytes), with the current assets and the hashes of early 1.56 builds. */
+async function filesOf(record: Stored): Promise<Record<string, number>> {
+  const files: Record<string, number> = { ...(record.files ?? {}) };
+  for (const ref of Object.values(record.assets)) files[ref.hash] ??= ref.size;
+  for (const hash of record.knownAssets ?? []) if (files[hash] === undefined) files[hash] = (await assetInfo(hash))?.size ?? 0;
+  return files;
+}
+
+/** Hashes the merge bases and versions of a presentation hold (light reads: only their asset lists). */
+async function heldFiles(id: string) {
+  const held = new Set<string>();
+  for (const collection of [REVS, VERSIONS]) {
+    for (const entry of await recordParts<{ assets: Record<string, AssetRef> }>(collection, { assets: ["assets"] }, { from: `${id}:`, to: `${id}:￿` })) {
+      for (const ref of Object.values(entry.assets ?? {})) held.add(ref.hash);
+    }
+  }
+  return held;
+}
+
+/** Hashes other presentations hold (a duplicate shares the files of its original). */
+async function filesOfOthers(id: string) {
+  const others = new Set<string>();
+  for (const entry of await recordParts<{ files: Record<string, number>; known: string[]; assets: Record<string, AssetRef> }>(COLLECTION, { files: ["files"], known: ["knownAssets"], assets: ["assets"] })) {
+    if (entry.id === id) continue;
+    Object.keys(entry.files ?? {}).forEach(hash => others.add(hash));
+    (entry.known ?? []).forEach(hash => others.add(hash));
+    Object.values(entry.assets ?? {}).forEach(ref => others.add(ref.hash));
+  }
+  return others;
+}
+
+/**
+ * Releases files the presentation no longer holds: neither its current state (with unsaved uploads) nor a kept version
+ * or merge base uses them. Runs when versions or merge bases were rotated out and before an upload would exceed the
+ * quota – no polling. Files another presentation holds stay stored; this one stops counting them.
+ */
+async function releaseFiles(id: string) {
+  const record = await getRecord<Stored>(COLLECTION, id);
+  if (!record) return;
+  const inUse = hashesOf(record.assets);
+  const known = await filesOf(record);
+  let candidates = Object.keys(known).filter(hash => !inUse.has(hash));
+  if (!candidates.length) return;
+  const held = await heldFiles(id);
+  candidates = candidates.filter(hash => !held.has(hash));
+  if (!candidates.length) return;
+  const others = await filesOfOthers(id);
+  const gone = new Set(await removeAssets(candidates.filter(hash => !others.has(hash)), { graceMs: PENDING_ASSET_MS }));
+  const released = new Set(candidates.filter(hash => others.has(hash) || gone.has(hash)));
+  if (!released.size) return;
+  await updateRecord<Stored>(COLLECTION, id, current => {
+    const keep = hashesOf(current.assets);
+    const files = Object.fromEntries(Object.entries({ ...known, ...(current.files ?? {}) }).filter(([hash]) => keep.has(hash) || !released.has(hash)));
+    const { knownAssets: _known, ...rest } = current;
+    return { ...rest, files };
+  });
+}
+
+/** After a write: when versions or merge bases went, files only they held are released (errors stay in the log). */
+async function afterRotation(id: string, rotated: boolean) {
+  if (!rotated) return;
+  await releaseFiles(id).catch(error => console.error("[presentation-studio] release files", error instanceof Error ? error.message : error));
 }
 
 type CreateInput = { title: string; source: "blank" | "start" | "script" | "pptx" | "ai" | "agent" | "duplicate"; script?: string; lang?: "de" | "en"; assets?: Record<string, AssetRef> };
@@ -224,7 +322,7 @@ export async function buildPresentation(input: CreateInput, actor: Actor & { kin
     id, title, script: normalized, assets: input.assets ?? {}, revision: 1, slides: deck.slides, lang: deck.lang || lang,
     createdAt: at, updatedAt: at, createdBy: actor.person, updatedBy: actor.person, archivedAt: null, brand: { mode: "live" },
     access: { restricted: false, members: actor.siteRole === "owner" ? {} : { [actor.person.id]: "owner" } }, links: [], source: input.source,
-    lastVersion: { at, by: actor.person.id }, knownAssets: Object.values(input.assets ?? {}).map(ref => ref.hash),
+    lastVersion: { at, by: actor.person.id }, files: Object.fromEntries(Object.values(input.assets ?? {}).map(ref => [ref.hash, ref.size])),
   };
 }
 
@@ -242,26 +340,36 @@ export async function createPresentation(input: CreateInput, actor: Actor & { ki
   return view(record, "owner", actor.person.id);
 }
 
-/** Merge base of a revision written by another path (MCP). */
-export const presentationBase = (record: Pick<Stored, "id" | "revision" | "script" | "assets">) => writeBase(record.id, record.revision, record.script, record.assets);
-
 /** For tools that write in one guarded step (MCP): the stored record, or null. */
 export const storedPresentation = (id: string) => idPattern.test(id) ? getRecord<Stored>(COLLECTION, id) : Promise.resolve(null);
 
-/** The next state of a presentation after an agent's change (not stored yet); the previous state becomes a version. */
-export async function nextAgentState(record: Stored, script: string, actor: Actor & { kind: "admin" }): Promise<Stored> {
+/**
+ * The next state of a presentation after an agent's change (not stored yet). It replaces exactly `record` (compare and
+ * swap), so the assets come from it; uploads not saved yet stay. finishAgentState() runs after the commit.
+ */
+export function nextAgentState(record: Stored, script: string, actor: Actor & { kind: "admin" }): Stored {
   const deck = facts(script);
   const used = assetRefs(script);
   const at = now();
   const title = deckFacts(script).title;
-  await writeVersion(record, "agent", "Vor der Änderung durch einen KI-Agenten", actor.person);
   return { ...record, script, slides: deck.slides, lang: deck.lang || record.lang, title: title && titleSchema.safeParse(title).success ? title.trim() : record.title,
-    assets: Object.fromEntries(Object.entries(record.assets).filter(([name]) => used.has(name))), revision: record.revision + 1, updatedAt: at, updatedBy: actor.person, lastVersion: { at, by: actor.person.id } };
+    assets: keptAssets(record.assets, used, Date.parse(at)), revision: record.revision + 1, updatedAt: at, updatedBy: actor.person, lastVersion: { at, by: actor.person.id } };
+}
+
+/** After an agent's change was committed: the replaced state as a version, the merge base, released files. */
+export async function finishAgentState(previous: Stored, next: Stored, actor: Actor & { kind: "admin" }) {
+  const { rotated } = await writeVersion(previous, "agent", "Vor der Änderung durch einen KI-Agenten", actor.person);
+  const rotatedBase = await writeBase(next.id, next.revision, next.script, next.assets);
+  await afterRotation(next.id, rotated || rotatedBase);
 }
 
 export type SaveResult =
   | { ok: true; revision: number; merged?: string; by?: string; updatedAt: string }
-  | { ok: false; conflict: true; reason: "slides" | "base"; conflicts: (MergeConflict & { mineLabel: string; theirsLabel: string })[]; revision: number; by: string };
+  | { ok: false; conflict: true; reason: "slides" | "base"; conflicts: (MergeConflict & { mineLabel: string; theirsLabel: string })[]; revision: number; by: string }
+  /** Images or videos the browser uses are not on the server (any more): it uploads them again and saves once more. */
+  | { ok: false; reason: "assets"; missing: string[]; revision: number };
+
+type SaveOutcome = { kind: "moved" } | { kind: "missing"; names: string[] } | { kind: "same" } | { kind: "written"; previous: Stored; autoVersion: boolean };
 
 /**
  * Saves the browser's version. Based on the stored revision it is written as it is; based on an older one it is merged
@@ -271,13 +379,16 @@ export type SaveResult =
 export async function savePresentation(input: { id: string; base: number; script: string; assets: string[]; resolve?: { expect: number; choices: Record<string, ConflictChoice> }; force?: boolean }, actor: Actor): Promise<SaveResult> {
   await requirePresentationStudio();
   const mine = normalizeScript(input.script).script;
+  const wanted = new Set(input.assets);
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const { record } = await loadFor(input.id, actor, "edit");
     let script = mine;
     if (!input.force && input.base !== record.revision) {
       const base = input.base > 0 ? await getRecord<{ script: string }>(REVS, revKey(input.id, input.base)) : null;
       if (!base) return { ok: false, conflict: true, reason: "base", conflicts: [], revision: record.revision, by: record.updatedBy.name };
-      const merged = mergeScripts(base.script, mine, record.script, input.resolve?.choices ?? {});
+      // The choices answer the conflicts with exactly one stored revision; after another save they no longer apply.
+      const choices = input.resolve && input.resolve.expect === record.revision ? input.resolve.choices : {};
+      const merged = mergeScripts(base.script, mine, record.script, choices);
       if (merged.conflicts.length) {
         return { ok: false, conflict: true, reason: "slides", revision: record.revision, by: record.updatedBy.name,
           conflicts: merged.conflicts.map(conflict => ({ ...conflict, mineLabel: slideLabel(conflict.mine), theirsLabel: slideLabel(conflict.theirs) })) };
@@ -286,40 +397,71 @@ export async function savePresentation(input: { id: string; base: number; script
     }
     const deck = facts(script);
     const used = assetRefs(script);
-    const assets = Object.fromEntries(Object.entries(record.assets).filter(([name]) => used.has(name)));
-    const unknown = [...used].filter(name => !record.assets[name] && input.assets.includes(name));
-    if (unknown.length) throw new AppError("Ein Bild dieser Präsentation fehlt noch auf dem Server. Bitte erneut speichern.", 409);
-    if (script === record.script && !input.force) return { ok: true, revision: record.revision, updatedAt: record.updatedAt, ...(script !== mine ? { merged: script, by: record.updatedBy.name } : {}) };
     const at = now();
-    const autoVersion = !record.lastVersion || Date.parse(at) - Date.parse(record.lastVersion.at) >= AUTO_VERSION_MS || record.lastVersion.by !== actor.person.id;
     const title = deckFacts(script).title || record.title;
-    let changed = false;
-    const saved = await updateExistingRecord<Stored>(COLLECTION, input.id, current => {
+    let outcome = { kind: "moved" } as SaveOutcome;
+    const saved = await updateRecord<Stored>(COLLECTION, input.id, current => {
+      // The database path calls this again after a lost compare and swap: only the last call counts.
+      outcome = { kind: "moved" };
       if (current.revision !== record.revision) return current;
-      changed = true;
-      return { ...current, script, assets, slides: deck.slides, lang: deck.lang || current.lang, title: titleSchema.safeParse(title).success ? title.trim() : current.title,
+      // Assets come from the stored state: an upload of someone else since `record` was read stays.
+      const missingNames = [...used].filter(name => wanted.has(name) && !current.assets[name]);
+      if (missingNames.length) { outcome = { kind: "missing", names: missingNames }; return current; }
+      if (script === current.script && !input.force) { outcome = { kind: "same" }; return current; }
+      const autoVersion = !current.lastVersion || Date.parse(at) - Date.parse(current.lastVersion.at) >= AUTO_VERSION_MS || current.lastVersion.by !== actor.person.id;
+      outcome = { kind: "written", previous: current, autoVersion };
+      return { ...current, script, assets: keptAssets(current.assets, used, Date.parse(at)), slides: deck.slides, lang: deck.lang || current.lang, title: titleSchema.safeParse(title).success ? title.trim() : current.title,
         revision: current.revision + 1, updatedAt: at, updatedBy: actor.person, ...(autoVersion ? { lastVersion: { at, by: actor.person.id } } : {}) };
     });
     if (!saved) missing();
-    if (!changed) continue;
-    await writeBase(saved.id, saved.revision, saved.script, saved.assets);
-    if (autoVersion) await writeVersion(saved, "auto", "Automatisch gesichert", actor.person);
+    const result = outcome as SaveOutcome;
+    if (result.kind === "moved") continue;
+    if (result.kind === "missing") return { ok: false, reason: "assets", missing: result.names, revision: saved.revision };
+    if (result.kind === "same") return { ok: true, revision: saved.revision, updatedAt: saved.updatedAt, ...(script !== mine ? { merged: script, by: saved.updatedBy.name } : {}) };
+    // Written means exactly this write: the next revision, at this time, by this person.
+    if (saved.revision !== record.revision + 1 || saved.updatedAt !== at || saved.updatedBy.id !== actor.person.id) continue;
+    let rotated = await writeBase(saved.id, saved.revision, saved.script, saved.assets);
+    if (result.autoVersion) rotated = (await writeVersion(saved, "auto", "Automatisch gesichert", actor.person)).rotated || rotated;
+    await afterRotation(saved.id, rotated);
     return { ok: true, revision: saved.revision, updatedAt: saved.updatedAt, ...(script !== mine ? { merged: script, by: record.updatedBy.name } : {}) };
   }
   throw new AppError("Die Präsentation wurde gerade gleichzeitig gespeichert. Bitte erneut versuchen.", 409);
 }
 
-/** One image or video of the presentation, stored privately before the save that uses it. */
+const quotaError = (limit: number) => new AppError(`Bilder und Videos einer Präsentation dürfen zusammen höchstens ${Math.round(limit / 1048576)} MB groß sein – auch Dateien, die nur noch ältere Versionen verwenden, zählen mit. Bitte kleinere Dateien verwenden oder die Präsentation als Kopie neu beginnen.`, 413);
+const countError = () => new AppError(`Eine Präsentation speichert höchstens ${MAX_STORED_FILES} verschiedene Dateien. Bitte die Präsentation als Kopie neu beginnen.`, 413);
+
+/**
+ * One image or video of the presentation, stored privately before the save that uses it. The quota counts every file
+ * the presentation stored (also those only versions still use); the file is entered there before its bytes are
+ * written, so nothing is stored that no presentation knows about.
+ */
 export async function uploadPresentationAsset(input: { id: string; name: string; data: string }, actor: Actor) {
   await requirePresentationStudio();
   const { record } = await loadFor(input.id, actor, "edit");
-  if (Object.keys(record.assets).length >= MAX_ASSETS && !record.assets[input.name]) throw new AppError(`Eine Präsentation enthält höchstens ${MAX_ASSETS} Bilder und Videos.`, 413);
-  const ref = await storeAsset(input.data);
-  const total = Object.values(record.assets).reduce((sum, item) => sum + item.size, 0) + ref.size;
-  if (total > MAX_PRESENTATION_ASSET_BYTES) throw new AppError(`Bilder und Videos einer Präsentation dürfen zusammen höchstens ${MAX_PRESENTATION_ASSET_BYTES / 1048576} MB groß sein.`, 413);
-  await updateExistingRecord<Stored>(COLLECTION, input.id, current => ({
-    ...current, assets: { ...current.assets, [input.name]: ref }, knownAssets: [...new Set([...(current.knownAssets ?? []), ref.hash])].slice(-2000),
+  const file = inspectAsset(input.data);
+  const limit = assetLimits().presentation;
+  const fits = (files: Record<string, number>) => files[file.hash] !== undefined
+    || (Object.keys(files).length < MAX_STORED_FILES && Object.values(files).reduce((sum, size) => sum + size, 0) + file.bytes.length <= limit);
+  let known = await filesOf(record);
+  if (!fits(known)) {
+    await releaseFiles(input.id);
+    known = await filesOf(await load(input.id));
+    if (!fits(known)) throw Object.keys(known).length >= MAX_STORED_FILES ? countError() : quotaError(limit);
+  }
+  await updateRecord<Stored>(COLLECTION, input.id, current => {
+    if (Object.keys(current.assets).length >= MAX_ASSETS && !current.assets[input.name]) throw new AppError(`Eine Präsentation enthält höchstens ${MAX_ASSETS} Bilder und Videos.`, 413);
+    const files = { ...known, ...(current.files ?? {}) };
+    if (!fits(files)) throw Object.keys(files).length >= MAX_STORED_FILES ? countError() : quotaError(limit);
+    const { knownAssets: _known, ...rest } = current;
+    return { ...rest, files: { ...files, [file.hash]: file.bytes.length } };
+  });
+  const ref = await storeAsset(file);
+  const uploadedAt = now();
+  const saved = await updateRecord<Stored>(COLLECTION, input.id, current => ({
+    ...current, assets: { ...current.assets, [input.name]: { ...ref, uploadedAt } }, files: { ...(current.files ?? {}), [ref.hash]: ref.size },
   }));
+  if (!saved) missing();
   return { name: input.name, ...ref };
 }
 
@@ -353,7 +495,7 @@ export async function updatePresentation(input: { id: string; title?: string; ar
     brand = { mode: "pinned", at: now(), by: actor.person.name, config: pinnedConfigOf(config), logo: await currentLogo(config) };
   } else if (input.brand === "live") brand = { mode: "live" };
   if (input.thumbnail && (input.thumbnail.data.length > MAX_THUMBNAIL_BYTES * 1.4 || !/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(input.thumbnail.data))) throw new AppError("Das Vorschaubild ist zu groß.", 413);
-  const saved = await updateExistingRecord<Stored>(COLLECTION, input.id, current => {
+  const saved = await updateRecord<Stored>(COLLECTION, input.id, current => {
     const next: Stored = { ...current };
     if (input.title !== undefined) {
       next.title = titleSchema.parse(input.title);
@@ -403,8 +545,7 @@ export async function deletePresentation(id: string, confirmTitle: string, actor
   await deleteRecord(PRESENCE, id);
   await deleteRecord(COMMENTS, id);
   // Files only this presentation used go as well.
-  const others = new Set((await listRecords<Stored>(COLLECTION)).flatMap(other => [...(other.knownAssets ?? []), ...Object.values(other.assets).map(ref => ref.hash)]));
-  await removeAssets([...new Set([...(record.knownAssets ?? []), ...Object.values(record.assets).map(ref => ref.hash)])], others);
+  await removeAssets(Object.keys(await filesOf(record)), { stillUsed: await filesOfOthers(id) });
   await noteActivity({ name: actor.person.name }, "presentation.deleted", id);
 }
 
@@ -423,25 +564,32 @@ export async function getVersion(id: string, versionId: string, actor: Actor) {
 
 export async function saveVersion(id: string, label: string, actor: Actor) {
   const { record } = await loadFor(id, actor, "edit");
-  const version = await writeVersion(record, "manual", label.trim() || "Version", actor.person);
-  await updateExistingRecord<Stored>(COLLECTION, id, current => ({ ...current, lastVersion: { at: version.at, by: actor.person.id } }));
+  const { version, rotated } = await writeVersion(record, "manual", label.trim() || "Version", actor.person);
+  await updateRecord<Stored>(COLLECTION, id, current => ({ ...current, lastVersion: { at: version.at, by: actor.person.id } }));
+  await afterRotation(id, rotated);
   const { script: _script, assets: _assets, ...rest } = version;
   return rest;
 }
 
-/** Restores a version as a new revision; the replaced state is kept as a version first. */
+/** Restores a version as a new revision; the replaced state is kept as a version (written once the restore is stored). */
 export async function restoreVersion(id: string, versionId: string, base: number, actor: Actor) {
   const { record } = await loadFor(id, actor, "edit");
-  if (record.revision !== base) throw new AppError("Die Präsentation wurde inzwischen geändert. Bitte die Versionen neu laden.", 409);
+  const changed = () => new AppError("Die Präsentation wurde inzwischen geändert. Bitte die Versionen neu laden.", 409);
+  if (record.revision !== base) throw changed();
   const version = await getVersion(id, versionId, actor);
-  await writeVersion(record, "restore", "Vor dem Wiederherstellen", actor.person);
   const at = now();
-  const saved = await updateExistingRecord<Stored>(COLLECTION, id, current => {
-    if (current.revision !== base) throw new AppError("Die Präsentation wurde inzwischen geändert. Bitte die Versionen neu laden.", 409);
-    return { ...current, script: version.script, assets: version.assets, slides: version.slides, title: version.title, revision: current.revision + 1, updatedAt: at, updatedBy: actor.person, lastVersion: { at, by: actor.person.id } };
+  let previous = null as Stored | null;
+  const saved = await updateRecord<Stored>(COLLECTION, id, current => {
+    previous = null;
+    if (current.revision !== base) throw changed();
+    previous = current;
+    // Uploads nobody saved yet stay (keptAssets with an empty script); the version's own names win.
+    return { ...current, script: version.script, assets: { ...keptAssets(current.assets, new Set(), Date.parse(at)), ...version.assets }, slides: version.slides, title: version.title,
+      revision: current.revision + 1, updatedAt: at, updatedBy: actor.person, lastVersion: { at, by: actor.person.id } };
   });
-  if (!saved) missing();
-  await writeBase(id, saved.revision, saved.script, saved.assets);
+  if (!saved || !previous) missing();
+  const { rotated } = await writeVersion(previous, "restore", "Vor dem Wiederherstellen", actor.person);
+  await afterRotation(id, (await writeBase(id, saved.revision, saved.script, saved.assets)) || rotated);
   return { revision: saved.revision, script: saved.script, assets: Object.keys(saved.assets) };
 }
 
@@ -479,7 +627,7 @@ function commentStats(comments: PresentationComment[]) {
 }
 async function updateStats(id: string, comments: PresentationComment[]) {
   const stats = commentStats(comments);
-  await updateExistingRecord<Stored>(COLLECTION, id, current => ({ ...current, ...stats }));
+  await updateRecord<Stored>(COLLECTION, id, current => ({ ...current, ...stats }));
 }
 
 export async function listComments(id: string, actor: Actor) {
@@ -534,7 +682,7 @@ export async function setAccess(input: { id: string; restricted: boolean; member
   // Whoever changes the access keeps managing it.
   if (actor.person.id !== "owner") members[actor.person.id] = "owner";
   const access: PresentationAccess = { restricted: input.restricted, members };
-  const saved = await updateExistingRecord<Stored>(COLLECTION, input.id, current => ({ ...current, access }));
+  const saved = await updateRecord<Stored>(COLLECTION, input.id, current => ({ ...current, access }));
   if (!saved) missing();
   return access;
 }
@@ -554,7 +702,7 @@ export async function createLink(input: { id: string; role: "view" | "edit"; nam
   const secret = randomBytes(32).toString("base64url");
   const created = Date.now();
   const link: StoredShareLink = { id: randomUUID(), role: input.role, name: input.name.trim(), hash: digest(secret), createdAt: new Date(created).toISOString(), expiresAt: new Date(created + input.days * 86_400_000).toISOString(), createdBy: actor.person.name };
-  await updateExistingRecord<Stored>(COLLECTION, input.id, current => {
+  await updateRecord<Stored>(COLLECTION, input.id, current => {
     const active = current.links.filter(entry => !entry.revokedAt && Date.parse(entry.expiresAt) > created);
     if (active.length >= MAX_LINKS) throw new AppError(`Es sind ${MAX_LINKS} Links aktiv. Bitte zuerst einen widerrufen.`, 409);
     return { ...current, links: [link, ...active, ...current.links.filter(entry => !active.includes(entry)).slice(0, 20)] };
@@ -564,7 +712,7 @@ export async function createLink(input: { id: string; role: "view" | "edit"; nam
 
 export async function revokeLink(id: string, linkId: string, actor: Actor & { kind: "admin" }) {
   await loadFor(id, actor, "owner");
-  const saved = await updateExistingRecord<Stored>(COLLECTION, id, current => {
+  const saved = await updateRecord<Stored>(COLLECTION, id, current => {
     if (!current.links.some(link => link.id === linkId)) throw new AppError("Dieser Link ist nicht mehr vorhanden.", 404);
     return { ...current, links: current.links.map(link => link.id === linkId && !link.revokedAt ? { ...link, revokedAt: now() } : link) };
   });

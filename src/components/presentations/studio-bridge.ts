@@ -13,9 +13,14 @@ import type { MergeConflict, PresenceEntry, PresentationView } from "@/lib/prese
 // revision; a newer one is merged into the open studio slide by slide.
 
 export type SaveBody = { id: string; base: number; script: string; assets: string[]; force?: boolean; resolve?: { expect: number; choices: Record<string, "mine" | "theirs" | "both"> } };
+/**
+ * Answer of a save (as src/lib/presentations/store.ts SaveResult). Any other refusal, also a 409 without `reason`,
+ * reaches the bridge as an error: the API wrappers throw it, so it never turns into an offer to overwrite.
+ */
 export type SaveAnswer =
   | { ok: true; revision: number; merged?: string; by?: string; updatedAt: string }
-  | { ok: false; conflict: true; reason: "slides" | "base"; conflicts: (MergeConflict & { mineLabel: string; theirsLabel: string })[]; revision: number; by: string };
+  | { ok: false; conflict: true; reason: "slides" | "base"; conflicts: (MergeConflict & { mineLabel: string; theirsLabel: string })[]; revision: number; by: string }
+  | { ok: false; reason: "assets"; missing: string[]; revision: number };
 
 export type StudioApi = {
   save(body: SaveBody): Promise<SaveAnswer>;
@@ -114,29 +119,43 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
     } catch { /* the overview keeps the previous picture */ }
   }, [readonly, request]);
 
+  const upload = useCallback(async (files: Record<string, string>) => {
+    for (const [name, data] of Object.entries(files)) {
+      if (known.current.has(name)) continue;
+      await apiRef.current.uploadAsset(name, data);
+      known.current.add(name);
+      inStudio.current.add(name);
+    }
+  }, []);
+
   const save = useCallback(async (message: { id: string; script: string; names: string[]; fresh: Record<string, string>; rev: number | null; force?: boolean }) => {
     saving.current = true;
     setState("saving");
     const reply = (value: Record<string, unknown>) => post({ type: "kn:reply", id: message.id, ...value });
     try {
-      for (const [name, data] of Object.entries(message.fresh ?? {})) {
-        if (known.current.has(name)) continue;
-        await apiRef.current.uploadAsset(name, data);
-        known.current.add(name);
-        inStudio.current.add(name);
-      }
+      await upload(message.fresh ?? {});
       const base = typeof message.rev === "number" ? message.rev : revision.current;
-      const answer = await apiRef.current.save({ id: presentation.id, base, script: message.script, assets: message.names ?? [], ...(message.force ? { force: true } : {}) });
+      const body = { id: presentation.id, base, script: message.script, assets: message.names ?? [], ...(message.force ? { force: true } : {}) };
+      let answer = await apiRef.current.save(body);
+      if (!answer.ok && answer.reason === "assets") {
+        // Files the server no longer has (or never got): upload them again from the studio and save once more.
+        answer.missing.forEach(name => known.current.delete(name));
+        const { assets } = await request<{ assets: Record<string, string> }>("kn:get");
+        await upload(Object.fromEntries(answer.missing.filter(name => assets?.[name]).map(name => [name, assets[name]])));
+        answer = await apiRef.current.save(body);
+        if (!answer.ok && answer.reason === "assets") throw new Error("Einige Bilder oder Videos konnten nicht übertragen werden. Bitte die Bilder neu einsetzen und erneut speichern.");
+      }
       if (!answer.ok) {
         if (answer.reason === "slides") {
           reply({ ok: false, conflict: true, handled: true });
           const current = await request<{ script: string }>("kn:get").catch(() => ({ script: message.script }));
           setConflict({ conflicts: answer.conflicts, mine: current.script, base, revision: answer.revision, by: answer.by });
           setState("conflict");
-        } else {
+        } else if (answer.reason === "base") {
+          // Too old to merge: the studio offers reloading or overwriting (the server keeps the replaced state as a version).
           reply({ ok: false, conflict: true });
           setState("conflict");
-        }
+        } else throw new Error("Speichern fehlgeschlagen");
         return;
       }
       revision.current = answer.revision;
@@ -156,7 +175,7 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
     } finally {
       saving.current = false;
     }
-  }, [missingAssets, post, presentation.id, request, thumbnail]);
+  }, [missingAssets, post, presentation.id, request, thumbnail, upload]);
 
   /** The person decided every conflict: the stored version with these choices goes back into the studio. */
   const resolve = useCallback(async (choices: Record<string, "mine" | "theirs" | "both">) => {

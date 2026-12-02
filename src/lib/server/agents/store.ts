@@ -12,7 +12,7 @@ import {analytics} from '../analytics/store';
 import {readSocialBrand,requireSocialEnabled,assertSocialSources} from '../social/store';
 import {emptyProject,saveProjectState} from '../social/state';
 import {createAgentAccess,AgentAccessError,type AgentGrant,type AgentAudit} from './access';
-import {buildPresentation,finishPresentation,presentationBase,getPresentation,listComments,listPresentations,nextAgentState,requirePresentationStudio,storedPresentation,type Actor as PresentationActor} from '@/lib/presentations/store';
+import {buildPresentation,finishAgentState,finishPresentation,getPresentation,listComments,listPresentations,nextAgentState,requirePresentationStudio,storedPresentation,type Actor as PresentationActor} from '@/lib/presentations/store';
 import {applySlideOperations,catalogue,deckReport,guideSections,presentationLinks,scriptFromOutline} from '@/lib/presentations/agent';
 import {validateDeck} from '@/lib/presentations/validate';
 import {normalizeScript} from '@/lib/presentations/merge';
@@ -45,9 +45,10 @@ const presentationTools:NonNullable<AgentToolAdapter['presentations']>={
   if(record.revision!==input.baseRevision)throw new AppError('Die Präsentation wurde inzwischen geändert (Revision '+record.revision+'). Bitte erneut lesen.',409);
   let script:string;try{script=input.script?validateDeck(input.script).script:applySlideOperations(record.script,input);}catch(error){throw new AppError(error instanceof Error?error.message:'Die Folien konnten nicht geändert werden.',422);}
   const checked=validateDeck(script,{tidy:false});if(!checked.ok)throw new AppError('Das Skript enthält Fehler: '+checked.issues.filter(i=>i.severity==='error').map(i=>i.message).join(' '),422);
-  const next=await nextAgentState(record,normalizeScript(script).script,actor);
+  const next=nextAgentState(record,normalizeScript(script).script,actor);
   const result=await commitAgentOperation({...operation(g,'presentation-update',input),record:{collection:'presentations',id:record.id,data:next,expected:record},result:{id:record.id,revision:next.revision,slides:next.slides,saved:'presentation',outline:deckReport(next.script).outline,issues:checked.issues.filter(i=>i.severity!=='hint').slice(0,40),version:'Der vorige Stand liegt als Version „Vor der Änderung durch einen KI-Agenten“ im CMS.'}});
-  await presentationBase(next).catch(()=>{});return result;},
+  // Version of the replaced state, merge base and file cleanup only after the commit: a refused one leaves nothing behind.
+  await finishAgentState(record,next,actor).catch(()=>{});return result;},
 };
 async function getDraftConfigName(){return (await getDraftConfig()).name||'Website';}
 

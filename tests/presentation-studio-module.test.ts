@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 // The Presentation Studio is an optional module, off by default. Tested through the real API routes with stand-ins for
 // "server-only", next/headers (a cookie jar) and next/cache, and an empty temporary data directory (never .data):
@@ -259,4 +260,163 @@ test('three-way merge: deletions, moves and additions on both sides; conflicts o
   const result = mergeScripts(base, serializeDeck(moved), base.replace('title: T', 'title: T2'));
   assert.equal(ids(result.script), 'd,c,b,a');
   assert.equal(deckFacts(result.script).title, 'T2');
+});
+
+// ---- Concurrency, files and quota ----------------------------------------------------------------------------------
+
+type Store = typeof import('../src/lib/presentations/store');
+const ownerActor = { kind: 'admin' as const, person: { id: 'owner', name: 'Inhaber' }, siteRole: 'owner' as const };
+const editorActor = { kind: 'admin' as const, person: { id: 'staff:editor', name: 'Redaktion' }, siteRole: 'editor' as const };
+const png = (bytes: number, seed = 0) => { const body = Buffer.alloc(Math.max(16, bytes)); body.fill(seed % 251); body.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); body.writeUInt32BE(seed, 8); return `data:image/png;base64,${body.toString('base64')}`; };
+
+/** Moves an upload back in time: older than PENDING_ASSET_MS (30 minutes), the stored file as well. */
+async function makeOld(id: string, name: string) {
+  const record = await db.getRecord<{ assets: Record<string, { hash: string; uploadedAt?: string }> }>('presentations', id);
+  const old = new Date(Date.now() - 31 * 60_000).toISOString();
+  record!.assets[name].uploadedAt = old;
+  await db.setRecord('presentations', id, record);
+  const file = await db.getRecord<{ createdAt: string; usedAt?: string }>('presentation-assets', record!.assets[name].hash);
+  await db.setRecord('presentation-assets', record!.assets[name].hash, { ...file, createdAt: old, usedAt: old });
+}
+
+/**
+ * Replays the database path of updateExistingRecord (src/lib/db.ts): read, update, compare and swap, and on a lost swap
+ * the same update again on the newer record. `interfere` runs once between the update and the swap of the next write –
+ * another person's request that lands first.
+ */
+function databaseLikeUpdates(store: Store) {
+  const state: { interfere: (() => Promise<unknown>) | null; lost: number } = { interfere: null, lost: 0 };
+  store.replacePresentationRecordUpdate(async <T,>(collection: string, id: string, update: (record: T) => T): Promise<T | null> => {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const previous = await db.getRecord<T>(collection, id);
+      if (previous === null) return null;
+      const next = update(structuredClone(previous));
+      if (isDeepStrictEqual(previous, next)) return previous;
+      if (state.interfere) { const run = state.interfere; state.interfere = null; await run(); }
+      if (!isDeepStrictEqual(await db.getRecord<T>(collection, id), previous)) { state.lost += 1; continue; }
+      await db.setRecord(collection, id, next);
+      return next;
+    }
+    throw new Error('compare and swap failed 12 times');
+  });
+  return state;
+}
+
+test('a save that loses the compare and swap is merged again, never reported as saved with someone else\'s revision', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const cas = databaseLikeUpdates(store);
+  try {
+    const created = await store.createPresentation({ title: 'Gleichzeitig', source: 'start', lang: 'de' }, ownerActor);
+    const base = created.script;
+    // The owner's save lands between the editor's update and its compare and swap.
+    cas.interfere = () => store.savePresentation({ id: created.id, base: 1, script: base.replace('title: Danke.', 'title: Vielen Dank.'), assets: [] }, ownerActor);
+    const result = await store.savePresentation({ id: created.id, base: 1, script: base.replace('title: Ablauf', 'title: Ablauf heute'), assets: [] }, editorActor);
+    assert.equal(cas.lost, 1, 'the first swap was lost');
+    assert(result.ok);
+    assert.equal(result.revision, 3, 'the editor\'s save is a revision of its own, not the owner\'s');
+    const stored = await store.getPresentation(created.id, ownerActor);
+    assert.equal(stored.revision, 3);
+    assert.match(stored.script, /Ablauf heute/);
+    assert.match(stored.script, /Vielen Dank/);
+    assert.equal(stored.updatedBy.id, 'staff:editor');
+  } finally { store.replacePresentationRecordUpdate(null); }
+});
+
+test('uploads of one person survive the saves of another; missing files get a typed answer', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const cas = databaseLikeUpdates(store);
+  try {
+    const created = await store.createPresentation({ title: 'Bilder', source: 'start', lang: 'de' }, ownerActor);
+    const base = created.script;
+    await store.uploadPresentationAsset({ id: created.id, name: 'pic', data: png(400, 1) }, ownerActor);
+    // The editor read the presentation before the owner's second upload; that upload lands just before the editor's swap.
+    cas.interfere = () => store.uploadPresentationAsset({ id: created.id, name: 'pic2', data: png(400, 2) }, ownerActor);
+    const editor = await store.savePresentation({ id: created.id, base: 1, script: base.replace('title: Ablauf', 'title: Ablauf heute'), assets: [] }, editorActor);
+    assert(editor.ok);
+    let stored = await store.getPresentation(created.id, ownerActor);
+    assert.deepEqual(Object.keys(stored.assets).sort(), ['pic', 'pic2'], 'unsaved uploads stay through someone else\'s save');
+    // Now the owner saves the slides that use them (merged with the editor's change).
+    const withPictures = base.replace('title: Danke.', 'title: Danke.\nimage: asset:pic').replace('layout: statement\n', 'layout: statement\nimage: asset:pic2\n');
+    const owner = await store.savePresentation({ id: created.id, base: 1, script: withPictures, assets: ['pic', 'pic2'] }, ownerActor);
+    assert(owner.ok, JSON.stringify(owner));
+    // A file the browser uses but the server does not have: a typed answer instead of a conflict to overwrite.
+    stored = await store.getPresentation(created.id, ownerActor);
+    const ghost = await call(admin, 'PUT', '/api/admin/presentations/item', { id: created.id, base: stored.revision, script: stored.script.replace('image: asset:pic\n', 'image: asset:ghost\n'), assets: ['pic2', 'ghost'] }, { session: await signIn('owner') });
+    assert.equal(ghost.status, 409);
+    assert.deepEqual([ghost.body.reason, ghost.body.missing], ['assets', ['ghost']]);
+    // Uploads nobody saved for PENDING_ASSET_MS go with the next save.
+    await store.uploadPresentationAsset({ id: created.id, name: 'old', data: png(300, 3) }, ownerActor);
+    await makeOld(created.id, 'old');
+    stored = await store.getPresentation(created.id, ownerActor);
+    const later = await store.savePresentation({ id: created.id, base: stored.revision, script: stored.script.replace('title: Ablauf heute', 'title: Ablauf später'), assets: ['pic', 'pic2'] }, ownerActor);
+    assert(later.ok);
+    assert.deepEqual(Object.keys((await store.getPresentation(created.id, ownerActor)).assets).sort(), ['pic', 'pic2']);
+  } finally { store.replacePresentationRecordUpdate(null); }
+});
+
+test('the quota counts every stored file; files nothing holds any more are removed when merge bases rotate out', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const { MAX_ASSET_BYTES, MAX_PRESENTATION_ASSET_BYTES, MAX_RECORD_ASSET_BYTES, MERGE_BASES } = await import('../src/lib/presentations/model');
+  const { assetLimits, readAsset } = await import('../src/lib/presentations/assets');
+  // Without a private Blob store on Vercel the files go to the database: a much smaller limit, also for all together.
+  process.env.VERCEL = '1';
+  try { assert.deepEqual(assetLimits(), { presentation: MAX_RECORD_ASSET_BYTES, total: 100 * 1024 * 1024, database: true }); }
+  finally { delete process.env.VERCEL; }
+  const created = await store.createPresentation({ title: 'Quote', source: 'blank', lang: 'de' }, ownerActor);
+  // A picture used once and replaced: it still counts while the merge bases and versions hold it.
+  const first = await store.uploadPresentationAsset({ id: created.id, name: 'first', data: png(2000, 10) }, ownerActor);
+  await makeOld(created.id, 'first');
+  let current = await store.getPresentation(created.id, ownerActor);
+  const used = await store.savePresentation({ id: created.id, base: current.revision, script: current.script.replace(/\n$/, '\nimage: asset:first\n'), assets: ['first'] }, ownerActor);
+  assert(used.ok);
+  current = await store.getPresentation(created.id, ownerActor);
+  const replaced = await store.savePresentation({ id: created.id, base: current.revision, script: current.script.replace('image: asset:first\n', ''), assets: [] }, ownerActor);
+  assert(replaced.ok);
+  assert.equal(Object.keys((await store.getPresentation(created.id, ownerActor)).assets).length, 0);
+  const files = async () => (await db.getRecord<{ files: Record<string, number> }>('presentations', created.id))!.files;
+  assert.equal((await files())[first.hash], first.size, 'no longer used, still counted');
+  assert(await readAsset(first.hash));
+  // The versions of this test are "created" and auto versions; remove them so only the merge bases hold the file.
+  for (const version of await store.listVersions(created.id, ownerActor)) await db.deleteRecord('presentation-versions', `${created.id}:${version.id}`);
+  for (let index = 0; index < MERGE_BASES; index += 1) {
+    current = await store.getPresentation(created.id, ownerActor);
+    const result = await store.savePresentation({ id: created.id, base: current.revision, script: current.script.replace(/title: Quote[^\n]*\n(?![\s\S]*title: Quote)/, `title: Quote ${index}\n`), assets: [] }, ownerActor);
+    assert(result.ok);
+  }
+  assert.equal((await files())[first.hash], undefined, 'released once no merge base holds it');
+  assert.equal(await readAsset(first.hash), null, 'and removed from storage');
+  // 60 MB of files: the next one is refused before anything is stored.
+  const size = MAX_ASSET_BYTES - 16;
+  for (let index = 0; index < Math.floor(MAX_PRESENTATION_ASSET_BYTES / MAX_ASSET_BYTES); index += 1) await store.uploadPresentationAsset({ id: created.id, name: `big${index}`, data: png(size, 100 + index) }, ownerActor);
+  await assert.rejects(() => store.uploadPresentationAsset({ id: created.id, name: 'onemore', data: png(size, 999) }, ownerActor), (error: { status?: number; message?: string }) => error.status === 413 && /60 MB/.test(error.message ?? ''));
+  // The same content again costs nothing.
+  await store.uploadPresentationAsset({ id: created.id, name: 'again', data: png(size, 100) }, ownerActor);
+  // Deleting the presentation removes its files.
+  const hashes = Object.keys(await files());
+  await store.deletePresentation(created.id, 'Quote', ownerActor);
+  for (const hash of hashes) assert.equal(await readAsset(hash), null);
+});
+
+test('conflict choices answer exactly one stored revision; after another save they get fresh conflicts', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const created = await store.createPresentation({ title: 'Entscheidung', source: 'start', lang: 'de' }, ownerActor);
+  const base = created.script;
+  assert((await store.savePresentation({ id: created.id, base: 1, script: base.replace('title: Ablauf', 'title: Ablauf A'), assets: [] }, editorActor)).ok);
+  const mine = base.replace('title: Ablauf', 'title: Ablauf B');
+  const conflict = await store.savePresentation({ id: created.id, base: 1, script: mine, assets: [] }, ownerActor);
+  assert(!conflict.ok && conflict.reason === 'slides');
+  // While the owner decides, the editor saves the same slide again.
+  assert((await store.savePresentation({ id: created.id, base: 2, script: base.replace('title: Ablauf', 'title: Ablauf C'), assets: [] }, editorActor)).ok);
+  const stale = await store.savePresentation({ id: created.id, base: 1, script: mine, assets: [], resolve: { expect: conflict.revision, choices: { [conflict.conflicts[0].id]: 'mine' } } }, ownerActor);
+  assert(!stale.ok && stale.reason === 'slides', 'the old decision does not overwrite the newer save');
+  assert.equal(stale.revision, 3);
+  assert.equal(stale.conflicts[0].theirs?.includes('Ablauf C'), true);
+  assert.match((await store.getPresentation(created.id, ownerActor)).script, /Ablauf C/);
+  const decided = await store.savePresentation({ id: created.id, base: 1, script: mine, assets: [], resolve: { expect: stale.revision, choices: { [stale.conflicts[0].id]: 'mine' } } }, ownerActor);
+  assert(decided.ok);
+  assert.match((await store.getPresentation(created.id, ownerActor)).script, /Ablauf B/);
 });

@@ -25,9 +25,10 @@ function download(blob: Blob, name: string) {
 
 async function json<T>(url: string, init?: RequestInit & { keepalive?: boolean }): Promise<{ status: number; body: T }> {
   const response = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...init?.headers }, credentials: "same-origin" });
-  const body = await response.json().catch(() => ({})) as T & { error?: string };
+  const body = await response.json().catch(() => ({})) as T & { error?: string; reason?: string };
   if (response.status === 401) throw new Error("Ihre Sitzung ist abgelaufen. Bitte melden Sie sich in einem anderen Tab erneut an und speichern Sie dann.");
-  if (!response.ok && response.status !== 409) throw new Error(body.error || "Die Anfrage konnte nicht ausgeführt werden.");
+  // A 409 is an answer only when it names its reason (merge conflict, old base, missing files); otherwise an error.
+  if (!response.ok && !(response.status === 409 && body.reason)) throw new Error(body.error || "Die Anfrage konnte nicht ausgeführt werden.");
   return { status: response.status, body };
 }
 

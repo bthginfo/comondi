@@ -8,11 +8,27 @@ export const MAX_SCRIPT_BYTES = 600_000;
 export const MAX_SLIDES = 150;
 /** One embedded image or video. Uploaded one by one, so every request stays below the 4.5 MB body limit of Vercel. */
 export const MAX_ASSET_BYTES = 3 * 1024 * 1024;
-/** All images and videos of one presentation together. */
+/**
+ * Every file a presentation stored (current state, versions, merge bases, uploads not saved yet) counts towards its quota,
+ * also after it is no longer used, until the cleanup releases it. With a private Blob store (or locally):
+ */
 export const MAX_PRESENTATION_ASSET_BYTES = 60 * 1024 * 1024;
+/** Without a private Blob store the files live in the database (Neon Free has 0.5 GB): much less per presentation … */
+export const MAX_RECORD_ASSET_BYTES = 25 * 1024 * 1024;
+/** … and for all presentations of the website together. */
+export const MAX_RECORD_ASSET_TOTAL_BYTES = 100 * 1024 * 1024;
+/** Names (images and videos) in one state of a presentation. */
 export const MAX_ASSETS = 200;
-/** Assets up to this total are part of the studio document; the rest follows through the host after the first slide. */
+/** Different files one presentation keeps at a time (see the quota above). */
+export const MAX_STORED_FILES = 1000;
+/** An upload stays this long without a save that uses it: someone else's save in between must not drop it. */
+export const PENDING_ASSET_MS = 30 * 60_000;
+/** Assets up to this total (raw bytes) are part of the studio document; the rest follows through the host after the first slide. */
 export const INLINE_ASSET_BYTES = 1_500_000;
+/** Responses stay below the 4.5 MB limit of Vercel Functions (data: URLs counted as sent, the kit included). */
+export const RESPONSE_BUDGET_BYTES = 4_300_000;
+/** Length of a file as data: URL (base64), as it is sent to the browser. */
+export const dataUrlLength = (type: string, size: number) => `data:${type};base64,`.length + Math.ceil(size / 3) * 4;
 export const MAX_THUMBNAIL_BYTES = 60_000;
 export const MAX_VERSIONS = 50;
 export const MERGE_BASES = 40;
@@ -36,7 +52,8 @@ export const roleRank: Record<PresentationRole, number> = { view: 1, edit: 2, ow
 export const atLeast = (role: PresentationRole | null | undefined, wanted: PresentationRole) => Boolean(role) && roleRank[role!] >= roleRank[wanted];
 
 export type Person = { id: string; name: string };
-export type AssetRef = { hash: string; type: string; size: number };
+/** `uploadedAt`: set on upload; an unsaved upload is kept PENDING_ASSET_MS even when no saved script uses it yet. */
+export type AssetRef = { hash: string; type: string; size: number; uploadedAt?: string };
 
 /** Website design the presentation follows ("live"), or a stored copy of it ("pinned"). */
 export type PinnedBrand = {
@@ -70,13 +87,16 @@ export type PresentationRecord = {
   brand: PresentationBrand;
   access: PresentationAccess;
   links: StoredShareLink[];
+  /** Only in records of early 1.56 builds: the preview picture now has its own record (see store.ts). */
   thumbnail?: string;
   thumbnailRevision?: number;
   lastVersion?: { at: string; by: string };
   source?: "blank" | "start" | "script" | "pptx" | "ai" | "agent" | "duplicate";
 };
 
-export type PresentationSummary = Pick<PresentationRecord, "id" | "title" | "revision" | "slides" | "lang" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "archivedAt" | "thumbnail"> & {
+export type PresentationSummary = Pick<PresentationRecord, "id" | "title" | "revision" | "slides" | "lang" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "archivedAt"> & {
+  /** Address of the preview picture (loaded on its own, so the overview stays small), if there is one. */
+  thumbnail?: string;
   role: PresentationRole; brand: "live" | "pinned"; restricted: boolean; comments: number; mentions: number; links: number;
 };
 
@@ -87,7 +107,7 @@ export type PresentationView = PresentationSummary & {
   pinnedAt?: string;
 };
 
-export type VersionKind = "auto" | "manual" | "restore" | "agent" | "created" | "import" | "merge";
+export type VersionKind = "auto" | "manual" | "restore" | "overwrite" | "agent" | "created" | "import" | "merge";
 export type PresentationVersion = {
   id: string; presentationId: string; revision: number; title: string; script: string; assets: Record<string, AssetRef>;
   label: string; kind: VersionKind; at: string; by: Person; slides: number;

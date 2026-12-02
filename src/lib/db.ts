@@ -206,6 +206,21 @@ export async function recordsByKeyRange<T>(collection:string,from:string,to:stri
   const rows=await query('SELECT data FROM ws_records WHERE collection=$1 AND id BETWEEN $2 AND $3 ORDER BY id',[collection,from,to]);
   return rows.map(row=>row.data as T);
 }
+/**
+ * Chosen parts of the records of a collection (name → JSON path), for overviews of large records: only these parts leave
+ * the database. `ids` limits the result to ids between `from` and `to` (inclusive). Missing parts are left out.
+ */
+export async function recordParts<T extends Record<string,unknown>>(collection:string,parts:Record<string,readonly string[]>,ids?:{from:string;to:string}):Promise<Array<Partial<T>&{id:string}>>{
+  await initialize();
+  const names=Object.keys(parts);
+  const pick=(id:string,data:unknown)=>{const result:Record<string,unknown>={id};for(const name of names){let value:unknown=data;for(const key of parts[name])value=value&&typeof value==='object'?(value as Record<string,unknown>)[key]:undefined;if(value!==undefined&&value!==null)result[name]=value;}return result as Partial<T>&{id:string};};
+  if(!sql){const prefix=collection+':';return Object.entries((await readLocal()).records).filter(([key])=>key.startsWith(prefix)&&(!ids||(key>=prefix+ids.from&&key<=prefix+ids.to))).reverse().slice(0,3000).map(([key,value])=>pick(key.slice(prefix.length),value));}
+  const fields=names.map((_,index)=>`$${index*2+2}::text,data#>$${index*2+3}::text[]`).join(',');
+  const values=names.flatMap(name=>[name,[...parts[name]]]);
+  const range=ids?` AND id BETWEEN $${values.length+2} AND $${values.length+3}`:'';
+  const rows=await query(`SELECT id,jsonb_build_object(${fields}) AS part FROM ws_records WHERE collection=$1${range} ORDER BY created_at DESC LIMIT 3000`,[collection,...values,...(ids?[ids.from,ids.to]:[])],'records.parts');
+  return rows.map(row=>({id:String(row.id),...Object.fromEntries(Object.entries(row.part as Record<string,unknown>).filter(([,value])=>value!==null))}) as Partial<T>&{id:string});
+}
 export async function deleteCollection(collection:string):Promise<void>{await initialize();if(!sql){await withLocal(store=>{for(const k of Object.keys(store.records))if(k.startsWith(collection+':'))delete store.records[k];});return;}await query(`DELETE FROM ws_records WHERE collection=$1`,[collection]);}
 export async function rateLimit(key:string,max:number,windowSeconds:number):Promise<void>{
   const blocked=blockedUntil.get(key);if(blocked&&blocked>Date.now())throw new AppError('Bitte versuchen Sie es in einigen Minuten erneut.',429);

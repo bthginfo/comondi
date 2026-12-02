@@ -48,7 +48,12 @@ const route = handler(async (request: Request) => {
     const result = await savePresentation(saveSchema.parse(body), actor);
     return json(result, result.ok ? 200 : 409);
   }
-  if (request.method === "POST" && operation === "asset") return json({ asset: await uploadPresentationAsset(assetUploadSchema.parse(body), actor) }, 201);
+  if (request.method === "POST" && operation === "asset") {
+    // Files cost storage: fewer per address and per link than other writes (the quota per presentation still applies).
+    await rateLimit(ipKey(request, "presentation-guest-asset"), 40, 600);
+    await rateLimit(`presentation-link-asset:${actor.linkId}`, 120, 3600);
+    return json({ asset: await uploadPresentationAsset(assetUploadSchema.parse(body), actor) }, 201);
+  }
   throw new AppError("Diese Funktion wurde nicht gefunden.", 404);
 });
 
