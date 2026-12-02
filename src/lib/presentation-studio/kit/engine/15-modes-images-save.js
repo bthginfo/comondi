@@ -630,6 +630,10 @@ function setupDrop() {
     UI.root.classList.remove('is-dropping');
     const file = event.dataTransfer.files[0];
     if (!file) return;
+    if (/\.html?$/i.test(file.name) || file.type === 'text/html') {
+      openStudioFile(await file.text());
+      return;
+    }
     if (/\.(md|markdown|txt)$/i.test(file.name) || file.type.startsWith('text/')) {
       openImport(await file.text());
       return;
@@ -820,6 +824,34 @@ function withLanguages(parsed) {
   return parsed;
 }
 
+/** A studio file – also one saved by an older version: its deck script and embedded pictures and videos, so the
+    current engine opens (and exports) it. Parsed without running anything; only embedded data URLs are taken. */
+function studioFileDeck(text) {
+  if (!/id=["']?deck-script/.test(text)) return null;
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const script = (doc.getElementById('deck-script')?.textContent || '').replace(/<\\(\/script|!--)/gi, '<$1');
+  if (!script.trim()) return null;
+  let assets = {};
+  try {
+    const data = JSON.parse(doc.getElementById('deck-data')?.textContent || '{}');
+    if (data && data.assets && typeof data.assets === 'object') assets = data.assets;
+  } catch {
+    /* without its data block the pictures stay placeholders */
+  }
+  const safe = Object.fromEntries(Object.entries(assets).filter(([id, url]) => /^[A-Za-z0-9_-]{1,60}$/.test(id) && typeof url === 'string' && (SAFE_IMAGE.test(url) || SAFE_VIDEO.test(url))));
+  return { script, assets: safe };
+}
+
+function openStudioFile(text) {
+  const found = studioFileDeck(text);
+  if (!found) {
+    toast(UI_LANG === 'en' ? 'This HTML file contains no presentation of the studio.' : 'Diese HTML-Datei enth\u00e4lt keine Pr\u00e4sentation des Studios.', 4000);
+    return;
+  }
+  Object.assign(DECK.assets, found.assets);
+  openImport(found.script);
+}
+
 function openImport(prefill = '') {
   commitActiveEdit();
   const modal = openModal(
@@ -847,10 +879,13 @@ function openImport(prefill = '') {
     if (button.dataset.i === 'file') {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.md,.txt,.markdown,text/plain';
+      input.accept = '.md,.txt,.markdown,text/plain,.html,.htm';
       input.addEventListener('change', async () => {
         if (input.files && input.files[0]) {
-          area.value = await input.files[0].text();
+          const text = await input.files[0].text();
+          const found = /\.html?$/i.test(input.files[0].name) ? studioFileDeck(text) : null;
+          if (found) Object.assign(DECK.assets, found.assets);
+          area.value = found ? found.script : text;
           update();
         }
       });

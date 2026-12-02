@@ -34,7 +34,7 @@ function pxThemeXml(name) {
   const dark = mode => key => pxCssHex(pxBrandColor(mode, key, '#000000'));
   const d = dark('dark');
   const l = dark('light');
-  const chart = (BRAND.colors?.light?.chart || []).map(pxHex);
+  const chart = (BRAND.colors?.light?.chart || []).map(pxCssHex);
   const accents = [l('blue'), l('accent'), chart[2] || l('accentStrong'), chart[3] || d('accent'), l('teal'), l('amber')];
   const font = pxEsc(pxSansFamily());
   const scheme = `<a:clrScheme name="${pxEsc(BRAND_NAME)}"><a:dk1><a:srgbClr val="${l('ink')}"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="${d('bg')}"/></a:dk2><a:lt2><a:srgbClr val="${l('bgBottom')}"/></a:lt2>${accents.map((c, i) => `<a:accent${i + 1}><a:srgbClr val="${c}"/></a:accent${i + 1}>`).join('')}<a:hlink><a:srgbClr val="${l('accent')}"/></a:hlink><a:folHlink><a:srgbClr val="${l('accentStrong')}"/></a:folHlink></a:clrScheme>`;

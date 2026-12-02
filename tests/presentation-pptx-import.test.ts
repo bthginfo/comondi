@@ -24,7 +24,7 @@ function deck(name: string) {
 }
 const expectOf = (name: string): Expect => JSON.parse(readFileSync(path.join(FIXTURES, `${name}.expect.json`), 'utf8'));
 const best = (model: PptModel) => engine.convertPptSlide(model, model.rank[0].layout);
-const NAMES = ['de-office', 'en-corporate', 'lo-verein', 'de-holdout'];
+const NAMES = ['de-office', 'en-corporate', 'lo-verein', 'de-holdout', 'en-photos'];
 
 test('every slide of the fixture decks gets a fitting layout as the first suggestion', async () => {
   for (const name of NAMES) {
@@ -37,6 +37,15 @@ test('every slide of the fixture decks gets a fitting layout as the first sugges
       assert.ok(top.why.trim(), `${name} ${model.index + 1}: a reason`);
       for (const layout of model.rank.slice(0, 4).map(item => item.layout)) assert.ok(engine.PPT_TARGETS.includes(layout), `${name} ${model.index + 1}: ${layout} is offered in the dialog`);
     }
+  }
+});
+
+test('photos stay on the slide however PowerPoint stores them (picture, placeholder, shape fill, group, AlternateContent, background)', async () => {
+  // en-photos: one portrait per slide, each stored differently; the suggested layout must carry it as an image.
+  for (const model of await deck('en-photos')) {
+    const { slide, assets } = best(model);
+    assert.equal(Object.keys(assets).length, 1, `slide ${model.index + 1} (${slide.layout}): photo carried over`);
+    assert.match(JSON.stringify(slide), /asset:ppt/, `slide ${model.index + 1}: the slide shows the photo`);
   }
 });
 

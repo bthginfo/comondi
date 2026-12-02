@@ -362,6 +362,10 @@ async function pptSlide(zip, path, index, ctx) {
       }
     }
   };
+  // A photo set as this slide's own background fills the whole slide, behind everything else.
+  const bgFill = pptKid(pptKid(pptKid(pptOne(doc, 'p', 'cSld'), 'p', 'bg'), 'p', 'bgPr'), 'a', 'blipFill');
+  const bgRel = pptKid(bgFill, 'a', 'blip')?.getAttributeNS(PPT_NS.r, 'embed');
+  if (bgRel) pictureRefs.push({ x: 0, y: 0, w: 1, h: 1, z: 0, rel: bgRel, crop: pptCrop(bgFill), alt: '', background: true });
   const tree = pptOne(doc, 'p', 'spTree');
   if (tree) await visit(tree, { ox: 0, oy: 0, sx: 1, sy: 1 });
   const covers = [...model.shapes.filter(s => s.filled && s.opaque && !s.line), ...pictureRefs.filter(pic => pic.w * pic.h < 0.85)];
@@ -910,6 +914,9 @@ const PPT_KEYS = {
 };
 
 /** All layouts that fit, best first, each with a reason the user can read. */
+/** The slide shows a photo of its own (portrait, product, place) – not a logo or decoration of the template. */
+const pptHasPhoto = (model, A = model.A) => Boolean(A?.big?.data) || model.pictures.some(pic => pic.data && !pic.chrome && pic.w * pic.h >= 0.04);
+
 function pptRank(model, A, total) {
   const scores = new Map();
   const add = (layout, score, why) => {
@@ -1097,13 +1104,21 @@ function pptRank(model, A, total) {
   // A layout that drops content scores lower: build the best candidates and count which words survive.
   const ranked = [...scores.values()].sort((a, b) => b.score - a.score);
   const source = pptWords(pptSourceText(model, A));
-  if (source.size >= 6) {
+  // A photo of the slide's content (portrait, product, place) must not get lost to a layout without an image.
+  const photo = pptHasPhoto(model, A);
+  if (source.size >= 6 || photo) {
     for (const item of ranked.slice(0, 8)) {
       try {
         const built = convertPptSlide(model, item.layout);
-        const kept = pptWords([built.slide, ...built.more].map(part => pptSlideText(part)).join(' '));
-        item.coverage = [...source].filter(word => kept.has(word)).length / source.size;
-        item.score -= 0.6 * Math.max(0, 0.85 - item.coverage);
+        if (source.size >= 6) {
+          const kept = pptWords([built.slide, ...built.more].map(part => pptSlideText(part)).join(' '));
+          item.coverage = [...source].filter(word => kept.has(word)).length / source.size;
+          item.score -= 0.6 * Math.max(0, 0.85 - item.coverage);
+        }
+        if (photo && !Object.keys(built.assets).length) {
+          item.score -= 0.15;
+          item.dropsPicture = true;
+        }
       } catch {
         /* unbuildable candidate keeps its score */
       }
@@ -1306,7 +1321,8 @@ function convertPptSlide(model, layout) {
       const clean = attribution.replace(/^[\u2013\u2014-]\s*/, '');
       const next = after[after.indexOf(attribution) + 1];
       const [name, ...role] = PPT_NAME.test(clean) && next && !/^[\u2013\u2014-]/.test(next) ? [clean, next] : clean.split(/,\s*/);
-      const portrait = model.pictures.find(pic => pic.data && Math.abs(pic.w / pic.h - 1) < 0.5 && pic.w * pic.h < 0.12);
+      // The speaker's photo: a small square one first, else the slide's main photo (shown cropped as a round portrait).
+      const portrait = model.pictures.find(pic => pic.data && Math.abs(pic.w / pic.h - 1) < 0.5 && pic.w * pic.h < 0.12) || (A.big?.data ? A.big : model.pictures.find(pic => pic.data && !pic.chrome && pic.w * pic.h >= 0.04));
       slide = { quote: quote.replace(/^[\u201e"\u201c\u00bb\u00ab\u2018\u201a']+|[\u201c"\u201d\u00ab\u00bb\u2019']+$/g, '').trim(), ...(name ? { name: name.trim() } : {}), ...(role.length ? { role: role.join(', ').trim() } : {}), ...(portrait ? { image: imageRef(portrait.data) } : {}) };
       break;
     }
@@ -1588,7 +1604,7 @@ function openPptxImport(file) {
     Object.assign(DECK.assets, assets);
     // The reason says what happens: a long table on several slides, what the layout cannot show in the notes.
     choices[index].extra = more.length;
-    const what = [more.length && T(`auf ${more.length + 1} Folien verteilt`, `split over ${more.length + 1} slides`), moved && T(`${moved} ${moved === 1 ? 'Inhalt' : 'Inhalte'} in den Notizen`, `${moved} ${moved === 1 ? 'item' : 'items'} in the notes`)].filter(Boolean);
+    const what = [more.length && T(`auf ${more.length + 1} Folien verteilt`, `split over ${more.length + 1} slides`), moved && T(`${moved} ${moved === 1 ? 'Inhalt' : 'Inhalte'} in den Notizen`, `${moved} ${moved === 1 ? 'item' : 'items'} in the notes`), pptHasPhoto(models[index]) && !Object.keys(assets).length && T('ohne das Foto der Folie \u2013 f\u00fcr das Foto ein Layout mit Bild w\u00e4hlen', 'without the slide\u2019s photo \u2013 pick a layout with an image to keep it')].filter(Boolean);
     row.querySelector('.kn-ppt-why').textContent = [choices[index].why, ...what].join(' \u00b7 ');
     const canvas = row.querySelector('.kn-thumb-canvas');
     if (!canvas) return;

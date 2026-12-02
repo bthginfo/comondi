@@ -157,6 +157,9 @@ if (!flag('--skip-templates')) {
     const open = (body.match(/<[a-zA-Z][^>]*[^/]>/g) || []).filter(tag => !tag.startsWith('<?')).length;
     const close = (body.match(/<\/[^>]+>/g) || []).length;
     if (open !== close) fail('pptx', `${name}: ${open} open, ${close} closing tags`);
+    // PowerPoint refuses the whole file (also on phones: "could not be repaired") for one colour that is no 6-digit hex.
+    for (const m of body.matchAll(/<a:(?:srgbClr|sysClr)[^>]*?\b(?:val|lastClr)="([^"]*)"/g)) if (!/^[0-9A-F]{6}$/.test(m[1]) && !/^[a-zA-Z]+$/.test(m[1])) fail('pptx', `${name}: colour "${m[1]}" is no hex value`);
+    for (const m of body.matchAll(/\b(?:val|sz|w|x|y|cx|cy|pos|ang|lvl|spc|kern|baseline)="([^"]*)"/g)) if (/NaN|undefined|Infinity/.test(m[1])) fail('pptx', `${name}: attribute value "${m[1]}"`);
   }
   for (const font of fonts) if (zip[font][34] !== 0x4c || zip[font][35] !== 0x50) fail('pptx', `${font} is no EOT font`);
   // Runs may split inside a word (spacing corrections for ligatures and tabular figures): compare without spaces.
