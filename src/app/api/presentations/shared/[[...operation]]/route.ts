@@ -3,7 +3,7 @@ import { AppError, rateLimit } from "@/lib/db";
 import { handler, ipKey, json, readJson, sameOrigin } from "@/lib/http";
 import { guestActor, guestCookie } from "@/lib/presentations/guest";
 import { MAX_ASSET_BYTES, MAX_SCRIPT_BYTES, assetUploadSchema, presenceSchema, saveSchema } from "@/lib/presentations/model";
-import { getPresentation, linkGrant, presentationAssets, reportPresence, requirePresentationStudio, savePresentation, uploadPresentationAsset } from "@/lib/presentations/store";
+import { getPresentation, guestPersonId, guestView, linkGrant, presentationAssets, reportPresence, requirePresentationStudio, savePresentation, uploadPresentationAsset } from "@/lib/presentations/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,11 +31,8 @@ const route = handler(async (request: Request) => {
     const id = url.searchParams.get("id") ?? "";
     const actor = await guestActor(id);
     if (!actor) throw new AppError("Dieser Link ist abgelaufen oder wurde widerrufen.", 404);
-    if (operation === "item") {
-      const { access: _access, ...presentation } = await getPresentation(id, actor);
-      return json({ presentation: { ...presentation, access: { restricted: true, members: {} } }, me: actor.person });
-    }
-    if (operation === "assets") return json({ assets: await presentationAssets(id, (url.searchParams.get("names") ?? "").split(",").filter(Boolean), actor) });
+    if (operation === "item") return json({ presentation: guestView(await getPresentation(id, actor)), me: { id: guestPersonId(id, actor.person.id), name: actor.person.name } });
+    if (operation === "assets") return json(await presentationAssets(id, (url.searchParams.get("names") ?? "").split(",").filter(Boolean), actor));
     throw new AppError("Diese Funktion wurde nicht gefunden.", 404);
   }
   const limit = operation === "asset" ? Math.ceil(MAX_ASSET_BYTES * 1.37) + 2000 : operation === "item" ? MAX_SCRIPT_BYTES * 1.2 + 8000 : 2000;

@@ -13,7 +13,7 @@ import { pinnedConfigOf, currentLogo, siteStartDeck } from "./studio";
 import {
   AUTO_VERSION_MS, MAX_ASSETS, MAX_COMMENTS, MAX_LINKS, MAX_SLIDES, MAX_STORED_FILES, MAX_THUMBNAIL_BYTES, MAX_VERSIONS, MERGE_BASES, PENDING_ASSET_MS, PRESENCE_TTL_MS,
   atLeast, titleSchema, type AssetRef, type ConflictChoice, type MergeConflict, type Person, type PresenceEntry, type PresentationAccess, type PresentationComment,
-  type PresentationRecord, type PresentationRole, type PresentationSummary, type PresentationVersion, type PresentationView, type ShareLink, type StoredShareLink,
+  RESPONSE_BUDGET_BYTES, dataUrlLength, type PresentationRecord, type PresentationRole, type PresentationSummary, type PresentationVersion, type PresentationView, type ShareLink, type StoredShareLink,
   type VersionKind, type VersionSummary,
 } from "./model";
 
@@ -27,6 +27,9 @@ const REVS = "presentation-revs";
 const VERSIONS = "presentation-versions";
 const PRESENCE = "presentation-presence";
 const COMMENTS = "presentation-comments";
+const THUMBNAILS = "presentation-thumbnails";
+/** The overview lists this many presentations (the most recently changed ones that match the search). */
+export const LIST_LIMIT = 500;
 const idPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const secretPattern = /^[A-Za-z0-9_-]{43}$/;
 const now = () => new Date().toISOString();
@@ -96,10 +99,20 @@ async function loadFor(id: string, actor: Actor, wanted: PresentationRole) {
   return { record, role };
 }
 
-function summary(record: Stored, role: PresentationRole, person: string): PresentationSummary {
+/** What the overview needs of a record (scripts, assets, pinned brands and pictures stay in the database). */
+type Listed = Pick<Stored, "id" | "title" | "revision" | "slides" | "lang" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "archivedAt" | "thumbnailRevision" | "access" | "links" | "comments" | "mentions"> & { brand: { mode: "live" | "pinned" }; thumbnail?: unknown };
+const LISTED_PARTS: Record<string, readonly string[]> = Object.fromEntries([
+  ...["id", "title", "revision", "slides", "lang", "createdAt", "updatedAt", "createdBy", "updatedBy", "archivedAt", "thumbnailRevision", "access", "links", "comments", "mentions"].map(key => [key, [key]]),
+  ["brandMode", ["brand", "mode"]],
+]);
+
+/** Address of the preview picture: its own small request, cached by the browser per revision of the picture. */
+const thumbnailUrl = (record: Pick<Stored, "id" | "thumbnailRevision" | "thumbnail">) => record.thumbnailRevision !== undefined || record.thumbnail ? `/api/admin/presentations/thumbnail?id=${record.id}&v=${record.thumbnailRevision ?? 0}` : undefined;
+
+function summary(record: Listed, role: PresentationRole, person: string): PresentationSummary {
   return {
     id: record.id, title: record.title, revision: record.revision, slides: record.slides, lang: record.lang, createdAt: record.createdAt, updatedAt: record.updatedAt,
-    createdBy: record.createdBy, updatedBy: record.updatedBy, archivedAt: record.archivedAt ?? null, thumbnail: record.thumbnail, role,
+    createdBy: record.createdBy, updatedBy: record.updatedBy, archivedAt: record.archivedAt ?? null, thumbnail: thumbnailUrl(record as Stored), role,
     brand: record.brand.mode, restricted: record.access.restricted, comments: record.comments ?? 0, mentions: record.mentions?.[person] ?? 0,
     links: record.links.filter(link => !link.revokedAt && Date.parse(link.expiresAt) > Date.now()).length,
   };
@@ -109,10 +122,38 @@ function view(record: Stored, role: PresentationRole, person: string): Presentat
   return { ...summary(record, role, person), script: record.script, assets: record.assets, access: record.access, ...(record.brand.mode === "pinned" ? { pinnedAt: record.brand.at } : {}) };
 }
 
-export async function listPresentations(actor: Actor): Promise<PresentationSummary[]> {
-  const records = await listRecords<Stored>(COLLECTION);
+/**
+ * People as guests see them: names, but no CMS logins ("staff:<login>") or link ids – an opaque id per presentation that
+ * stays the same for one person, so the studio can still tell people apart.
+ */
+export const guestPersonId = (presentationId: string, personId: string) => `p-${digest(`${presentationId}:${personId}`).slice(0, 16)}`;
+
+/** The presentation for a guest with a share link: no team, no logins, no address of the CMS preview picture. */
+export function guestView(view: PresentationView): PresentationView {
+  const { thumbnail: _thumbnail, ...rest } = view;
+  return { ...rest, createdBy: { id: guestPersonId(view.id, view.createdBy.id), name: view.createdBy.name }, updatedBy: { id: guestPersonId(view.id, view.updatedBy.id), name: view.updatedBy.name }, access: { restricted: true, members: {} }, mentions: 0 };
+}
+
+/**
+ * The overview: light parts of every record (no scripts, no pictures), the LIST_LIMIT most recently changed ones the
+ * person may see, optionally only those whose title contains `query`.
+ */
+export async function listPresentations(actor: Actor, options: { query?: string; limit?: number } = {}): Promise<PresentationSummary[]> {
+  const query = (options.query ?? "").trim().toLowerCase();
+  const records = (await recordParts<Record<string, unknown>>(COLLECTION, LISTED_PARTS)).map(({ brandMode, ...part }) => ({ ...part, brand: { mode: brandMode === "pinned" ? "pinned" : "live" } }) as Listed)
+    .filter(record => record.access && Array.isArray(record.links) && (!query || String(record.title).toLowerCase().includes(query)));
   return records.flatMap(record => { const role = roleOf(record, actor); return role ? [summary(record, role, actor.person.id)] : []; })
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 1000);
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, Math.min(LIST_LIMIT, options.limit ?? LIST_LIMIT));
+}
+
+/** The preview picture of a presentation for people who may see it (its own record; early 1.56 builds kept it inline). */
+export async function presentationThumbnail(id: string, actor: Actor): Promise<{ type: string; bytes: Buffer } | null> {
+  if (!idPattern.test(id)) missing();
+  const [light] = await recordParts<Pick<Stored, "access" | "links">>(COLLECTION, { access: ["access"], links: ["links"] }, { from: id, to: id });
+  if (!light?.access || !light.links || !roleOf(light as Pick<Stored, "access" | "links">, actor)) missing();
+  const data = (await getRecord<{ data: string }>(THUMBNAILS, id))?.data ?? (await getRecord<Stored>(COLLECTION, id))?.thumbnail;
+  const match = data ? /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(data) : null;
+  return match ? { type: match[1], bytes: Buffer.from(match[2], "base64") } : null;
 }
 
 export async function getPresentation(id: string, actor: Actor): Promise<PresentationView> {
@@ -120,9 +161,9 @@ export async function getPresentation(id: string, actor: Actor): Promise<Present
   return view(record, role, actor.person.id);
 }
 
-/** The stored record for the studio route (role already checked by the caller through getPresentation). */
-export async function presentationRecord(id: string) {
-  return load(id);
+/** The stored record and the person's role, for the studio document (one read). */
+export async function presentationForStudio(id: string, actor: Actor) {
+  return loadFor(id, actor, "view");
 }
 
 // ---- Start decks ---------------------------------------------------------------------------------------------------
@@ -301,7 +342,7 @@ async function afterRotation(id: string, rotated: boolean) {
   await releaseFiles(id).catch(error => console.error("[presentation-studio] release files", error instanceof Error ? error.message : error));
 }
 
-type CreateInput = { title: string; source: "blank" | "start" | "script" | "pptx" | "ai" | "agent" | "duplicate"; script?: string; lang?: "de" | "en"; assets?: Record<string, AssetRef> };
+type CreateInput = { title: string; source: "blank" | "start" | "script" | "pptx" | "ai" | "agent" | "duplicate"; script?: string; lang?: "de" | "en"; assets?: Record<string, AssetRef>; access?: PresentationAccess };
 
 /** The record of a new presentation (not stored yet). */
 export async function buildPresentation(input: CreateInput, actor: Actor & { kind: "admin" }, id: string = randomUUID()): Promise<Stored> {
@@ -325,7 +366,7 @@ export async function buildPresentation(input: CreateInput, actor: Actor & { kin
   return {
     id, title, script: normalized, assets: input.assets ?? {}, revision: 1, slides: deck.slides, lang: deck.lang || lang,
     createdAt: at, updatedAt: at, createdBy: actor.person, updatedBy: actor.person, archivedAt: null, brand: { mode: "live" },
-    access: { restricted: false, members: actor.siteRole === "owner" ? {} : { [actor.person.id]: "owner" } }, links: [], source: input.source,
+    access: { restricted: input.access?.restricted ?? false, members: { ...(input.access?.members ?? {}), ...(actor.siteRole === "owner" ? {} : { [actor.person.id]: "owner" as const }) } }, links: [], source: input.source,
     lastVersion: { at, by: actor.person.id }, files: Object.fromEntries(Object.values(input.assets ?? {}).map(ref => [ref.hash, ref.size])),
   };
 }
@@ -425,6 +466,8 @@ export async function savePresentation(input: { id: string; base: number; script
     // Written means exactly this write: the next revision, at this time, by this person.
     if (saved.revision !== record.revision + 1 || saved.updatedAt !== at || saved.updatedBy.id !== actor.person.id) continue;
     let rotated = await writeBase(saved.id, saved.revision, saved.script, saved.assets);
+    // Overwriting someone else's revision: their state stays restorable.
+    if (input.force && result.previous.revision !== input.base) rotated = (await writeVersion(result.previous, "overwrite", "Vor dem Überschreiben", actor.person)).rotated || rotated;
     if (result.autoVersion) rotated = (await writeVersion(saved, "auto", "Automatisch gesichert", actor.person)).rotated || rotated;
     await afterRotation(saved.id, rotated);
     return { ok: true, revision: saved.revision, updatedAt: saved.updatedAt, ...(script !== mine ? { merged: script, by: record.updatedBy.name } : {}) };
@@ -469,24 +512,30 @@ export async function uploadPresentationAsset(input: { id: string; name: string;
   return { name: input.name, ...ref };
 }
 
-/** Images and videos of a presentation (or of one of its versions) as data: URLs for the studio. */
+/**
+ * Images and videos of a presentation (or of one of its versions) as data: URLs for the studio, in the order asked for,
+ * as many as fit into one response (measured as sent, before reading the file). `later`: names to ask for again; a file
+ * that does not fit next to others comes alone in the next response.
+ */
 export async function presentationAssets(id: string, names: string[], actor: Actor, version?: string) {
   const { record } = await loadFor(id, actor, "view");
   let refs = record.assets;
   if (version) refs = (await getRecord<PresentationVersion>(VERSIONS, `${id}:${version}`))?.assets ?? {};
-  const result: Record<string, string> = {};
-  let bytes = 0;
-  for (const name of names.slice(0, 40)) {
+  const assets: Record<string, string> = {};
+  const later: string[] = [];
+  let room = RESPONSE_BUDGET_BYTES - 200;
+  const wanted = names.slice(0, 40);
+  for (const [index, name] of wanted.entries()) {
     const ref = refs[name];
     if (!ref) continue;
+    const length = dataUrlLength(ref.type, ref.size) + name.length + 6;
+    if (length > room && Object.keys(assets).length) { later.push(...wanted.slice(index).filter(rest => refs[rest])); break; }
     const file = await readAsset(ref.hash);
     if (!file) continue;
-    bytes += file.bytes.length;
-    result[name] = toDataUrl(file.type, file.bytes);
-    // A response stays below the platform limit; the studio asks again for the rest.
-    if (bytes > 3_000_000) break;
+    assets[name] = toDataUrl(file.type, file.bytes);
+    room -= length;
   }
-  return result;
+  return { assets, later };
 }
 
 export async function updatePresentation(input: { id: string; title?: string; archived?: boolean; brand?: "live" | "pinned"; thumbnail?: { data: string; revision: number } }, actor: Actor & { kind: "admin" }) {
@@ -499,6 +548,11 @@ export async function updatePresentation(input: { id: string; title?: string; ar
     brand = { mode: "pinned", at: now(), by: actor.person.name, config: pinnedConfigOf(config), logo: await currentLogo(config) };
   } else if (input.brand === "live") brand = { mode: "live" };
   if (input.thumbnail && (input.thumbnail.data.length > MAX_THUMBNAIL_BYTES * 1.4 || !/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(input.thumbnail.data))) throw new AppError("Das Vorschaubild ist zu groß.", 413);
+  if (input.thumbnail) {
+    // Its own record: the overview never reads pictures, the picture address carries its revision.
+    const thumbnail = input.thumbnail;
+    await mutateRecord<{ data: string; revision: number } | null>(THUMBNAILS, input.id, null, current => current && current.revision > thumbnail.revision ? current : { data: thumbnail.data, revision: thumbnail.revision });
+  }
   const saved = await updateRecord<Stored>(COLLECTION, input.id, current => {
     const next: Stored = { ...current };
     if (input.title !== undefined) {
@@ -509,7 +563,7 @@ export async function updatePresentation(input: { id: string; title?: string; ar
     }
     if (input.archived !== undefined) next.archivedAt = input.archived ? now() : null;
     if (input.brand !== undefined) next.brand = brand;
-    if (input.thumbnail && input.thumbnail.revision >= (current.thumbnailRevision ?? 0)) { next.thumbnail = input.thumbnail.data; next.thumbnailRevision = input.thumbnail.revision; }
+    if (input.thumbnail && input.thumbnail.revision >= (current.thumbnailRevision ?? 0)) { delete next.thumbnail; next.thumbnailRevision = input.thumbnail.revision; }
     return next;
   });
   if (!saved) missing();
@@ -533,10 +587,15 @@ function rewriteTitle(script: string, title: string): string {
   return `---\n${lines.join("\n")}\n---\n${script.slice(head[0].length)}`;
 }
 
+/**
+ * A copy for everyone who may see the presentation (like the exports, which view rights allow as well). The copy keeps
+ * the access of the original – restricted stays restricted, the members keep their roles – and whoever copies manages
+ * it: a copy never shows a restricted presentation to more people than the original.
+ */
 export async function duplicatePresentation(id: string, label: string, actor: Actor & { kind: "admin" }) {
   const { record } = await loadFor(id, actor, "view");
   const title = `${record.title} (${label})`.slice(0, 140);
-  return createPresentation({ title, source: "duplicate", script: rewriteTitle(record.script, title), lang: record.lang === "en" ? "en" : "de", assets: record.assets }, actor);
+  return createPresentation({ title, source: "duplicate", script: rewriteTitle(record.script, title), lang: record.lang === "en" ? "en" : "de", assets: record.assets, access: structuredClone(record.access) }, actor);
 }
 
 export async function deletePresentation(id: string, confirmTitle: string, actor: Actor & { kind: "admin" }) {
@@ -548,6 +607,7 @@ export async function deletePresentation(id: string, confirmTitle: string, actor
   for (const base of await recordsByKeyRange<{ revision: number }>(REVS, `${id}:`, `${id}:￿`)) await deleteRecord(REVS, revKey(id, base.revision));
   await deleteRecord(PRESENCE, id);
   await deleteRecord(COMMENTS, id);
+  await deleteRecord(THUMBNAILS, id);
   // Files only this presentation used go as well.
   await removeAssets(Object.keys(await filesOf(record)), { stillUsed: await filesOfOthers(id) });
   await noteActivity({ name: actor.person.name }, "presentation.deleted", id);
@@ -613,9 +673,11 @@ export async function reportPresence(input: { id: string; tab: string; event: "o
     if (input.event !== "leave") entries.push({ tab: input.tab, person: actor.person.id, name: actor.person.name, slide: input.slide ?? "", index: input.index ?? 0, editing: Boolean(input.editing), at, ...(actor.kind === "guest" ? { guest: true } : {}) });
     return { entries };
   });
+  // Guests get opaque ids instead of CMS logins (see guestView).
+  const person = (id: string) => actor.kind === "guest" ? guestPersonId(input.id, id) : id;
   return {
     // One entry per person (their latest event), without this tab.
-    presence: [...new Map(saved.entries.filter(entry => entry.tab !== input.tab).sort((a, b) => a.at.localeCompare(b.at)).map(({ tab: _tab, ...entry }) => [entry.person, entry])).values()],
+    presence: [...new Map(saved.entries.filter(entry => entry.tab !== input.tab).sort((a, b) => a.at.localeCompare(b.at)).map(({ tab: _tab, ...entry }) => [entry.person, { ...entry, person: person(entry.person) }])).values()],
     revision: record.revision, updatedAt: record.updatedAt, updatedBy: record.updatedBy.name,
   };
 }

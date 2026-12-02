@@ -1,9 +1,12 @@
 /* Host bridge: the studio embedded in another application (the CMS) as a sandboxed iframe without same-origin access.
    It never fetches anything itself: saving goes to the host by postMessage, the host answers. The deck data block names
-   the host's origin ("host": { "origin": "https://…", "rev": 12, "readonly": false, "media": true, "pending": [] });
-   messages from any other window or origin are ignored.
+   the host's origin ("host": { "origin": "https://…", "rev": 12, "readonly": false, "media": true, "key": "…" });
+   messages from any other window or origin are ignored. `key` (optional, set by the host per frame) goes with every
+   message to the host: a document the frame navigates to cannot speak for the studio, and kn:bye tells the host to stop
+   posting until the next kn:ready.
 
-   Studio → host:  kn:ready { version, protocol, brand, title, slides, assets } · kn:dirty { dirty }
+   Studio → host:  kn:ready { version, protocol, brand, title, slides, assets } · kn:dirty { dirty } · kn:bye (page hidden)
+                   kn:reload                                                (conflict banner: take the stored version, answered with kn:remote resolved)
                    kn:save { id, script, names, fresh, title, rev, force }   (fresh: { name: data URL } the host has not seen yet)
                    kn:slide { slide, index, edit }                          (after a move or a switch between editing and presenting)
                    kn:pick-image { id }                                     (image from the media library; answer { data, alt })
@@ -18,7 +21,7 @@
                    kn:ai { id }                                             (the studio's dialog "Mit KI erstellen / überarbeiten")
                    kn:reply { id, ok, rev?, merged?, by?, conflict?, handled?, error? } (answer to kn:save and kn:pick-image)
    Studio answers host requests with kn:reply { id, ok, value? , error? }. */
-const HOST = { on: false, origin: '', seq: 0, pending: new Map(), busy: false, again: false, dirty: null, readonly: false, media: false, known: new Set(), remote: null, retry: 0, sent: '' };
+const HOST = { on: false, origin: '', key: '', seq: 0, pending: new Map(), busy: false, again: false, dirty: null, readonly: false, media: false, known: new Set(), remote: null, retry: 0, sent: '' };
 const HOST_PROTOCOL = 2;
 
 function hostInit(config) {
@@ -26,16 +29,19 @@ function hostInit(config) {
   if (!/^https?:\/\/[^/\s]+$/i.test(origin) || window.parent === window) return;
   HOST.on = true;
   HOST.origin = origin;
+  HOST.key = /^[A-Za-z0-9_-]{16,64}$/.test(String(config.key || '')) ? String(config.key) : '';
   HOST.readonly = Boolean(config.readonly);
   HOST.media = Boolean(config.media);
   SERVER.rev = config.rev ?? null;
   SERVER.state = 'saved';
   window.addEventListener('message', hostMessage);
+  // Reload or navigation: the host stops posting to this frame until a studio announces itself again.
+  window.addEventListener('pagehide', () => hostPost({ type: 'kn:bye' }));
 }
 
 function hostPost(message) {
   if (!HOST.on) return;
-  window.parent.postMessage({ ...message, source: 'presentation-studio' }, HOST.origin);
+  window.parent.postMessage({ ...message, source: 'presentation-studio', ...(HOST.key ? { key: HOST.key } : {}) }, HOST.origin);
 }
 
 /** Sends a request to the host and resolves with its kn:reply (or rejects after the timeout). */

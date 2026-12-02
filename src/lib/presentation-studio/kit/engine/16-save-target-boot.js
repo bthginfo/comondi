@@ -162,7 +162,9 @@ function showConflict() {
     if (choice === 'reload') {
       S.dirty = false;
       clearDraft();
-      location.reload();
+      // Embedded: the host sends the stored version (a reload of the sandboxed frame would go without its cookies).
+      if (typeof HOST !== 'undefined' && HOST.on) hostPost({ type: 'kn:reload' });
+      else location.reload();
     } else {
       SERVER.state = 'pending';
       saveToServer(false, true);

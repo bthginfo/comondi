@@ -63,7 +63,7 @@ export function SharedPresentation({ presentation, me, brand }: { presentation: 
   const api: StudioApi = useMemo(() => ({
     save: body => call<SaveAnswer>(`${base}/item`, { method: "PUT", body: JSON.stringify(body) }),
     uploadAsset: async (name, data) => { await call(`${base}/asset`, { method: "POST", body: JSON.stringify({ id: presentation.id, name, data }) }); },
-    assets: async names => (await call<{ assets: Record<string, string> }>(`${base}/assets?id=${presentation.id}&names=${encodeURIComponent(names.join(","))}`)).assets,
+    assets: names => call<{ assets: Record<string, string>; later?: string[] }>(`${base}/assets?id=${presentation.id}&names=${encodeURIComponent(names.join(","))}`),
     item: async () => (await call<{ presentation: PresentationView }>(`${base}/item?id=${presentation.id}`)).presentation,
     presence: (body, keepalive) => call(`${base}/presence`, { method: "POST", keepalive, body: JSON.stringify({ id: presentation.id, tab: tab.current, ...body }) }),
   }), [presentation.id]);
@@ -83,6 +83,6 @@ export function SharedPresentation({ presentation, me, brand }: { presentation: 
       <button type="button" className={styles.button} onClick={() => void present()} disabled={!bridge.ready}><Maximize2 size={16} aria-hidden="true" /><span className={styles.label}>{t("Präsentieren", "Present")}</span></button>
       <button type="button" className={styles.button} onClick={() => void exportPdf()} disabled={!bridge.ready || !bridge.assetsLoaded || busy}><Download size={16} aria-hidden="true" /><span className={styles.label}>PDF</span></button>
     </header>
-    <iframe ref={bridge.frame} className={styles.frame} title={presentation.title} src={`/api/presentations/studio/${presentation.id}${readonly ? "" : "?edit=1"}`} sandbox="allow-scripts allow-popups allow-modals allow-downloads" allow="fullscreen; clipboard-write" allowFullScreen />
+    {bridge.key && <iframe ref={bridge.frame} className={styles.frame} title={presentation.title} src={`/api/presentations/studio/${presentation.id}?k=${bridge.key}${readonly ? "" : "&edit=1"}`} sandbox="allow-scripts allow-popups allow-modals allow-downloads" allow="fullscreen; clipboard-write" allowFullScreen />}
   </main>;
 }

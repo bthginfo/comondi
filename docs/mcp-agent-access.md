@@ -39,7 +39,7 @@ Schreibvorgänge benötigen eine stabile eigene `operationId`; bei Wiederholung 
 
 ## Betrieb und Sicherheit
 
-Standard: aus, keine erzeugten Schlüssel. Geheimnisse liegen nicht im Website-Dokument. Gespeichert werden SHA-256-Hashes zufälliger 256-Bit-Schlüssel. Kanonische Host-/Origin-Prüfung, private Antworten, begrenzte Request-Größe, Ratenbegrenzung und Prüfung pro Werkzeug gehören zum Transport. Widerruf und Einstellungen werden bei Schreibvorgängen atomar mitgeprüft. Eine Anfragefreigabe gilt höchstens 60 Sekunden. Im Kantiq-Hauptsystem muss der ausstellende Admin weiterhin berechtigt sein. Veröffentlichte Projekte verwenden HTTPS.
+Standard: aus, keine erzeugten Schlüssel. Geheimnisse liegen nicht im Website-Dokument. Gespeichert werden SHA-256-Hashes zufälliger 256-Bit-Schlüssel. Kanonische Host-/Origin-Prüfung, private Antworten, begrenzte Request-Größe (ein Folienskript bis 600 KB in UTF-8-Bytes plus JSON, zusammen höchstens rund 0,95 MB), Ratenbegrenzung und Prüfung pro Werkzeug gehören zum Transport. Die Werkzeugliste (sie liest die Moduleinstellungen aus der Datenbank) entsteht erst nach Herkunft, Schlüssel und Ratenbegrenzung. Widerruf und Einstellungen werden bei Schreibvorgängen atomar mitgeprüft. Eine Anfragefreigabe gilt höchstens 60 Sekunden. Im Kantiq-Hauptsystem muss der ausstellende Admin weiterhin berechtigt sein. Veröffentlichte Projekte verwenden HTTPS.
 
 Offizielle MCP-Server-/Client-Pakete: 2.4.0. Stateless HTTP, kein offener SSE-Abokanal. Das technische Audit enthält Schlüssel-ID, Werkzeugname, Zeitpunkt und Ergebnis, keine Argumente, Zugangsdaten oder Nachrichteninhalte. Kantiq Creators verwaltet Social-Entwürfe im zentralen Kantiq-CMS; sein eigener MCP bietet dafür kein separates Studio-Werkzeug.
 

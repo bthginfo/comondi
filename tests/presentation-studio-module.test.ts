@@ -37,6 +37,7 @@ for (const entry of links) {
   linked.push(path.join(root, entry));
 }
 process.chdir(root);
+const source = (file: string) => readFileSync(path.join(repository, file), 'utf8');
 const jar = () => (globalThis as unknown as { __presentationCookies: Map<string, string> }).__presentationCookies;
 
 type Route = { GET: (request: Request) => Promise<Response>; POST: (request: Request) => Promise<Response>; PUT: (request: Request) => Promise<Response>; PATCH: (request: Request) => Promise<Response>; DELETE: (request: Request) => Promise<Response> };
@@ -427,4 +428,138 @@ test('conflict choices answer exactly one stored revision; after another save th
   const decided = await store.savePresentation({ id: created.id, base: 1, script: mine, assets: [], resolve: { expect: stale.revision, choices: { [stale.conflicts[0].id]: 'mine' } } }, ownerActor);
   assert(decided.ok);
   assert.match((await store.getPresentation(created.id, ownerActor)).script, /Ablauf B/);
+});
+
+test('responses stay below the platform limit: files are measured before they are read, the overview carries no pictures', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const { MAX_ASSET_BYTES, RESPONSE_BUDGET_BYTES } = await import('../src/lib/presentations/model');
+  const created = await store.createPresentation({ title: 'Große Dateien', source: 'blank', lang: 'de' }, ownerActor);
+  const size = MAX_ASSET_BYTES - 16;
+  await store.uploadPresentationAsset({ id: created.id, name: 'one', data: png(size, 501) }, ownerActor);
+  await store.uploadPresentationAsset({ id: created.id, name: 'two', data: png(size, 502) }, ownerActor);
+  await store.uploadPresentationAsset({ id: created.id, name: 'small', data: png(500, 503) }, ownerActor);
+  const first = await store.presentationAssets(created.id, ['one', 'two', 'small'], ownerActor);
+  assert.deepEqual([Object.keys(first.assets), first.later], [['one'], ['two', 'small']]);
+  assert(JSON.stringify(first).length < RESPONSE_BUDGET_BYTES);
+  const second = await store.presentationAssets(created.id, first.later, ownerActor);
+  assert.deepEqual([Object.keys(second.assets), second.later], [['two', 'small'], []]);
+  // A 3 MB file is not part of the studio document; it follows after the first slide.
+  const current = await store.getPresentation(created.id, ownerActor);
+  assert((await store.savePresentation({ id: created.id, base: current.revision, script: current.script.replace(/\n$/, '\nimage: asset:one\n'), assets: ['one'] }, ownerActor)).ok);
+  jar().clear(); jar().set('ws_admin_session', await signIn('owner'));
+  const doc = await studio.GET(new Request(`http://localhost/api/presentations/studio/${created.id}`), { params: Promise.resolve({ id: created.id }) });
+  const html = await doc.text();
+  assert.equal(doc.status, 200);
+  assert(Buffer.byteLength(html) < RESPONSE_BUDGET_BYTES);
+  assert(!html.includes('"one":"data:'), 'the large file is not inline');
+  // The overview: no scripts, a picture address instead of the picture; the picture comes on its own.
+  const picture = `data:image/webp;base64,${Buffer.from('RIFF0000WEBPVP8 ').toString('base64')}`;
+  await store.updatePresentation({ id: created.id, thumbnail: { data: picture, revision: 2 } }, ownerActor);
+  const listed = (await store.listPresentations(ownerActor, { query: 'große' }))[0];
+  assert.equal(listed.id, created.id);
+  assert.equal(listed.thumbnail, `/api/admin/presentations/thumbnail?id=${created.id}&v=2`);
+  assert.equal((listed as unknown as { script?: string }).script, undefined);
+  assert.equal((await db.getRecord<{ thumbnail?: string }>('presentations', created.id))!.thumbnail, undefined, 'the picture has its own record');
+  const thumb = await call(admin, 'GET', `/api/admin/presentations/thumbnail?id=${created.id}&v=2`, undefined, { session: await signIn('owner') });
+  assert.equal(thumb.status, 200);
+  assert.equal(thumb.headers.get('content-type'), 'image/webp');
+  assert.match(source('next.config.ts'), /source: '\/api\/admin\/presentations\/thumbnail', headers: \[\{ key: 'Cache-Control', value: 'private, max-age=86400' \}\]/);
+});
+
+test('the studio frame speaks only with its key; the page stops posting once the studio is gone', async () => {
+  const { studioMessage, frameKey } = await import('../src/components/presentations/studio-bridge');
+  const key = frameKey();
+  assert.match(key, /^[A-Za-z0-9_-]{24}$/);
+  const frame = {} as Window;
+  const message = { source: 'presentation-studio', type: 'kn:save', key };
+  assert.deepEqual(studioMessage({ source: frame, origin: 'null', data: message }, frame, key), message);
+  assert.equal(studioMessage({ source: frame, origin: 'https://evil.example', data: message }, frame, key), null, 'origin must be the opaque "null"');
+  assert.equal(studioMessage({ source: {} as Window, origin: 'null', data: message }, frame, key), null, 'another window');
+  assert.equal(studioMessage({ source: frame, origin: 'null', data: { ...message, key: 'x'.repeat(24) } }, frame, key), null, 'a document the frame navigated to does not know the key');
+  assert.equal(studioMessage({ source: frame, origin: 'null', data: { source: 'presentation-studio', type: 'kn:ready' } }, frame, key), null);
+  const bridge = source('src/components/presentations/studio-bridge.ts');
+  assert.match(bridge, /const post = useCallback\(\(message: Record<string, unknown>\) => \{ if \(armed\.current\) /, 'nothing goes into the frame unless the studio announced itself');
+  assert.match(bridge, /message\.type === "kn:bye"\) \{\s*\/\/[^\n]*\n\s*armed\.current = false;/);
+  const host = source('src/lib/presentation-studio/kit/engine/37-host.js');
+  assert.match(host, /window\.addEventListener\('pagehide', \(\) => hostPost\(\{ type: 'kn:bye' \}\)\)/);
+  assert.match(host, /\.\.\.\(HOST\.key \? \{ key: HOST\.key \} : \{\}\)/);
+  // "Neu laden" in the studio's conflict banner: a reload of the sandboxed frame would go without the session or link
+  // cookie (its origin is opaque), so the page sends the stored version instead.
+  assert.match(source('src/lib/presentation-studio/kit/engine/16-save-target-boot.js'), /if \(typeof HOST !== 'undefined' && HOST\.on\) hostPost\(\{ type: 'kn:reload' \}\);\s*else location\.reload\(\);/);
+  assert.match(bridge, /message\.type === "kn:reload"\) void adoptStored\(undefined, true\)/);
+  assert.match(bridge, /\.\.\.\(discard \? \{ resolved: true \} : \{\}\)/);
+  // The studio document carries the page's key in its host block.
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const created = await store.createPresentation({ title: 'Schlüssel', source: 'blank', lang: 'de' }, ownerActor);
+  jar().clear(); jar().set('ws_admin_session', await signIn('owner'));
+  const doc = await studio.GET(new Request(`http://localhost/api/presentations/studio/${created.id}?k=${key}`), { params: Promise.resolve({ id: created.id }) });
+  assert.match(await doc.text(), new RegExp(`"media":true,"key":"${key}"\\}`));
+});
+
+test('guests see names but no CMS logins; force saves keep the overwritten state; copies keep the access', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const created = await store.createPresentation({ title: 'Gäste', source: 'start', lang: 'de' }, editorActor);
+  assert((await store.savePresentation({ id: created.id, base: 1, script: created.script.replace('title: Ablauf', 'title: Ablauf neu'), assets: [] }, editorActor)).ok);
+  const link = await store.createLink({ id: created.id, role: 'edit', name: 'Agentur', days: 1 }, ownerActor);
+  const token = link.path.split('#')[1];
+  const cookie = /=([^;]+);/.exec((await call(shared, 'POST', '/api/presentations/shared/access', { token })).headers.get('set-cookie') ?? '')![1];
+  const name = `ws_presentation_${created.id.replace(/-/g, '')}`;
+  await store.reportPresence({ id: created.id, tab: 'tab-of-editor', event: 'open', slide: 's-1', index: 0 }, editorActor);
+  const item = await call(shared, 'GET', `/api/presentations/shared/item?id=${created.id}`, undefined, { cookies: { [name]: cookie } });
+  const presence = await call(shared, 'POST', '/api/presentations/shared/presence', { id: created.id, tab: 'tab-of-guest', event: 'open' }, { cookies: { [name]: cookie } });
+  const seen = JSON.stringify([item.body, presence.body]);
+  assert.doesNotMatch(seen, /staff:|link:/, 'no CMS login and no link id');
+  assert.equal(item.body.presentation.updatedBy.name, 'Redaktion');
+  assert.match(item.body.presentation.updatedBy.id, /^p-[a-f0-9]{16}$/);
+  assert.equal(presence.body.presence[0].person, item.body.presentation.updatedBy.id, 'the same person keeps one opaque id');
+  assert.match(item.body.me.id, /^p-[a-f0-9]{16}$/);
+  // Overwriting someone else's revision (the studio's "overwrite" after a too old base) keeps their state as a version.
+  const overwritten = await store.getPresentation(created.id, ownerActor);
+  assert((await store.savePresentation({ id: created.id, base: 1, script: created.script.replace('title: Danke.', 'title: Tschüss.'), assets: [], force: true }, ownerActor)).ok);
+  const backup = (await store.listVersions(created.id, ownerActor)).find(version => version.kind === 'overwrite');
+  assert(backup, 'a version "Vor dem Überschreiben"');
+  assert.equal(backup.label, 'Vor dem Überschreiben');
+  assert.match((await store.getVersion(created.id, backup.id, ownerActor)).script, /Ablauf neu/);
+  assert.equal(backup.revision, overwritten.revision);
+  // A copy of a restricted presentation stays restricted to the same people; whoever copies manages it.
+  await store.setAccess({ id: created.id, restricted: true, members: { 'staff:editor': 'view' } }, ownerActor);
+  const copy = await store.duplicatePresentation(created.id, 'Kopie', editorActor);
+  assert.equal(copy.access.restricted, true);
+  assert.equal(copy.access.members['staff:editor'], 'owner');
+  const otherEditor = { kind: 'admin' as const, person: { id: 'staff:other', name: 'Andere' }, siteRole: 'editor' as const };
+  await assert.rejects(() => store.getPresentation(copy.id, otherEditor), (error: { status?: number }) => error.status === 404);
+});
+
+test('share pages only are private: /praesentation stays a free CMS address, its subpaths are reserved', async () => {
+  const { isReservedPageSlug } = await import('../src/lib/slug');
+  assert.equal(isReservedPageSlug('praesentation'), false);
+  assert.equal(isReservedPageSlug('praesentation/zugang'), true);
+  assert.equal(isReservedPageSlug('praesentation/9b1c4f5e-0000-4000-8000-000000000000'), true);
+  assert.equal(isReservedPageSlug('praesentationen'), false);
+  const config = source('next.config.ts');
+  assert.doesNotMatch(config, /source: '\/praesentation\/:path\*'/);
+  const rule = /source: '\/praesentation\/:path\(([^']+)\)', headers: \[\{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' \}, \{ key: 'Cache-Control', value: 'private, no-store' \}/.exec(config);
+  assert(rule, 'noindex and no-store for the share pages');
+  const matches = (path: string) => new RegExp(`^/praesentation/(?:${rule[1]})$`).test(path);
+  assert.deepEqual(['/praesentation', '/praesentation/zugang', '/praesentation/9b1c4f5e-0000-4000-8000-000000000000', '/praesentation/ueber-uns'].map(matches), [false, true, true, false]);
+});
+
+test('an agent change writes nothing before its commit and keeps unsaved uploads', async () => {
+  await setModule(true);
+  const store = await import('../src/lib/presentations/store');
+  const created = await store.createPresentation({ title: 'Agent', source: 'start', lang: 'de' }, ownerActor);
+  await store.uploadPresentationAsset({ id: created.id, name: 'pending', data: png(300, 701) }, editorActor);
+  const record = (await db.getRecord<Parameters<Store['nextAgentState']>[0]>('presentations', created.id))!;
+  const versions = (await store.listVersions(created.id, ownerActor)).length;
+  const next = store.nextAgentState(record, created.script.replace('title: Ablauf', 'title: Ablauf (KI)'), ownerActor);
+  assert.equal((await store.listVersions(created.id, ownerActor)).length, versions, 'a refused commit leaves no version behind');
+  assert(next.assets.pending, 'the upload of someone still saving stays');
+  await db.setRecord('presentations', created.id, next);
+  await store.finishAgentState(record, next, ownerActor);
+  const after = await store.listVersions(created.id, ownerActor);
+  assert.equal(after.length, versions + 1);
+  assert.equal(after[0].kind, 'agent');
 });

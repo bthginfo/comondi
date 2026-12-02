@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MergeConflict, PresenceEntry, PresentationView } from "@/lib/presentations/model";
 
 // The page side of the studio's postMessage bridge (src/lib/presentation-studio/kit/engine/37-host.js). The studio
-// runs in a sandboxed iframe with an opaque origin: messages are accepted only from that iframe's window, and the
-// studio itself never reaches the network. Saving, images, presence and exports go through `api` (CMS or share link).
+// runs in a sandboxed iframe with an opaque origin ("null"): messages are accepted only from that iframe's window, with
+// that origin and with the key this page gave the frame (?k=…, echoed by the studio). Answers go out only while the
+// studio is there: after kn:bye (reload, navigation) nothing is posted until the next keyed kn:ready, so a document the
+// frame navigated to never receives the deck or the presence of others. The studio itself never reaches the network.
+// Saving, images, presence and exports go through `api` (CMS or share link).
 //
 // Collaboration without polling: the page talks to the server only on events. The studio saves in bundles (three
 // seconds after the last change, Ctrl+S, before leaving); presence is reported when the studio opens, when the tab
@@ -25,7 +28,8 @@ export type SaveAnswer =
 export type StudioApi = {
   save(body: SaveBody): Promise<SaveAnswer>;
   uploadAsset(name: string, data: string): Promise<void>;
-  assets(names: string[]): Promise<Record<string, string>>;
+  /** As many as fit into one response; `later` are asked for again. */
+  assets(names: string[]): Promise<{ assets: Record<string, string>; later?: string[] }>;
   item(): Promise<PresentationView>;
   presence(body: { event: "open" | "focus" | "slide" | "save" | "leave"; slide?: string; index?: number; editing?: boolean }, keepalive?: boolean): Promise<{ presence: Omit<PresenceEntry, "tab">[]; revision: number; updatedBy: string }>;
   pickImage?(): Promise<{ data: string; alt: string } | null>;
@@ -35,11 +39,30 @@ export type StudioApi = {
 export type SaveState = "saved" | "pending" | "saving" | "error" | "conflict";
 export type Conflict = { conflicts: (MergeConflict & { mineLabel: string; theirsLabel: string })[]; mine: string; base: number; revision: number; by: string };
 
+/** Random key of one studio frame (base64url, 24 characters). */
+export function frameKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** A message of the studio in this frame, or null: right window, opaque origin, own key, the studio's format. */
+export function studioMessage(event: Pick<MessageEvent, "source" | "origin" | "data">, frame: Window | null | undefined, key: string): ({ type: string } & Record<string, unknown>) | null {
+  if (!frame || event.source !== frame || event.origin !== "null") return null;
+  const message = event.data as Record<string, unknown> | null;
+  if (!message || typeof message !== "object" || message.source !== "presentation-studio" || typeof message.type !== "string" || message.key !== key) return null;
+  return message as { type: string } & Record<string, unknown>;
+}
+
 const refsOf = (script: string) => [...new Set([...script.matchAll(/asset:([A-Za-z0-9_-]{1,40})/g)].map(match => match[1]))];
 const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(blob); });
 
 export function useStudioBridge({ presentation, api, readonly }: { presentation: PresentationView; api: StudioApi; readonly: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  // Made in the browser after mounting (a server-rendered key would differ from the browser's); the frame waits for it.
+  const [key, setKey] = useState("");
+  useEffect(() => setKey(frameKey()), []);
+  /** True between the studio's kn:ready and its kn:bye: only then does anything go into the frame. */
+  const armed = useRef(false);
   const [ready, setReady] = useState(false);
   const [assetsLoaded, setAssetsLoaded] = useState(false);
   const [state, setState] = useState<SaveState>("saved");
@@ -62,7 +85,8 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
   const slideRef = useRef(slide);
   slideRef.current = slide;
 
-  const post = useCallback((message: Record<string, unknown>) => frame.current?.contentWindow?.postMessage(message, "*"), []);
+  // "*": the sandboxed studio has no origin to name; `armed` makes sure it is still the studio that receives this.
+  const post = useCallback((message: Record<string, unknown>) => { if (armed.current) frame.current?.contentWindow?.postMessage(message, "*"); }, []);
   /** Request to the studio; resolves with its kn:reply. */
   const request = useCallback(<T,>(type: string, payload: Record<string, unknown> = {}, timeout = 120000) => new Promise<T>((resolve, reject) => {
     const id = `h${(sequence.current += 1)}`;
@@ -73,28 +97,30 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
 
   /** Images of the stored version the studio does not have yet. */
   const missingAssets = useCallback(async (names: string[]) => {
-    const wanted = names.filter(name => !inStudio.current.has(name));
+    let queue = names.filter(name => !inStudio.current.has(name));
     const result: Record<string, string> = {};
-    for (let start = 0; start < wanted.length;) {
-      const chunk = wanted.slice(start, start + 20);
-      const loaded = await apiRef.current.assets(chunk);
+    while (queue.length) {
+      const chunk = queue.slice(0, 20);
+      const { assets: loaded, later = [] } = await apiRef.current.assets(chunk);
       const got = Object.keys(loaded);
       Object.assign(result, loaded);
       got.forEach(name => inStudio.current.add(name));
-      // The server answers in parts below the response limit; whatever it left out is asked for again.
-      start += Math.max(1, got.length || chunk.length);
+      // The server answers in parts below the response limit and names what it left for the next request.
       if (!got.length) break;
+      queue = [...later.filter(name => chunk.includes(name) && !loaded[name]), ...queue.slice(chunk.length)];
     }
     return result;
   }, []);
 
-  const adoptStored = useCallback(async (by?: string) => {
+  /** The stored version into the studio; `discard` replaces unsaved changes there (the studio's "reload"). */
+  const adoptStored = useCallback(async (by?: string, discard = false) => {
     const item = await apiRef.current.item();
     const assets = await missingAssets(refsOf(item.script));
     Object.keys(item.assets).forEach(name => known.current.add(name));
     revision.current = item.revision;
     setSavedAt(item.updatedAt);
-    await request("kn:remote", { script: item.script, assets, rev: item.revision, by: by ?? item.updatedBy.name });
+    await request("kn:remote", { script: item.script, assets, rev: item.revision, by: by ?? item.updatedBy.name, ...(discard ? { resolved: true } : {}) });
+    if (discard) { setState("saved"); setError(""); }
   }, [missingAssets, request]);
 
   const reportPresence = useCallback(async (event: "open" | "focus" | "slide" | "save" | "leave", keepalive = false) => {
@@ -197,15 +223,22 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
 
   useEffect(() => {
     const onMessage = async (event: MessageEvent) => {
-      if (!frame.current || event.source !== frame.current.contentWindow) return;
-      const message = event.data;
-      if (!message || typeof message !== "object" || message.source !== "presentation-studio" || typeof message.type !== "string") return;
+      const message = studioMessage(event, frame.current?.contentWindow, key) as MessageEvent["data"];
+      if (!message) return;
       if (message.type === "kn:reply") {
         const done = pending.current.get(message.id);
         if (done) { pending.current.delete(message.id); done(message); }
         return;
       }
+      if (message.type === "kn:bye") {
+        // The studio reloads or the frame leaves it: open requests fail now, nothing more goes in until kn:ready.
+        armed.current = false;
+        setReady(false);
+        for (const [id, done] of pending.current) { pending.current.delete(id); done({ ok: false, error: "closed" }); }
+        return;
+      }
       if (message.type === "kn:ready") {
+        armed.current = true;
         setReady(true);
         (Array.isArray(message.assets) ? message.assets : []).forEach((name: string) => inStudio.current.add(name));
         void reportPresence("open");
@@ -220,6 +253,7 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
         setDirty(Boolean(message.dirty));
         if (message.dirty) setState(current => current === "saving" ? current : "pending");
       } else if (message.type === "kn:save") void save(message);
+      else if (message.type === "kn:reload") void adoptStored(undefined, true).catch(() => setError("Die gespeicherte Fassung konnte nicht geladen werden."));
       else if (message.type === "kn:slide") {
         setSlide({ id: String(message.slide || ""), index: Number(message.index) || 0, edit: Boolean(message.edit) });
         window.clearTimeout(slideTimer.current);
@@ -232,7 +266,7 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [missingAssets, post, presentation.assets, presentation.thumbnail, reportPresence, request, save, thumbnail]);
+  }, [adoptStored, key, missingAssets, post, presentation.assets, presentation.thumbnail, reportPresence, request, save, thumbnail]);
 
   useEffect(() => {
     if (!ready) return;
@@ -271,8 +305,9 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
   const goTo = useCallback((slideId: string) => request("kn:goto", { slide: slideId }), [request]);
   const importPptx = useCallback((blob: Blob) => request("kn:import", { blob }), [request]);
   const reloadStored = useCallback(() => adoptStored(), [adoptStored]);
+  const openAi = useCallback(() => { post({ type: "kn:ai", id: null }); frame.current?.focus(); }, [post]);
 
-  return { frame, ready, assetsLoaded, state, dirty, savedAt, presence, slide, conflict, error, revision, resolve, flush, exportFile, capture, print, setEdit, goTo, importPptx, reloadStored, dismissConflict: () => setConflict(null) };
+  return { frame, key, openAi, ready, assetsLoaded, state, dirty, savedAt, presence, slide, conflict, error, revision, resolve, flush, exportFile, capture, print, setEdit, goTo, importPptx, reloadStored, dismissConflict: () => setConflict(null) };
 }
 
 export { blobToDataUrl };

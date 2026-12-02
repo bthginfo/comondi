@@ -36,10 +36,13 @@ const config: NextConfig = {
       ] },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/coach/:path(access|edit|view)/:rest*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
-      { source: '/praesentation/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
+      // Share pages of the Presentation Studio only: a CMS page /praesentation stays indexable and cacheable.
+      { source: '/praesentation/:path(zugang|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/members/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/workspace-sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
       { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, {key:'Referrer-Policy',value:'no-referrer'}] },
+      // Preview pictures of the Presentation Studio: private, the address names the picture's revision (v=…).
+      { source: '/api/admin/presentations/thumbnail', headers: [{ key: 'Cache-Control', value: 'private, max-age=86400' }] },
       // Framed by the CMS editor and the share page of this website only.
       { source: '/api/presentations/studio/:id', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       { source: '/demo/:creator/:path*', headers: [

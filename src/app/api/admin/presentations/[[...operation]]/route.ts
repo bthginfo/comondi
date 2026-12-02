@@ -7,7 +7,7 @@ import { pickedMedia } from "@/lib/presentations/media";
 import { aiPromptParts } from "@/lib/presentations/agent";
 import {
   addComment, changeComment, createLink, createPresentation, deletePresentation, duplicatePresentation, getPresentation, getVersion, listComments, listLinks, listPresentations,
-  listVersions, peopleOf, presentationAssets, reportPresence, requirePresentationStudio, restoreVersion, revokeLink, savePresentation, saveVersion, scriptExport, setAccess,
+  listVersions, peopleOf, presentationAssets, presentationThumbnail, reportPresence, requirePresentationStudio, restoreVersion, revokeLink, savePresentation, saveVersion, scriptExport, setAccess,
   updatePresentation, uploadPresentationAsset, type Actor,
 } from "@/lib/presentations/store";
 
@@ -40,7 +40,13 @@ const route = handler(async (request: Request) => {
   if (read) {
     if (!operation) return json({ presentations: await listPresentations(who), people: await peopleOf(), me: who.person, siteRole: who.siteRole });
     if (operation === "item") return json({ presentation: await getPresentation(param("id"), who), ...(param("people") ? { people: await peopleOf(), me: who.person } : {}) });
-    if (operation === "assets") return json({ assets: await presentationAssets(param("id"), param("names").split(",").filter(Boolean), who, param("version") || undefined) });
+    if (operation === "assets") return json(await presentationAssets(param("id"), param("names").split(",").filter(Boolean), who, param("version") || undefined));
+    if (operation === "thumbnail") {
+      const picture = await presentationThumbnail(param("id"), who);
+      if (!picture) throw new AppError("Diese Präsentation hat noch kein Vorschaubild.", 404);
+      // The address carries the picture's revision (v=…), so the browser may keep it.
+      return new Response(new Uint8Array(picture.bytes), { headers: { "Content-Type": picture.type, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" } });
+    }
     if (operation === "versions") return json({ versions: await listVersions(param("id"), who) });
     if (operation === "version") { const version = await getVersion(param("id"), param("version"), who); return json({ version: { ...version, assets: Object.keys(version.assets) } }); }
     if (operation === "comments") return json({ comments: await listComments(param("id"), who) });

@@ -8,7 +8,7 @@ import { brandFromSiteConfig } from "../presentation-studio/site-brand";
 import { getDraftConfig, getSettings } from "../db";
 import type { SiteConfig } from "../types";
 import { logoVariants } from "./media";
-import type { PinnedBrandConfig, PresentationBrand } from "./model";
+import { RESPONSE_BUDGET_BYTES, type PinnedBrandConfig, type PresentationBrand } from "./model";
 
 // The studio document of the CMS: the kit of src/lib/presentation-studio (one engine, one CSP hash for every website)
 // with the brand package derived from the website's design settings (or the copy a presentation was pinned to).
@@ -109,18 +109,21 @@ export type StudioDocument = { html: string; csp: string; hash: string };
 
 /**
  * The studio HTML for one presentation. `host` connects it to the page that embeds it (postMessage only; the CSP keeps
- * `connect-src 'none'`). Assets beyond INLINE_ASSET_BYTES are left out and follow through the host.
+ * `connect-src 'none'`). `assets` may be a function: it gets the bytes left for data: URLs once the document without
+ * them is measured (the whole response stays below RESPONSE_BUDGET_BYTES); what it leaves out follows through the host.
  */
 export async function studioDocument(input: {
-  id: string; script: string; assets: Record<string, string>; brand: PresentationBrand;
-  host: { origin: string; rev: number; readonly: boolean; media: boolean };
+  id: string; script: string; assets: Record<string, string> | ((room: number) => Promise<Record<string, string>>); brand: PresentationBrand;
+  host: { origin: string; rev: number; readonly: boolean; media: boolean; key?: string };
 }): Promise<StudioDocument> {
-  const result = composeStudio({
-    kit: studioKit(),
-    brand: await presentationBrand(input.brand),
-    deck: input.script,
-    data: { id: `presentation-${input.id}`, assets: input.assets, host: input.host as { origin: string; rev: number } },
-  });
+  const kit = studioKit();
+  const brand = await presentationBrand(input.brand);
+  const compose = (assets: Record<string, string>) => composeStudio({ kit, brand, deck: input.script, data: { id: `presentation-${input.id}`, assets, host: input.host as { origin: string; rev: number } } });
+  let result = compose(typeof input.assets === "function" ? {} : input.assets);
+  if (typeof input.assets === "function") {
+    const assets = await input.assets(RESPONSE_BUDGET_BYTES - Buffer.byteLength(result.html));
+    if (Object.keys(assets).length) result = compose(assets);
+  }
   // The document is always sandboxed (also when someone opens its address directly): an opaque origin without
   // access to the CMS. Only pages of this website may frame it.
   const csp = `${result.csp}; frame-ancestors 'self'; sandbox allow-scripts allow-popups allow-modals allow-downloads`;

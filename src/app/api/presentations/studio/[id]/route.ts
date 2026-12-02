@@ -1,8 +1,8 @@
 import { AppError } from "@/lib/db";
 import { anyActor } from "@/lib/presentations/guest";
 import { readAsset, toDataUrl } from "@/lib/presentations/assets";
-import { INLINE_ASSET_BYTES, atLeast } from "@/lib/presentations/model";
-import { getPresentation, presentationRecord, requirePresentationStudio } from "@/lib/presentations/store";
+import { INLINE_ASSET_BYTES, atLeast, dataUrlLength } from "@/lib/presentations/model";
+import { presentationForStudio, requirePresentationStudio } from "@/lib/presentations/store";
 import { studioDocument } from "@/lib/presentations/studio";
 
 export const runtime = "nodejs";
@@ -27,22 +27,29 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     await requirePresentationStudio();
     const { id } = await params;
     const actor = await anyActor(id);
-    const view = await getPresentation(id, actor);
-    const record = await presentationRecord(id);
-    // Images in the order the deck uses them, up to INLINE_ASSET_BYTES; the page delivers the rest after the first slide.
+    const { record, role } = await presentationForStudio(id, actor);
+    // Images in the order the deck uses them, up to INLINE_ASSET_BYTES and the room the kit leaves in the response
+    // (checked before a file is read); the rest, a large video for example, follows through the page after the first slide.
     const order = [...new Set([...record.script.matchAll(/asset:([A-Za-z0-9_-]{1,40})/g)].map(match => match[1]))].filter(name => record.assets[name]);
-    const assets: Record<string, string> = {};
-    let bytes = 0;
-    for (const name of order) {
-      const ref = record.assets[name];
-      if (bytes + ref.size > INLINE_ASSET_BYTES && bytes > 0) break;
-      const file = await readAsset(ref.hash);
-      if (!file) continue;
-      assets[name] = toDataUrl(file.type, file.bytes);
-      bytes += ref.size;
-    }
-    const readonly = !atLeast(view.role, "edit");
-    const doc = await studioDocument({ id, script: record.script, assets, brand: record.brand, host: { origin: requestOrigin(request), rev: record.revision, readonly, media: actor.kind === "admin" && !readonly } });
+    const inline = async (room: number) => {
+      const assets: Record<string, string> = {};
+      let bytes = 0;
+      for (const name of order) {
+        const ref = record.assets[name];
+        const length = dataUrlLength(ref.type, ref.size) + name.length + 6;
+        if (bytes + ref.size > INLINE_ASSET_BYTES || length > room) continue;
+        const file = await readAsset(ref.hash);
+        if (!file) continue;
+        assets[name] = toDataUrl(file.type, file.bytes);
+        bytes += ref.size;
+        room -= length;
+      }
+      return assets;
+    };
+    const readonly = !atLeast(role, "edit");
+    // The page's key for this frame: the studio sends it with every message, the page accepts nothing without it.
+    const key = new URL(request.url).searchParams.get("k") ?? "";
+    const doc = await studioDocument({ id, script: record.script, assets: order.length ? inline : {}, brand: record.brand, host: { origin: requestOrigin(request), rev: record.revision, readonly, media: actor.kind === "admin" && !readonly, ...(/^[A-Za-z0-9_-]{16,64}$/.test(key) ? { key } : {}) } });
     return new Response(doc.html, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": doc.csp } });
   } catch (error) {
     const status = error instanceof AppError ? error.status : 500;

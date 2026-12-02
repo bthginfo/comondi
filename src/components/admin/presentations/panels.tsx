@@ -94,7 +94,7 @@ const slideNumber = (presentation: PresentationView, id: string) => {
 
 // ---- Versions --------------------------------------------------------------------------------------------------------
 
-const kindLabel: Record<string, string> = { auto: "Automatisch", manual: "Gesichert", restore: "Vor dem Wiederherstellen", agent: "Vor KI-Änderung", created: "Angelegt", import: "Import", merge: "Zusammengeführt" };
+const kindLabel: Record<string, string> = { auto: "Automatisch", manual: "Gesichert", restore: "Vor dem Wiederherstellen", overwrite: "Vor dem Überschreiben", agent: "Vor KI-Änderung", created: "Angelegt", import: "Import", merge: "Zusammengeführt" };
 export function VersionsPanel({ presentation, readonly, revision, flush, onRestored, onClose }: { presentation: PresentationView; readonly: boolean; revision: MutableRefObject<number>; flush: () => Promise<boolean>; onRestored: () => void; onClose: () => void }) {
   const { t, when } = usePresentationText();
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);

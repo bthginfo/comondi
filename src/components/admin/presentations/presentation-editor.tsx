@@ -66,7 +66,7 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
   const studioApi: StudioApi = useMemo(() => ({
     save: async body => (await json<SaveAnswer>(`${base}/item`, { method: "PUT", body: JSON.stringify(body) })).body,
     uploadAsset: async (name, data) => { await json(`${base}/asset`, { method: "POST", body: JSON.stringify({ id: presentation.id, name, data }) }); },
-    assets: async names => (await json<{ assets: Record<string, string> }>(`${base}/assets?id=${presentation.id}&names=${encodeURIComponent(names.join(","))}`)).body.assets,
+    assets: async names => (await json<{ assets: Record<string, string>; later?: string[] }>(`${base}/assets?id=${presentation.id}&names=${encodeURIComponent(names.join(","))}`)).body,
     item: async () => (await json<{ presentation: PresentationView }>(`${base}/item?id=${presentation.id}`)).body.presentation,
     presence: async (body, keepalive) => (await json<{ presence: []; revision: number; updatedBy: string }>(`${base}/presence`, { method: "POST", keepalive, body: JSON.stringify({ id: presentation.id, tab: tabId.current, ...body }) })).body,
     pickImage: () => new Promise(resolve => setPicker(() => resolve)),
@@ -124,7 +124,7 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
   }, [menu]);
   const others = bridge.presence.filter(person => person.person !== me.id);
   const status = bridge.state === "saving" ? t("Wird gespeichert …") : bridge.state === "pending" ? t("Ungespeicherte Änderungen") : bridge.state === "error" ? (bridge.error ? t(bridge.error) : t("Speichern fehlgeschlagen")) : bridge.state === "conflict" ? t("Gleichzeitige Änderung – bitte entscheiden") : readonly ? t("Nur ansehen") : t("Gespeichert {when}", { when: when(bridge.savedAt) });
-  const editParam = readonly || options.present ? "" : "?edit=1";
+  const editParam = readonly || options.present ? "" : "&edit=1";
   return <div className={styles.editor}>
     <div className={styles.bar}>
       <button type="button" className={styles.barButton} onClick={() => void leave()} disabled={busy === "leave"} aria-label={t("Alle Präsentationen")} title={t("Alle Präsentationen")}><ArrowLeft size={18} aria-hidden="true" /></button>
@@ -135,7 +135,7 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
         {others.length > 5 && <span className={styles.avatar} style={{ ["--hue" as string]: 220 }}>+{others.length - 5}</span>}
       </div>}
       <button type="button" className={styles.barButton} onClick={() => void present()} disabled={!bridge.ready} data-help="presentation-present"><Maximize2 size={17} aria-hidden="true" /><span className={styles.barLabel}>{t("Präsentieren")}</span></button>
-      {!readonly && <button type="button" className={styles.barButton} onClick={() => { if (bridge.frame.current) postAi(bridge.frame.current); }} disabled={!bridge.ready} title={t("Mit KI erstellen oder überarbeiten")}><Sparkles size={17} aria-hidden="true" /><span className={styles.barLabel}>{t("KI")}</span></button>}
+      {!readonly && <button type="button" className={styles.barButton} onClick={bridge.openAi} disabled={!bridge.ready} title={t("Mit KI erstellen oder überarbeiten")}><Sparkles size={17} aria-hidden="true" /><span className={styles.barLabel}>{t("KI")}</span></button>}
       <button type="button" className={styles.barButton} aria-pressed={panel === "comments"} onClick={() => setPanel(panel === "comments" ? null : "comments")} data-help="presentation-comments"><MessageSquare size={17} aria-hidden="true" /><span className={styles.barLabel}>{t("Kommentare")}</span>{comments > 0 && <span className={styles.dot}>{comments}</span>}</button>
       <button type="button" className={styles.barButton} aria-pressed={panel === "versions"} onClick={() => setPanel(panel === "versions" ? null : "versions")}><History size={17} aria-hidden="true" /><span className={styles.barLabel}>{t("Versionen")}</span></button>
       {presentation.role === "owner" && <button type="button" className={styles.barButton} aria-pressed={panel === "share"} onClick={() => setPanel(panel === "share" ? null : "share")} data-help="presentation-share"><Share2 size={17} aria-hidden="true" /><span className={styles.barLabel}>{t("Teilen")}</span></button>}
@@ -155,8 +155,8 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
     </div>
     <div className={styles.workspace}>
       <div className={styles.frameWrap} data-help="presentation-studio-frame" data-ready={bridge.ready && bridge.assetsLoaded ? "" : undefined}>
-        <iframe ref={bridge.frame} className={styles.frame} title={t("Präsentations-Studio: {name}", { name: title })} src={`/api/presentations/studio/${presentation.id}${editParam}`}
-          sandbox="allow-scripts allow-popups allow-modals allow-downloads" allow="fullscreen; clipboard-write" allowFullScreen data-presentation-frame="" />
+        {bridge.key && <iframe ref={bridge.frame} className={styles.frame} title={t("Präsentations-Studio: {name}", { name: title })} src={`/api/presentations/studio/${presentation.id}?k=${bridge.key}${editParam}`}
+          sandbox="allow-scripts allow-popups allow-modals allow-downloads" allow="fullscreen; clipboard-write" allowFullScreen data-presentation-frame="" />}
         {!bridge.ready && <div className={styles.frameLoading} role="status"><span><LoaderCircle className="cms-spin" size={20} aria-hidden="true" /> {t("Studio wird geöffnet …")}</span></div>}
       </div>
       {panel === "comments" && <CommentsPanel presentation={presentation} people={people} me={me} slide={bridge.slide} onGoTo={slideId => void bridge.goTo(slideId)} onCount={setComments} onClose={() => setPanel(null)} />}
@@ -167,10 +167,5 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
     {picker && <MediaDialog media={media} presentationId={presentation.id} onDone={value => { picker(value); setPicker(null); }} />}
     {bridge.error && bridge.state === "error" && <div style={{ position: "absolute", left: 16, bottom: 16, maxWidth: 420, zIndex: 5 }}><Notice tone="error">{t(bridge.error)}</Notice></div>}
   </div>;
-}
-
-function postAi(frame: HTMLIFrameElement) {
-  frame.contentWindow?.postMessage({ type: "kn:ai", id: null }, "*");
-  frame.focus();
 }
 
