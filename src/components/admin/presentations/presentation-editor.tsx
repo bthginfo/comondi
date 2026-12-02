@@ -15,6 +15,12 @@ type Panel = "comments" | "versions" | "share" | null;
 
 const tab = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`).toLowerCase();
 
+/** ASCII file names like the studio's own exports (umlauts spelled out); Chromium saved a name with umlauts as "download", without extension. */
+function fileStem(title: string) {
+  const map: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss", Ä: "Ae", Ö: "Oe", Ü: "Ue" };
+  return title.replace(/[äöüßÄÖÜ]/g, char => map[char]).normalize("NFKD").replace(/[^\w\- ]+/g, "").trim().replace(/[\s-]+/g, "-").slice(0, 60) || "Folie";
+}
+
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -79,7 +85,7 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
     setBusy(format);
     try {
       if (format === "pdf") { await bridge.print(); return; }
-      if (format === "png") { const blob = await bridge.capture(bridge.slide.index, 1920); download(blob, `${presentation.title.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 60) || "folie"}-${bridge.slide.index + 1}.png`); return; }
+      if (format === "png") { const blob = await bridge.capture(bridge.slide.index, 1920); download(blob, `${fileStem(presentation.title)}-${bridge.slide.index + 1}.png`); return; }
       const file = await bridge.exportFile(format as "pptx" | "html");
       download(file.blob, file.name);
       toast(t("{name} wurde heruntergeladen ({size}).", { name: file.name, size: `${(file.blob.size / 1048576).toFixed(1)} MB` }));
