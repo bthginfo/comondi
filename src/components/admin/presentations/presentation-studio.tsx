@@ -114,7 +114,7 @@ export default function PresentationStudio({ media, initialId, createRequest, to
       {directory && !directory.presentations.length && <section className={styles.empty}>
         <Presentation size={28} aria-hidden="true" />
         <h2>{t("Noch keine Präsentationen")}</h2>
-        <p>{t("Beginnen Sie mit der Startfolge (Titel, Ablauf, Kernaussage, Bausteine, nächste Schritte, Abschluss), mit einem Folienskript, einer PowerPoint-Datei oder lassen Sie eine KI den ersten Entwurf schreiben.")}</p>
+        <p>{t("Beginnen Sie mit der Startfolge im Markenlook, mit einem Folienskript, einer PowerPoint-Datei oder lassen Sie eine KI den ersten Entwurf schreiben.")}</p>
         <div className={styles.inline}>
           <Button variant="primary" onClick={() => setCreating({ source: "start" })}><FilePlus2 size={16} aria-hidden="true" />{t("Erste Präsentation anlegen")}</Button>
           <Button onClick={() => setCreating({ source: "ai" })}><Sparkles size={16} aria-hidden="true" />{t("Mit KI erstellen")}</Button>

@@ -14,7 +14,7 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   "Erwähnungen": "Mentions",
   "Archiv": "Archive",
   "Noch keine Präsentationen": "No presentations yet",
-  "Beginnen Sie mit der Startfolge (Titel, Ablauf, Kernaussage, Bausteine, nächste Schritte, Abschluss), mit einem Folienskript, einer PowerPoint-Datei oder lassen Sie eine KI den ersten Entwurf schreiben.": "Start with the starter deck (title, agenda, key message, building blocks, next steps, closing), with a deck script, a PowerPoint file, or let an AI write the first draft.",
+  "Beginnen Sie mit der Startfolge im Markenlook, mit einem Folienskript, einer PowerPoint-Datei oder lassen Sie eine KI den ersten Entwurf schreiben.": "Start with the starter deck in your brand's look, with a deck script, a PowerPoint file, or let an AI write the first draft.",
   "Erste Präsentation anlegen": "Create the first presentation",
   "Keine Präsentation passt zu Suche und Filter.": "No presentation matches the search and filter.",
   "{name} öffnen": "Open {name}",
