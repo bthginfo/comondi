@@ -6,7 +6,7 @@ import { AdminLanguageSwitch, useAdminLanguage } from "./admin-language";
 import { useState, type FormEvent } from "react";
 import { Button, Eye, EyeOff, Field, IconButton, Input, Notice, ShieldCheck, api, errorMessage } from "./admin-ui";
 
-export function AdminLogin({ siteName = 'Website', teamLogin, accentStyle }: { siteName?: string; teamLogin?: string; accentStyle?: Record<string, string> }) {
+export function AdminLogin({ siteName = 'Website', teamLogin, accentStyle, returnTo }: { siteName?: string; teamLogin?: string; accentStyle?: Record<string, string>; returnTo?: string }) {
   const { t: adminText } = useAdminLanguage();
   const [team, setTeam] = useState(Boolean(teamLogin));
   const [login, setLogin] = useState(teamLogin ?? '');
@@ -18,7 +18,7 @@ export function AdminLogin({ siteName = 'Website', teamLogin, accentStyle }: { s
     event.preventDefault(); setBusy(true); setError('');
     try {
       await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password, login: team ? login : undefined }) });
-      window.location.assign('/admin');
+      window.location.assign(returnTo ?? '/admin');
     } catch (error) { setError(errorMessage(error)); setBusy(false); }
   }
   return <main className="cms-root cms-login cms-app--glass" data-scheme="auto" style={accentStyle as React.CSSProperties | undefined}>
@@ -28,6 +28,7 @@ export function AdminLogin({ siteName = 'Website', teamLogin, accentStyle }: { s
       <div className="cms-login-mark"><ShieldCheck size={27} strokeWidth={1.4} /></div>
       <h1>{adminText("Ihre Website.")}<br />{adminText("Alles an einem Ort.")}</h1>
       <p>{team ? adminText("Melden Sie sich mit Ihrem persönlichen Zugang an.") : adminText("Melden Sie sich mit Ihrem Inhaber-Passwort an.")}</p>
+      {returnTo && <Notice>{adminText("Nach der Anmeldung geht es weiter zur Freigabe für den KI-Agenten.")}</Notice>}
       <form onSubmit={submit}>
         {team && <Field label={adminText("Benutzername")}><Input name="username" required autoComplete="username" maxLength={64} value={login} onChange={event => setLogin(event.target.value)} /></Field>}
         <Field label={adminText("Passwort")}><span className="cms-password">

@@ -30,6 +30,7 @@ const adminRouteTitles = {
   "/admin/login": { de: "Anmelden", en: "Sign in" },
   "/admin/analytics": { de: "Webanalyse", en: "Web analytics" },
   "/admin/agents": { de: "KI & Agenten", en: "AI & agents" },
+  "/admin/agents/authorize": { de: "Agent freigeben", en: "Authorize agent" },
   "/admin/newsletter": { de: "Newsletter", en: "Newsletter" },
   "/admin/vorlagen": { de: "Vorlagen", en: "Templates" },
   "/admin/sicherheit": { de: "Sicherheit", en: "Security" },
