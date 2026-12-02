@@ -93,19 +93,22 @@ Gründe: (1) die Projektregel; (2) Neon im Free-Tarif pausiert ohne Abfragen –
 
 ## Mit KI nutzen
 
-### 1. Über MCP mit Claude (direkt im CMS)
+### 1. Über MCP mit Claude, ChatGPT, Gemini oder Copilot (direkt im CMS)
 
-Der Agent liest und schreibt Präsentationen selbst; er nutzt sein eigenes Modell, das CMS braucht keinen KI-Schlüssel.
+Die KI liest und schreibt Präsentationen selbst; sie nutzt ihr eigenes Modell, das CMS braucht keinen KI-Schlüssel. Ausführlich je Anbieter: [KI verbinden](mcp-agent-access.md#je-anbieter).
 
-1. CMS → **KI & Agenten** → MCP aktivieren → **Agent verbinden**. Name (z. B. „Claude“), Laufzeit, Aufgaben **„Präsentationen lesen“** und **„Präsentationen anlegen und ändern“** wählen. Den einmal angezeigten Schlüssel sicher ablegen.
-2. Verbinden (der Server erwartet den Header `Authorization: Bearer <Schlüssel>`):
-   - **Claude Code:** `claude mcp add --transport http comondi https://comondi.vercel.app/api/mcp --header "Authorization: Bearer <Schlüssel>"`, danach in Claude Code `/mcp` prüfen.
-   - **Claude Desktop:** in `claude_desktop_config.json` (Einstellungen → Entwickler → Konfiguration bearbeiten) über den Adapter `mcp-remote` (npm, MIT), der den Header mitsendet:
+1. CMS → **KI & Agenten** (`/admin/agents`) → **KI-Verbindungen erlauben** einschalten → Anbieter wählen.
+2. Verbinden:
+   - **claude.ai (auch Claude Desktop und App), ohne Schlüssel:** claude.ai → **Anpassen → Connectors** → **„+“ → Benutzerdefinierten Connector hinzufügen** → Name und `https://comondi.vercel.app/api/mcp` eintragen, Client-ID und Secret leer lassen → **Hinzufügen** → **Verbinden**. Es öffnet sich die Freigabeseite des CMS (bei Bedarf erst anmelden): **„Präsentationen lesen“** und **„Präsentationen erstellen und ändern“** einschalten, Gültigkeit wählen, **Zugriff erlauben**. Die Verbindung steht danach unter „Verbundene KIs“ und lässt sich dort trennen. Im Chat den Connector über „+“ → Connectors einschalten.
+   - **ChatGPT (nicht live verifiziert):** chatgpt.com, je nach Tarif im Entwicklermodus (**Einstellungen → Apps → Erweiterte Einstellungen → Entwicklermodus**) → eigene App mit MCP-Server anlegen → Server-URL `https://comondi.vercel.app/api/mcp`, Authentifizierung **OAuth** → **Verbinden** → dieselbe CMS-Freigabe.
+   - **Gemini Enterprise / Microsoft Copilot Studio (nicht live verifiziert):** Verbindung mit der Serveradresse anlegen; verlangt die Oberfläche Client-ID und Secret, im CMS unter dem Anbieter eine **OAuth-App** anlegen. Schritte: [KI verbinden](mcp-agent-access.md#gemini-nicht-live-verifiziert).
+   - **Claude Code (Schlüssel):** unter **Für Entwickler** → **API-Schlüssel erstellen** (Rechte wie oben) → `claude mcp add --transport http comondi https://comondi.vercel.app/api/mcp --header "Authorization: Bearer <Schlüssel>"`, danach in Claude Code `/mcp` prüfen. Ohne `--header` meldet sich Claude Code per OAuth über die Freigabeseite an.
+   - **Claude Desktop mit Schlüssel** (statt Connector): in `claude_desktop_config.json` (Einstellungen → Entwickler → Konfiguration bearbeiten) über den Adapter `mcp-remote` (npm, MIT), der den Header mitsendet:
      ```json
      { "mcpServers": { "comondi": { "command": "npx", "args": ["-y", "mcp-remote", "https://comondi.vercel.app/api/mcp", "--header", "Authorization:${CMS_MCP_AUTH}"], "env": { "CMS_MCP_AUTH": "Bearer <Schlüssel>" } } } }
      ```
      Claude Desktop neu starten; die Werkzeuge erscheinen unter dem Hammer-Symbol.
-   - **claude.ai (eigener Connector):** Einstellungen → Connectors → „Benutzerdefinierten Connector hinzufügen“. claude.ai meldet eigene Connectors per OAuth oder ohne Anmeldung an; einen festen Bearer-Schlüssel sendet es nicht. Dafür braucht es einen kleinen Adapter mit OAuth vor `/api/mcp` (siehe [KI-Zugang](mcp-agent-access.md)); ohne Adapter Claude Code oder Claude Desktop verwenden.
+   - **Gemini CLI, OpenAI Responses API, eigene Programme:** API-Schlüssel als Bearer-Token, Vorlagen unter **Für Entwickler** und in [KI verbinden](mcp-agent-access.md#programme-und-apis-ohne-chat-oberfläche).
 3. Beispiel-Prompts:
    - „Lies mit presentation_guide die Anleitung und erstelle eine Präsentation ‚Workshop hybride Zusammenarbeit‘ mit 8 Folien für ein Entwicklungsteam: Ausgangslage, drei Fragen für den Workshop, Ablauf an zwei Tagen, nächste Schritte. Prüfe das Skript vorher mit presentation_validate.“
    - „Lies die Präsentation ‚Erstgespräch KI im Arbeitsalltag‘ und schärfe alle Headlines zu ganzen Sätzen. Ändere nur die betroffenen Folien.“
