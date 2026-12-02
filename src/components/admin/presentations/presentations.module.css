@@ -54,6 +54,43 @@
 .empty p { margin: 0; color: var(--cms-muted); max-width: 640px; line-height: 1.5; }
 .loading { display: flex; gap: 10px; align-items: center; color: var(--cms-muted); }
 
+/* "Mit KI arbeiten – drei Wege": a calm card under the header, collapsible, three columns (stacked on narrow screens). */
+.guide { display: grid; min-width: 0; border-radius: var(--cms-r-lg, 18px); background: var(--cms-surface); box-shadow: inset 0 0 0 1px var(--cms-line); }
+.guideHead { all: unset; box-sizing: border-box; display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 12px 16px; border-radius: var(--cms-r-lg, 18px); cursor: pointer; color: var(--cms-ink); }
+.guideHead > svg:first-child { flex: none; color: var(--cms-accent-text, var(--cms-accent)); }
+.guideHead:hover .guideToggle { color: var(--cms-ink); }
+.guideHead:focus-visible { outline: 2px solid var(--cms-ring); outline-offset: 2px; }
+.guideTitle { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.guideTitle strong { font-size: 15.5px; font-weight: 650; line-height: 1.3; }
+.guideTitle small { font-size: 13px; color: var(--cms-muted); line-height: 1.4; }
+.guideToggle { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 560; color: var(--cms-ink-2); }
+.guideToggle svg { transition: transform 0.18s ease; }
+.guideHead[aria-expanded="true"] .guideToggle svg { transform: rotate(180deg); }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0 12px 12px; }
+.way { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 16px; border-radius: var(--cms-r-md, 12px); background: var(--cms-fill); }
+.way h3 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 15px; font-weight: 650; }
+.way h3 svg { flex: none; color: var(--cms-accent-text, var(--cms-accent)); }
+.wayLead { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.wayWhen { margin: 0; font-size: 13px; color: var(--cms-muted); line-height: 1.4; }
+.waySteps { display: grid; gap: 6px; margin: 2px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.waySteps li::marker { font-weight: 650; color: var(--cms-muted); }
+.wayNote { margin: 0; font-size: 12.5px; color: var(--cms-muted); line-height: 1.45; }
+.wayNote a { color: var(--cms-accent-text, var(--cms-accent)); font-weight: 560; }
+.wayNote a:focus-visible { outline: 2px solid var(--cms-ring); outline-offset: 2px; border-radius: 4px; }
+.wayActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; padding-top: 4px; }
+@media (max-width: 899px) {
+  .ways { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .guideHead { align-items: flex-start; padding: 12px 14px; }
+  .guideToggle { min-height: 22px; }
+  .ways { padding: 0 8px 8px; }
+  .wayActions > * { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guideToggle svg { transition: none; }
+}
+
 /* ---- Create dialog ----------------------------------------------------------------------------------------------- */
 .sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .source { all: unset; box-sizing: border-box; display: grid; gap: 4px; align-content: start; min-height: 86px; padding: 12px 14px; border-radius: 14px; background: var(--cms-fill); cursor: pointer; }

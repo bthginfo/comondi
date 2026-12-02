@@ -147,7 +147,7 @@ export const helpGuides: HelpGuide[] = [
       { id: "studio", title: "Folien bearbeiten", text: "Klicken Sie auf einen Text und tippen Sie. „Folie hinzufügen“ in der Folienleiste holt Folien aus der Bibliothek; gespeichert wird automatisch.", alt: "Das Studio mit der Folienleiste links und der Titelfolie mit dem Ringplaneten in der Mitte." },
       { id: "kommentare", title: "Gemeinsam bearbeiten", text: "Wer gerade mitarbeitet, steht oben. Kommentare gelten je Folie; mit @ erwähnen Sie jemanden aus dem Team.", alt: "Die Seitenleiste „Kommentare“ mit einem Kommentar zur aktuellen Folie und den Schaltflächen zum Erwähnen." },
       { id: "teilen", title: "Teilen", text: "„Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten für Menschen ohne CMS-Zugang. Dort legen Sie auch fest, wer im Team mitarbeitet.", alt: "Die Seitenleiste „Teilen und Zugriff“ mit Teilen-Links, Zugriff im Team und dem Markenlook." },
-      { id: "herunterladen", title: "Herunterladen", text: "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei zum Präsentieren ohne Internet oder das Folienskript für eine KI.", alt: "Das geöffnete Menü „Herunterladen“ mit PDF, PowerPoint, Offline-Datei, Folie als Bild und Folienskript." },
+      { id: "herunterladen", title: "Herunterladen", text: "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei zum Präsentieren ohne Internet oder das Folienskript für eine KI. „Offline-Studio herunterladen“ in der Übersicht liefert das Studio mit Startfolge, etwa für einen KI-Chat mit Datei-Upload.", alt: "Das geöffnete Menü „Herunterladen“ mit PDF, PowerPoint, Offline-Datei, Folie als Bild und Folienskript." },
     ],
   },
   {
