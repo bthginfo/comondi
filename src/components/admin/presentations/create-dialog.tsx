@@ -4,6 +4,7 @@ import { ClipboardCopy, Copy, Download, FileText, FileUp, LayoutTemplate, Link2,
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, Input, Modal, Notice, Textarea, api, errorMessage } from "../admin-ui";
 import { validateDeck } from "@/lib/presentations/validate";
+import { pptxTitle } from "@/lib/presentations/pptx-title";
 import type { AiConnection, PresentationView } from "@/lib/presentations/model";
 import { OfflineStudioLink } from "./ai-guide";
 import { usePresentationText } from "./i18n";
@@ -51,6 +52,7 @@ export function CreateDialog({ request, websiteLanguage, ai, onOpenAgents, onClo
   const [lang, setLang] = useState<"de" | "en">(websiteLanguage);
   const [script, setScript] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [fileTitle, setFileTitle] = useState("");
   const [assets, setAssets] = useState<Record<string, string>>({});
   const [topic, setTopic] = useState("");
   const [guide, setGuide] = useState<GuideParts | null>(null);
@@ -65,10 +67,10 @@ export function CreateDialog({ request, websiteLanguage, ai, onOpenAgents, onClo
   useEffect(() => {
     if (touched) return;
     if ((source === "script" || source === "ai") && checked?.title) setTitle(checked.title);
-    else if (source === "pptx" && file) setTitle(file.name.replace(/\.pptx$/i, ""));
+    else if (source === "pptx" && file) setTitle(fileTitle || file.name.replace(/\.pptx$/i, ""));
     else if (source === "ai" && topic.trim()) setTitle(topic.trim().split("\n")[0].slice(0, 120));
     else if (!title) setTitle(`${t("Präsentation")} ${new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date())}`);
-  }, [source, checked?.title, file, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, checked?.title, file, fileTitle, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (source !== "ai" || guide) return;
     api<GuideParts>(`/api/admin/presentations/guide?lang=${promptLang}`).then(setGuide).catch(problem => setError(errorMessage(problem, t)));
@@ -91,7 +93,8 @@ export function CreateDialog({ request, websiteLanguage, ai, onOpenAgents, onClo
   }
   async function readFile(input: File | undefined) {
     if (!input) return;
-    if (source === "pptx") { setFile(input); return; }
+    // A PowerPoint names the presentation: title of its first slide or document title, else the file name (until the title is edited).
+    if (source === "pptx") { setFile(input); setFileTitle(""); if (!touched) setTitle(input.name.replace(/\.pptx$/i, "")); setFileTitle(await pptxTitle(input)); return; }
     if (/\.html?$/i.test(input.name)) {
       // An offline file of the studio: its deck script and the pictures it embeds come back into the CMS.
       if (input.size > 80_000_000) { setError(t("Die Datei ist zu groß.")); return; }

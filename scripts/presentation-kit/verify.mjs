@@ -7,7 +7,8 @@
    2. renders every template of the library in the dark and the light mode, runs the layout check of the studio and
       writes one contact sheet per mode (single screenshots are not kept)
    3. PDF through the print path of the studio, PowerPoint through the export (package structure, fonts, texts)
-   4. presenting and editing with the keyboard and the library, as a person would
+   4. presenting and editing with the keyboard and the library, as a person would; a PowerPoint through the import
+      dialog (proposals with reasons, another layout, a long table on two slides, the hidden slide kept hidden)
    5. the studio in a sandboxed iframe without same-origin access (as the CMS embeds it): postMessage bridge with
       load, get, save and export
    Any console error or page error fails the run. Needs Playwright: npm i -D playwright && npx playwright install chromium,
@@ -209,6 +210,34 @@ if (!flag('--skip-templates')) {
   if (after !== before + 1) fail('interaction', 'library did not insert a slide');
   if (!changed) fail('interaction', 'typing on the slide did not change the script');
   if (errors.length) fail('interaction', errors.slice(0, 5).join(' | '));
+  await page.close();
+}
+
+/* 4b · PowerPoint import through the dialog (tests/fixtures/pptx-import: Office template, 25 slides) ----------- */
+{
+  const { page, errors } = await openStudio(studioFile, { width: 1920, height: 1080 });
+  await page.click('[data-act="menu"]', { force: true });
+  await page.click('.kn-menu [data-m="pptx"]');
+  await page.setInputFiles('.kn-ppt input[type="file"]', path.resolve('tests/fixtures/pptx-import/de-office.pptx'));
+  await page.waitForSelector('.kn-ppt-row', { timeout: 60000 });
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.kn-ppt-row')].map(row => ({ layout: row.querySelector('select').value, why: row.querySelector('.kn-ppt-why').textContent, picked: row.querySelector('[data-pick]').checked, preview: Boolean(row.querySelector('.kn-slide')) })));
+  const button = await page.evaluate(() => document.querySelector('[data-ppt-go] span').textContent);
+  // Another layout for the first slide: the preview and the reason follow.
+  await page.selectOption('.kn-ppt-row[data-row="1"] select', 'bullets');
+  const changed = await page.evaluate(() => document.querySelector('.kn-ppt-row[data-row="1"] .kn-ppt-why').textContent);
+  await page.check('[data-ppt-replace]');
+  await page.click('[data-ppt-go]');
+  await page.waitForFunction(() => !document.querySelector('.kn-ppt'), null, { timeout: 30000 });
+  const slides = await page.evaluate(() => window.KeynoteStudio.parse(window.KeynoteStudio.script()).slides);
+  report.steps.pptxImport = { rows: rows.length, slides: slides.length, button, hidden: slides.filter(s => s.hidden === 'yes').length, layouts: [...new Set(rows.map(r => r.layout))].length };
+  if (rows.length !== 25) fail('pptx import', `${rows.length} rows for 25 slides`);
+  if (rows.some(row => !row.why.trim() || !row.preview || !row.picked)) fail('pptx import', 'a row without reason, preview or tick');
+  if (!/auf 2 Folien verteilt/.test(rows[7].why)) fail('pptx import', `large table: ${rows[7].why}`);
+  if (button !== '26 Folien übernehmen') fail('pptx import', `button says ${button}`);
+  if (!/^Passt, weil: /.test(changed)) fail('pptx import', `reason after a change: ${changed}`);
+  if (slides.length !== 26 || slides[1].layout !== 'bullets') fail('pptx import', `${slides.length} slides, slide 2 ${slides[1]?.layout}`);
+  if (slides.filter(s => s.hidden === 'yes').length !== 1) fail('pptx import', 'the hidden slide is not hidden');
+  if (errors.length) fail('pptx import', errors.slice(0, 5).join(' | '));
   await page.close();
 }
 
