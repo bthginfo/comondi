@@ -15,7 +15,7 @@ const manifest = manifestData as unknown as GuideManifest;
 /** "Im CMS zeigen": opens the area of a guide and, where the guide names one, starts the live tour at that step. */
 export type GuideTarget = { view: AdminView; tour?: TourStepId };
 
-const areaNames: Partial<Record<AdminView, string>> = { dashboard: "Übersicht", pages: "Seiten bearbeiten", editor: "Seiten bearbeiten", media: "Medien", inquiries: "Anfragen", account: "Mein Zugang" };
+const areaNames: Partial<Record<AdminView, string>> = { dashboard: "Übersicht", pages: "Seiten bearbeiten", editor: "Seiten bearbeiten", media: "Medien", inquiries: "Anfragen", account: "Mein Zugang", presentations: "Präsentationen" };
 
 function useNarrow(query = "(max-width: 640px)") {
   // The viewer only opens after a click, so the first render already knows the screen size.

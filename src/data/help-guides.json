@@ -1,6 +1,6 @@
 {
  "version": 1,
- "capturedAt": "2026-11-30T10:38:48.025Z",
+ "capturedAt": "2026-12-02T13:50:26.118Z",
  "language": "de",
  "guides": {
   "erste-schritte": {
@@ -900,6 +900,131 @@
        "y": 700
       },
       "bytes": 63704
+     }
+    }
+   }
+  },
+  "praesentation": {
+   "cover": {
+    "src": "/admin-help/guides/praesentation/cover.webp",
+    "width": 1440,
+    "height": 900,
+    "bytes": 18812,
+    "step": "studio"
+   },
+   "steps": {
+    "neu": {
+     "desktop": {
+      "src": "/admin-help/guides/praesentation/1.webp",
+      "width": 1440,
+      "height": 900,
+      "highlight": {
+       "x": 1225.8,
+       "y": 129,
+       "width": 188.2,
+       "height": 50,
+       "radius": 26
+      },
+      "cursor": {
+       "x": 1355,
+       "y": 162
+      },
+      "bytes": 44366
+     }
+    },
+    "anlegen": {
+     "desktop": {
+      "src": "/admin-help/guides/praesentation/2.webp",
+      "width": 1440,
+      "height": 900,
+      "highlight": {
+       "x": 270,
+       "y": 251,
+       "width": 900,
+       "height": 398.1,
+       "radius": 26
+      },
+      "cursor": {
+       "x": 392,
+       "y": 406
+      },
+      "bytes": 34724
+     }
+    },
+    "studio": {
+     "desktop": {
+      "src": "/admin-help/guides/praesentation/3.webp",
+      "width": 1440,
+      "height": 900,
+      "highlight": {
+       "x": 256,
+       "y": 118.3,
+       "width": 1181,
+       "height": 778.8,
+       "radius": 8
+      },
+      "cursor": {
+       "x": 990,
+       "y": 415
+      },
+      "bytes": 89818
+     }
+    },
+    "kommentare": {
+     "desktop": {
+      "src": "/admin-help/guides/praesentation/4.webp",
+      "width": 1440,
+      "height": 900,
+      "highlight": {
+       "x": 1060,
+       "y": 118.3,
+       "width": 377,
+       "height": 778.8,
+       "radius": 8
+      },
+      "cursor": {
+       "x": 1320,
+       "y": 330
+      },
+      "bytes": 91418
+     }
+    },
+    "teilen": {
+     "desktop": {
+      "src": "/admin-help/guides/praesentation/5.webp",
+      "width": 1440,
+      "height": 900,
+      "highlight": {
+       "x": 1060,
+       "y": 118.3,
+       "width": 377,
+       "height": 778.8,
+       "radius": 8
+      },
+      "cursor": {
+       "x": 1251,
+       "y": 519
+      },
+      "bytes": 103234
+     }
+    },
+    "herunterladen": {
+     "desktop": {
+      "src": "/admin-help/guides/praesentation/6.webp",
+      "width": 1440,
+      "height": 900,
+      "highlight": {
+       "x": 1149.3,
+       "y": 62.6,
+       "width": 284.7,
+       "height": 319,
+       "radius": 16
+      },
+      "cursor": {
+       "x": 1266,
+       "y": 185
+      },
+      "bytes": 96958
      }
     }
    }

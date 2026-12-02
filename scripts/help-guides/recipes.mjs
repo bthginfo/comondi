@@ -26,6 +26,8 @@ const heroParagraph = page => page.locator('.cms-preview-stage .ws-editable-text
 const portrait = page => page.locator('.cms-preview-stage figure.ws-image-editable', { has: page.locator('img[src*="eva-lohmueller"]') }).first();
 const sectionToolbar = page => page.locator('.cms-canvas-section-toolbar').first();
 const dialog = page => page.locator('dialog[open]').last();
+/** Elements the Presentation Studio names for the screenshots (`data-help`). */
+const help = name => `[data-help="${name}"]`;
 const overviewCard = (page, id) => page.locator(`.cms-page-overview article[data-page-id="${id}"]`).first();
 
 /** A saved change on the homepage that is not online yet. */
@@ -343,6 +345,51 @@ export const recipes = {
     },
   },
 
+  praesentation: {
+    // The copy switches the Presentation Studio on, whatever the local data say.
+    setup: data => { for (const side of ['draft', 'published']) { const config = data.state[side].config; config.modules = { ...config.modules, presentationStudio: { enabled: true } }; } },
+    steps: {
+      neu: async ({ go, settle }) => {
+        await go('/admin/presentations', help('presentation-new'));
+        await settle(600);
+        return { highlight: help('presentation-new'), cursor: { target: help('presentation-new'), at: [.7, .7] }, pad: 6 };
+      },
+      anlegen: async ({ page, settle }) => {
+        await page.locator(help('presentation-new')).click();
+        const dialog = `${help('presentation-new-dialog')}[open]`;
+        await page.waitForSelector(`${dialog} [data-source="start"]`);
+        await page.locator(`${dialog} [data-source="start"]`).click();
+        await page.locator(`${dialog} input:not([type])`).last().fill('Erstgespräch Vier Welten'); await settle(700);
+        return { highlight: dialog, cursor: { target: `${dialog} [data-source="start"]`, at: [.6, .5] }, pad: 0 };
+      },
+      studio: async ({ page, settle }) => {
+        await page.locator(help('presentation-create')).click();
+        await page.waitForSelector(`${help('presentation-studio-frame')}[data-ready]`, { timeout: 90000 });
+        await settle(2500);
+        return { highlight: help('presentation-studio-frame'), cursor: { target: help('presentation-studio-frame'), at: [.62, .38] }, pad: 0 };
+      },
+      kommentare: async ({ page, settle }) => {
+        await page.locator(help('presentation-comments')).click();
+        const panel = help('presentation-comments-panel');
+        await page.waitForSelector(`${panel} textarea`);
+        await page.locator(`${panel} textarea`).fill('Bitte die Texte dieser Folie mit der Website abgleichen.');
+        await page.locator(`${panel} button[type="submit"]`).click();
+        await page.waitForSelector(`${panel} article`); await settle(800);
+        return { highlight: panel, cursor: { target: `${panel} article`, at: [.7, .6] }, pad: 0 };
+      },
+      teilen: async ({ page, settle }) => {
+        await page.locator(help('presentation-share')).click();
+        await page.waitForSelector(`${help('presentation-share-panel')} form`); await settle(800);
+        return { highlight: help('presentation-share-panel'), cursor: { target: `${help('presentation-share-panel')} form button[type="submit"]`, at: [.5, .6] }, pad: 0 };
+      },
+      herunterladen: async ({ page, settle }) => {
+        await page.locator(help('presentation-share')).click(); await settle(300);
+        await page.locator(help('presentation-download')).click();
+        await page.waitForSelector(help('presentation-download-menu')); await settle(600);
+        return { highlight: [help('presentation-download'), help('presentation-download-menu')], cursor: { target: `${help('presentation-download-menu')} button >> nth=1`, at: [.4, .6] }, pad: 6 };
+      },
+    },
+  },
   profil: {
     role: 'editor',
     steps: {

@@ -107,7 +107,7 @@ async function captureGuide(guide) {
   const directory = path.join(publicDirectory, guide.id);
   await rm(directory, { recursive: true, force: true });
   await mkdir(directory, { recursive: true });
-  const sandbox = await openSandbox({ port, data: args.data ? path.resolve(args.data) : undefined, role: recipe.role ?? 'owner', without: recipe.without, records: recipe.records?.() });
+  const sandbox = await openSandbox({ port, data: args.data ? path.resolve(args.data) : undefined, role: recipe.role ?? 'owner', without: recipe.without, records: recipe.records?.(), setup: recipe.setup });
   const steps = {};
   try {
     for (const variant of recipe.mobile ? ['desktop', 'mobile'] : ['desktop']) {

@@ -138,6 +138,19 @@ export const helpGuides: HelpGuide[] = [
     ],
   },
   {
+    id: "praesentation", title: "Präsentation erstellen und teilen", summary: "Im co:mondi-Look anlegen, gemeinsam bearbeiten, teilen und herunterladen.", minutes: 4,
+    terms: "präsentation folien vortrag pitch keynote powerpoint pptx pdf präsentieren kommentar teilen link versionen ki mcp claude offline startfolge welten planeten presentation slides deck comment share version ai",
+    view: "presentations", target: { view: "presentations" }, cover: "studio",
+    steps: [
+      { id: "neu", title: "Neue Präsentation", text: "Öffnen Sie „Präsentationen“ unter „Tagesgeschäft“ und klicken Sie auf „Neue Präsentation“. Vorhandene Präsentationen stehen mit Vorschau in der Liste.", alt: "Die Übersicht „Präsentationen“ mit der Schaltfläche „Neue Präsentation“ oben rechts." },
+      { id: "anlegen", title: "Ausgangspunkt wählen", text: "Die Startfolge erzählt die vier Welten von co:mondi; Sie können auch leer, mit einem Folienskript, einer PowerPoint-Datei oder „Mit KI“ beginnen. Farben, Schriften, Logo und Planeten kommen automatisch im co:mondi-Look.", alt: "Das Fenster „Neue Präsentation“ mit den Ausgangspunkten, dem Titel und der Sprache." },
+      { id: "studio", title: "Folien bearbeiten", text: "Klicken Sie auf einen Text und tippen Sie. „Folie hinzufügen“ in der Folienleiste holt Folien aus der Bibliothek; gespeichert wird automatisch.", alt: "Das Studio mit der Folienleiste links und der Titelfolie mit dem Ringplaneten in der Mitte." },
+      { id: "kommentare", title: "Gemeinsam bearbeiten", text: "Wer gerade mitarbeitet, steht oben. Kommentare gelten je Folie; mit @ erwähnen Sie jemanden aus dem Team.", alt: "Die Seitenleiste „Kommentare“ mit einem Kommentar zur aktuellen Folie und den Schaltflächen zum Erwähnen." },
+      { id: "teilen", title: "Teilen", text: "„Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten für Menschen ohne CMS-Zugang. Dort legen Sie auch fest, wer im Team mitarbeitet.", alt: "Die Seitenleiste „Teilen und Zugriff“ mit Teilen-Links, Zugriff im Team und dem Markenlook." },
+      { id: "herunterladen", title: "Herunterladen", text: "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei zum Präsentieren ohne Internet oder das Folienskript für eine KI.", alt: "Das geöffnete Menü „Herunterladen“ mit PDF, PowerPoint, Offline-Datei, Folie als Bild und Folienskript." },
+    ],
+  },
+  {
     id: "profil", title: "Eigener Zugang: Passwort und Darstellung", summary: "Passwort ändern, hell oder dunkel wählen und die Sprache umstellen.", minutes: 1,
     terms: "profil konto zugang passwort ändern darstellung dunkel hell dark mode sprache englisch deutsch app benachrichtigungen",
     view: "account", target: { view: "account" }, cover: "passwort",

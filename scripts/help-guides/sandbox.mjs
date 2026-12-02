@@ -5,7 +5,7 @@
 // Every data path of the app is `process.cwd()/.data`, so the server runs with the copy as its working directory and
 // the project as the directory `next start` serves (`next start <project>`); the build itself is shared.
 import { spawn } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { randomBytes, randomUUID, scrypt } from 'node:crypto';
@@ -47,9 +47,10 @@ async function currentSubpages(state) {
 
 /**
  * Copies the data folder into `<directory>/.data`, leaves out sessions, rate limits, inquiries and `without` (record
- * prefixes) and adds the demo accounts with random passwords. `records` adds or replaces records (e.g. sample inquiries).
+ * prefixes) and adds the demo accounts with random passwords. `records` adds or replaces records (e.g. sample inquiries);
+ * `setup(data)` may change the copy further, e.g. switch a module on in draft and published version.
  */
-export async function prepareData(source = path.join(root, '.data'), { without = [], records = {}, subpages = true } = {}) {
+export async function prepareData(source = path.join(root, '.data'), { without = [], records = {}, subpages = true, setup } = {}) {
   if (!existsSync(path.join(source, 'cms.json'))) throw new Error(`Keine lokalen Daten unter ${source}. Starten Sie die Website einmal lokal oder geben Sie --data an.`);
   const base = process.env.HELP_SANDBOX_DIR || tmpdir();
   await mkdir(base, { recursive: true });
@@ -72,6 +73,7 @@ export async function prepareData(source = path.join(root, '.data'), { without =
   data.records['settings:site'] = { retentionDays: 365, storageRegion: 'fra1', databaseRegion: 'fra1', ...settings, smtp, onboardingComplete: true, siteUrl: 'https://comondi.vercel.app' };
   Object.assign(data.records, records);
   if (subpages) await currentSubpages(data.state);
+  await setup?.(data);
   await writeFile(file, JSON.stringify(data));
   return { directory, passwords };
 }
@@ -89,6 +91,9 @@ async function waitFor(url, child, timeout = 90000) {
 /** Starts `next start` on the sandbox data. Requires a production build (npm run build). */
 export async function startServer({ port = 3501, directory, log = 'ignore' }) {
   if (!existsSync(path.join(root, '.next', 'BUILD_ID'))) throw new Error('Es gibt noch keinen Production-Build. Führen Sie zuerst „npm run build“ aus.');
+  // Some routes read files of the project at runtime from `process.cwd()/src` (on Vercel through
+  // outputFileTracingIncludes): the kit and brand package of the Presentation Studio and its fonts.
+  if (!existsSync(path.join(directory, 'src'))) await symlink(path.join(root, 'src'), path.join(directory, 'src'), 'dir');
   const bin = path.join(root, 'node_modules', 'next', 'dist', 'bin', 'next');
   const env = { ...process.env, NODE_ENV: 'production', AUTH_SECRET: randomBytes(32).toString('base64url'), NEXT_TELEMETRY_DISABLED: '1' };
   // Never a customer database: the copy is the only data source.
@@ -118,8 +123,8 @@ export async function signIn(base, password, login) {
 }
 
 /** Everything at once: data copy, server, cookie for `role`. `close()` ends the server and removes the copy. */
-export async function openSandbox({ port, data, log, role = 'owner', without, records, subpages } = {}) {
-  const { directory, passwords } = await prepareData(data, { without, records, subpages });
+export async function openSandbox({ port, data, log, role = 'owner', without, records, subpages, setup } = {}) {
+  const { directory, passwords } = await prepareData(data, { without, records, subpages, setup });
   let server;
   try {
     server = await startServer({ port, directory, log });

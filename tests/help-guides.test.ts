@@ -17,8 +17,8 @@ const manifest = manifestData as unknown as GuideManifest;
 const publicFile = (src: string) => path.join('public', src);
 
 /** The areas of the navigation for a role (admin-app: visibleNav, the owner has no "Mein Zugang") and the right to publish. */
-function accessFor(role: AdminRole) {
-  return { mayOpen: (view: string) => canOpenWorkspace(role, view) && !(role === 'owner' && view === 'account'), canPublish: role === 'owner' };
+function accessFor(role: AdminRole, presentationStudio = false) {
+  return { mayOpen: (view: string) => canOpenWorkspace(role, view) && !(role === 'owner' && view === 'account') && (view !== 'presentations' || presentationStudio), canPublish: role === 'owner' };
 }
 
 test('the visual guides cover everyday work in 8 to 10 guides of 3 to 7 steps', async () => {
@@ -86,9 +86,13 @@ test('the manifest check reports pictures and highlights that do not fit', () =>
 });
 
 test('guides follow the rights of the role, like the navigation', () => {
-  const ids = (role: AdminRole) => visibleGuides(helpGuides, accessFor(role)).map(guide => guide.id).sort();
-  // The owner works with everything except "Mein Zugang", which only staff accounts have.
-  assert.deepEqual(ids('owner'), helpGuides.map(guide => guide.id).filter(id => id !== 'profil').sort());
+  const ids = (role: AdminRole, presentationStudio = false) => visibleGuides(helpGuides, accessFor(role, presentationStudio)).map(guide => guide.id).sort();
+  // The owner works with everything except "Mein Zugang", which only staff accounts have, and the Presentation Studio
+  // guide, which follows the module like the navigation does (admin-app: presentationsEnabled).
+  assert.deepEqual(ids('owner'), helpGuides.map(guide => guide.id).filter(id => id !== 'profil' && id !== 'praesentation').sort());
+  assert.deepEqual(ids('owner', true), helpGuides.map(guide => guide.id).filter(id => id !== 'profil').sort());
+  assert.deepEqual(ids('editor', true), ['abschnitte', 'bild-austauschen', 'medien', 'neue-seite', 'praesentation', 'profil', 'text-aendern']);
+  assert.deepEqual(ids('shop', true), ['profil']);
   // The editorial team edits pages and media and keeps its own access; publishing and inquiries stay with the owner.
   assert.deepEqual(ids('editor'), ['abschnitte', 'bild-austauschen', 'medien', 'neue-seite', 'profil', 'text-aendern']);
   assert.equal(canOpenWorkspace('editor', 'help'), true, 'the editorial team reaches Help');

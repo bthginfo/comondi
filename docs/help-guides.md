@@ -22,6 +22,7 @@ Rollen Inhaber/Redaktion, Sprache, Sandbox mit den co:mondi-Daten.
 | Bilder hochladen und beschreiben | 6 | Inhaber, Redaktion | Medien |
 | Anfragen lesen und bearbeiten | 5 | Inhaber | Anfragen |
 | Eigener Zugang: Passwort und Darstellung | 4 | Redaktion („Mein Zugang“) | Mein Zugang |
+| Präsentation erstellen und teilen | 6 | Inhaber, Redaktion, nur mit eingeschaltetem Präsentations-Studio | Präsentationen |
 
 Aktive Module bei co:mondi (Stand der lokalen Daten): Kontaktformular mit Anfragen und die eigene Webanalyse. Social-Studio,
 Post-Planer und KI-Assistent sind ausgeschaltet; Newsletter, Termine, Shop und Vereins-/Mitgliederverwaltung sind nicht
@@ -49,7 +50,7 @@ aufnehmen und das Manifest um die Sprache erweitern.
 | --- | --- |
 | `src/lib/help-guides.ts` | Anleitungen: Titel, Dauer, Suchwörter, Bereich und Recht, Ziel für „Im CMS zeigen“, Schritte mit Titel, Text und Alternativtext. Dazu `visibleGuides()` (Rechte) und `manifestProblems()` (Prüfung des Manifests). |
 | `src/data/help-guides.json` | Manifest, vom Skript erzeugt: je Schritt das Bild, die Hervorhebung als Rechteck und optional Mauszeiger und Vergrößerung. |
-| `public/admin-help/guides/<id>/` | Bilder: `1.webp` … je Schritt (Desktop), `cover.webp` für die Karte. Zusammen rund 3 MB. |
+| `public/admin-help/guides/<id>/` | Bilder: `1.webp` … je Schritt (Desktop), `cover.webp` für die Karte. Zusammen rund 3,4 MB. |
 | `scripts/help-guides/capture.mjs` | Erzeugt Bilder und Manifest. |
 | `scripts/help-guides/recipes.mjs` | Was vor jedem Foto im CMS passiert (Klicks, Eingaben) und was hervorgehoben wird. |
 | `scripts/help-guides/sandbox.mjs` | Wegwerf-Kopie der lokalen Daten mit erfundenen Konten und eigenem Server. |
@@ -103,7 +104,8 @@ Playwright lädt das Skript aus dem Projekt oder aus einer globalen Installation
 2. Die englischen Texte in `src/lib/admin-i18n/help-guides.en.ts` ergänzen.
 3. In `scripts/help-guides/recipes.mjs` unter derselben `id` je Schritt eine Funktion ergänzen, die die Oberfläche in den
    gewünschten Zustand bringt und `{ highlight, cursor, pad, zoom }` zurückgibt. `role: 'editor'` nimmt die Bilder mit dem
-   Redaktionszugang auf, `records` ergänzt Datensätze in der Kopie.
+   Redaktionszugang auf, `records` ergänzt Datensätze in der Kopie, `setup(data)` ändert die Kopie weiter (die Anleitung
+   „praesentation“ schaltet damit das Präsentations-Studio in der Kopie ein).
 4. `npm run help:capture -- --only=<id>` und das Ergebnis im Hilfebereich ansehen.
 
 Die Tests (`tests/help-guides.test.ts`) prüfen: 8–10 Anleitungen mit 3–7 Schritten, kurze Schritte, Alternativtexte, keine

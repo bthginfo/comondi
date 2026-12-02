@@ -182,6 +182,28 @@ export const adminHelpGuidesEnglish: Readonly<Record<string, string>> = {
   "Die Notiz sieht nur Ihr Team, nie die Person, die geschrieben hat. „Notiz speichern“ sichert sie.": "Only your team sees the note, never the person who wrote in. “Save note” keeps it.",
   "Das Feld für die interne Notiz mit einem kurzen Vermerk und der Schaltfläche „Notiz speichern“.": "The internal note field with a short remark and the “Save note” button.",
 
+  // Präsentations-Studio
+  "Präsentation erstellen und teilen": "Create and share a presentation",
+  "Im co:mondi-Look anlegen, gemeinsam bearbeiten, teilen und herunterladen.": "Create it in the co:mondi look, edit it together, share and download it.",
+  "Neue Präsentation": "New presentation",
+  "Öffnen Sie „Präsentationen“ unter „Tagesgeschäft“ und klicken Sie auf „Neue Präsentation“. Vorhandene Präsentationen stehen mit Vorschau in der Liste.": "Open “Presentations” under “Daily work” and click “New presentation”. Existing presentations are listed with a preview.",
+  "Die Übersicht „Präsentationen“ mit der Schaltfläche „Neue Präsentation“ oben rechts.": "The “Presentations” overview with the “New presentation” button at the top right.",
+  "Ausgangspunkt wählen": "Choose a starting point",
+  "Die Startfolge erzählt die vier Welten von co:mondi; Sie können auch leer, mit einem Folienskript, einer PowerPoint-Datei oder „Mit KI“ beginnen. Farben, Schriften, Logo und Planeten kommen automatisch im co:mondi-Look.": "The starter deck tells the four worlds of co:mondi; you can also start blank, with a deck script, a PowerPoint file or “With AI”. Colours, fonts, logo and planets come in the co:mondi look automatically.",
+  "Das Fenster „Neue Präsentation“ mit den Ausgangspunkten, dem Titel und der Sprache.": "The “New presentation” window with the starting points, the title and the language.",
+  "Folien bearbeiten": "Edit slides",
+  "Klicken Sie auf einen Text und tippen Sie. „Folie hinzufügen“ in der Folienleiste holt Folien aus der Bibliothek; gespeichert wird automatisch.": "Click a text and type. “Add slide” in the slide panel brings slides from the library; saving happens automatically.",
+  "Das Studio mit der Folienleiste links und der Titelfolie mit dem Ringplaneten in der Mitte.": "The studio with the slide panel on the left and the title slide with the ringed planet in the middle.",
+  "Gemeinsam bearbeiten": "Edit together",
+  "Wer gerade mitarbeitet, steht oben. Kommentare gelten je Folie; mit @ erwähnen Sie jemanden aus dem Team.": "Whoever is working on it right now is shown at the top. Comments belong to a slide; @ mentions someone from the team.",
+  "Die Seitenleiste „Kommentare“ mit einem Kommentar zur aktuellen Folie und den Schaltflächen zum Erwähnen.": "The “Comments” sidebar with a comment on the current slide and the buttons to mention people.",
+  "Teilen": "Share",
+  "„Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten für Menschen ohne CMS-Zugang. Dort legen Sie auch fest, wer im Team mitarbeitet.": "“Share” creates expiring links to view or edit along for people without CMS access. It is also where you decide who on the team works on it.",
+  "Die Seitenleiste „Teilen und Zugriff“ mit Teilen-Links, Zugriff im Team und dem Markenlook.": "The “Sharing and access” sidebar with share links, team access and the brand look.",
+  "Herunterladen": "Download",
+  "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei zum Präsentieren ohne Internet oder das Folienskript für eine KI.": "“Download” creates a PDF, PowerPoint, an offline file to present without internet or the deck script for an AI.",
+  "Das geöffnete Menü „Herunterladen“ mit PDF, PowerPoint, Offline-Datei, Folie als Bild und Folienskript.": "The open “Download” menu with PDF, PowerPoint, offline file, slide as picture and deck script.",
+
   // Profil
   "Eigener Zugang: Passwort und Darstellung": "Your account: password and appearance",
   "Passwort ändern, hell oder dunkel wählen und die Sprache umstellen.": "Change your password, choose light or dark and switch the language.",
