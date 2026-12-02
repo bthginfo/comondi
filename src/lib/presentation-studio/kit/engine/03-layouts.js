@@ -136,7 +136,7 @@ defineLayout('title', {
     const cta = s.cta ? `<div class="L-title-cta" data-el="cta"${r.attrs({ at: 0, d: 600 })}><span class="kn-cta" data-next>${r.t('span', '', 'cta', s.cta)}${icon('arrow')}</span></div>` : '';
     return `<div class="L-title is-${visual}"><div class="L-title-text">${r.heading({ level: 1, leadDelay: 320 })}${chipsRow(s, r)}${cta}</div>${visual !== 'none' ? `<div class="L-title-visual" data-el="visual">${art}</div>` : ''}</div>`;
   },
-  sample: () => ({ eyebrow: 'Anlass · Datum', title: 'Der Titel deiner Keynote.', subtitle: 'Und was sie besonders macht.', lead: 'Ein Satz, der neugierig macht.', chips: ['Punkt eins', 'Punkt zwei', 'Punkt drei'] }),
+  sample: () => ({ eyebrow: 'Anlass · Datum', title: 'Der Titel der Präsentation.', subtitle: 'Und was sie besonders macht.', lead: 'Ein Satz, der neugierig macht.', chips: ['Punkt eins', 'Punkt zwei', 'Punkt drei'] }),
 });
 
 defineLayout('chapter', {

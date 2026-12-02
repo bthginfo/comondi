@@ -33,7 +33,7 @@ async function exportPptx() {
     return;
   }
   const modal = openModal(
-    `<div class="kn-xp"><header class="kn-modal-head"><div><strong>${esc(T('Als PowerPoint exportieren', 'Export as PowerPoint'))}</strong><span class="kn-ppt-sub">${esc(T('Jede Folie wird aus echten PowerPoint-Objekten nachgebaut – Texte, Formen, Bilder und Animationen bleiben bearbeitbar. Alles passiert auf deinem Rechner.', 'Every slide is rebuilt from real PowerPoint objects – texts, shapes, pictures and animations stay editable. Everything happens on your computer.'))}</span></div></header>
+    `<div class="kn-xp"><header class="kn-modal-head"><div><strong>${esc(T('Als PowerPoint exportieren', 'Export as PowerPoint'))}</strong><span class="kn-ppt-sub">${esc(T('Jede Folie wird aus echten PowerPoint-Objekten nachgebaut – Texte, Formen, Bilder und Animationen bleiben bearbeitbar. Alles passiert auf diesem Rechner.', 'Every slide is rebuilt from real PowerPoint objects – texts, shapes, pictures and animations stay editable. Everything happens on your computer.'))}</span></div></header>
     <div class="kn-xp-body"><div class="kn-xp-bar"><i></i></div><p class="kn-ppt-status">${esc(T('Bereite vor …', 'Preparing …'))}</p></div>
     <footer class="kn-modal-foot"><button type="button" class="kn-btn" data-xp-cancel>${esc(L('cancel'))}</button></footer></div>`,
     'is-xp',

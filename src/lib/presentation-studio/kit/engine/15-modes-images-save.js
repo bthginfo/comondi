@@ -639,7 +639,7 @@ function setupDrop() {
     if (!S.edit) setEdit(true);
     const target = imageSlotAt(x, y) || firstImageSlot();
     if (target) setImageFromFile(target, file);
-    else toast(UI_LANG === 'en' ? 'This slide has no image slot – try the layout “Image + text”.' : 'Diese Folie hat keinen Bild- oder Videoplatz – probiere das Layout „Bild + Text“.', 4000);
+    else toast(UI_LANG === 'en' ? 'This slide has no image slot – try the layout “Image + text”.' : 'Diese Folie hat keinen Bild- oder Videoplatz – dafür passt das Layout „Bild + Text“.', 4000);
   });
   // An AI answer on the clipboard: Ctrl+V anywhere in the studio opens the import (not while typing in a field).
   window.addEventListener('paste', event => {

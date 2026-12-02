@@ -34,14 +34,14 @@ function helpSections() {
         { mode: 'view', sel: '[data-act="edit"]', text: T(`Hier – oder mit ${kbd('E')} – geht es ins Bearbeiten.`, `Here – or with ${kbd('E')} – you start editing.`) },
         { mode: 'view', sel: '[data-act="overview"]', text: T(`Alle Folien auf einen Blick (${kbd('O')}).`, `All slides at a glance (${kbd('O')}).`) },
         { mode: 'view', sel: '[data-act="menu"]', text: T('Menü: PDF, PowerPoint, Download, PowerPoint-Import und mehr.', 'Menu: PDF, PowerPoint, download, PowerPoint import and more.') },
-        { mode: 'view', sel: '.kn-helpfab', text: T('Diese Hilfe findest du hier jederzeit.', 'You find this help here any time.') },
+        { mode: 'view', sel: '.kn-helpfab', text: T('Diese Hilfe ist hier jederzeit erreichbar.', 'You find this help here any time.') },
       ],
     },
     {
       id: 'present',
       icon: 'play',
       title: T('Präsentieren', 'Presenting'),
-      lead: T('Alles, was du vor Publikum brauchst – mit Tastatur oder Presenter-Fernbedienung.', 'Everything you need in front of an audience – keyboard or presenter remote.'),
+      lead: T('Alles, was vor Publikum gebraucht wird – mit Tastatur oder Presenter-Fernbedienung.', 'Everything you need in front of an audience – keyboard or presenter remote.'),
       scene: ['view', 'ctrl'],
       steps: [
         T(`${kbd('→')} ${kbd('Leertaste')} ${kbd('Bild↓')} weiter, ${kbd('←')} zurück – Fernbedienungen funktionieren genauso.`, `${kbd('→')} ${kbd('Space')} ${kbd('PgDn')} next, ${kbd('←')} back – remotes work the same way.`),
@@ -88,14 +88,14 @@ function helpSections() {
       id: 'text',
       icon: 'text',
       title: T('Texte', 'Text'),
-      lead: T('Texte änderst du direkt auf der Folie – wie in PowerPoint.', 'You change text right on the slide – like in PowerPoint.'),
+      lead: T('Texte ändern Sie direkt auf der Folie – wie in PowerPoint.', 'You change text right on the slide – like in PowerPoint.'),
       scene: ['edit', 'text'],
       steps: [
-        T('Text anklicken und lostippen – der Cursor sitzt dort, wo du klickst.', 'Click text and type – the cursor sits where you click.'),
+        T('Text anklicken und lostippen – der Cursor sitzt dort, wo Sie klicken.', 'Click text and type – the cursor sits where you click.'),
         T('Darüber erscheint die Formatleiste: fett, kursiv, Akzentfarbe, Marker, Aufzählung, Nummerierung.', 'The format bar appears above: bold, italic, accent colour, highlight, bullets, numbering.'),
         T(`${kbd('Enter')} macht in Absätzen eine neue Zeile und beendet Titel. ${kbd('Shift', 'Enter')} bricht überall um.`, `${kbd('Enter')} adds a line in paragraphs and finishes titles. ${kbd('Shift', 'Enter')} breaks the line anywhere.`),
         T(`${kbd('Esc')} oder ein Klick daneben = fertig, der Text bleibt. ${kbd(MOD, 'Z')} holt den alten zurück.`, `${kbd('Esc')} or a click elsewhere = done, the text stays. ${kbd(MOD, 'Z')} brings back the old one.`),
-        T('Sprechernotizen schreibst du unter der Folie – sie erscheinen in der Referentenansicht.', 'Write speaker notes below the slide – they show in the presenter view.'),
+        T('Sprechernotizen stehen unter der Folie – sie erscheinen in der Referentenansicht.', 'Write speaker notes below the slide – they show in the presenter view.'),
         T(`Zweisprachig: mit ${kbd('L')} umschalten und die Übersetzung direkt auf der Folie tippen.`, `Bilingual: switch with ${kbd('L')} and type the translation right on the slide.`),
       ],
       keys: [
@@ -113,7 +113,7 @@ function helpSections() {
       id: 'media',
       icon: 'image',
       title: T('Bilder & Video', 'Images & video'),
-      lead: T('Bilder und Videos ziehst du einfach auf die Folie.', 'Simply drag images and videos onto the slide.'),
+      lead: T('Bilder und Videos einfach auf die Folie ziehen.', 'Simply drag images and videos onto the slide.'),
       scene: ['edit', 'img'],
       steps: [
         T('Bild oder Video (MP4, WebM, MOV) aus dem Explorer auf den Bildplatz ziehen – oder den Bildplatz anklicken und die Datei wählen.', 'Drag an image or video (MP4, WebM, MOV) from Explorer onto the image slot – or click the slot and pick the file.'),
@@ -136,7 +136,7 @@ function helpSections() {
       id: 'slides',
       icon: 'layers',
       title: T('Folien & Seitenleiste', 'Slides & sidebar'),
-      lead: T('Links siehst du alle Folien – wie in PowerPoint.', 'All slides are on the left – like in PowerPoint.'),
+      lead: T('Links stehen alle Folien – wie in PowerPoint.', 'All slides are on the left – like in PowerPoint.'),
       scene: ['edit', 'side'],
       steps: [
         T(`Klick öffnet eine Folie. Zum Umsortieren eine Folie mit der Maus an die neue Stelle ziehen – eine blaue Linie zeigt, wo sie landet; am Rand scrollt die Liste mit, ${kbd('Esc')} bricht ab.`, `Click opens a slide. To reorder, drag a slide to its new place – a blue line shows where it lands; the list scrolls at the edge, ${kbd('Esc')} cancels.`),
@@ -194,7 +194,7 @@ function helpSections() {
           ]
         : [
             T(`<b>Speichern</b> (${kbd(MOD, 'S')}) schreibt die ganze Präsentation in dieselbe HTML-Datei – auch nach einem Neustart des Browsers. Nur beim allerersten Mal fragt der Browser nach dem Ort (der Dateiname ist schon eingetragen) oder kurz, ob die Seite die Datei bearbeiten darf.`, `<b>Save</b> (${kbd(MOD, 'S')}) writes the whole presentation into the same HTML file – even after a browser restart. Only the very first time does the browser ask where (the file name is already filled in) or briefly whether the page may edit the file.`),
-            T(`<b>Speichern unter</b> (${kbd(MOD, 'Shift', 'S')}) legt eine Kopie an einem neuen Ort oder unter neuem Namen an; danach speicherst du in diese Kopie. „Fertig“ beendet nur das Bearbeiten – gespeichert ist erst mit „Speichern“.`, `<b>Save as</b> (${kbd(MOD, 'Shift', 'S')}) creates a copy in a new place or under a new name; after that you save into the copy. “Done” only ends editing – nothing is saved until you click “Save”.`),
+            T(`<b>Speichern unter</b> (${kbd(MOD, 'Shift', 'S')}) legt eine Kopie an einem neuen Ort oder unter neuem Namen an; danach wird in diese Kopie gespeichert. „Fertig“ beendet nur das Bearbeiten – gespeichert ist erst mit „Speichern“.`, `<b>Save as</b> (${kbd(MOD, 'Shift', 'S')}) creates a copy in a new place or under a new name; after that you save into the copy. “Done” only ends editing – nothing is saved until you click “Save”.`),
             T('Jede Datei öffnet sich per Doppelklick in Edge oder Chrome – auch offline.', 'Every file opens with a double-click in Edge or Chrome – offline too.'),
             T(`${kbd(MOD, 'P')} oder Menü → PDF.`, `${kbd(MOD, 'P')} or menu → PDF.`),
             T('Menü → „Als PowerPoint exportieren“: jede Folie wird aus echten PowerPoint-Objekten nachgebaut – Texte, Formen, Bilder, Animationen und Notizen bleiben bearbeitbar, auf dem Master der Marke (Farben, Schriften, Logo), mit eingebetteter Schrift. Ohne KI, ohne Internet.', 'Menu → “Export as PowerPoint”: every slide is rebuilt from real PowerPoint objects – texts, shapes, pictures, animations and notes stay editable, on the master of the brand (colours, fonts, logo), with the font embedded. No AI, no internet.'),
@@ -202,7 +202,7 @@ function helpSections() {
           ],
       tour: online
         ? [
-            { mode: 'edit', sel: '.kn-save-state', text: T('Hier siehst du, ob alles gespeichert ist.', 'Shows whether everything is saved.') },
+            { mode: 'edit', sel: '.kn-save-state', text: T('Hier steht, ob alles gespeichert ist.', 'Shows whether everything is saved.') },
             { mode: 'edit', sel: '[data-t="copylink"]', text: T('Bearbeiten-Link kopieren und teilen.', 'Copy and share the edit link.') },
             { mode: 'edit', sel: '[data-t="download"]', text: T('Als HTML-Datei herunterladen.', 'Download as an HTML file.') },
           ]
@@ -279,7 +279,7 @@ function openHelp(id = HELP.section) {
   const sections = helpSections();
   const advanced = sections.find(item => item.id === 'advanced');
   const modal = openModal(
-    `<div class="kn-help"><header class="kn-modal-head"><div><strong>${esc(T('Shortcuts & Hilfe', 'Shortcuts & help'))}</strong><span>${esc(T('Was du wo findest – und wie es funktioniert.', 'What is where – and how it works.'))}</span></div><button type="button" class="kn-icon-btn" data-close aria-label="${esc(L('close'))}">${icon('close')}</button></header>
+    `<div class="kn-help"><header class="kn-modal-head"><div><strong>${esc(T('Shortcuts & Hilfe', 'Shortcuts & help'))}</strong><span>${esc(T('Was wo zu finden ist – und wie es funktioniert.', 'What is where – and how it works.'))}</span></div><button type="button" class="kn-icon-btn" data-close aria-label="${esc(L('close'))}">${icon('close')}</button></header>
   <div class="kn-help-main"><nav class="kn-help-nav">${sections.map(item => `<button type="button" data-help="${item.id}">${icon(item.icon)}<span>${esc(item.title)}</span></button>`).join('')}</nav><article class="kn-help-page kn-scroll"></article></div></div>`,
     'is-help',
   );
