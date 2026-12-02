@@ -595,6 +595,8 @@ test('the offline studio download: CMS session with rights, 404 while off, a pri
     assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-[^']+' 'unsafe-eval';[^"]*connect-src 'none'/);
     assert.doesNotMatch(html, /Vertraulicher Kundentermin|Redaktion|presentation-test-passwort/);
   }
+  // On the platform the same headers hold (the general /api rule would only say no-store).
+  assert.match(source('next.config.ts'), /source: '\/api\/admin\/presentations\/offline', headers: \[\{ key: 'Cache-Control', value: 'private, no-store' \}, \{ key: 'Content-Security-Policy', value: "sandbox; default-src 'none'" \}\]/);
   // The overview offers the download and the guide; only the owner gets the way into "KI & Agenten".
   assert.match(source('src/components/admin/presentations/ai-guide.tsx'), /href=\{`\$\{OFFLINE_STUDIO_URL\}\?deck=\$\{deck\}`\} download/);
   assert.match(source('src/components/admin/admin-app.tsx'), /onOpenAgents=\{owner \? \(\) => navigate\("agents"\) : undefined\}/);

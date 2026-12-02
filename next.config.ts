@@ -43,6 +43,8 @@ const config: NextConfig = {
       { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, {key:'Referrer-Policy',value:'no-referrer'}] },
       // Preview pictures of the Presentation Studio: private, the address names the picture's revision (v=…).
       { source: '/api/admin/presentations/thumbnail', headers: [{ key: 'Cache-Control', value: 'private, max-age=86400' }] },
+      // The offline studio download: a private attachment, never rendered on this origin.
+      { source: '/api/admin/presentations/offline', headers: [{ key: 'Cache-Control', value: 'private, no-store' }, { key: 'Content-Security-Policy', value: "sandbox; default-src 'none'" }] },
       // Framed by the CMS editor and the share page of this website only.
       { source: '/api/presentations/studio/:id', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       { source: '/demo/:creator/:path*', headers: [
