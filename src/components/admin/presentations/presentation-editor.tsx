@@ -38,7 +38,7 @@ async function json<T>(url: string, init?: RequestInit & { keepalive?: boolean }
   return { status: response.status, body };
 }
 
-export default function PresentationEditor({ id, media, toast, options, onClose, onDirtyChange }: { id: string; media: MediaAsset[]; toast: (message: string, error?: boolean) => void; options: Options; onClose: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+export default function PresentationEditor({ id, media, toast, options, onClose, onDirtyChange, onOpenAgents }: { id: string; media: MediaAsset[]; toast: (message: string, error?: boolean) => void; options: Options; onClose: () => void; onDirtyChange?: (dirty: boolean) => void; onOpenAgents?: (anchor?: string) => void }) {
   const { t } = usePresentationText();
   const [data, setData] = useState<{ presentation: PresentationView; people: Person[]; me: Person } | null>(null);
   const [error, setError] = useState("");
@@ -48,10 +48,10 @@ export default function PresentationEditor({ id, media, toast, options, onClose,
   }, [id, studioKey, t]);
   if (error) return <div className={styles.page}><Notice tone="error">{error}</Notice><div><Button onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />{t("Alle Präsentationen")}</Button></div></div>;
   if (!data) return <p className={styles.loading} role="status" style={{ padding: 24 }}><LoaderCircle className="cms-spin" size={20} aria-hidden="true" />{t("Präsentation wird geladen …")}</p>;
-  return <Editor key={studioKey} {...data} media={media} toast={toast} options={options} onClose={onClose} onDirtyChange={onDirtyChange} onReload={() => setStudioKey(key => key + 1)} />;
+  return <Editor key={studioKey} {...data} media={media} toast={toast} options={options} onClose={onClose} onDirtyChange={onDirtyChange} onOpenAgents={onOpenAgents} onReload={() => setStudioKey(key => key + 1)} />;
 }
 
-function Editor({ presentation, people, me, media, toast, options, onClose, onDirtyChange, onReload }: { presentation: PresentationView; people: Person[]; me: Person; media: MediaAsset[]; toast: (message: string, error?: boolean) => void; options: Options; onClose: () => void; onDirtyChange?: (dirty: boolean) => void; onReload: () => void }) {
+function Editor({ presentation, people, me, media, toast, options, onClose, onDirtyChange, onOpenAgents, onReload }: { presentation: PresentationView; people: Person[]; me: Person; media: MediaAsset[]; toast: (message: string, error?: boolean) => void; options: Options; onClose: () => void; onDirtyChange?: (dirty: boolean) => void; onOpenAgents?: (anchor?: string) => void; onReload: () => void }) {
   const { t, when } = usePresentationText();
   const readonly = presentation.role === "view";
   const tabId = useRef(tab());
@@ -72,7 +72,9 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
     pickImage: () => new Promise(resolve => setPicker(() => resolve)),
     thumbnail: async (data, revision) => { await json(base, { method: "PATCH", body: JSON.stringify({ id: presentation.id, thumbnail: { data, revision } }) }); },
   }), [presentation.id]);
-  const bridge = useStudioBridge({ presentation, api: studioApi, readonly });
+  // The studio's dialog "Mit KI" asks the page to open the AI connections or to export the offline file.
+  const requests = useRef<{ agents?: (anchor?: string) => void; download?: () => void }>({});
+  const bridge = useStudioBridge({ presentation, api: studioApi, readonly, requests: { navigate: (_to, anchor) => requests.current.agents?.(anchor), download: () => requests.current.download?.() } });
   useEffect(() => { onDirtyChange?.(bridge.dirty || bridge.state === "saving" || bridge.state === "pending"); }, [bridge.dirty, bridge.state, onDirtyChange]);
 
   const runExport = useCallback(async (format: string) => {
@@ -100,15 +102,17 @@ function Editor({ presentation, people, me, media, toast, options, onClose, onDi
     else if (options.export && bridge.assetsLoaded) { done.current = true; void runExport(options.export); }
   }, [bridge, bridge.ready, bridge.assetsLoaded, options.export, options.importFile, runExport]);
 
-  async function leave() {
+  /** Saves pending changes first; `then` closes the editor or opens another area of the CMS. */
+  async function leave(then: () => void = onClose) {
     if (bridge.dirty || bridge.state !== "saved") {
       setBusy("leave");
       const saved = await bridge.flush();
       setBusy("");
       if (!saved && !window.confirm(t("Die letzten Änderungen konnten nicht gespeichert werden. Trotzdem schließen?"))) return;
     }
-    onClose();
+    then();
   }
+  requests.current = { agents: onOpenAgents ? anchor => void leave(() => onOpenAgents(anchor)) : undefined, download: () => void runExport("html") };
   async function present() {
     try { await bridge.setEdit(false); } catch { /* not ready yet */ }
     const element = bridge.frame.current;

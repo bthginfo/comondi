@@ -214,16 +214,27 @@ function helpSections() {
       id: 'ai',
       icon: 'sparkle',
       title: T('Mit KI', 'With AI'),
-      lead: T('Präsentationen von einer KI schreiben oder ändern lassen – mit jeder KI, auch ohne Datei-Upload.', 'Let an AI write or change presentations – with any AI, even without uploading the file.'),
+      lead: T('Präsentationen von einer KI schreiben oder überarbeiten lassen – mit jeder KI, auch ohne Datei-Upload.', 'Let an AI write or revise presentations – with any AI, even without uploading a file.'),
       scene: ['view', 'ctrl'],
       steps: [
-        T('<b>Datei anhängen:</b> In KI-Assistenten mit Datei-Upload diese HTML-Datei in den Chat legen und beschreiben, was du brauchst. Die Datei erklärt der KI alles selbst.', '<b>Attach the file:</b> in AI assistants that take files, put this HTML file into the chat and describe what you need. The file explains everything to the AI.'),
-        T('<b>Alte PowerPoint überführen:</b> die .pptx zusammen mit dieser Datei anhängen und schreiben „Überführe diese PowerPoint ins Keynote-Studio-Design“. Die KI baut die Story neu, wählt passende Vorlagen und übernimmt Zahlen, Notizen und Bilder.', '<b>Convert an old PowerPoint:</b> attach the .pptx together with this file and write “Convert this PowerPoint into the Keynote Studio design”. The AI rebuilds the story, picks fitting templates and carries over figures, notes and images.'),
-        T('<b>Ohne Upload:</b> Menü → „Mit KI erstellen oder ändern“ kopiert eine Anleitung (kompakt oder vollständig) – in die KI einfügen, Briefing ausfüllen.', '<b>Without upload:</b> menu → “Create or change with AI” copies a guide (compact or complete) – paste it into the AI and fill in the briefing.'),
+        // Same order as the dialog: a connected AI (CMS only), copy and paste, a file for AIs that read files.
+        ...(HOST.on && HOST.ai
+          ? [T('<b>Verbundene KI:</b> Ist eine KI (Claude, ChatGPT, Gemini …) mit dem CMS verbunden, im Chat einfach schreiben, was sich ändern soll – die Änderungen erscheinen hier.', '<b>Connected AI:</b> with an AI (Claude, ChatGPT, Gemini …) connected to the CMS, simply say in the chat what should change – the changes appear here.')]
+          : []),
+        T('<b>Kopieren und Einfügen:</b> Menü → „Mit KI erstellen oder überarbeiten“: beschreiben, worum es geht, die Anleitung (kompakt oder vollständig) kopieren und in die KI einfügen.', '<b>Copy and paste:</b> menu → “Create or revise with AI”: describe what it is about, copy the guide (compact or complete) and paste it into the AI.'),
         T(`<b>Antwort einfügen:</b> die Antwort der KI kopieren und im Studio ${kbd(MOD, 'V')} drücken → „Präsentation ersetzen“ oder „Folien anhängen“. Kleine Formfehler verzeiht das Studio.`, `<b>Paste the answer:</b> copy the AI’s answer and press ${kbd(MOD, 'V')} in the studio → “Replace presentation” or “Append slides”. The studio forgives small format slips.`),
+        // The file route: this file offline, a download online and in the CMS; share pages offer no download.
+        ...(HOST.on && !(HOST.ai && HOST.ai.download)
+          ? []
+          : [
+              HOST.on || online
+                ? T(`<b>Datei anhängen:</b> KIs mit Datei-Upload bekommen die Offline-Datei (${HOST.on ? 'Herunterladen → Offline-Datei' : 'Menü → Als HTML-Datei herunterladen'}) im Chat, dazu eine Beschreibung, was gebraucht wird. Die Datei erklärt der KI alles selbst.`, `<b>Attach the file:</b> AIs that take files get the offline file (${HOST.on ? 'Download → offline file' : 'menu → Download as HTML file'}) in the chat, with a description of what is needed. The file explains everything to the AI.`)
+                : T('<b>Datei anhängen:</b> In KIs mit Datei-Upload diese HTML-Datei in den Chat legen und beschreiben, was gebraucht wird. Die Datei erklärt der KI alles selbst.', '<b>Attach the file:</b> in AIs that take files, put this HTML file into the chat and describe what you need. The file explains everything to the AI.'),
+              T('<b>Alte PowerPoint überführen:</b> die .pptx zusammen mit der Datei anhängen und schreiben „Überführe diese PowerPoint ins Keynote-Studio-Design“. Die KI baut die Story neu, wählt passende Vorlagen und übernimmt Zahlen, Notizen und Bilder.', '<b>Convert an old PowerPoint:</b> attach the .pptx together with the file and write “Convert this PowerPoint into the Keynote Studio design”. The AI rebuilds the story, picks fitting templates and carries over figures, notes and images.'),
+            ]),
         T('Danach selbst verfeinern: Bilder hineinziehen, Texte anklicken, „Layout prüfen“.', 'Then refine it yourself: drag in images, click texts, “Check layout”.'),
       ],
-      tour: [{ mode: 'view', sel: '[data-act="menu"]', text: T('Im Menü: „Mit KI erstellen oder ändern“.', 'In the menu: “Create or change with AI”.') }],
+      tour: [{ mode: 'view', sel: '[data-act="menu"]', text: T('Im Menü: „Mit KI erstellen oder überarbeiten“.', 'In the menu: “Create or revise with AI”.') }],
     },
     {
       id: 'keys',

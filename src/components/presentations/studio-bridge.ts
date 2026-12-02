@@ -56,7 +56,14 @@ export function studioMessage(event: Pick<MessageEvent, "source" | "origin" | "d
 const refsOf = (script: string) => [...new Set([...script.matchAll(/asset:([A-Za-z0-9_-]{1,40})/g)].map(match => match[1]))];
 const blobToDataUrl = (blob: Blob) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(blob); });
 
-export function useStudioBridge({ presentation, api, readonly }: { presentation: PresentationView; api: StudioApi; readonly: boolean }) {
+/**
+ * Requests of the studio that only the page can carry out (the sandboxed frame never navigates or leaves the studio):
+ * "KI verbinden" opens the AI connections of the CMS (an optional anchor names a part of that view), the dialog
+ * "Mit KI" asks for the offline file through the page's own export.
+ */
+export type StudioRequests = { navigate?: (to: "agents", anchor?: string) => void; download?: (format: "html") => void };
+
+export function useStudioBridge({ presentation, api, readonly, requests }: { presentation: PresentationView; api: StudioApi; readonly: boolean; requests?: StudioRequests }) {
   const frame = useRef<HTMLIFrameElement>(null);
   // Made in the browser after mounting (a server-rendered key would differ from the browser's); the frame waits for it.
   const [key, setKey] = useState("");
@@ -82,6 +89,8 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
   const slideTimer = useRef(0);
   const apiRef = useRef(api);
   apiRef.current = api;
+  const requestsRef = useRef(requests);
+  requestsRef.current = requests;
   const slideRef = useRef(slide);
   slideRef.current = slide;
 
@@ -258,6 +267,10 @@ export function useStudioBridge({ presentation, api, readonly }: { presentation:
         setSlide({ id: String(message.slide || ""), index: Number(message.index) || 0, edit: Boolean(message.edit) });
         window.clearTimeout(slideTimer.current);
         slideTimer.current = window.setTimeout(() => void reportPresence("slide"), 2500);
+      } else if (message.type === "kn:navigate") {
+        if (message.to === "agents") requestsRef.current?.navigate?.("agents", typeof message.anchor === "string" && /^[a-z0-9-]{1,40}$/.test(message.anchor) ? message.anchor : undefined);
+      } else if (message.type === "kn:download") {
+        if (message.format === "html") requestsRef.current?.download?.("html");
       } else if (message.type === "kn:pick-image") {
         const reply = (value: Record<string, unknown>) => post({ type: "kn:reply", id: message.id, ...value });
         try { reply({ ok: true, value: (await apiRef.current.pickImage?.()) ?? null }); }

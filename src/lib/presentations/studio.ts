@@ -114,7 +114,7 @@ export type StudioDocument = { html: string; csp: string; hash: string };
  */
 export async function studioDocument(input: {
   id: string; script: string; assets: Record<string, string> | ((room: number) => Promise<Record<string, string>>); brand: PresentationBrand;
-  host: { origin: string; rev: number; readonly: boolean; media: boolean; key?: string };
+  host: { origin: string; rev: number; readonly: boolean; media: boolean; ai?: { connected: boolean; manage: boolean; site: string; download: boolean }; key?: string };
 }): Promise<StudioDocument> {
   const kit = studioKit();
   const brand = await presentationBrand(input.brand);

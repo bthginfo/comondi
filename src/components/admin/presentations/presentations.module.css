@@ -112,6 +112,27 @@
 .steps > li { display: grid; gap: 8px; padding-left: 36px; position: relative; }
 .steps > li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--cms-accent-tint); color: var(--cms-accent-text); }
 .inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* "Mit KI": the three ways (Verbundene KI, Im Studio, Offline-Datei), the same as in the studio's own dialog. */
+.aiWays { display: grid; gap: 12px; min-width: 0; }
+.aiWay { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--cms-line); border-radius: 14px; }
+.aiWay[data-way="connected"] { border-color: color-mix(in srgb, var(--cms-accent) 40%, transparent); background: var(--cms-accent-tint); }
+.aiWay[data-way="offline"] { background: var(--cms-fill); border-color: transparent; }
+.aiWay h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 650; }
+.aiWay h3 svg { flex: none; color: var(--cms-accent-text); }
+.aiWay p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--cms-ink-2, inherit); overflow-wrap: anywhere; }
+.aiWay > summary { display: grid; gap: 4px; position: relative; padding-right: 28px; list-style: none; cursor: pointer; border-radius: 8px; }
+.aiWay > summary::-webkit-details-marker { display: none; }
+.aiWay > summary::after { content: ""; position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-right: 2px solid var(--cms-muted); border-bottom: 2px solid var(--cms-muted); transform: rotate(45deg); transition: transform .2s ease; }
+.aiWay[open] > summary::after { transform: rotate(-135deg); }
+.aiWay > summary:focus-visible { outline: 2px solid var(--cms-ring); outline-offset: 4px; }
+.aiWay > summary > span { font-size: 13.5px; line-height: 1.5; color: var(--cms-muted); }
+.aiWay[open] > summary { margin-bottom: 10px; }
+.wayLabel { color: var(--cms-muted) !important; font-size: 13px !important; }
+.examples { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.examples li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--cms-surface); }
+.examples q { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.45; quotes: none; overflow-wrap: anywhere; }
+.examples :global(.cms-button) { flex: none; }
+.steps textarea { min-width: 0; }
 
 /* ---- Editor --------------------------------------------------------------------------------------------------- */
 .editor { display: grid; grid-template-rows: auto minmax(0, 1fr); flex: 1; min-height: 0; height: 100%; }
@@ -181,6 +202,9 @@
   .barTools { order: 3; flex: 1 1 100%; justify-content: space-between; }
   .people { margin-right: auto; }
   .row { grid-template-columns: minmax(0, 1fr); }
+  .examples li { flex-direction: column; align-items: stretch; }
+  .examples :global(.cms-button) { align-self: flex-start; }
+  .steps > li { padding-left: 32px; }
   .header { align-items: stretch; }
   .actions > * { flex: 1 1 auto; justify-content: center; }
 }

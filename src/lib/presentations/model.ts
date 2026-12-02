@@ -94,6 +94,12 @@ export type PresentationRecord = {
   source?: "blank" | "start" | "script" | "pptx" | "ai" | "agent" | "duplicate";
 };
 
+/**
+ * What the two "Mit KI" dialogs show about an AI connected to the CMS (src/lib/presentations/connection.ts): whether one
+ * may write presentations, whether this person may connect one, and the website's name for the example sentences.
+ */
+export type AiConnection = { connected: boolean; manage: boolean; site: string };
+
 export type PresentationSummary = Pick<PresentationRecord, "id" | "title" | "revision" | "slides" | "lang" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "archivedAt"> & {
   /** Address of the preview picture (loaded on its own, so the overview stays small), if there is one. */
   thumbnail?: string;

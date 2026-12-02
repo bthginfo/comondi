@@ -299,7 +299,7 @@ export function AdminApp({initialView="dashboard",initialPageId,initialSocialPro
     if (next === "social" && dataRef.current?.state.draft.config.modules?.socialStudio?.enabled !== true) return false;
     if (next === "planner" && (!dataRef.current?.state.draft.config.modules?.socialPublishing?.enabled || !dataRef.current?.state.draft.config.modules?.socialStudio?.enabled)) return false;
     if (next === "presentations" && dataRef.current?.state.draft.config.modules?.presentationStudio?.enabled !== true) return false;
-    if (presentationDirty && view === "presentations" && next !== view && !window.confirm(adminText("In der Präsentation gibt es Änderungen, die gerade gespeichert werden. Den Bereich trotzdem verlassen?"))) return false;
+    if (!toolApproved && presentationDirty && view === "presentations" && next !== view && !window.confirm(adminText("In der Präsentation gibt es Änderungen, die gerade gespeichert werden. Den Bereich trotzdem verlassen?"))) return false;
     const toolGuard=view==="social"?socialGuard.current:view==="planner"?plannerGuard.current:null;
     if(next!==view&&!toolApproved&&toolGuard){toolGuard(()=>navigate(next,after,true));return false;}
     if (!toolApproved && plannerDirty && view === "planner" && next !== view && !window.confirm(adminText("Im Post-Planer gibt es ungespeicherte Änderungen. Den Bereich verlassen und diese Änderungen verwerfen?"))) return false;
@@ -327,6 +327,10 @@ export function AdminApp({initialView="dashboard",initialPageId,initialSocialPro
     after?.(); return true;
   }
   const navigateRef = useRef(navigate); navigateRef.current = navigate;
+  /** "KI verbinden" from the Presentation Studio: the studio saved first, so leaving needs no further question. An optional anchor (#…) names a part of the view. */
+  function openAgents(anchor?: string) {
+    navigateRef.current("agents", anchor ? () => { window.history.replaceState(null, "", window.location.pathname + "#" + encodeURIComponent(anchor)); window.setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 400); } : undefined, true);
+  }
   const viewRef = useRef(view); viewRef.current = view;
   /** Open one page in the editor: from the overview, the search, the publication review or a new page. */
   function openPage(pageId: string, options: { panel?: "page"; device?: PreviewDevice } = {}) {
@@ -477,7 +481,7 @@ export function AdminApp({initialView="dashboard",initialPageId,initialSocialPro
 {view === "restaurant-menu" && <RestaurantMenuManager menu={restaurantMenu ?? emptyMenu} actions={hospitalityActions} onChange={value => updateContent({ ...content, config: { ...content.config, modules: { ...content.config.modules, restaurantMenu: value } } })} />}
 {view === "reservations" && reservations && <ReservationsManager module={reservations} brand={content.config.name} actions={hospitalityActions} onOpenMailSettings={()=>navigate("settings",()=>setSettingsEntry("email"))} onChange={value => updateContent({ ...content, config: { ...content.config, modules: { ...content.config.modules, reservations: value } } })} />}
 {view === "presentations" && presentationsEnabled && <PresentationStudioLoader media={data.media} initialId={initialPresentationId} createRequest={presentationCreateRequest} onDirtyChange={setPresentationDirty}
-  websiteLanguage={data.state.draft.config.defaultWebsiteLanguage === "en" ? "en" : "de"} onOpenAgents={owner ? () => navigate("agents") : undefined} toast={(message, error) => toast(message, error)} />}
+  websiteLanguage={data.state.draft.config.defaultWebsiteLanguage === "en" ? "en" : "de"} onOpenAgents={owner ? openAgents : undefined} toast={(message, error) => toast(message, error)} />}
 {view === "planner" && publishingEnabled && <PostPlannerLoader initialProjectId={plannerSource} connectionRequest={connectionRequest} onDirtyChange={setPlannerDirty} onGuardReady={registerPlannerGuard} onBack={()=>navigate("social",undefined,true)} onOpenSource={id=>navigate("social",()=>{setAssistantPost(undefined);setRequestedSocialProject({id,requestId:crypto.randomUUID()});window.history.replaceState(null,"","/admin/social?"+new URLSearchParams({project:id}));},true)}/>}
 {(view === "agents" || view === "analytics" || view === "newsletter") && <ModulePanel kind={view}/>}
 {view === "security" && <SecurityCenter/>}

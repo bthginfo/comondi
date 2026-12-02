@@ -167,7 +167,7 @@ test('switched on: create, merge slide by slide, conflicts, versions, rights and
   assert.equal(doc.status, 200);
   assert.match(doc.headers.get('content-security-policy') ?? '', /script-src 'sha256-[^']+' 'unsafe-eval';[\s\S]*connect-src 'none'[\s\S]*frame-ancestors 'self'; sandbox allow-scripts allow-popups allow-modals allow-downloads$/);
   assert.equal(doc.headers.get('cache-control'), 'private, no-store');
-  assert.match(html, /"host":\{"origin":"http:\/\/localhost","rev":\d+,"readonly":false,"media":true\}/);
+  assert.match(html, /"host":\{"origin":"http:\/\/localhost","rev":\d+,"readonly":false,"media":true,"ai":\{"connected":false,"manage":true,"site":"[^"]+","download":true\}\}/);
   assert.match(html, /Kundentermin/);
   // Script export as Markdown with a fenced script that tidyScript reads back.
   const md = await call(admin, 'GET', `/api/admin/presentations/export?id=${id}&format=md`, undefined, { session: owner });
@@ -196,7 +196,8 @@ test('share links: secret only in the fragment, httpOnly cookie, view links cann
   assert.equal((await call(shared, 'PUT', '/api/presentations/shared/item', { id, base: 1, script, assets: [] }, { cookies: { [name]: cookie[1] } })).status, 403);
   jar().clear(); jar().set(name, cookie[1]);
   const doc = await studio.GET(new Request(`http://localhost/api/presentations/studio/${id}`), { params: Promise.resolve({ id }) });
-  assert.match(await doc.text(), /"readonly":true,"media":false/);
+  const guestHtml = await doc.text();
+  assert.match(guestHtml, /"readonly":true,"media":false\}/, 'share pages get no "Mit KI" offers of the CMS');
   const links = await call(admin, 'GET', `/api/admin/presentations/links?id=${id}`, undefined, { session: owner });
   assert.equal(links.body.links[0].hash, undefined, 'only the hash is stored, and it never leaves the server');
   await call(admin, 'DELETE', '/api/admin/presentations/links', { id, link: links.body.links[0].id }, { session: owner });
@@ -245,6 +246,42 @@ test('every t(…) text of the Presentation Studio has an English translation, a
   }
   assert(count > 150, `${count} texts found`);
   assert.deepEqual(missing, []);
+});
+
+test('"Mit KI": a connected AI needs the agent access on and a live connection that may write presentations; only the owner connects one', async () => {
+  await setModule(true);
+  const { connectedIn } = await import('../src/lib/presentations/connection');
+  const key = (extra: Record<string, unknown> = {}) => ({ revokedAt: null, expiresAt: null, scopes: ['cms:read', 'presentations:read', 'presentations:write'], ...extra });
+  assert.equal(connectedIn(null), false);
+  assert.equal(connectedIn({ enabled: true, keys: [key()] }), true);
+  assert.equal(connectedIn({ enabled: false, keys: [key()] }), false, 'access switched off');
+  assert.equal(connectedIn({ enabled: true, keys: [key({ revokedAt: '2026-01-01T00:00:00.000Z' })] }), false, 'revoked');
+  assert.equal(connectedIn({ enabled: true, keys: [key({ expiresAt: '2020-01-01T00:00:00.000Z' })] }), false, 'expired');
+  assert.equal(connectedIn({ enabled: true, keys: [key({ scopes: ['cms:read', 'presentations:read'] })] }), false, 'may only read');
+  assert.equal(connectedIn({ enabled: true, keys: 'unreadable' }), false, 'an unknown format is "not connected", never an error');
+  const before = await call(admin, 'GET', '/api/admin/presentations', undefined, { session: owner });
+  assert.deepEqual([before.body.ai.connected, before.body.ai.manage], [false, true]);
+  assert.equal(typeof before.body.ai.site, 'string');
+  assert.deepEqual([(await call(admin, 'GET', '/api/admin/presentations', undefined, { session: editor })).body.ai.manage], [false], 'the editorial team asks the owner');
+  await db.setRecord('mcp-control', 'main', { revision: 1, enabled: true, keys: [{ id: crypto.randomUUID(), label: 'Claude', ...key() }] });
+  try {
+    assert.equal((await call(admin, 'GET', '/api/admin/presentations', undefined, { session: editor })).body.ai.connected, true);
+    const store = await import('../src/lib/presentations/store');
+    const created = await store.createPresentation({ title: 'Verbunden', source: 'blank', lang: 'de' }, ownerActor);
+    jar().clear(); jar().set('ws_admin_session', editor); // the shared editor session: a new sign-in would end it for the later tests
+    const doc = await studio.GET(new Request(`http://localhost/api/presentations/studio/${created.id}`), { params: Promise.resolve({ id: created.id }) });
+    assert.match(await doc.text(), /"ai":\{"connected":true,"manage":false,"site":"[^"]+","download":true\}/);
+  } finally {
+    await db.setRecord('mcp-control', 'main', { revision: 2, enabled: false, keys: [] });
+  }
+  // The studio asks the page to open the connections or to export the offline file; the frame itself never navigates.
+  const bridge = source('src/components/presentations/studio-bridge.ts');
+  assert.match(bridge, /message\.type === "kn:navigate"\) \{\s*if \(message\.to === "agents"\)/);
+  assert.match(bridge, /message\.type === "kn:download"\) \{\s*if \(message\.format === "html"\)/);
+  const engine = source('src/lib/presentation-studio/kit/engine/15-modes-images-save.js');
+  assert.match(engine, /hostPost\(\{ type: 'kn:navigate', to: 'agents' \}\)/);
+  assert.match(engine, /hostPost\(\{ type: 'kn:download', format: 'html' \}\)/);
+  assert.doesNotMatch(engine, /location\.(assign|href\s*=)[^\n]*agents/);
 });
 
 test('three-way merge: deletions, moves and additions on both sides; conflicts only for real collisions', async () => {
@@ -495,7 +532,7 @@ test('the studio frame speaks only with its key; the page stops posting once the
   const created = await store.createPresentation({ title: 'Schlüssel', source: 'blank', lang: 'de' }, ownerActor);
   jar().clear(); jar().set('ws_admin_session', await signIn('owner'));
   const doc = await studio.GET(new Request(`http://localhost/api/presentations/studio/${created.id}?k=${key}`), { params: Promise.resolve({ id: created.id }) });
-  assert.match(await doc.text(), new RegExp(`"media":true,"key":"${key}"\\}`));
+  assert.match(await doc.text(), new RegExp(`"media":true,"ai":\\{[^}]*\\},"key":"${key}"\\}`));
 });
 
 test('guests see names but no CMS logins; force saves keep the overwritten state; copies keep the access', async () => {
@@ -599,5 +636,7 @@ test('the offline studio download: CMS session with rights, 404 while off, a pri
   assert.match(source('next.config.ts'), /source: '\/api\/admin\/presentations\/offline', headers: \[\{ key: 'Cache-Control', value: 'private, no-store' \}, \{ key: 'Content-Security-Policy', value: "sandbox; default-src 'none'" \}\]/);
   // The overview offers the download and the guide; only the owner gets the way into "KI & Agenten".
   assert.match(source('src/components/admin/presentations/ai-guide.tsx'), /href=\{`\$\{OFFLINE_STUDIO_URL\}\?deck=\$\{deck\}`\} download/);
-  assert.match(source('src/components/admin/admin-app.tsx'), /onOpenAgents=\{owner \? \(\) => navigate\("agents"\) : undefined\}/);
+  assert.match(source('src/components/admin/admin-app.tsx'), /onOpenAgents=\{owner \? openAgents : undefined\}/);
+  assert.match(source('src/components/admin/admin-app.tsx'), /function openAgents\(anchor\?: string\) \{\s*navigateRef\.current\("agents"/, 'guide card, dialogs and studio open "KI & Agenten" the same way');
+  assert.match(source('src/components/admin/presentations/create-dialog.tsx'), /data-way="offline">[\s\S]*?<OfflineStudioLink>/, 'the dialog uses the same offline download as the overview');
 });

@@ -2134,16 +2134,129 @@
   }
 }
 
-/* AI dialog: copy a guide for any assistant, paste the answer back ------------------------------- */
+/* AI dialog: connected AI (CMS only), copy and paste for any AI, a file for AIs that read files ------ */
 .kn-modal.is-ai .kn-modal-box {
   width: min(760px, 100%);
+}
+.kn-ai-body {
+  display: grid;
+  gap: 14px;
+  min-height: 0;
+  padding: 18px 22px 22px;
+  overflow: auto;
+}
+.kn-ai-way {
+  padding: 16px 18px;
+  border: 1px solid var(--kn-line);
+  border-radius: 16px;
+}
+.kn-ai-way.is-direct {
+  border-color: color-mix(in srgb, var(--kn-accent) 45%, transparent);
+  background: var(--kn-accent-tint);
+}
+section.kn-ai-way.is-copy > header {
+  margin-bottom: 18px;
+}
+.kn-ai-way.is-file {
+  background: var(--kn-glass);
+}
+.kn-ai-way h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+.kn-ai-way h3 svg {
+  flex: none;
+  color: var(--kn-accent);
+  font-size: 20px;
+}
+.kn-ai-way > p,
+.kn-ai-way > :is(summary, header) > span {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--kn-soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+details.kn-ai-way > summary {
+  position: relative;
+  padding-right: 30px;
+  list-style: none;
+  cursor: pointer;
+}
+details.kn-ai-way > summary::-webkit-details-marker {
+  display: none;
+}
+details.kn-ai-way > summary::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--kn-muted);
+  border-bottom: 2px solid var(--kn-muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+details.kn-ai-way[open] > summary::after {
+  transform: rotate(-135deg);
+}
+details.kn-ai-way > summary:focus-visible {
+  outline: 2px solid var(--kn-accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+details.kn-ai-way[open] > summary {
+  margin-bottom: 18px;
+}
+.kn-ai-way p.kn-ai-label {
+  margin-top: 12px;
+  color: var(--kn-muted);
+  font-size: 13px;
+}
+.kn-ai-way p.kn-ai-note {
+  margin-top: 10px;
+  color: var(--kn-muted);
+  font-size: 13px;
+}
+.kn-ai-examples {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kn-ai-examples li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 12px;
+  background: var(--kn-glass);
+}
+.kn-ai-examples q {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  quotes: none;
+}
+.kn-btn.is-small {
+  flex: none;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.kn-btn.is-small svg {
+  font-size: 16px;
 }
 .kn-ai-steps {
   display: grid;
   gap: 18px;
   margin: 0;
-  padding: 22px 26px 6px 58px;
-  overflow: auto;
+  padding: 0 0 0 36px;
   counter-reset: kn-ai;
   list-style: none;
 }
@@ -2172,6 +2285,23 @@
   color: var(--kn-muted);
   font-size: 14px;
   line-height: 1.45;
+}
+.kn-ai-brief {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--kn-line-strong);
+  border-radius: 12px;
+  outline: none;
+  background: color-mix(in srgb, var(--kn-dark-bg-top) 62%, #000);
+  color: #fff;
+  font: 400 14px/1.45 var(--kn-font);
+  resize: vertical;
+}
+.kn-ai-brief:focus {
+  border-color: var(--kn-accent);
 }
 .kn-ai-opts {
   display: grid;
@@ -2212,7 +2342,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-top: 12px;
+  margin-top: 10px;
   font-size: 14px;
   cursor: pointer;
 }
@@ -2230,22 +2360,33 @@
   margin-top: 12px;
   border-radius: 12px;
 }
-.kn-ai-tip {
-  display: flex;
-  gap: 12px;
-  margin: 14px 22px 20px;
-  padding: 14px 16px;
-  border: 1px solid var(--kn-line);
-  border-radius: 14px;
-  background: var(--kn-glass);
-  color: var(--kn-soft);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.kn-ai-tip svg {
-  flex: none;
-  color: var(--kn-accent);
-  font-size: 20px;
+@media (max-width: 600px) {
+  .kn-modal.is-ai {
+    padding: 10px;
+  }
+  .kn-modal.is-ai .kn-modal-box {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+  .kn-ai-body {
+    padding: 14px;
+  }
+  .kn-ai-way {
+    padding: 14px;
+  }
+  .kn-ai-examples li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .kn-ai-examples .kn-btn {
+    align-self: flex-start;
+  }
+  .kn-ai-steps {
+    padding-left: 32px;
+  }
+  .kn-ai-steps > li::before {
+    left: -32px;
+  }
 }
 .kn-script-issues {
   margin: 0;

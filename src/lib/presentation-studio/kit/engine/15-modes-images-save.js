@@ -877,19 +877,24 @@ function openImport(prefill = '') {
   });
 }
 
-/* Any AI assistant without uploading this file: copy a guide, paste the answer back ---------------- */
+/* "Mit KI erstellen oder überarbeiten": three ways in a fixed order with the same names as the CMS dialog
+   "Neue Präsentation → Mit KI" and the overview: "Verbundene KI", "Im Studio", "Offline-Datei".
+   1. Verbundene KI (CMS only): an AI connected to the CMS changes the presentation itself; nothing to copy here.
+   2. Im Studio: copy a guide for any AI, paste the answer back.
+   3. Offline-Datei: for AIs that read files – this very file offline, otherwise a download (through the host in the CMS). */
 /** The full guide embedded in the offline studio (absent in online views). */
 const fullGuide = () => (document.getElementById('ki-anleitung')?.textContent || '').replace(/<\\(\/script|!--)/gi, '<$1').trim();
 
-function aiPrompt(full, edit) {
+function aiPrompt(full, edit, brief = '') {
   const languages = String(DECK.meta.languages || '').split(/[\s,|/;]+/).filter(Boolean);
   const lang = languages.length > 1 ? L('ai.p.lang.both') : L(/^en/i.test(String(DECK.meta.lang || '')) ? 'ai.p.lang.en' : 'ai.p.lang.de');
   const title = DECK.meta.title && DECK.meta.title !== 'Keynote Studio' ? String(DECK.meta.title) : '';
+  const text = String(brief || '').trim();
   const parts = [L(edit ? 'ai.p.intro.edit' : 'ai.p.intro'), L(edit ? 'ai.p.answer.edit' : 'ai.p.answer')];
   if (full) parts.push(L('ai.p.full'), fullGuide());
   else parts.push(AI_SHORT[UI_LANG === 'en' ? 'en' : 'de']);
-  if (edit) parts.push(`${L('ai.p.deck')}\n\n\`\`\`text\n${serializeDeck(DECK)}\`\`\``, L('ai.p.wish'));
-  else parts.push(L('ai.p.brief', { title, lang }));
+  if (edit) parts.push(`${L('ai.p.deck')}\n\n\`\`\`text\n${serializeDeck(DECK)}\`\`\``, text ? L('ai.p.wish.own', { text }) : L('ai.p.wish'));
+  else parts.push(text ? L('ai.p.brief.own', { text, lang }) : L('ai.p.brief', { title, lang }));
   return `${parts.join('\n\n')}\n`;
 }
 
@@ -906,48 +911,95 @@ async function copyText(text, fallback) {
   return false;
 }
 
+/** Way 1, only in the CMS: what to write to a connected AI, or how to connect one. */
+function aiDirectHTML(ai) {
+  const title = String(localized(DECK.meta).title || DECK.meta.title || '…');
+  const examples = ['ai.direct.ex1', 'ai.direct.ex2', 'ai.direct.ex3'].map(key => L(key, { site: ai.site || 'Website', title }));
+  const body = ai.connected
+    ? `<p>${esc(L('ai.direct.on'))}</p><p class="kn-ai-label">${esc(L('ai.direct.examples'))}</p><ul class="kn-ai-examples">${examples
+        .map((text, i) => `<li><q>${esc(text)}</q><button type="button" class="kn-btn is-small" data-ai="example" data-i="${i}">${icon('copy')}<span>${esc(L('script.copy'))}</span></button></li>`)
+        .join('')}</ul>`
+    : `<p>${esc(L('ai.direct.off'))}</p>${ai.manage ? `<div class="kn-ai-row"><button type="button" class="kn-btn is-primary" data-ai="connect">${icon('link')}<span>${esc(L('ai.connect'))}</span></button></div>` : `<p class="kn-ai-note">${esc(L('ai.connect.ask'))}</p>`}`;
+  return { html: `<section class="kn-ai-way is-direct"><h3>${icon('chat')}${esc(L('ai.direct'))}</h3>${body}</section>`, examples };
+}
+
+/** Way 3: a file for AIs that read files – this file offline, otherwise a download (through the host in the CMS). */
+function aiFileWay() {
+  if (HOST.on) return HOST.ai && HOST.ai.download ? 'host' : '';
+  if (SERVER.info) return 'server';
+  return 'file';
+}
+
 function openAiDialog() {
   commitActiveEdit();
   const hasFull = fullGuide().length > 0;
+  const ai = HOST.on ? HOST.ai : null;
+  const direct = ai ? aiDirectHTML(ai) : null;
+  const fileWay = aiFileWay();
   const k = n => (n > 9999 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100).toLocaleString(UI_LANG === 'en' ? 'en-US' : 'de-DE');
   const option = (id, title, text, checked) => `<label class="kn-ai-opt"><input type="radio" name="ai-size" value="${id}"${checked ? ' checked' : ''}><span><b>${esc(title)}</b><small data-ai-size="${id}">${esc(text)}</small></span></label>`;
-  const modal = openModal(
-    `<div class="kn-ai"><header class="kn-modal-head"><div><strong>${esc(L('ai.title'))}</strong><span>${esc(L('ai.lead'))}</span></div><button type="button" class="kn-icon-btn" data-close aria-label="${esc(L('close'))}">${icon('close')}</button></header>
-  <ol class="kn-ai-steps kn-scroll">
-    <li><b>${esc(L('ai.s1'))}</b><p>${esc(L('ai.s1.text'))}</p>
+  const steps = `<ol class="kn-ai-steps">
+    <li><b>${esc(L('ai.s1'))}</b>
+      <textarea class="kn-ai-brief" rows="3" aria-label="${esc(L('ai.s1'))}"></textarea>
+      <label class="kn-ai-check"><input type="checkbox" data-ai="edit"${DECK.slides.length > 1 ? ' checked' : ''}><span>${esc(L('ai.deck'))}</span></label></li>
+    <li><b>${esc(L('ai.s2'))}</b><p>${esc(L('ai.s2.text'))}</p>
       <div class="kn-ai-opts">${option('short', L('ai.short'), '', true)}${hasFull ? option('full', L('ai.full'), '', false) : ''}</div>
-      <label class="kn-ai-check"><input type="checkbox" data-ai="edit"${DECK.slides.length > 1 ? ' checked' : ''}><span>${esc(L('ai.deck'))}</span></label>
       <div class="kn-ai-row"><button type="button" class="kn-btn is-primary" data-ai="copy">${icon('copy')}<span>${esc(L('ai.copy'))}</span></button>${hasFull ? `<button type="button" class="kn-btn" data-ai="save" title="${esc(L('ai.save.text'))}">${icon('download')}<span>${esc(L('ai.save'))}</span></button>` : ''}</div>
       <p class="kn-ai-warn" hidden></p>
-      <textarea class="kn-code-area kn-ai-fallback" readonly hidden aria-label="${esc(L('ai.s1'))}"></textarea></li>
-    <li><b>${esc(L('ai.s2'))}</b><p>${esc(L('ai.s2.text'))}</p></li>
+      <textarea class="kn-code-area kn-ai-fallback" readonly hidden aria-label="${esc(L('ai.s2'))}"></textarea></li>
     <li><b>${esc(L('ai.s3'))}</b><p>${esc(L('ai.s3.text'))}</p><div class="kn-ai-row"><button type="button" class="kn-btn" data-ai="paste">${icon('upload')}<span>${esc(L('ai.paste'))}</span></button></div></li>
-  </ol>
-  <p class="kn-ai-tip">${icon('idea')}<span>${esc(L('ai.tip'))}</span></p></div>`,
+  </ol>`;
+  // Way 2 "Im Studio": folded away while a connected AI does the work, open otherwise.
+  const copyHead = `<h3>${icon('copy')}${esc(L('ai.copyway'))}</h3><span>${esc(L('ai.copyway.text'))}</span>`;
+  const copyWay = direct
+    ? `<details class="kn-ai-way is-copy"${ai.connected ? '' : ' open'}><summary>${copyHead}</summary>${steps}</details>`
+    : `<section class="kn-ai-way is-copy"><header>${copyHead}</header>${steps}</section>`;
+  // Way 3 "Offline-Datei": this very file offline; a download in the CMS (through the host) and online; none on share pages.
+  const fileWayHTML = fileWay
+    ? `<section class="kn-ai-way is-file"><h3>${icon('download')}${esc(L('ai.fileway'))}</h3><p>${esc(L(fileWay === 'file' ? 'ai.tip' : 'ai.tip.download'))}</p>${fileWay === 'file' ? '' : `<div class="kn-ai-row"><button type="button" class="kn-btn is-small" data-ai="offline">${icon('download')}<span>${esc(L('ai.offline'))}</span></button></div>`}</section>`
+    : '';
+  const lead = direct ? 'ai.lead.host' : fileWay === 'file' ? 'ai.lead' : fileWay ? 'ai.lead.online' : 'ai.lead.copy';
+  const modal = openModal(
+    `<div class="kn-ai"><header class="kn-modal-head"><div><strong>${esc(L('ai.title'))}</strong><span>${esc(L(lead))}</span></div><button type="button" class="kn-icon-btn" data-close aria-label="${esc(L('close'))}">${icon('close')}</button></header>
+  <div class="kn-ai-body kn-scroll">${direct ? direct.html : ''}${copyWay}${fileWayHTML}</div></div>`,
     'is-ai',
   );
   const edit = $('[data-ai="edit"]', modal);
+  const brief = $('.kn-ai-brief', modal);
   const warn = $('.kn-ai-warn', modal);
   const fallback = $('.kn-ai-fallback', modal);
   const full = () => modal.querySelector('input[name="ai-size"]:checked')?.value === 'full';
   const refresh = () => {
-    $('[data-ai-size="short"]', modal).textContent = L('ai.short.text', { k: k(aiPrompt(false, edit.checked).length) });
-    if (hasFull) $('[data-ai-size="full"]', modal).textContent = L('ai.full.text', { k: k(aiPrompt(true, edit.checked).length) });
-    const length = aiPrompt(full(), edit.checked).length;
+    brief.placeholder = L(edit.checked ? 'ai.brief.edit' : 'ai.brief.new');
+    $('[data-ai-size="short"]', modal).textContent = L('ai.short.text', { k: k(aiPrompt(false, edit.checked, brief.value).length) });
+    if (hasFull) $('[data-ai-size="full"]', modal).textContent = L('ai.full.text', { k: k(aiPrompt(true, edit.checked, brief.value).length) });
+    const length = aiPrompt(full(), edit.checked, brief.value).length;
     warn.hidden = !(edit.checked && !full() && length > 15000);
     warn.textContent = L('ai.long', { k: k(length) });
     fallback.hidden = true;
     $('[data-ai="copy"] span', modal).textContent = L('ai.copy');
   };
   modal.addEventListener('change', refresh);
+  brief.addEventListener('input', debounce(refresh, 250));
   refresh();
   modal.addEventListener('click', async event => {
-    const action = event.target.closest('[data-ai]')?.dataset.ai;
+    const button = event.target.closest('[data-ai]');
+    const action = button?.dataset.ai;
     if (action === 'copy') {
-      const button = event.target.closest('[data-ai]');
-      const ok = await copyText(aiPrompt(full(), edit.checked), fallback);
+      const ok = await copyText(aiPrompt(full(), edit.checked, brief.value), fallback);
       $('span', button).textContent = L(ok ? 'ai.copied' : 'ai.copy');
       if (!ok) toast(L('ai.copy.manual'), 4000);
+    } else if (action === 'example') {
+      const text = direct.examples[Number(button.dataset.i)] || '';
+      const ok = await navigator.clipboard?.writeText(text).then(() => true, () => false);
+      if (ok) $('span', button).textContent = L('ai.copied.short');
+      else window.prompt(L('ai.copy.manual'), text);
+    } else if (action === 'connect') {
+      closeModal();
+      hostPost({ type: 'kn:navigate', to: 'agents' });
+    } else if (action === 'offline') {
+      if (fileWay === 'host') hostPost({ type: 'kn:download', format: 'html' });
+      else saveFile('download');
     } else if (action === 'save') {
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([fullGuide()], { type: 'text/markdown;charset=utf-8' }));

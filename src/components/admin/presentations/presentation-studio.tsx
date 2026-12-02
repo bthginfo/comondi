@@ -1,10 +1,10 @@
 "use client";
 
 import { Archive, ArchiveRestore, AtSign, Copy, Download, FilePlus2, Link2, Lock, MessageSquare, MoreHorizontal, Pencil, Pin, Play, Presentation, Sparkles, Trash2, LoaderCircle } from "lucide-react";
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, Input, Modal, Notice, SearchField, api, errorMessage } from "../admin-ui";
 import type { MediaAsset } from "@/lib/types";
-import type { Person, PresentationSummary } from "@/lib/presentations/model";
+import type { AiConnection, Person, PresentationSummary } from "@/lib/presentations/model";
 import { AiGuide, OfflineStudioLink } from "./ai-guide";
 import { CreateDialog, type CreateRequest } from "./create-dialog";
 import { usePresentationText } from "./i18n";
@@ -19,12 +19,12 @@ export type PresentationStudioProps = {
   toast: (message: string, error?: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
   websiteLanguage: "de" | "en";
-  /** Opens "KI & Agenten"; only for people who may open that area (the owner). */
-  onOpenAgents?: () => void;
+  /** Opens the AI connections of the CMS ("KI verbinden"); only for people who may manage them (the owner). */
+  onOpenAgents?: (anchor?: string) => void;
 };
 
 type Filter = "all" | "mine" | "mentions" | "archive";
-export type Directory = { presentations: PresentationSummary[]; people: Person[]; me: Person; siteRole: string; siteName?: string };
+export type Directory = { presentations: PresentationSummary[]; people: Person[]; me: Person; siteRole: string; siteName?: string; ai?: AiConnection };
 
 /** Overview of presentations; the editor opens in the same place (address /admin/presentations/<id>). */
 export default function PresentationStudio({ media, initialId, createRequest, toast, onDirtyChange, websiteLanguage, onOpenAgents }: PresentationStudioProps) {
@@ -45,6 +45,16 @@ export default function PresentationStudio({ media, initialId, createRequest, to
     catch (problem) { setError(errorMessage(problem, t)); }
   }
   useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // A connected AI creates presentations from its chat: coming back to this tab shows them (on the event, no polling).
+  const loadedAt = useRef(0);
+  useEffect(() => {
+    if (openId) return;
+    loadedAt.current = Date.now();
+    const back = () => { if (document.visibilityState === "visible" && Date.now() - loadedAt.current > 15_000) { loadedAt.current = Date.now(); void load(); } };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (createRequest) setCreating({ source: "start" }); }, [createRequest]);
   useEffect(() => {
     const present = new URLSearchParams(window.location.search).get("present") === "1";
@@ -88,7 +98,7 @@ export default function PresentationStudio({ media, initialId, createRequest, to
 
   if (openId) return <div className={styles.root} data-presentation-editor="">
     <Suspense fallback={<p className={styles.loading} role="status" style={{ padding: 24 }}><LoaderCircle className="cms-spin" size={20} aria-hidden="true" />{t("Studio wird geöffnet …")}</p>}>
-      <PresentationEditor id={openId} media={media} toast={toast} options={openOptions} onDirtyChange={onDirtyChange}
+      <PresentationEditor id={openId} media={media} toast={toast} options={openOptions} onDirtyChange={onDirtyChange} onOpenAgents={onOpenAgents}
         onClose={() => { setOpenId(null); setOpenOptions({}); onDirtyChange?.(false); void load(); }} />
     </Suspense>
   </div>;
@@ -170,7 +180,7 @@ export default function PresentationStudio({ media, initialId, createRequest, to
         </li>)}
       </ul>}
     </div>
-    {creating && <CreateDialog request={creating} websiteLanguage={websiteLanguage} onClose={() => setCreating(null)}
+    {creating && <CreateDialog request={creating} websiteLanguage={websiteLanguage} ai={directory?.ai} onOpenAgents={onOpenAgents ? () => { setCreating(null); onOpenAgents(); } : undefined} onClose={() => setCreating(null)}
       onCreated={(id, options) => { setCreating(null); setOpenOptions(options); setOpenId(id); }} />}
     {renaming && <RenameDialog entry={renaming} onClose={() => setRenaming(null)} onDone={() => { setRenaming(null); toast(t("Der Titel wurde geändert.")); void load(); }} />}
     {deleting && <DeleteDialog entry={deleting} onClose={() => setDeleting(null)} onDone={() => { const name = deleting.title; setDeleting(null); toast(t("„{name}“ wurde gelöscht.", { name })); void load(); }} />}

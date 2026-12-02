@@ -1,12 +1,16 @@
 /* Host bridge: the studio embedded in another application (the CMS) as a sandboxed iframe without same-origin access.
    It never fetches anything itself: saving goes to the host by postMessage, the host answers. The deck data block names
-   the host's origin ("host": { "origin": "https://…", "rev": 12, "readonly": false, "media": true, "key": "…" });
+   the host's origin ("host": { "origin": "https://…", "rev": 12, "readonly": false, "media": true, "ai": {…}, "key": "…" });
    messages from any other window or origin are ignored. `key` (optional, set by the host per frame) goes with every
    message to the host: a document the frame navigates to cannot speak for the studio, and kn:bye tells the host to stop
-   posting until the next kn:ready.
+   posting until the next kn:ready. `ai` (CMS only, not on share pages) tells the dialog "Mit KI erstellen" what the host
+   offers: { connected (an AI connected to the CMS may write presentations), manage (this person may connect one),
+   site (the website's name for the example sentences), download (the host exports the offline file) }.
 
    Studio → host:  kn:ready { version, protocol, brand, title, slides, assets } · kn:dirty { dirty } · kn:bye (page hidden)
                    kn:reload                                                (conflict banner: take the stored version, answered with kn:remote resolved)
+                   kn:navigate { to: 'agents', anchor? }                    ("KI verbinden": the host opens its AI connections; the frame never navigates)
+                   kn:download { format: 'html' }                           (the host runs its own export: offline file for AIs that read files)
                    kn:save { id, script, names, fresh, title, rev, force }   (fresh: { name: data URL } the host has not seen yet)
                    kn:slide { slide, index, edit }                          (after a move or a switch between editing and presenting)
                    kn:pick-image { id }                                     (image from the media library; answer { data, alt })
@@ -21,7 +25,7 @@
                    kn:ai { id }                                             (the studio's dialog "Mit KI erstellen / überarbeiten")
                    kn:reply { id, ok, rev?, merged?, by?, conflict?, handled?, error? } (answer to kn:save and kn:pick-image)
    Studio answers host requests with kn:reply { id, ok, value? , error? }. */
-const HOST = { on: false, origin: '', key: '', seq: 0, pending: new Map(), busy: false, again: false, dirty: null, readonly: false, media: false, known: new Set(), remote: null, retry: 0, sent: '' };
+const HOST = { on: false, origin: '', key: '', seq: 0, pending: new Map(), busy: false, again: false, dirty: null, readonly: false, media: false, ai: null, known: new Set(), remote: null, retry: 0, sent: '' };
 const HOST_PROTOCOL = 2;
 
 function hostInit(config) {
@@ -32,6 +36,8 @@ function hostInit(config) {
   HOST.key = /^[A-Za-z0-9_-]{16,64}$/.test(String(config.key || '')) ? String(config.key) : '';
   HOST.readonly = Boolean(config.readonly);
   HOST.media = Boolean(config.media);
+  const ai = config.ai && typeof config.ai === 'object' ? config.ai : null;
+  HOST.ai = ai ? { connected: ai.connected === true, manage: ai.manage === true, site: String(ai.site || '').slice(0, 120), download: ai.download === true } : null;
   SERVER.rev = config.rev ?? null;
   SERVER.state = 'saved';
   window.addEventListener('message', hostMessage);

@@ -4,6 +4,7 @@ import { readAsset, toDataUrl } from "@/lib/presentations/assets";
 import { INLINE_ASSET_BYTES, atLeast, dataUrlLength } from "@/lib/presentations/model";
 import { presentationForStudio, requirePresentationStudio } from "@/lib/presentations/store";
 import { studioDocument } from "@/lib/presentations/studio";
+import { aiConnection } from "@/lib/presentations/connection";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +50,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const readonly = !atLeast(role, "edit");
     // The page's key for this frame: the studio sends it with every message, the page accepts nothing without it.
     const key = new URL(request.url).searchParams.get("k") ?? "";
-    const doc = await studioDocument({ id, script: record.script, assets: order.length ? inline : {}, brand: record.brand, host: { origin: requestOrigin(request), rev: record.revision, readonly, media: actor.kind === "admin" && !readonly, ...(/^[A-Za-z0-9_-]{16,64}$/.test(key) ? { key } : {}) } });
+    // In the CMS (not on share pages) the dialog "Mit KI" offers a connected AI and the offline file through the page.
+    const ai = actor.kind === "admin" && !readonly ? { ...(await aiConnection(actor.siteRole)), download: true } : undefined;
+    const doc = await studioDocument({ id, script: record.script, assets: order.length ? inline : {}, brand: record.brand, host: { origin: requestOrigin(request), rev: record.revision, readonly, media: actor.kind === "admin" && !readonly, ...(ai ? { ai } : {}), ...(/^[A-Za-z0-9_-]{16,64}$/.test(key) ? { key } : {}) } });
     return new Response(doc.html, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": doc.csp } });
   } catch (error) {
     const status = error instanceof AppError ? error.status : 500;

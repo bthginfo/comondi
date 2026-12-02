@@ -6,6 +6,7 @@ import { MAX_ASSET_BYTES, MAX_SCRIPT_BYTES, accessInputSchema, assetUploadSchema
 import { pickedMedia } from "@/lib/presentations/media";
 import { aiPromptParts } from "@/lib/presentations/agent";
 import { offlineStudio } from "@/lib/presentations/offline";
+import { aiConnection } from "@/lib/presentations/connection";
 import {
   addComment, changeComment, createLink, createPresentation, deletePresentation, duplicatePresentation, getPresentation, getVersion, listComments, listLinks, listPresentations,
   listVersions, peopleOf, presentationAssets, presentationThumbnail, reportPresence, requirePresentationStudio, restoreVersion, revokeLink, savePresentation, saveVersion, scriptExport, setAccess,
@@ -39,7 +40,7 @@ const route = handler(async (request: Request) => {
   const operation = url.pathname.replace(/^\/api\/admin\/presentations\/?/, "").replace(/\/$/, "");
   const param = (name: string) => url.searchParams.get(name) ?? "";
   if (read) {
-    if (!operation) return json({ presentations: await listPresentations(who), people: await peopleOf(), me: who.person, siteRole: who.siteRole, siteName: config.name || "" });
+    if (!operation) return json({ presentations: await listPresentations(who), people: await peopleOf(), me: who.person, siteRole: who.siteRole, siteName: config.name || "", ai: await aiConnection(who.siteRole) });
     if (operation === "item") return json({ presentation: await getPresentation(param("id"), who), ...(param("people") ? { people: await peopleOf(), me: who.person } : {}) });
     if (operation === "assets") return json(await presentationAssets(param("id"), param("names").split(",").filter(Boolean), who, param("version") || undefined));
     if (operation === "thumbnail") {
