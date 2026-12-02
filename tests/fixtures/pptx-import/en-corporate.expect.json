@@ -33,11 +33,10 @@
  },
  {
   "best": [
-   "compare",
+   "textcols",
    "options"
   ],
   "ok": [
-   "textcols",
    "cards"
   ],
   "why": "Two text boxes with bold heading and bullets"

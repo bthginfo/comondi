@@ -80,10 +80,12 @@ test('lists, comparisons and numbered rows keep their structure', async () => {
   const compare = best(office[5]).slide;
   assert.equal(compare.layout, 'compare');
   assert.equal((compare.rightitems as unknown[]).length, 3);
-  // Two variants are options without an invented recommendation; compare stays for before/after.
-  const options = best(corporate[4]).slide;
-  assert.equal(options.layout, 'options');
-  assert.equal(options.highlight, undefined);
+  // Two variants with pros and cons: neutral text columns first (compare would cross out option A, options would tick
+  // its drawbacks); as options there is no invented recommendation.
+  assert.deepEqual(Array.from(corporate[4].rank.slice(0, 2), item => item.layout), ['textcols', 'options']);
+  assert.equal(engine.convertPptSlide(corporate[4], 'options').slide.highlight, undefined);
+  // Priced packages are options with the price as value.
+  assert.deepEqual((best((await deck('de-holdout'))[11]).slide.items as { title: string; value: string }[]).map(item => [item.title, item.value]), [['Basis', '29 € / Monat'], ['Plus', '59 € / Monat'], ['Premium', '99 € / Monat']]);
   // Numbered sentences are points, not an agenda.
   assert.equal(best(corporate[18]).slide.layout, 'bullets');
   // Long text with sub-points keeps them as a list in the text page.
@@ -98,7 +100,7 @@ test('timelines, people, pictures, quotes and numbers come over in order and com
   // Labels above and below the axis: read left to right, each with its date.
   assert.deepEqual((best(office[16]).slide.items as { date: string }[]).map(item => item.date), ['Q1 2027', 'Q2 2027', 'Q3 2027', 'Q4 2027', '2028']);
   // A photo that fills the slide: its caption is the title, not the name of the chapter before.
-  assert.deepEqual([best(office[12]).slide.title, best(office[12]).slide.subtitle], ['Ein Jahr, ein Team', 'Kick-off im Werk Süd, März 2026']);
+  assert.deepEqual([best(office[12]).slide.title, best(office[12]).slide.lead], ['Ein Jahr, ein Team', 'Kick-off im Werk Süd, März 2026']);
   // Portraits left of name and role.
   const team = best(corporate[12]).slide.items as { name: string; role: string; image?: string }[];
   assert.equal(team.length, 6);
