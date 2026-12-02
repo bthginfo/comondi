@@ -95,7 +95,7 @@ Gründe: (1) die Projektregel; (2) Neon im Free-Tarif pausiert ohne Abfragen –
 
 ### 1. Über MCP mit Claude, ChatGPT, Gemini oder Copilot (direkt im CMS)
 
-Die KI liest und schreibt Präsentationen selbst; sie nutzt ihr eigenes Modell, das CMS braucht keinen KI-Schlüssel. Ausführlich je Anbieter: [KI verbinden](mcp-agent-access.md#je-anbieter).
+Verbunden wird das eigene Claude-, ChatGPT-, Gemini- oder Copilot-Konto der Inhaberin bzw. des Inhabers; sie oder er schaltet den Zugang frei und bestätigt die Verbindung im CMS. Die KI liest und schreibt Präsentationen selbst; sie nutzt ihr eigenes Modell, das CMS braucht keinen KI-Schlüssel. Hinweiskarte und Dialog „Verbundene KI“ verlinken direkt auf die Anleitung je Anbieter (`/admin/agents#claude`, `#chatgpt`, `#gemini`, `#copilot`). Ausführlich je Anbieter: [KI verbinden](mcp-agent-access.md#je-anbieter).
 
 1. CMS → **KI & Agenten** (`/admin/agents`) → **KI-Verbindungen erlauben** einschalten → Anbieter wählen.
 2. Verbinden:
