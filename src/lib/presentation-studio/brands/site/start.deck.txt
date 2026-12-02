@@ -1,0 +1,114 @@
+---
+title: co:mondi · Vier Welten
+lang: de
+---
+
+layout: title
+eyebrow: co:mondi · Agile Unternehmensberatung
+title: Wir verbinden Welten.
+subtitle: Damit Wandel wirkt.
+lead: Wir bringen Struktur in Projekte, begleiten agile Veränderung und machen KI im Arbeitsalltag nutzbar.
+chips: Projekte & Prozesse | Agile Transformation | Hybride Zusammenarbeit | KI im Arbeitsalltag
+notes: |
+  Startfolge im co:mondi-Look: die vier Welten wie auf der Website. Taste E öffnet den Bearbeiten-Modus: Texte direkt auf der Folie ändern, Folien und Elemente aus der Bibliothek einfügen, im Modus „Erweitert“ Größe, Farbe und Animation einstellen. Speichern geht automatisch oder mit Strg+S.
+
+---
+
+layout: cards
+eyebrow: Leistungen
+title: Wo braucht ihr Unterstützung?
+subtitle: Vom komplexen Projekt bis zur Einführung von KI.
+items:
+  - icon: route
+    title: Projekte & Prozesse
+    text: Klarheit für komplexe Projekte.
+    tag: Bewährte Welt
+  - icon: loop
+    title: Agile Transformation
+    text: Neue Arbeitsweisen, die bleiben.
+    tag: Moderne Welt
+  - icon: handshake
+    title: Hybride Zusammenarbeit
+    text: Klassisch und agil verbinden.
+    tag: Hybride Welt
+  - icon: sparkle
+    title: KI im Arbeitsalltag
+    text: KI, die euch im Alltag hilft.
+    tag: Nächste Welt
+notes: |
+  Die vier Leistungswelten von co:mondi. Die folgenden Kapitel stellen sie einzeln vor; löscht, was ihr in diesem Termin nicht braucht.
+
+---
+
+layout: chapter
+eyebrow: Bewährte Welt
+title: Projekte & Prozesse.
+lead: Wir bringen Struktur in komplexe Vorhaben – mit Projekt- und Programmmanagement, klaren Prozessen und einem gemeinsamen Verständnis der Anforderungen.
+notes: |
+  Kapitel 1 zeigt Jupiter. Ausführlich auf der Website unter /leistungen/projektmanagement.
+
+---
+
+layout: chapter
+eyebrow: Moderne Welt
+title: Agile Transformation.
+lead: Neue Arbeitsweisen wirken erst, wenn Menschen sie mittragen. Wir begleiten agile Transformation und Veränderungsprozesse.
+notes: |
+  Kapitel 2 zeigt Neptun. Ausführlich auf der Website unter /leistungen/agile-transformation.
+
+---
+
+layout: chapter
+eyebrow: Hybride Welt
+title: Hybride Zusammenarbeit.
+lead: Wir verbinden etablierte Methoden mit agilen Ansätzen. Ausgangspunkt sind eure Situation, eure Ressourcen und euer Team.
+notes: |
+  Kapitel 3 zeigt Saturn. Ausführlich auf der Website unter /leistungen/hybride-zusammenarbeit.
+
+---
+
+layout: chapter
+eyebrow: Nächste Welt
+title: KI im Arbeitsalltag.
+lead: Wir machen neue Möglichkeiten greifbar und bewerten gemeinsam, wo künstliche Intelligenz eure Arbeit sinnvoll unterstützt.
+notes: |
+  Kapitel 4 zeigt den Mond. Ausführlich auf der Website unter /leistungen/ki-im-arbeitsalltag.
+
+---
+
+layout: process
+eyebrow: Road2Goat · So arbeiten wir
+title: Von der ersten Frage bis zur Umsetzung.
+items:
+  - icon: search
+    title: Auftrag klären
+    text: Erst verstehen. Dann losgehen.
+  - icon: team
+    title: Gemeinsam anpacken
+    text: Mit euch im Team.
+  - icon: idea
+    title: Lösung entwickeln
+    text: Euer Bedarf gibt die Richtung vor.
+  - icon: speed
+    title: Tempo abstimmen
+    text: Fortschritt, der alle mitnimmt.
+  - icon: energy
+    title: Veränderung begleiten
+    text: Energie gewinnen. Weiterkommen.
+  - icon: key
+    title: Verantwortung übergeben
+    text: Damit es auch ohne uns weitergeht.
+notes: |
+  Die sechs Schritte von Road2Goat, wie auf der Website. Das Tempo richtet sich nach dem Team.
+
+---
+
+layout: closing
+title: Was wollt ihr voranbringen?
+lead: Erzählt uns, wo ihr gerade steht. Wir besprechen mit euch, was als Nächstes sinnvoll ist.
+contacts:
+  - info@comondi.de
+  - comondi.de
+chips: München | Stuttgart
+notes: |
+  Abschlussfolie mit dem nächsten Schritt.

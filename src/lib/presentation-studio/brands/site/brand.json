@@ -1,0 +1,154 @@
+{
+  "id": "comondi",
+  "name": "co:mondi",
+  "legalName": "comondi GmbH",
+  "domain": "comondi.de",
+  "lang": "de",
+  "claims": [
+    "Wir verbinden Welten. Damit Wandel wirkt.",
+    "Die Verbindung zwischen Welten."
+  ],
+  "logo": {
+    "dark": "logo-dark.svg",
+    "light": "logo-light.svg"
+  },
+  "favicon": "favicon.svg",
+  "fonts": {
+    "sans": {
+      "family": "Manrope",
+      "files": {
+        "400": "fonts/manrope-400.woff",
+        "500": "fonts/manrope-500.woff",
+        "700": "fonts/manrope-700.woff"
+      },
+      "pptx": {
+        "regular": "Manrope",
+        "medium": "Manrope Medium",
+        "bold": "Manrope"
+      },
+      "metrics": "fonts/metrics.json",
+      "license": "fonts/OFL-Manrope.txt",
+      "lineMetrics": {
+        "ascent": 94,
+        "descent": 23
+      }
+    },
+    "mono": {
+      "family": "Fira Code",
+      "files": {
+        "400": "fonts/fira-code-400.woff"
+      },
+      "pptx": {
+        "regular": "Fira Code"
+      },
+      "metrics": "fonts/metrics.json",
+      "license": "fonts/OFL-FiraCode.txt"
+    }
+  },
+  "colors": {
+    "dark": {
+      "bg": "#060a15",
+      "bgTop": "#0b1024",
+      "bgBottom": "#04060e",
+      "surface": "#131b30",
+      "surfaceCode": "#0a0f1d",
+      "surfacePanel": "#0d1324",
+      "ink": "#f4f5fa",
+      "soft": "rgba(226, 231, 245, 0.8)",
+      "muted": "rgba(186, 195, 214, 0.82)",
+      "faint": "rgba(156, 170, 193, 0.7)",
+      "line": "rgba(200, 215, 255, 0.12)",
+      "lineStrong": "rgba(213, 223, 255, 0.24)",
+      "glass": "rgba(205, 215, 255, 0.05)",
+      "glassStrong": "rgba(205, 215, 255, 0.09)",
+      "brand": "#e10686",
+      "action": "#b8287c",
+      "actionHover": "#cc3a8f",
+      "actionDeep": "#a0206a",
+      "accent": "#ed62b9",
+      "accentStrong": "#d94aa6",
+      "accentPale": "#f6b5dd",
+      "accentTint": "rgba(237, 98, 185, 0.12)",
+      "success": "#5fd4a0",
+      "info": "#8fd3ec",
+      "warning": "#f5b45a",
+      "danger": "#ff6b7d",
+      "chart": [
+        "#b4cbff",
+        "#ed62b9",
+        "#e1c7ff",
+        "#aee8f4",
+        "#f1baab",
+        "#f5a54a"
+      ]
+    },
+    "light": {
+      "bg": "#ffffff",
+      "bgTop": "#ffffff",
+      "bgBottom": "#f2eff7",
+      "surface": "#f5f1f8",
+      "surfaceCode": "#faf8fc",
+      "surfacePanel": "#ffffff",
+      "ink": "#14172a",
+      "soft": "rgba(20, 23, 42, 0.82)",
+      "muted": "rgba(20, 23, 42, 0.68)",
+      "faint": "rgba(20, 23, 42, 0.55)",
+      "brand": "#e10686",
+      "action": "#b8287c",
+      "actionHover": "#a0206a",
+      "actionDeep": "#8e1c5e",
+      "accent": "#b4237a",
+      "accentStrong": "#9c1d69",
+      "accentPale": "#c2569a",
+      "success": "#12784a",
+      "info": "#1f6f8b",
+      "warning": "#a45507",
+      "danger": "#c0263b",
+      "chart": [
+        "#2f3f8f",
+        "#b4237a",
+        "#6d4fb0",
+        "#1f7f99",
+        "#c46a52",
+        "#c27409"
+      ]
+    },
+    "paper": {
+      "paper": "#f6f5fa",
+      "bar": "#e9e6f0",
+      "ink": "#14172a",
+      "muted": "#5b5f78",
+      "line": "#e1dde9",
+      "success": "#067647",
+      "warning": "#b54708",
+      "danger": "#b42318"
+    }
+  },
+  "stage": {
+    "dark": "radial-gradient(1200px 680px at 84% -14%, rgba(137, 151, 255, 0.2), transparent 62%),\n    radial-gradient(1100px 760px at -6% 114%, rgba(var(--kn-accent-rgb), 0.14), transparent 60%),\n    linear-gradient(180deg, var(--kn-bg-top) 0%, var(--kn-bg) 58%, var(--kn-bg-bottom) 100%)"
+  },
+  "css": "brand.css",
+  "assets": {
+    "hero": "images/planet-poster.webp"
+  },
+  "assetNotes": {
+    "hero": "Ringplanet mit Jupiter und Mond aus dem Kosmos-Design der Website (public/comondi/planet-poster.webp)."
+  },
+  "deck": "start.deck.txt",
+  "texts": {
+    "de": {
+      "character": [
+        "**Kosmos statt Folie.** Tiefe Nachtbühne mit violettem und pinkem Licht, ein feines Sternenfeld. Hell (`mode: light`) für Folien zum Nachlesen.",
+        "**Vier Welten.** Jupiter, Neptun, Saturn und Mond stehen für die vier Leistungswelten (Projekte & Prozesse, Agile Transformation, Hybride Zusammenarbeit, KI im Arbeitsalltag). Kapitelfolien zeigen nacheinander einen dieser Planeten, die Titelfolie ohne Bild den Ringplaneten.",
+        "**Ein Akzent.** Pink `--kn-accent` für Eyebrows, Icons, Linien und Hervorhebungen; der Verlauf von Magenta zu Orange aus dem Logo nur für das eine wichtigste Element. Signalfarben nur für Status.",
+        "**Ruhige, runde Typografie.** Manrope, kräftige Headlines in zwei Tönen: Aussage hell, Einordnung gedimmt.",
+        "**Verbindung zeigen.** Linien, Umlaufbahnen und Pfeile verbinden, was zusammengehört – so wie co:mondi Welten verbindet."
+      ],
+      "stageDark": "der Kosmos: tiefe Nacht mit violettem und pinkem Licht und feinen Sternen (Standard)",
+      "stageLight": "hell mit zartem Violett-Verlauf (`mode: light`, siehe 1a)",
+      "imagery": "Echte Menschen bei der Zusammenarbeit: Workshops, Gespräche, Teams am Tisch, warmes natürliches Licht. Für Themen und Kapitel die vier Planeten statt Symbolbildern. Keine Stockfoto-Posen, keine fremden Logos.",
+      "voice": "Wir duzen das Publikum im Plural („ihr“, „euch“), sprechen klar und zugewandt und vermeiden Beraterfloskeln. Begriffe der Website verwenden: Welten, Verbindung, Wandel, gemeinsam anpacken.",
+      "footer": "comondi GmbH · München & Stuttgart"
+    }
+  }
+}
