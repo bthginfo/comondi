@@ -450,7 +450,8 @@ const PPT_STATUS = [
   ['next', /\b(?:in arbeit|läuft|laufend|in progress|ongoing|in umsetzung|wip|aktuell)\b/i],
   ['open', /^(?:☐|⬜|□|\[ \])|\b(?:offen|open|todo|to do|geplant|planned|ausstehend|pending|nächste woche)\b/i],
 ];
-const PPT_PRICE = /\d[\d.,]*\s?(?:€|eur\b|\$|£|chf\b)|(?:€|\$|£)\s?\d/i;
+// A price line on its own: „29 € / Monat“, „€ 1.490 pro Jahr“, „ab 99 EUR“ (not „Licence €180k per year“).
+const PPT_PRICE = /^(?:ab|from|nur|only)?\s*(?:[€$£]\s?\d[\d.,]*\s?(?:k|tsd\.?|mio\.?)?|\d[\d.,]*\s?(?:k|tsd\.?|mio\.?)?\s?(?:€|eur|\$|£|chf))\s*(?:(?:\/|pro|per|je|im|a|in the)\s*\w+\.?)?\*?$/i;
 const PPT_CONTACT = /@|www\.|https?:|\+?\d[\d\s/()-]{7,}\d|(?:^|\s)[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?$/i;
 
 /** "42 %", "1.200+", "3x", "€4,2 Mio.", "< 24 h" – short texts that are a number with a unit. */
@@ -1047,8 +1048,9 @@ function pptRank(model, A, total) {
     const pair = A.columns[0].heading ? T(`„${A.columns[0].heading}“ und „${A.columns[1].heading}“`, `“${A.columns[0].heading}” and “${A.columns[1].heading}”`) : '';
     if (PPT_KEYS.compare.test(`${titleText} ${heads}`)) add('compare', 0.91, pair ? T(`Vergleich: ${pair}`, `Comparison: ${pair}`) : T('Zwei Spalten im Vergleich', 'Two columns compared'));
     else add('compare', 0.66, pair ? T(`Zwei Spalten: ${pair}`, `Two columns: ${pair}`) : T('Zwei Spalten nebeneinander', 'Two columns side by side'));
-    if (A.columns.every(c => c.heading) && (PPT_KEYS.options.test(heads) || /\b(?:[AB12]|I{1,2})\s*[:–-]/.test(heads))) add('options', 0.9, T(`Zwei Varianten: ${pair}`, `Two options: ${pair}`));
-    if (A.columns.every(c => c.heading)) add('textcols', 0.8, T(`Zwei Spalten mit Überschrift: ${pair}`, `Two columns with headings: ${pair}`));
+    // Pros and cons of two variants are no feature lists with check marks: neutral columns first, options second.
+    if (A.columns.every(c => c.heading) && (PPT_KEYS.options.test(heads) || /\b(?:[AB12]|I{1,2})\s*[:–-]/.test(heads))) add('options', 0.78, T(`Zwei Varianten: ${pair}`, `Two options: ${pair}`));
+    if (A.columns.every(c => c.heading)) add('textcols', 0.84, T(`Zwei Spalten mit Überschrift: ${pair}`, `Two columns with headings: ${pair}`));
     else add('textcols', 0.72, T('Zwei Textspalten', 'Two text columns'));
   }
   if (A.sections && units.length < 2) {
@@ -1384,14 +1386,13 @@ function convertPptSlide(model, layout) {
     case 'funnel':
       slide = { ...head(), items: cap(items, 6).map(pptNumberOf).map(item => ({ label: item.label, value: item.value || '', ...(item.text ? { text: item.text } : {}) })) };
       break;
-    case 'tree':
-    {
+    case 'tree': {
       // An org chart from boxes: the top box is the head, the boxes below are the branches.
       const top = A.hierarchy && !model.smart ? items[0] : null;
       const branches = top ? items.slice(1) : items;
       slide = { ...head(), core: model.smart?.core || top?.title || pptShort(title, 4), coreicon: 'hub', ...(top?.text ? { centerlabel: top.text } : {}), items: cap(branches, 5).map(item => ({ icon: icon(item.title, item.text), title: item.title, ...(item.lines?.length > 1 ? { features: item.lines.slice(0, 4).join(' | ') } : item.text ? { text: item.text } : {}) })) };
-    }
       break;
+    }
     case 'venn':
       slide = { ...head(), items: cap(items, 3).map(plain), ...(model.smart?.core ? { core: model.smart.core } : {}) };
       break;
@@ -1479,7 +1480,9 @@ function convertPptSlide(model, layout) {
     case 'fullbleed': {
       const sub = [A.subtitle, leadText, items[0]?.title, items[0]?.text].find(text => text && text !== title);
       const image = bigImage();
-      slide = { title: title || items[0]?.title || '', ...(sub ? { subtitle: sub } : {}), ...(image ? { image } : {}) };
+      // A caption („Kick-off im Werk Süd, März 2026“) is the lead; only a few words make the second headline line.
+      const short = sub && sub.length <= 28 && !/\b(19|20)\d{2}\b/.test(sub);
+      slide = { title: title || items[0]?.title || '', ...(sub ? { [short ? 'subtitle' : 'lead']: sub } : {}), ...(image ? { image } : {}) };
       overflow.push(...items.map(line).filter(text => !text.includes(sub || '\u0000')));
       break;
     }
