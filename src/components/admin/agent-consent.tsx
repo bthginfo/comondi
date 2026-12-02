@@ -42,15 +42,23 @@ function useConsentGuard() {
   useEffect(() => {
     const current = createConsentGuard({ visible: document.visibilityState === "visible", focused: document.hasFocus(), schedule: (run, ms) => window.setTimeout(run, ms), cancel: handle => window.clearTimeout(handle as number), onChange: setArmed });
     guard.current = current;
-    const onApprove = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest("[data-consent-approve]"));
+    // By position as well as by target: browsers hand a press on a disabled button to the document, not to the button.
+    const onApprove = (event: Event) => {
+      const button = document.querySelector<HTMLElement>("[data-consent-approve]");
+      if (!button) return false;
+      if (event.target instanceof Node && button.contains(event.target)) return true;
+      if (!(event instanceof MouseEvent)) return false;
+      const box = button.getBoundingClientRect();
+      return event.clientX >= box.left - 4 && event.clientX <= box.right + 4 && event.clientY >= box.top - 4 && event.clientY <= box.bottom + 4;
+    };
     const windowEvent = (type: "focus" | "blur") => (event: Event) => { if (event.target === window) current.handle({ type }); };
     const listeners: [Window | Document, string, (event: Event) => void, boolean][] = [
       [window, "focus", windowEvent("focus"), false],
       [window, "blur", windowEvent("blur"), false],
       [document, "visibilitychange", () => current.handle({ type: document.visibilityState === "visible" ? "visible" : "hidden" }), false],
       [window, "pointermove", event => { const pointer = event as PointerEvent; current.handle({ type: "pointermove", x: pointer.clientX, y: pointer.clientY, trusted: pointer.isTrusted }); }, true],
-      [window, "pointerdown", event => current.handle({ type: "pointerdown", trusted: event.isTrusted, onApprove: onApprove(event.target) }), true],
-      [window, "keydown", event => current.handle({ type: "keydown", trusted: event.isTrusted, onApprove: onApprove(event.target) }), true],
+      [window, "pointerdown", event => current.handle({ type: "pointerdown", trusted: event.isTrusted, onApprove: onApprove(event) }), true],
+      [window, "keydown", event => current.handle({ type: "keydown", trusted: event.isTrusted, onApprove: onApprove(event) }), true],
     ];
     for (const [target, type, listener, capture] of listeners) target.addEventListener(type, listener, { capture, passive: true });
     return () => { for (const [target, type, listener, capture] of listeners) target.removeEventListener(type, listener, { capture }); current.dispose(); guard.current = null; };
@@ -122,7 +130,8 @@ export function AgentConsent({ view, accentStyle }: { view: AgentConsentView; ac
       {!view.canApprove && <Notice tone="error">{t("Nur der Inhaber kann Agenten verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.")}</Notice>}
       {error && <Notice tone="error">{t(error)}</Notice>}
       {leaving && <Notice tone="success">{t("Weiter zu {0} …", { 0: redirect.host })}</Notice>}
-      {view.canApprove && !armed && !leaving && <p className={styles.note} id="agent-consent-arming">{t("Schutz vor untergeschobenen Klicks: „Zugriff erlauben“ wird aktiv, sobald Sie diese Seite kurz benutzt haben (Maus bewegen, tippen oder eine Taste drücken).")}</p>}
+      {/* Hidden, not removed, once armed: the panel is centred, so removing it would move the control under a pressed pointer. */}
+      {view.canApprove && !leaving && <p className={`${styles.note} ${styles.arming}`} id="agent-consent-arming" data-armed={armed} aria-hidden={armed}>{t("Schutz vor untergeschobenen Klicks: „Zugriff erlauben“ wird aktiv, sobald Sie diese Seite kurz benutzt haben (Maus bewegen, tippen oder eine Taste drücken).")}</p>}
       <div className={styles.actions}>
         <Button data-consent-approve="" type="submit" variant="primary" busy={busy === "approve"} disabled={!ready || !armed} aria-describedby={!armed ? "agent-consent-arming" : undefined}>{t("Zugriff erlauben")}</Button>
         <Button type="button" busy={busy === "deny"} disabled={busy !== null || leaving} onClick={() => void decide("deny")}>{t("Ablehnen")}</Button>

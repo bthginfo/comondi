@@ -684,6 +684,8 @@ test('finding 2: approval needs a second of visible, focused use and a real inte
  const page=readFileSync('src/components/admin/agent-consent.tsx','utf8');
  assert.match(page,/createConsentGuard\(/);assert.match(page,/disabled=\{!ready \|\| !armed\}/);assert.match(page,/data-consent-approve/);
  assert.match(page,/!ready \|\| !isArmed\(\)/,'a submit by keyboard is checked too');
+ assert.match(page,/data-armed=\{armed\}/,'the hint is hidden, not removed, when arming: no layout shift under a pressed pointer');
+ assert.match(page,/getBoundingClientRect\(\)/,'a press on the disabled button is recognised by position (browsers retarget it to the document)');
  const english=(text:string)=>Object.hasOwn(adminModuleEnglish,text)||Object.hasOwn(adminCoreEnglish,text);
  const missing=[...page.matchAll(/\bt\("([^"]+)"/g)].map(match=>match[1]).filter(text=>!english(text));
  assert.deepEqual(missing,[]);

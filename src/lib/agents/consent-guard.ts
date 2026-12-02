@@ -6,7 +6,8 @@
  * the page disarms and forgets the interaction; coming back starts over.
  *
  * Pure logic with injected timers, so it is tested without a DOM (tests/agent-oauth.test.ts); agent-consent.tsx feeds
- * it the browser events (synthetic events from scripts are not trusted and never count).
+ * it the browser events (synthetic events from scripts are not trusted and never count) and decides `onApprove` by
+ * position, because browsers deliver a press on a disabled button to the document instead of the button.
  */
 export type ConsentGuardInput=
  |{type:'focus'|'blur'|'visible'|'hidden'}
