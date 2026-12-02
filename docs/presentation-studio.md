@@ -4,6 +4,13 @@ Optionales Modul, standardmäßig aus. Im CMS entstehen Präsentationen im Look 
 
 Die Engine ist das markenfähige Kit aus `src/lib/presentation-studio/` (58 Layouts, 155 Vorlagen, 74 Elemente, 8 Szenen, 153 Symbole, Referentenansicht, PowerPoint-Import und -Export); der Abschnitt „Kit“ unten beschreibt es.
 
+## co:mondi
+
+- **Markenpaket** `src/lib/presentation-studio/brands/site/` (Kosmos-Design von comondi.de): Nachtbühne mit Sternenfeld, auf Kapitelfolien nacheinander Jupiter, Neptun, Saturn und Mond (die vier Welten), auf Titelfolien ohne Bild der Ringplanet, der Verlauf von Magenta zu Orange aus dem Logo als Signatur, Manrope und Fira Code (OFL), Logo hell und dunkel. Das Paket legt Farben, Logo, Schriften, Claims („Wir verbinden Welten. Damit Wandel wirkt.“, „Die Verbindung zwischen Welten.“) und die deutsche Fußzeile („comondi GmbH · München & Stuttgart“) fest; der Name „co:mondi“, die Domain und die englische Fußzeile kommen aus den Einstellungen. Ohne das Paket leitet das Studio den Look aus CMS → Design ab.
+- **Startfolge** (`brands/site/start.deck.txt`): die vier Welten wie auf der Website – Titel, Überblick, je Welt ein Kapitel mit ihrem Planeten, Road2Goat in sechs Schritten, Abschluss mit Kontakt. Keine Zahlen oder Referenzen.
+- **Einschalten:** `npm run content:comondi-presentation-studio` zeigt im Trockenlauf Quelle, Revision und was sich ändert; `npm run content:comondi-presentation-studio -- --apply --backup <Ordner> --revision <n>` schreibt erst eine vollständige Sicherung und setzt dann `modules.presentationStudio.enabled: true` im Entwurf und in der veröffentlichten Fassung (offene Entwurfsänderungen bleiben unveröffentlicht, Eintrag „Präsentations-Studio aktiviert“ im Versionsverlauf). Die öffentlichen Seiten bleiben gleich; das Skript prüft das vor dem Speichern für jede öffentliche Adresse. Ohne `WS_USE_REMOTE_DATABASE=1` arbeitet es mit `.data`.
+- **„Vorlagen“** (Belege, E-Mails, Absender) gibt es im co:mondi-CMS nicht: kein Menüpunkt, kein Treffer in Schnellsuche und Einstellungssuche, kein Link aus den E-Mail-Einstellungen; `/admin?view=documents` und `/admin/vorlagen` öffnen die Übersicht. Automatische E-Mails nutzen weiter ihre gespeicherten oder die Standardvorlagen. „Seitenvorlagen“ bleibt.
+
 ## Aktivieren
 
 - **Neue Website:** `node scripts/create-site.mjs … --features presentation-studio` oder im Briefing `modules.presentationStudio.enabled: true`.
