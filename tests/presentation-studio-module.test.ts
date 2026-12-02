@@ -254,6 +254,7 @@ test('"Mit KI": a connected AI needs the agent access on and a live connection t
   const key = (extra: Record<string, unknown> = {}) => ({ revokedAt: null, expiresAt: null, scopes: ['cms:read', 'presentations:read', 'presentations:write'], ...extra });
   assert.equal(connectedIn(null), false);
   assert.equal(connectedIn({ enabled: true, keys: [key()] }), true);
+  assert.equal(connectedIn({ enabled: true, keys: [key({ expiresAt: '2099-01-01T00:00:00.000Z', oauth: { client: 'Claude', host: 'claude.ai', kind: 'metadata' } })] }), true, 'a connection approved through OAuth (claude.ai) counts like a key');
   assert.equal(connectedIn({ enabled: false, keys: [key()] }), false, 'access switched off');
   assert.equal(connectedIn({ enabled: true, keys: [key({ revokedAt: '2026-01-01T00:00:00.000Z' })] }), false, 'revoked');
   assert.equal(connectedIn({ enabled: true, keys: [key({ expiresAt: '2020-01-01T00:00:00.000Z' })] }), false, 'expired');

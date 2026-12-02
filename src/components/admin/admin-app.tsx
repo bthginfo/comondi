@@ -327,9 +327,13 @@ export function AdminApp({initialView="dashboard",initialPageId,initialSocialPro
     after?.(); return true;
   }
   const navigateRef = useRef(navigate); navigateRef.current = navigate;
-  /** "KI verbinden" from the Presentation Studio: the studio saved first, so leaving needs no further question. An optional anchor (#…) names a part of the view. */
+  /**
+   * "KI verbinden" from the Presentation Studio: the studio saved first, so leaving needs no further question. An optional
+   * anchor (#…) names a part of the view: a provider guide of "KI & Agenten" (#claude, #chatgpt, #gemini, #copilot,
+   * #entwickler) or a section. The panel reads the hash when it mounts; the event reaches a panel that is already open.
+   */
   function openAgents(anchor?: string) {
-    navigateRef.current("agents", anchor ? () => { window.history.replaceState(null, "", window.location.pathname + "#" + encodeURIComponent(anchor)); window.setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 400); } : undefined, true);
+    navigateRef.current("agents", anchor ? () => { window.history.replaceState(null, "", window.location.pathname + "#" + encodeURIComponent(anchor)); window.dispatchEvent(new HashChangeEvent("hashchange")); window.setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ block: "start" }), 400); } : undefined, true);
   }
   const viewRef = useRef(view); viewRef.current = view;
   /** Open one page in the editor: from the overview, the search, the publication review or a new page. */

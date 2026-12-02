@@ -6,7 +6,7 @@ import { Button, Field, Input, Modal, Notice, Textarea, api, errorMessage } from
 import { validateDeck } from "@/lib/presentations/validate";
 import { pptxTitle } from "@/lib/presentations/pptx-title";
 import type { AiConnection, PresentationView } from "@/lib/presentations/model";
-import { OfflineStudioLink } from "./ai-guide";
+import { AgentProviderLinks, OfflineStudioLink } from "./ai-guide";
 import { usePresentationText } from "./i18n";
 import styles from "./presentations.module.css";
 
@@ -44,7 +44,7 @@ export function readOfflineFile(html: string): { script: string; assets: Record<
   return { script, assets };
 }
 
-export function CreateDialog({ request, websiteLanguage, ai, onOpenAgents, onClose, onCreated }: { request: CreateRequest; websiteLanguage: "de" | "en"; ai?: AiConnection; onOpenAgents?: () => void; onClose: () => void; onCreated: (id: string, options: { importFile?: File }) => void }) {
+export function CreateDialog({ request, websiteLanguage, ai, onOpenAgents, onClose, onCreated }: { request: CreateRequest; websiteLanguage: "de" | "en"; ai?: AiConnection; onOpenAgents?: (anchor?: string) => void; onClose: () => void; onCreated: (id: string, options: { importFile?: File }) => void }) {
   const { t, locale, language } = usePresentationText();
   const [source, setSource] = useState<CreateSource>(request.source);
   const [title, setTitle] = useState("");
@@ -157,7 +157,8 @@ export function CreateDialog({ request, websiteLanguage, ai, onOpenAgents, onClo
             <Button onClick={() => void copyExample(index)} aria-label={t("Beispiel kopieren")}><Copy size={15} aria-hidden="true" />{copiedExample === index ? t("Kopiert") : t("Kopieren")}</Button></li>)}</ul>
         </> : <>
           <p>{t("Mit einer verbundenen KI (Claude, ChatGPT, Gemini …) ist hier nichts auszufüllen: Sie schreiben im Chat, was Sie brauchen, und die Präsentation erscheint in der Übersicht.")}</p>
-          {ai?.manage && onOpenAgents ? <div className={styles.inline}><Button variant="primary" onClick={onOpenAgents} data-help="presentation-ai-connect"><Link2 size={16} aria-hidden="true" />{t("KI verbinden")}</Button></div>
+          <p>{t("Verbinden Sie dazu einmal Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto unter „KI & Agenten“ – ohne Schlüssel. Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt die Verbindung im CMS.")}</p>
+          {ai?.manage && onOpenAgents ? <div className={styles.inline}><Button variant="primary" onClick={() => onOpenAgents()} data-help="presentation-ai-connect"><Link2 size={16} aria-hidden="true" />{t("KI verbinden")}</Button><AgentProviderLinks onOpenAgents={onOpenAgents} className={`${styles.wayNote} ${styles.wayLabel}`} /></div>
             : <p className={styles.wayLabel}>{t("Eine KI verbinden kann die Inhaberin oder der Inhaber der Website.")}</p>}
         </>}
       </section>

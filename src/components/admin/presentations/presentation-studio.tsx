@@ -180,7 +180,7 @@ export default function PresentationStudio({ media, initialId, createRequest, to
         </li>)}
       </ul>}
     </div>
-    {creating && <CreateDialog request={creating} websiteLanguage={websiteLanguage} ai={directory?.ai} onOpenAgents={onOpenAgents ? () => { setCreating(null); onOpenAgents(); } : undefined} onClose={() => setCreating(null)}
+    {creating && <CreateDialog request={creating} websiteLanguage={websiteLanguage} ai={directory?.ai} onOpenAgents={onOpenAgents ? (anchor?: string) => { setCreating(null); onOpenAgents(anchor); } : undefined} onClose={() => setCreating(null)}
       onCreated={(id, options) => { setCreating(null); setOpenOptions(options); setOpenId(id); }} />}
     {renaming && <RenameDialog entry={renaming} onClose={() => setRenaming(null)} onDone={() => { setRenaming(null); toast(t("Der Titel wurde geändert.")); void load(); }} />}
     {deleting && <DeleteDialog entry={deleting} onClose={() => setDeleting(null)} onDone={() => { const name = deleting.title; setDeleting(null); toast(t("„{name}“ wurde gelöscht.", { name })); void load(); }} />}

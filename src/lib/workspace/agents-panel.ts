@@ -32,7 +32,8 @@ export function mountAgentsPanel(root:HTMLElement,initialCopy:WorkspaceCopy):Wor
  async function load(){
   try{
    const [result,oauthApps]=await Promise.all([request<{result:McpWorkspace}>('/api/admin/agents'),request<{result:Apps}>('/api/admin/agents/apps').catch(()=>null)]);
-   if(disposed)return;data=result.result;apps=oauthApps?.result??null;loadedAt=Date.now();render();
+   if(disposed)return;const first=!data;data=result.result;apps=oauthApps?.result??null;loadedAt=Date.now();render();
+   if(first&&provider)root.querySelector(provider==='entwickler'?'#entwickler':'#cm-ai-guide')?.scrollIntoView({block:'start'});
   }catch(e){if(!disposed)status(root,t((e as Error).message),true);}
  }
  function lock(on:boolean){busy=on;if(on)root.setAttribute('aria-busy','true');else root.removeAttribute('aria-busy');root.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{if(on)b.dataset.wasDisabled=String(b.disabled);b.disabled=on||b.dataset.wasDisabled==='true';});}
@@ -121,28 +122,28 @@ export function mountAgentsPanel(root:HTMLElement,initialCopy:WorkspaceCopy):Wor
   const address=()=>copyRow(t("Serveradresse"),endpoint());
   const done='Fertig. Die Verbindung erscheint unter „Verbundene KIs“ und lässt sich dort jederzeit trennen.';
   switch(id){
-   case 'claude':return[node('h3',t("Claude verbinden")),node('p',t("Für claude.ai im Browser, die Desktop-App und die Smartphone-App. Sie brauchen keinen Schlüssel."),'cm-muted'),steps([
-    'Öffnen Sie claude.ai und wählen Sie „Anpassen“ → „Connectors“ (claude.ai/customize/connectors).',
+   case 'claude':return[node('h3',t("Claude verbinden")),node('p',t("Sie verbinden Ihr eigenes Claude-Konto: claude.ai im Browser, die Desktop-App und die Smartphone-App. Sie brauchen keinen Schlüssel."),'cm-muted'),steps([
+    'Melden Sie sich mit Ihrem eigenen Konto bei claude.ai an und wählen Sie „Anpassen“ → „Connectors“ (claude.ai/customize/connectors).',
     'Wählen Sie „+“ bzw. „Hinzufügen“ → „Benutzerdefinierten Connector hinzufügen“.',
     ['Geben Sie einen Namen ein, zum Beispiel den Ihrer Website, und fügen Sie diese Adresse ein. Client-ID und Secret bleiben leer.',address()],
     'Wählen Sie „Hinzufügen“ und dann „Verbinden“. Es öffnet sich ein Fenster dieses CMS: Melden Sie sich bei Bedarf an, wählen Sie die Rechte und dann „Zugriff erlauben“.',
     done+' Im Chat schalten Sie den Connector über „+“ → „Connectors“ ein.',
    ]),node('p',t("Team- und Enterprise-Tarife: Ein Inhaber fügt den Connector unter „Organisationseinstellungen“ → „Connectors“ hinzu, danach verbindet sich jede Person selbst. Claude Code: siehe „Für Entwickler“."),'cm-muted')];
-   case 'chatgpt':return[node('h3',t("ChatGPT verbinden")),node('p',t("Eigene Verbindungen gibt es in ChatGPT im Browser, je nach Tarif im Entwicklermodus. Bezeichnungen können sich ändern; maßgeblich sind die Angaben von OpenAI."),'cm-muted'),steps([
-    'Öffnen Sie chatgpt.com im Browser. Falls nötig: „Einstellungen“ → „Apps“ → „Erweiterte Einstellungen“ → „Entwicklermodus“ einschalten.',
+   case 'chatgpt':return[node('h3',t("ChatGPT verbinden")),node('p',t("Sie verbinden Ihr eigenes ChatGPT-Konto. Eigene Verbindungen gibt es in ChatGPT im Browser, je nach Tarif im Entwicklermodus. Bezeichnungen können sich ändern; maßgeblich sind die Angaben von OpenAI."),'cm-muted'),steps([
+    'Melden Sie sich mit Ihrem eigenen Konto bei chatgpt.com an. Falls nötig: „Einstellungen“ → „Apps“ → „Erweiterte Einstellungen“ → „Entwicklermodus“ einschalten.',
     'Legen Sie eine eigene App mit MCP-Server an („+“ bzw. „App erstellen“, je nach Oberfläche auch unter chatgpt.com/plugins).',
     ['Geben Sie einen Namen ein und als Server-Adresse diese Adresse. Authentifizierung: „OAuth“. Client-ID und Secret bleiben leer.',address()],
     'Bestätigen Sie den Hinweis und erstellen Sie die App. Wählen Sie „Verbinden“: Im Fenster dieses CMS wählen Sie die Rechte und dann „Zugriff erlauben“.',
     done+' Im Chat wählen Sie die App über „+“ oder „@“.',
    ]),node('p',t("ChatGPT fragt vor Änderungen nach Ihrer Bestätigung. Programme über die OpenAI-API: siehe „Für Entwickler“."),'cm-muted')];
-   case 'gemini':return[node('h3',t("Gemini verbinden")),node('p',t("Eigene Verbindungen richtet bei Gemini Enterprise ein Administrator in der Google-Konsole ein. Gemini CLI und Gemini-API: siehe „Für Entwickler“."),'cm-muted'),steps([
+   case 'gemini':return[node('h3',t("Gemini verbinden")),node('p',t("Sie verbinden Ihr eigenes Gemini-Konto (Gemini Enterprise); die Verbindung richtet ein Administrator Ihres Google-Kontos in der Google-Konsole ein. Gemini CLI und Gemini-API: siehe „Für Entwickler“."),'cm-muted'),steps([
     'Öffnen Sie in der Google-Konsole die Einrichtung eigener Apps bzw. MCP-Server für Gemini.',
     ['Legen Sie eine Verbindung mit dieser Adresse an.',address()],
     'Findet Google die Anmeldung selbst, genügt die Adresse. Verlangt die Konsole Client-ID und Client-Secret, legen Sie unten eine OAuth-App an und tragen Sie dort die Weiterleitungsadresse (Redirect URI) aus der Google-Konsole ein.',
     'Tragen Sie Client-ID, Client-Secret und bei Bedarf die Adressen für die manuelle Einrichtung in Google ein.',
     'Beim ersten Verknüpfen öffnet sich dieses CMS: Rechte wählen und „Zugriff erlauben“. '+done,
    ]),appsBlock('Gemini')];
-   case 'copilot':return[node('h3',t("Microsoft Copilot verbinden")),node('p',t("Über Microsoft Copilot Studio in einem eigenen Agenten."),'cm-muted'),steps([
+   case 'copilot':return[node('h3',t("Microsoft Copilot verbinden")),node('p',t("Sie verbinden Ihr eigenes Microsoft-Konto: über Copilot Studio in einem eigenen Agenten."),'cm-muted'),steps([
     'Öffnen Sie in Copilot Studio Ihren Agenten → „Tools“ → „Tool hinzufügen“ → „Neues Tool“ → „Model Context Protocol“.',
     ['Geben Sie Name und Beschreibung ein und als Server-URL diese Adresse.',address()],
     'Authentifizierung „OAuth 2.0“: Versuchen Sie zuerst die dynamische Ermittlung. Verlangt Copilot Studio Client-ID und Secret („Manuell“), legen Sie unten eine OAuth-App an und übernehmen Sie Client-ID, Client-Secret, Autorisierungs-URL, Token-URL (auch als Refresh-URL) und Scopes.',
@@ -154,7 +155,7 @@ export function mountAgentsPanel(root:HTMLElement,initialCopy:WorkspaceCopy):Wor
  }
  function providersCard(){
   const card=node('section','','cm-card cm-ai-providers'),tiles=node('div','','cm-ai-tiles'),panel=node('div','','cm-ai-guide');
-  card.append(node('h2',t("Mit welcher KI arbeiten Sie?")));tiles.setAttribute('role','group');tiles.setAttribute('aria-label',t("Anbieter"));
+  card.append(node('h2',t("Welches KI-Konto möchten Sie verbinden?")));tiles.setAttribute('role','group');tiles.setAttribute('aria-label',t("Anbieter"));
   for(const entry of AGENT_PROVIDERS){
    const tile=node('button','','cm-ai-tile'),mark=node('span',entry.name.slice(0,1),'cm-ai-mark');tile.type='button';tile.setAttribute('aria-pressed',String(provider===entry.id));tile.setAttribute('aria-controls','cm-ai-guide');mark.setAttribute('aria-hidden','true');
    tile.append(mark,node('strong',t(entry.name)),node('small',t(entry.note)));tile.addEventListener('click',()=>choose(entry.id));tiles.append(tile);
@@ -204,7 +205,7 @@ export function mountAgentsPanel(root:HTMLElement,initialCopy:WorkspaceCopy):Wor
  function render(){
   if(!data)return;root.replaceChildren();
   const header=node('header','','cm-ai-header'),intro=node('div'),layout=node('div','','cm-ai-layout');
-  intro.append(node('h1',t("KI verbinden")),node('p',t("Verbinden Sie Claude, ChatGPT, Gemini oder Copilot mit Ihrer Website. Die KI arbeitet nur mit den Rechten, die Sie freigeben, und veröffentlicht nie selbst."),'cm-ai-lead'));
+  intro.append(node('h1',t("KI verbinden")),node('p',t("Verbinden Sie Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto mit Ihrer Website. Sie schalten den Zugang frei und bestätigen jede Verbindung hier im CMS. Die KI arbeitet nur mit den Rechten, die Sie freigeben, und veröffentlicht nie selbst."),'cm-ai-lead'));
   header.append(intro,switchBox());layout.append(providersCard(),connectedCard());
   root.append(header,layout,developerCard(),assistantNote());
  }

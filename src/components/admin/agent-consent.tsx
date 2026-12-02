@@ -28,7 +28,7 @@ function Frame({ siteName = "Website", accentStyle, children }: { siteName?: str
 export function AgentConsentNotice({ siteName, accentStyle, message, detail, continueUrl, back }: { siteName?: string; accentStyle?: Record<string, string>; message?: string; detail?: string; continueUrl?: string; back?: { url: string; host: string } }) {
   const { t } = useAdminLanguage();
   return <Frame siteName={siteName} accentStyle={accentStyle}>
-    <h1>{t("KI-Agent verbinden")}</h1>
+    <h1>{t("Eigenes KI-Konto verbinden")}</h1>
     {message ? <Notice tone="error">{t(message)}{detail && <><br /><small lang="en">{detail}</small></>}</Notice> : <p>{t("Die Freigabe wird geöffnet …")}</p>}
     {back && <p className={styles.back}>{t("Die Anfrage wird nicht automatisch zurückgeleitet. Wenn Sie diese Verbindung selbst gestartet haben, können Sie die Fehlermeldung an {0} übergeben:", { 0: back.host })} <a className="cms-text-link" href={back.url} rel="noopener noreferrer">{t("Zurück zu {0}", { 0: back.host })}</a></p>}
     {continueUrl ? <a className="cms-text-link" href={continueUrl}>{t("Weiter zur Freigabe")}</a> : <a className="cms-text-link" href="/admin/agents">{t("Zu „KI & Agenten“")}</a>}
@@ -107,12 +107,13 @@ export function AgentConsent({ view, accentStyle }: { view: AgentConsentView; ac
   }
   const origin = client.kind === "manual" ? t("Im CMS angelegte OAuth-App") : client.metadataHost ? t("Name laut {0}, Angaben von dort geladen", { 0: client.metadataHost }) : t("Selbst registriert, Name und Angaben nicht bestätigt");
   return <Frame siteName={view.siteName} accentStyle={accentStyle}>
-    <h1>{t("KI-Agent verbinden")}</h1>
+    <h1>{t("Eigenes KI-Konto verbinden")}</h1>
     <p className={styles.lead}><strong className={styles.host}>{client.host}</strong> {t("möchte mit den unten gewählten Rechten auf das CMS von {site} zugreifen.", { site: view.siteName })}</p>
     <dl className={styles.facts}>
       <div><dt>{t("Weiterleitung an")}</dt><dd><strong>{redirect.host}</strong><code className={styles.uri}>{redirect.uri}</code></dd></div>
       <div><dt>{t("Anwendung")}</dt><dd><span>{client.name}{client.kind === "dynamic" && <span className={styles.unconfirmed}> · {t("nicht bestätigt")}</span>}</span><small>{origin}</small></dd></div>
     </dl>
+    <p className={styles.note}>{t("Hier bestätigen Sie die Verbindung Ihres eigenen Claude-, ChatGPT-, Gemini- oder Copilot-Kontos mit diesem CMS. Erlauben Sie den Zugriff nur, wenn Sie die Verbindung gerade selbst in Ihrem KI-Konto gestartet haben.")}</p>
     {client.claim && <Notice tone="error">{t("Der Name nennt {vendor}, die Adresse {host} gehört aber nicht zu {vendor} ({hosts}). Erlauben Sie den Zugriff nur, wenn Sie diese Anwendung sicher kennen.", { vendor: client.claim.vendor, host: client.host, hosts: client.claim.hosts.join(", ") })}</Notice>}
     {redirect.loopback && <Notice tone="error">{t("Die Freigabe geht an ein Programm auf diesem Gerät ({0}). Erlauben Sie sie nur, wenn Sie die Verbindung gerade selbst gestartet haben.", { 0: redirect.host })}</Notice>}
     {differentHosts && <Notice tone="error">{t("Kennung ({0}) und Weiterleitung ({1}) gehören zu verschiedenen Adressen. Erlauben Sie die Freigabe nur, wenn Sie beiden vertrauen.", { 0: client.metadataHost!, 1: redirect.host })}</Notice>}
@@ -127,7 +128,7 @@ export function AgentConsent({ view, accentStyle }: { view: AgentConsentView; ac
       </Select></Field>
       <p className={styles.note}>{t("Die Verbindung erscheint unter „KI & Agenten“ und lässt sich dort jederzeit widerrufen. Der Agent arbeitet in Entwürfen; veröffentlicht wird weiterhin im CMS.")}</p>
       {view.confirm && view.canApprove && <label className={styles.confirm}><input type="checkbox" checked={confirmed} disabled={busy !== null || leaving} onChange={event => setConfirmed(event.target.checked)} /><span>{t("Ich kenne diese Anwendung ({0}) und habe die Verbindung gerade selbst gestartet.", { 0: client.host })}</span></label>}
-      {!view.canApprove && <Notice tone="error">{t("Nur der Inhaber kann Agenten verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.")}</Notice>}
+      {!view.canApprove && <Notice tone="error">{t("Nur die Inhaberin oder der Inhaber kann eine KI verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.")}</Notice>}
       {error && <Notice tone="error">{t(error)}</Notice>}
       {leaving && <Notice tone="success">{t("Weiter zu {0} …", { 0: redirect.host })}</Notice>}
       {/* Hidden, not removed, once armed: the panel is centred, so removing it would move the control under a pressed pointer. */}

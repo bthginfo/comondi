@@ -3,6 +3,7 @@
 import { Bot, ChevronDown, ClipboardCopy, Download, FileText, HardDriveDownload, Sparkles } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Button } from "../admin-ui";
+import type { AgentProviderId } from "@/lib/workspace/agents-panel";
 import { usePresentationText } from "./i18n";
 import styles from "./presentations.module.css";
 
@@ -22,11 +23,22 @@ export function OfflineStudioLink({ deck = "start", variant = "default", childre
   return <a className={`cms-button cms-button--${variant}`} href={`${OFFLINE_STUDIO_URL}?deck=${deck}`} download data-offline-studio={deck}>{children}</a>;
 }
 
+/** The provider guides of "KI & Agenten" (deep links /admin/agents#claude …), for the owner's own AI account. */
+const PROVIDER_LINKS = [{ id: "claude", name: "Claude" }, { id: "chatgpt", name: "ChatGPT" }, { id: "gemini", name: "Gemini" }, { id: "copilot", name: "Copilot" }] as const satisfies readonly { id: AgentProviderId; name: string }[];
+
+/** "Anleitung für: Claude · ChatGPT · Gemini · Copilot": real links (new tab works too), opened in the CMS without a reload. */
+export function AgentProviderLinks({ onOpenAgents, className }: { onOpenAgents: (anchor?: string) => void; className?: string }) {
+  const { t } = usePresentationText();
+  return <p className={className ?? styles.wayNote} data-agent-providers="">{t("Anleitung für:")}{" "}
+    {PROVIDER_LINKS.map((provider, index) => <span key={provider.id}>{index > 0 && " · "}<a href={`/admin/agents#${provider.id}`} onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onOpenAgents(provider.id); }}>{provider.name}</a></span>)}
+  </p>;
+}
+
 /**
  * "Mit KI arbeiten – drei Wege": connected AI, copy in and out of the studio, or the offline file. Collapsible; the
  * choice is remembered in this browser (open on the first visit and while there are no presentations yet).
  */
-export function AiGuide({ site, empty, onOpenAgents, onImport }: { site: string; empty: boolean; onOpenAgents?: () => void; onImport: () => void }) {
+export function AiGuide({ site, empty, onOpenAgents, onImport }: { site: string; empty: boolean; onOpenAgents?: (anchor?: string) => void; onImport: () => void }) {
   const { t } = usePresentationText();
   const id = useId();
   const [open, setOpen] = useState(() => storedOpen() ?? true);
@@ -46,15 +58,16 @@ export function AiGuide({ site, empty, onOpenAgents, onImport }: { site: string;
       <article className={styles.way} data-way="connected">
         <h3><Bot size={17} aria-hidden="true" />{t("Verbundene KI")}</h3>
         <p className={styles.wayLead}>{t("Kein Kopieren: Die KI legt die Präsentation direkt hier an.")}</p>
-        <p className={styles.wayWhen}>{t("Sinnvoll, wenn Sie regelmäßig mit Claude, ChatGPT oder Gemini arbeiten.")}</p>
+        <p className={styles.wayWhen}>{t("Sinnvoll, wenn Sie regelmäßig mit Claude, ChatGPT, Gemini oder Copilot arbeiten.")}</p>
         <ol className={styles.waySteps}>
-          <li>{t("Unter „KI & Agenten“ Claude, ChatGPT oder Gemini mit dem CMS verbinden.")}</li>
+          <li>{t("Unter „KI & Agenten“ Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto verbinden. Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt die Verbindung im CMS.")}</li>
           <li>{t("Im Chat schreiben, z. B. „Erstelle in {site} eine Präsentation für den Kundentermin mit … über …“.", { site })}</li>
           <li>{t("Die Präsentation erscheint hier in der Übersicht.")}</li>
         </ol>
-        <p className={styles.wayNote}>{t("Heute mit Claude Code und Claude Desktop über einen Zugangsschlüssel. Connectoren für claude.ai, ChatGPT und Gemini folgen in Kürze.")}</p>
+        <p className={styles.wayNote}>{t("Verfügbar unter „KI & Agenten“ für claude.ai (auch Desktop- und Smartphone-App), ChatGPT, Gemini und Microsoft Copilot – mit Ihrem eigenen Konto, ohne Schlüssel. Claude Code und eigene Programme nutzen einen API-Schlüssel.")}</p>
+        {onOpenAgents && <AgentProviderLinks onOpenAgents={onOpenAgents} />}
         <div className={styles.wayActions}>
-          {onOpenAgents ? <Button onClick={onOpenAgents}><Bot size={16} aria-hidden="true" />{t("KI & Agenten öffnen")}</Button>
+          {onOpenAgents ? <Button onClick={() => onOpenAgents()}><Bot size={16} aria-hidden="true" />{t("KI & Agenten öffnen")}</Button>
             : <p className={styles.wayNote}>{t("Zum Verbinden bitte die Inhaberin oder den Inhaber fragen.")}</p>}
         </div>
       </article>

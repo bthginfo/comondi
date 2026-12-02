@@ -775,3 +775,30 @@ test('client metadata documents: failed fetches are cached for 30 seconds',async
  assert.equal(lookups,4);
  await assert.rejects(()=>fetchClientMetadataDocument('https://10.0.0.1/x',options),/host name/);assert.equal(lookups,4);
 });
+
+test('co:mondi: the owner connects an own AI account; switched off and empty by default; deep links from the Presentation Studio',()=>{
+ const read=(file:string)=>readFileSync(file,'utf8');
+ // Nothing is connected in advance: the switch starts off, no keys, no OAuth apps or connections in the seed.
+ assert.deepEqual(defaultMcpControl(),{revision:0,enabled:false,keys:[]});
+ assert.doesNotMatch(read('src/data/content.json'),/mcp-control|mcp-oauth/);
+ const panel=read('src/lib/workspace/agents-panel.ts'),consent=read('src/components/admin/agent-consent.tsx'),guide=read('src/components/admin/presentations/ai-guide.tsx'),dialog=read('src/components/admin/presentations/create-dialog.tsx'),app=read('src/components/admin/admin-app.tsx');
+ // Own account, switched on and confirmed by the owner in the CMS – on the page, at the consent and in the guide card.
+ assert.match(panel,/Verbinden Sie Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto mit Ihrer Website\. Sie schalten den Zugang frei und bestätigen jede Verbindung hier im CMS\./);
+ assert.match(consent,/Hier bestätigen Sie die Verbindung Ihres eigenen Claude-, ChatGPT-, Gemini- oder Copilot-Kontos/);
+ assert.match(guide,/Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto verbinden\. Die Inhaberin oder der Inhaber schaltet den Zugang frei/);
+ assert.match(dialog,/Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto unter „KI & Agenten“/);
+ // The connectors are available, no longer "coming soon"; the guide card and the create dialog link to the provider guides.
+ assert.doesNotMatch(guide+dialog,/folgen in Kürze/);
+ assert.deepEqual([...panel.matchAll(/\{id:'([a-z]+)',name:/g)].map(match=>match[1]),['claude','chatgpt','gemini','copilot','entwickler']);
+ assert.deepEqual([...guide.matchAll(/\{ id: "([a-z]+)", name: /g)].map(match=>match[1]),['claude','chatgpt','gemini','copilot']);
+ assert.match(guide,/href=\{`\/admin\/agents#\$\{provider\.id\}`\}/);assert.match(guide,/onOpenAgents\(provider\.id\)/);
+ assert.match(dialog,/<AgentProviderLinks onOpenAgents=\{onOpenAgents\}/);
+ assert.doesNotMatch(guide+dialog,/onClick=\{onOpenAgents\}/,'a click event is never taken for an anchor');
+ assert.match(app,/function openAgents\(anchor\?: string\) \{[\s\S]{0,400}new HashChangeEvent\("hashchange"\)/,'a panel that is already open follows the anchor');
+ assert.match(panel,/window\.addEventListener\('hashchange',onHash\)/);assert.match(panel,/if\(first&&provider\)root\.querySelector/,'a deep link scrolls to its guide once loaded');
+ // Every text of the page has an English version: t("…") and the step lists of the provider guides.
+ const english=(text:string)=>Object.hasOwn(adminModuleEnglish,text)||Object.hasOwn(adminCoreEnglish,text);
+ const texts=[...panel.matchAll(/\bt\("([^"]+)"/g),...panel.matchAll(/^ {4}\[?'([^']+)',/gm)].map(match=>match[1]);
+ assert.ok(texts.length>80,texts.length+' texts');
+ assert.deepEqual(texts.filter(text=>!english(text)),[]);
+});
