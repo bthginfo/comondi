@@ -14,6 +14,7 @@
    Any console error or page error fails the run. Needs Playwright: npm i -D playwright && npx playwright install chromium,
    or an installed copy through NODE_PATH. */
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -163,7 +164,18 @@ if (!flag('--skip-templates')) {
   const firstTitle = String(deck.slides[0]?.title || '').replace(/[*_]/g, '').trim();
   if (firstTitle && !words.includes(firstTitle.replace(/\s+/g, ''))) fail('pptx', `title of slide 1 missing: ${firstTitle}`);
   if (!/<p:sldIdLst>[\s\S]*<\/p:sldIdLst><p:sldSz/.test(xml('ppt/presentation.xml'))) fail('pptx', 'slide list not before sldSz');
-  report.steps.pptx = { slides: slideFiles.length, embeddedFonts: fonts.length, bytes: pptx.length, layouts: names.filter(n => /slideLayout\d+\.xml$/.test(n)).length };
+  // Pictures: each media part once (same bytes → one part for all slides) and only parts a slide, layout or master uses.
+  const media = names.filter(n => n.startsWith('ppt/media/'));
+  const targets = new Set(names.filter(n => /^ppt\/(slides|slideLayouts|slideMasters)\/_rels\/.+\.rels$/.test(n)).flatMap(n => [...xml(n).matchAll(/Target="\.\.\/media\/([^"]+)"/g)].map(m => `ppt/media/${m[1]}`)));
+  const hashes = new Map();
+  for (const name of media) {
+    const hash = createHash('sha256').update(zip[name]).digest('hex');
+    if (hashes.has(hash)) fail('pptx', `${name} repeats ${hashes.get(hash)}`);
+    hashes.set(hash, name);
+    if (!targets.has(name)) fail('pptx', `${name} is not used`);
+  }
+  for (const target of targets) if (!zip[target]) fail('pptx', `${target} missing`);
+  report.steps.pptx = { slides: slideFiles.length, embeddedFonts: fonts.length, bytes: pptx.length, media: media.length, mediaBytes: media.reduce((sum, n) => sum + zip[n].length, 0), layouts: names.filter(n => /slideLayout\d+\.xml$/.test(n)).length };
   if (errors.length) fail('export', errors.slice(0, 5).join(' | '));
   await page.close();
 }

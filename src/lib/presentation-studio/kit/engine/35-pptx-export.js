@@ -3,6 +3,8 @@
    and shadows, pictures, vector icons, groups, the click builds as animations, morph transitions and speaker notes.
    Only paint PowerPoint cannot draw (blur, glow, 3D, masks, pseudo elements) becomes a picture; the browser renders
    those parts itself through SVG foreignObject. Runs offline without AI; nothing leaves the computer.
+   Small files: decoration right on the stage goes into the slide's background JPEG, blurred parts are stored at the
+   resolution their blur leaves, and identical pictures are one media part for all slides.
    Master, layouts, theme and embedded fonts come from 36-pptx-master.js (brand package and @font-face data). */
 const PX_EMU = 6350; // per CSS pixel on the 1920 × 1080 canvas (33.867 cm wide)
 const PX_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
@@ -128,13 +130,107 @@ async function pxSlide(host, index, css, metrics, media) {
   pxInlineImages(host);
   const extract = pxExtract(host, el, metrics);
   const rasters = await pxRasterize(host, css, extract.jobs);
-  const bgKey = `bg-${light ? 'light' : 'dark'}`;
+  let bgKey = `bg-${light ? 'light' : 'dark'}`;
   if (!media.has(bgKey)) {
     const bg = await pxBackground(host, css);
-    media.set(bgKey, { name: `${bgKey}.${bg.type}`, data: bg.data, type: bg.type });
+    pxAddMedia(media, bgKey, { name: `${bgKey}.${bg.type}`, data: bg.data, type: bg.type, canvas: bg.canvas });
   }
+  let nodes = extract.nodes;
+  const flat = await pxFlatten(nodes, extract.jobs, rasters, media.get(bgKey), media);
+  if (flat) {
+    bgKey = `bg-slide-${index + 1}`;
+    pxAddMedia(media, bgKey, { name: `bg-${index + 1}.jpeg`, data: flat.data, type: 'jpeg' });
+    nodes = flat.nodes;
+  }
+  // The pictures that stay go into the package now, so later slides know which bytes it already holds.
+  rasters.forEach((r, job) => {
+    if (!r) return;
+    delete r.canvas;
+    if (!flat || !flat.merged.has(r)) pxAddMedia(media, `raster:${index + 1}:${job}`, { name: `image${media.size + 1}.${r.type}`, data: r.data, type: r.type });
+  });
   const view = localized(slide);
-  return { index, layout: slide.layout, light, hidden: isHiddenSlide(index), notes: String(view.notes || '').trim(), bg: bgKey, nodes: extract.nodes, rasters };
+  return { index, layout: slide.layout, light, hidden: isHiddenSlide(index), notes: String(view.notes || '').trim(), bg: bgKey, nodes, rasters };
+}
+
+/* Decoration that lies right on the stage – planets, orbits and glows a layout paints with pseudo-elements, soft glows
+   without content, the opaque surface of a light slide – goes into this slide's background JPEG instead of a picture
+   of its own. Only parts without animation or rotation, and only when nothing that stays a separate object lies under
+   them: the slide looks the same, texts and shapes stay editable on top. The background keeps the parts' resolution
+   (1× like the stage, 2× for small sharp parts). Only when the file gets smaller: pictures another slide already uses
+   cost nothing, the same background twice is one media part. */
+async function pxFlatten(nodes, jobs, rasters, base, media) {
+  if (!base || base.type !== 'jpeg' || !base.canvas) return null;
+  const candidate = node => {
+    const r = node.type === 'raster' ? rasters[node.job] : null;
+    const job = r ? jobs[node.job] : null;
+    return Boolean(r && r.canvas && ((job.surface && r.type === 'jpeg') || job.decor) && !node.at && !node.tfs.length && !(node.name || '').startsWith('!!'));
+  };
+  // Stored with 2× pixels (small and sharp, see pxCrop): needs a 2× background. The surface of a light slide is a
+  // gradient like the stage, which is 1× as well.
+  const fine = r => !(r.type === 'jpeg' && r.w >= 1919) && r.canvas.width / r.w > 1.25;
+  const cost = r => (pxKnownMedia(media, r.data, r.type) ? 0 : r.data.length);
+  const candidates = nodes.filter(candidate).map(node => rasters[node.job]);
+  if (!candidates.length) return null;
+  let best = { size: candidates.reduce((sum, r) => sum + cost(r), 0) };
+  // All candidates (2× background when a fine part is among them), or only those that fit a 1× background.
+  const plans = candidates.some(fine) ? [() => true, r => !fine(r)] : [() => true];
+  for (const take of plans) {
+    const kept = [];
+    const below = [];
+    const merged = [];
+    for (const node of nodes) {
+      const box = pxPaintBox(node, rasters);
+      const r = candidate(node) && take(rasters[node.job]) ? rasters[node.job] : null;
+      if (r && box && !below.some(b => b.x < box.x + box.w && box.x < b.x + b.w && b.y < box.y + box.h && box.y < b.y + b.h)) merged.push(r);
+      else {
+        kept.push(node);
+        if (box) below.push(box);
+      }
+    }
+    if (!merged.length) continue;
+    const k = merged.some(fine) ? 2 : 1;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1920 * k;
+    canvas.height = 1080 * k;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(base.canvas, 0, 0, canvas.width, canvas.height);
+    merged.forEach(r => ctx.drawImage(r.canvas, r.x * k, r.y * k, r.w * k, r.h * k));
+    const data = await pxBytes(await pxBlob(canvas, 'image/jpeg', 0.88));
+    const size = (pxKnownMedia(media, data, 'jpeg') ? 0 : data.length) + candidates.filter(r => !merged.includes(r)).reduce((sum, r) => sum + cost(r), 0);
+    if (size < best.size) best = { size, nodes: kept, data, merged: new Set(merged) };
+  }
+  return best.data ? best : null;
+}
+
+/** Where a node paints on the slide, with room for shadows, glows and glyphs that reach past its box. */
+function pxPaintBox(node, rasters) {
+  if (node.type === 'group') {
+    const boxes = node.children.map(child => pxPaintBox(child, rasters)).filter(Boolean);
+    if (!boxes.length) return null;
+    const x = Math.min(...boxes.map(b => b.x));
+    const y = Math.min(...boxes.map(b => b.y));
+    return { x, y, w: Math.max(...boxes.map(b => b.x + b.w)) - x, h: Math.max(...boxes.map(b => b.y + b.h)) - y };
+  }
+  let box;
+  let pad = 2;
+  if (node.type === 'text') {
+    box = pxText(node, 1, '', 'de').box;
+    pad = 4 + Math.max(...node.paras.map(p => p.size || 0)) * 0.5;
+  } else if (node.type === 'raster') {
+    const r = rasters[node.job];
+    if (!r) return null;
+    box = pxPlace(node, r.x, r.y, r.w, r.h);
+  } else {
+    box = pxPlace(node, node.x, node.y, node.w, node.h);
+    const sh = node.shadow;
+    if (sh) pad += Math.abs(sh.x) + Math.abs(sh.y) + sh.blur * 1.5 + Math.max(0, sh.spread);
+    if (node.line) pad += node.line.w;
+  }
+  const a = ((box.rot || 0) * Math.PI) / 180;
+  const w = Math.abs(box.w * Math.cos(a)) + Math.abs(box.h * Math.sin(a));
+  const h = Math.abs(box.w * Math.sin(a)) + Math.abs(box.h * Math.cos(a));
+  return { x: box.x + box.w / 2 - w / 2 - pad, y: box.y + box.h / 2 - h / 2 - pad, w: w + 2 * pad, h: h + 2 * pad };
 }
 
 /* Images that are not data URLs cannot load inside an SVG image: inline them while they are on screen. */
@@ -411,12 +507,24 @@ function pxExtract(host, slideEl, metrics) {
 
   const base = c => ({ at: c.at, tfs: [] });
 
-  function rasterJob(el, c, deep, rect, margin = 0) {
+  // soft: blur radius in slide pixels when the whole picture is blurred; decor: paint without content, surface: paint
+  // across the whole slide (both may go into the background, see pxFlatten).
+  function rasterJob(el, c, deep, rect, margin = 0, { soft = 0, decor = false, surface = false } = {}) {
     const box = { x: rect.x - margin, y: rect.y - margin, w: rect.w + 2 * margin, h: rect.h + 2 * margin };
     const clip = intersect(box, { x: 0, y: 0, w: 1920, h: 1080 });
     if (!clip) return null;
-    jobs.push({ id: idOf(el), deep, rect: clip, untf: [...c.untf], exact: margin === 0 });
+    // An overflow clip inside the picture would cut the blur with a sharp edge.
+    const blur = soft && c.clips.every(cl => inside(clip, cl)) ? soft : 0;
+    jobs.push({ id: idOf(el), deep, rect: clip, untf: [...c.untf], exact: margin === 0, soft: blur, decor, surface });
     return { type: 'raster', job: jobs.length - 1, x: clip.x, y: clip.y, w: clip.w, h: clip.h, name: c.name, ...base(c) };
+  }
+
+  // Blur radius (slide pixels) of a filter that only blurs and shifts colours; 0 when it can draw sharp edges.
+  function softBlur(el, s) {
+    if (!/^(\s*(blur|opacity|brightness|saturate|grayscale|sepia|hue-rotate|invert)\([^()]*\))+\s*$/.test(s.filter)) return 0;
+    if ((s.clipPath && s.clipPath !== 'none') || (s.webkitMaskImage && s.webkitMaskImage !== 'none')) return 0;
+    const radius = Math.sqrt([...s.filter.matchAll(/blur\(([\d.]+)px\)/g)].reduce((sum, m) => sum + Number(m[1]) ** 2, 0));
+    return radius * scaleOf(el);
   }
 
   function deepBounds(el) {
@@ -465,7 +573,11 @@ function pxExtract(host, slideEl, metrics) {
       });
       if (pseudo) margin = Math.max(margin, 80);
       if (outline) margin = Math.max(margin, outline.off + outline.w + 2);
-      const j = rasterJob(el, c, false, r, margin);
+      // Only the pseudo-elements paint (a layout's planet, orbit or glow): decoration, not an object of the slide.
+      const decor = pseudo && !visible(bgc) && s.backgroundImage === 'none' && !anyBorder && !shs.length && !outline;
+      // A box that covers the whole slide (the surface of a light slide) is its background once it is opaque.
+      const surface = !pseudo && r.x <= 1 && r.y <= 1 && r.x + r.w >= 1919 && r.y + r.h >= 1079;
+      const j = rasterJob(el, c, false, r, margin, { decor, surface });
       return j ? [j] : [];
     }
     const out = [];
@@ -1194,7 +1306,10 @@ function pxExtract(host, slideEl, metrics) {
     const vertical = s.writingMode && !s.writingMode.startsWith('horizontal');
     if (s.filter !== 'none' || vertical || (s.clipPath && s.clipPath !== 'none') || (s.webkitMaskImage && s.webkitMaskImage !== 'none') || (s.mixBlendMode && s.mixBlendMode !== 'normal') || (tf && tf.atomic)) {
       if (el.localName === 'svg' && s.filter === 'none' && !vertical && !(tf && tf.atomic)) return wrap(svgNode(el, c));
-      const j = rasterJob(el, c, true, deepBounds(el), s.filter !== 'none' ? 140 : 60);
+      const soft = s.filter !== 'none' && !(tf && tf.atomic) ? softBlur(el, s) : 0;
+      // A soft glow without text or pictures is decoration (see pxFlatten).
+      const decor = soft >= 8 && !el.textContent.trim() && !NONTEXT.has(el.localName) && !el.querySelector([...NONTEXT].join(', '));
+      const j = rasterJob(el, c, true, deepBounds(el), s.filter !== 'none' ? 140 : 60, { soft, decor });
       return wrap(j ? [j] : []);
     }
     if (tf && Math.abs(tf.angle) > 0.25) {
@@ -1308,7 +1423,7 @@ async function pxBackground(host, css) {
   ctx.drawImage(frame, 0, 0, 1920, 1080);
   // The stage background is opaque: JPEG is a fraction of the PNG (gradients, star fields).
   const opaque = pxOpaque(ctx, 1920, 1080);
-  return { type: opaque ? 'jpeg' : 'png', data: await pxBytes(await pxBlob(out, opaque ? 'image/jpeg' : 'image/png', 0.88)) };
+  return { type: opaque ? 'jpeg' : 'png', data: await pxBytes(await pxBlob(out, opaque ? 'image/jpeg' : 'image/png', 0.88)), canvas: out };
 }
 
 const PX_SOFT_PIXELS = 600000;
@@ -1410,18 +1525,24 @@ async function pxCrop(frame, job) {
   const jpeg = minA >= 250 && sw * sh > 250000;
   // Large translucent parts (glows, blurred or shaded shapes) need no 2× pixels: up to 600,000 pixels (at least 1×)
   // keeps them sharp on a projector and the file small. PowerPoint scales the picture to the same box.
-  const k = !jpeg && sw * sh > PX_SOFT_PIXELS ? Math.max(0.5, Math.sqrt(PX_SOFT_PIXELS / (sw * sh))) : 1;
+  let k = !jpeg && sw * sh > PX_SOFT_PIXELS ? Math.max(0.5, Math.sqrt(PX_SOFT_PIXELS / (sw * sh))) : 1;
+  // A blurred part has no detail finer than its blur: one pixel per sixth of the blur radius (at most 1×) looks the
+  // same once PowerPoint scales it up – a glow with blur(40px) needs 0.15×, not 2×.
+  if (job.soft >= 3) k = Math.min(k, Math.min(1, 6 / job.soft) / s);
   const out = document.createElement('canvas');
   out.width = Math.max(1, Math.round(sw * k));
   out.height = Math.max(1, Math.round(sh * k));
   const octx = out.getContext('2d');
   octx.imageSmoothingQuality = 'high';
   octx.drawImage(frame, sx, sy, sw, sh, 0, 0, out.width, out.height);
-  return { x, y, w, h, type: jpeg ? 'jpeg' : 'png', data: await pxBytes(await pxBlob(out, jpeg ? 'image/jpeg' : 'image/png', 0.86)) };
+  return { x, y, w, h, type: jpeg ? 'jpeg' : 'png', data: await pxBytes(await pxBlob(out, jpeg ? 'image/jpeg' : 'image/png', 0.86)), canvas: out };
 }
 
+/** PNG fallback of an SVG for PowerPoint before 2016 (newer versions draw the SVG): 2×, large drawings at most
+    600,000 pixels (at least 1×). */
 async function pxSvgPng(svg, w, h) {
-  const canvas = await pxRender(svg, Math.max(1, Math.round(w * 2)), Math.max(1, Math.round(h * 2)));
+  const k = Math.max(1, Math.min(2, Math.sqrt(PX_SOFT_PIXELS / Math.max(1, w * h))));
+  const canvas = await pxRender(svg, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
   return pxBytes(await pxBlob(canvas, 'image/png'));
 }
 
@@ -1642,18 +1763,18 @@ class PxSlideWriter {
     return name;
   }
 
-  rel(key, target, type = 'image') {
-    if (this.relOf.has(key)) return this.relOf.get(key);
+  // One relationship per part: pictures with the same bytes share their media part (pxAddMedia).
+  rel(target, type = 'image') {
+    if (this.relOf.has(target)) return this.relOf.get(target);
     const rid = `rId${this.rels.length + 2}`;
     this.rels.push({ rid, target, type });
-    this.relOf.set(key, rid);
+    this.relOf.set(target, rid);
     return rid;
   }
 
   mediaRel(key, make) {
-    if (!this.media.has(key)) this.media.set(key, make());
-    const item = this.media.get(key);
-    return this.rel(key, `../media/${item.name}`);
+    if (!this.media.has(key)) pxAddMedia(this.media, key, make());
+    return this.rel(`../media/${this.media.get(key).name}`);
   }
 
   pic(sid, name, rid, box, { crop = null, geo = null, alpha = 1, shadow = null, svgRid = null, descr = '' } = {}) {
@@ -1696,7 +1817,7 @@ class PxSlideWriter {
       const a = node.alpha ?? 1;
       res = { box, xml: `<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="${pxEsc(chrome || this.uname(`${T('Form', 'Shape')} ${n}-${sid}`))}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${pxXfrm(box)}${pxGeom(node.geo)}${pxFill(node.fill, a)}${pxLineXml(node.line, a)}${pxShadow(node.shadow, box.w, box.h, a, node.inner)}</p:spPr><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:endParaRPr lang="${this.lang}" dirty="0"/></a:p></p:txBody></p:sp>` };
     } else if (node.type === 'pic') {
-      if (!this.media.has(`src:${node.src}`)) this.media.set(`src:${node.src}`, await pxMediaFromDataUrl(node.src, this.media.size));
+      if (!this.media.has(`src:${node.src}`)) pxAddMedia(this.media, `src:${node.src}`, await pxMediaFromDataUrl(node.src, this.media.size));
       const rid = this.mediaRel(`src:${node.src}`, () => null);
       const box = pxPlace(node, node.x, node.y, node.w, node.h);
       res = { box, xml: this.pic(sid, chrome || this.uname(`${T('Bild', 'Picture')} ${n}-${sid}`), rid, box, { crop: node.crop, geo: node.geo, alpha: node.alpha ?? 1, shadow: node.shadow, descr: node.descr }) };
@@ -1711,8 +1832,8 @@ class PxSlideWriter {
       kind = 'pic';
     } else if (node.type === 'svg') {
       const key = `svg:${node.svg}`;
-      if (!this.media.has(`${key}:png`)) this.media.set(`${key}:png`, { name: `image${this.media.size + 1}.png`, data: await pxSvgPng(node.svg, node.w, node.h), type: 'png' });
-      const rid = this.rel(`${key}:png`, `../media/${this.media.get(`${key}:png`).name}`);
+      if (!this.media.has(`${key}:png`)) pxAddMedia(this.media, `${key}:png`, { name: `image${this.media.size + 1}.png`, data: await pxSvgPng(node.svg, node.w, node.h), type: 'png' });
+      const rid = this.mediaRel(`${key}:png`, () => null);
       const svgRid = this.mediaRel(key, () => ({ name: `image${this.media.size + 1}.svg`, data: new TextEncoder().encode(node.svg), type: 'svg' }));
       const box = pxPlace(node, node.x, node.y, node.w, node.h);
       res = { box, xml: this.pic(sid, chrome || this.uname(`Icon ${n}-${sid}`), rid, box, { alpha: node.alpha ?? 1, svgRid }) };
@@ -1721,6 +1842,32 @@ class PxSlideWriter {
     if (res && top && node.at) this.anims.push({ spid: sid, kind, ...node.at });
     return res;
   }
+}
+
+/** Adds a picture to the package under `key`. Same bytes as a picture already there (the logo on every slide, a planet
+    that comes back, the same background) → the key points to that one media part. */
+const PX_SAME = new WeakMap();
+function pxAddMedia(media, key, item) {
+  const same = item && item.data ? pxKnownMedia(media, item.data, item.type) : null;
+  if (same) {
+    if (item.canvas && !same.canvas) same.canvas = item.canvas;
+    media.set(key, same);
+    return same;
+  }
+  if (item && item.data) {
+    const sig = `${item.type}:${item.data.length}:${pxCrc32(item.data)}`;
+    const seen = PX_SAME.get(media);
+    seen.set(sig, [...(seen.get(sig) || []), item]);
+  }
+  media.set(key, item);
+  return item;
+}
+
+/** The media item with exactly these bytes, if the package has one. */
+function pxKnownMedia(media, data, type) {
+  if (!PX_SAME.has(media)) PX_SAME.set(media, new Map());
+  const list = PX_SAME.get(media).get(`${type}:${data.length}:${pxCrc32(data)}`) || [];
+  return list.find(other => other.data.length === data.length && other.data.every((byte, i) => byte === data[i])) || null;
 }
 
 /** Pictures for the package. GIF, WebP and AVIF become JPEG when they are opaque (photos), else PNG; at most 2560 px. */
@@ -1835,6 +1982,7 @@ async function pxPackage(slides, media, lang, metrics) {
   const contentTypes = [];
   const presRels = [];
   const sldIds = [];
+  const used = new Set();
   for (const [i, slide] of slides.entries()) {
     const number = i + 1;
     const writer = new PxSlideWriter(slide, number, langTag, media);
@@ -1852,6 +2000,7 @@ async function pxPackage(slides, media, lang, metrics) {
     const timing = pxTiming(writer.anims);
     const xml = `${PX_XML}<p:sld ${PX_NS} showMasterSp="0"${slide.hidden ? ' show="0"' : ''}><p:cSld><p:bg><p:bgPr><a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="${bgRid}"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${PX_TRANSITION}${timing}</p:sld>`;
     put(`ppt/slides/slide${number}.xml`, xml);
+    writer.rels.forEach(r => used.add(r.target));
     const rels = [`<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/${layoutFor(slide)}"/>`, ...writer.rels.map(r => `<Relationship Id="${r.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${r.target}"/>`)];
     if (slide.notes && notesMaster) {
       const notesRid = `rId${writer.rels.length + 2}`;
@@ -1870,9 +2019,9 @@ async function pxPackage(slides, media, lang, metrics) {
     presRels.push(`slides/slide${number}.xml`);
     sldIds.push(number);
   }
-  // Media (GIF and WebP are converted, PowerPoint gets PNG)
-  for (const item of media.values()) {
-    if (!item) continue;
+  // Media (GIF and WebP are converted, PowerPoint gets PNG): each part once, only parts a slide uses
+  for (const item of new Set(media.values())) {
+    if (!item || !used.has(`../media/${item.name}`)) continue;
     if (item.convert) {
       const img = new Image();
       img.src = item.convert;
