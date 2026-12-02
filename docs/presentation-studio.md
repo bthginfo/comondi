@@ -123,7 +123,7 @@ Der Prompt enthält Format, Layouts und Symbole, aber keine Daten aus dem CMS.
 
 ### 3. Offline
 
-1. Präsentation öffnen → Herunterladen → **Offline-Datei (.html)**.
+1. Präsentation öffnen → Herunterladen → **Offline-Datei (.html)** – oder in der Übersicht **Offline-Studio herunterladen** (Markenlook mit Startfolge bzw. leerer Titelfolie, ohne CMS-Daten; `GET /api/admin/presentations/offline?deck=start|blank`, Sitzung mit Präsentationsrechten).
 2. Per Doppelklick im Browser öffnen (Edge, Chrome, Firefox, Safari): bearbeiten, präsentieren (Referentenansicht), PDF und PowerPoint erzeugen – ohne Internet. Strg+S speichert in die Datei (Chrome/Edge) oder als Kopie.
 3. **KI ohne MCP:** die Datei einem KI-Chat mit Datei-Upload geben. Am Anfang steht die KI-Anleitung (Block `ki-anleitung`); mit Code-Ausführung setzt der Python-Baustein das neue Skript in eine Kopie ein, ohne Code-Ausführung gibt die KI das Skript als Codeblock aus, das im Studio mit Strg+V eingefügt wird.
 4. **Zurück ins CMS:** Präsentationen → Neue Präsentation → **Folienskript** → die `.html`-Datei wählen (Skript und Bilder kommen mit) oder ein Skript einfügen. Alternativ die PowerPoint-Datei importieren.

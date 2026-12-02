@@ -5,6 +5,7 @@ import { handler, ipKey, json, readJson, sameOrigin } from "@/lib/http";
 import { MAX_ASSET_BYTES, MAX_SCRIPT_BYTES, accessInputSchema, assetUploadSchema, commentInputSchema, createSchema, linkInputSchema, personIdFor, presenceSchema, presentationIdSchema, saveSchema, titleSchema } from "@/lib/presentations/model";
 import { pickedMedia } from "@/lib/presentations/media";
 import { aiPromptParts } from "@/lib/presentations/agent";
+import { offlineStudio } from "@/lib/presentations/offline";
 import {
   addComment, changeComment, createLink, createPresentation, deletePresentation, duplicatePresentation, getPresentation, getVersion, listComments, listLinks, listPresentations,
   listVersions, peopleOf, presentationAssets, presentationThumbnail, reportPresence, requirePresentationStudio, restoreVersion, revokeLink, savePresentation, saveVersion, scriptExport, setAccess,
@@ -32,13 +33,13 @@ function download(file: { name: string; type: string; body: string }) {
 const route = handler(async (request: Request) => {
   const read = request.method === "GET" || request.method === "HEAD";
   if (!read) sameOrigin(request);
-  await requirePresentationStudio();
+  const config = await requirePresentationStudio();
   const who = await actor();
   const url = new URL(request.url);
   const operation = url.pathname.replace(/^\/api\/admin\/presentations\/?/, "").replace(/\/$/, "");
   const param = (name: string) => url.searchParams.get(name) ?? "";
   if (read) {
-    if (!operation) return json({ presentations: await listPresentations(who), people: await peopleOf(), me: who.person, siteRole: who.siteRole });
+    if (!operation) return json({ presentations: await listPresentations(who), people: await peopleOf(), me: who.person, siteRole: who.siteRole, siteName: config.name || "" });
     if (operation === "item") return json({ presentation: await getPresentation(param("id"), who), ...(param("people") ? { people: await peopleOf(), me: who.person } : {}) });
     if (operation === "assets") return json(await presentationAssets(param("id"), param("names").split(",").filter(Boolean), who, param("version") || undefined));
     if (operation === "thumbnail") {
@@ -53,6 +54,14 @@ const route = handler(async (request: Request) => {
     if (operation === "links") return json({ links: await listLinks(param("id"), who) });
     if (operation === "export") return download(await scriptExport(param("id"), param("format") === "md" ? "md" : "txt", who));
     if (operation === "guide") return json(await aiPromptParts(param("lang") === "en" ? "en" : "de"));
+    if (operation === "offline") {
+      // The offline studio in the website's brand with the start deck or a blank title slide: brand and deck only, no
+      // presentations, people or settings, and no host connection (opens by double-click, works without internet).
+      await rateLimit(ipKey(request, "presentation-offline"), 30, 60);
+      const response = download(await offlineStudio(param("deck") === "blank" ? "blank" : "start"));
+      response.headers.set("Content-Security-Policy", "sandbox; default-src 'none'");
+      return response;
+    }
     throw new AppError("Diese Funktion wurde nicht gefunden.", 404);
   }
   if (operation === "presence") {

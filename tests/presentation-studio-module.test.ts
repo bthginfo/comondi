@@ -563,3 +563,41 @@ test('an agent change writes nothing before its commit and keeps unsaved uploads
   assert.equal(after.length, versions + 1);
   assert.equal(after[0].kind, 'agent');
 });
+
+test('the offline studio download: CMS session with rights, 404 while off, a private attachment with brand and AI guide, no host and no CMS data', async () => {
+  const url = '/api/admin/presentations/offline';
+  await setModule(false);
+  assert.equal((await call(admin, 'GET', url, undefined, { session: owner })).status, 404);
+  await setModule(true);
+  assert.equal((await call(admin, 'GET', url)).status, 401);
+  assert.equal((await call(admin, 'GET', url, undefined, { session: await signIn('shop') })).status, 403);
+  const { offlineStudioFileName } = await import('../src/lib/presentations/offline');
+  assert.equal(offlineStudioFileName('co:mondi'), 'co-mondi-praesentations-studio.html');
+  assert.equal(offlineStudioFileName('Bäckerei Müller & Söhne'), 'baeckerei-mueller-soehne-praesentations-studio.html');
+  assert.equal(offlineStudioFileName('  '), 'website-praesentations-studio.html');
+  const store = await import('../src/lib/presentations/store');
+  await store.createPresentation({ title: 'Vertraulicher Kundentermin', source: 'blank', lang: 'de' }, ownerActor);
+  const name = (await db.getDraftConfig()).name;
+  for (const [session, deck, slides] of [[editor, 'start', 6], [owner, 'blank', 1]] as const) {
+    const file = await call(admin, 'GET', `${url}?deck=${deck}`, undefined, { session });
+    assert.equal(file.status, 200);
+    assert.equal(file.headers.get('content-disposition'), `attachment; filename="${offlineStudioFileName(name)}"`);
+    assert.equal(file.headers.get('cache-control'), 'private, no-store');
+    assert.match(file.headers.get('content-type') ?? '', /^text\/html; charset=utf-8$/);
+    const html = file.body as string;
+    assert.ok(Buffer.byteLength(html) < 3_500_000, `${Buffer.byteLength(html)} bytes`);
+    assert.match(html, /<pre id="ki-anleitung" hidden>[\s\S]{2000,}?<\/pre>/, 'the AI guide sits at the top of the file');
+    assert.ok(html.includes(`"name":${JSON.stringify(name)}`), 'the brand of the website');
+    const data = JSON.parse(/<script type="application\/json" id="deck-data">([\s\S]*?)<\/script>/.exec(html)![1]) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(data).sort(), ['assets', 'id', 'saved'], 'no host, server or home: the file works on its own');
+    const script = /<script type="text\/x-deck" id="deck-script">\n([\s\S]*?)\n<\/script>/.exec(html)![1];
+    assert.equal((script.match(/^layout: /gm) ?? []).length, slides);
+    assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-[^']+' 'unsafe-eval';[^"]*connect-src 'none'/);
+    assert.doesNotMatch(html, /Vertraulicher Kundentermin|Redaktion|presentation-test-passwort/);
+  }
+  // On the platform the same headers hold (the general /api rule would only say no-store).
+  assert.match(source('next.config.ts'), /source: '\/api\/admin\/presentations\/offline', headers: \[\{ key: 'Cache-Control', value: 'private, no-store' \}, \{ key: 'Content-Security-Policy', value: "sandbox; default-src 'none'" \}\]/);
+  // The overview offers the download and the guide; only the owner gets the way into "KI & Agenten".
+  assert.match(source('src/components/admin/presentations/ai-guide.tsx'), /href=\{`\$\{OFFLINE_STUDIO_URL\}\?deck=\$\{deck\}`\} download/);
+  assert.match(source('src/components/admin/admin-app.tsx'), /onOpenAgents=\{owner \? \(\) => navigate\("agents"\) : undefined\}/);
+});

@@ -201,7 +201,7 @@ export const adminHelpGuidesEnglish: Readonly<Record<string, string>> = {
   "„Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten für Menschen ohne CMS-Zugang. Dort legen Sie auch fest, wer im Team mitarbeitet.": "“Share” creates expiring links to view or edit along for people without CMS access. It is also where you decide who on the team works on it.",
   "Die Seitenleiste „Teilen und Zugriff“ mit Teilen-Links, Zugriff im Team und dem Markenlook.": "The “Sharing and access” sidebar with share links, team access and the brand look.",
   "Herunterladen": "Download",
-  "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei zum Präsentieren ohne Internet oder das Folienskript für eine KI.": "“Download” creates a PDF, PowerPoint, an offline file to present without internet or the deck script for an AI.",
+  "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei zum Präsentieren ohne Internet oder das Folienskript für eine KI. „Offline-Studio herunterladen“ in der Übersicht liefert das Studio mit Startfolge, etwa für einen KI-Chat mit Datei-Upload.": "“Download” creates a PDF, PowerPoint, an offline file to present without internet or the deck script for an AI. “Download offline studio” in the overview gives you the studio with the starter deck, for example for an AI chat with file upload.",
   "Das geöffnete Menü „Herunterladen“ mit PDF, PowerPoint, Offline-Datei, Folie als Bild und Folienskript.": "The open “Download” menu with PDF, PowerPoint, offline file, slide as picture and deck script.",
 
   // Profil

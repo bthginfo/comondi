@@ -5,6 +5,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Button, Field, Input, Modal, Notice, SearchField, api, errorMessage } from "../admin-ui";
 import type { MediaAsset } from "@/lib/types";
 import type { Person, PresentationSummary } from "@/lib/presentations/model";
+import { AiGuide, OfflineStudioLink } from "./ai-guide";
 import { CreateDialog, type CreateRequest } from "./create-dialog";
 import { usePresentationText } from "./i18n";
 import styles from "./presentations.module.css";
@@ -18,13 +19,15 @@ export type PresentationStudioProps = {
   toast: (message: string, error?: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
   websiteLanguage: "de" | "en";
+  /** Opens "KI & Agenten"; only for people who may open that area (the owner). */
+  onOpenAgents?: () => void;
 };
 
 type Filter = "all" | "mine" | "mentions" | "archive";
-export type Directory = { presentations: PresentationSummary[]; people: Person[]; me: Person; siteRole: string };
+export type Directory = { presentations: PresentationSummary[]; people: Person[]; me: Person; siteRole: string; siteName?: string };
 
 /** Overview of presentations; the editor opens in the same place (address /admin/presentations/<id>). */
-export default function PresentationStudio({ media, initialId, createRequest, toast, onDirtyChange, websiteLanguage }: PresentationStudioProps) {
+export default function PresentationStudio({ media, initialId, createRequest, toast, onDirtyChange, websiteLanguage, onOpenAgents }: PresentationStudioProps) {
   const { t, when } = usePresentationText();
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [error, setError] = useState("");
@@ -98,11 +101,13 @@ export default function PresentationStudio({ media, initialId, createRequest, to
           <p>{t("Präsentationen im Look Ihrer Website erstellen, gemeinsam bearbeiten, präsentieren und als PDF, PowerPoint oder Offline-Datei laden. Farben, Schriften und Logo kommen aus dem Design.")}</p>
         </div>
         <div className={styles.actions}>
+          <OfflineStudioLink><Download size={16} aria-hidden="true" />{t("Offline-Studio herunterladen")}</OfflineStudioLink>
           <Button onClick={() => setCreating({ source: "ai" })} data-help="presentation-ai"><Sparkles size={16} aria-hidden="true" />{t("Mit KI erstellen")}</Button>
           <Button variant="primary" onClick={() => setCreating({ source: "start" })} data-help="presentation-new"><FilePlus2 size={16} aria-hidden="true" />{t("Neue Präsentation")}</Button>
         </div>
       </header>
       {error && <Notice tone="error">{error} <Button onClick={() => void load()}>{t("Erneut laden")}</Button></Notice>}
+      {directory && <AiGuide site={directory.siteName || "Website"} empty={!directory.presentations.length} onOpenAgents={onOpenAgents} onImport={() => setCreating({ source: "script" })} />}
       {!directory && !error && <p className={styles.loading} role="status"><LoaderCircle className="cms-spin" size={20} aria-hidden="true" />{t("Präsentationen werden geladen …")}</p>}
       {directory && directory.presentations.length > 0 && <div className={styles.toolbar}>
         <SearchField value={query} onChange={setQuery} placeholder={t("Titel oder Person suchen …")} label={t("Präsentationen durchsuchen")} />
