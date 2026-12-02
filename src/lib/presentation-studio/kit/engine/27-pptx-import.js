@@ -10,7 +10,7 @@ const PPT_NS = {
   dgm: 'http://schemas.openxmlformats.org/drawingml/2006/diagram',
   mc: 'http://schemas.openxmlformats.org/markup-compatibility/2006',
 };
-const PPT_TARGETS = ['title', 'chapter', 'agenda', 'statement', 'quote', 'bullets', 'cards', 'icongrid', 'checklist', 'process', 'cycle', 'timeline', 'stairs', 'stats', 'kpi', 'rings', 'versus', 'progress', 'compare', 'swot', 'matrix', 'pyramid', 'funnel', 'tree', 'venn', 'options', 'summary', 'table', 'columns', 'chart', 'line', 'donut', 'people', 'media', 'fullbleed', 'text', 'prose', 'textcols', 'bigtext', 'qa', 'closing'];
+const PPT_TARGETS = ['title', 'chapter', 'agenda', 'statement', 'quote', 'bullets', 'cards', 'icongrid', 'checklist', 'process', 'cycle', 'timeline', 'stairs', 'stats', 'kpi', 'rings', 'versus', 'progress', 'compare', 'swot', 'matrix', 'pyramid', 'funnel', 'tree', 'venn', 'options', 'summary', 'table', 'columns', 'chart', 'line', 'donut', 'people', 'media', 'sequence', 'fullbleed', 'text', 'prose', 'textcols', 'bigtext', 'qa', 'closing'];
 const PPT_ICONS = ['target', 'idea', 'shield', 'chart', 'team', 'rocket', 'doc', 'speed', 'globe', 'verified', 'hub', 'check'];
 const PPT_LIMITS = { entry: 60e6, total: 400e6, images: 60 };
 const PPT_SOURCE_LAYOUTS = new Set(['stats', 'kpi', 'rings', 'versus', 'progress', 'funnel', 'columns', 'chart', 'line', 'donut', 'bigtext']);
@@ -92,19 +92,24 @@ async function pptRels(zip, part) {
   return map;
 }
 
-/** Font size (pt) and bold per list level from a list style (lvl1pPr … lvl9pPr). */
+/** Bullet kind a paragraph style sets: 'num' (1. 2. 3.), 'char' (•), 'none' or '' (inherited). */
+const pptBullet = pPr => (pptKid(pPr, 'a', 'buAutoNum') ? 'num' : pptKid(pPr, 'a', 'buChar') || pptKid(pPr, 'a', 'buBlip') ? 'char' : pptKid(pPr, 'a', 'buNone') ? 'none' : '');
+
+/** Font size (pt), bold and bullet kind per list level from a list style (lvl1pPr … lvl9pPr). */
 function pptLevels(node) {
   const levels = [];
   for (let i = 1; node && i <= 9; i += 1) {
-    const rPr = pptKid(pptKid(node, 'a', `lvl${i}pPr`), 'a', 'defRPr');
-    if (rPr) levels[i - 1] = { size: Number(rPr.getAttribute('sz') || 0) / 100, bold: rPr.hasAttribute('b') ? rPr.getAttribute('b') === '1' : undefined };
+    const pPr = pptKid(node, 'a', `lvl${i}pPr`);
+    if (!pPr) continue;
+    const rPr = pptKid(pPr, 'a', 'defRPr');
+    levels[i - 1] = { size: Number(rPr?.getAttribute('sz') || 0) / 100, bold: rPr?.hasAttribute('b') ? rPr.getAttribute('b') === '1' : undefined, bullet: pptBullet(pPr) };
   }
   return levels;
 }
 
 /** Most specific list style first; missing values fall through to the next one. */
 function pptMergeLevels(...lists) {
-  return Array.from({ length: 9 }, (_, i) => ({ size: lists.map(list => list?.[i]?.size).find(Boolean) || 0, bold: lists.map(list => list?.[i]?.bold).find(value => value !== undefined) === true }));
+  return Array.from({ length: 9 }, (_, i) => ({ size: lists.map(list => list?.[i]?.size).find(Boolean) || 0, bold: lists.map(list => list?.[i]?.bold).find(value => value !== undefined) === true, bullet: lists.map(list => list?.[i]?.bullet).find(Boolean) || '' }));
 }
 
 /** Paragraphs with level, bullet kind, font size (pt, inherited when not set on the run), bold and field type.
@@ -119,7 +124,8 @@ function pptParas(txBody, base = []) {
       const pPr = pptKid(p, 'a', 'pPr');
       const level = Number(pPr?.getAttribute('lvl') || 0);
       const def = levels[level] || levels[0];
-      const bullet = pptKid(pPr, 'a', 'buAutoNum') ? 'num' : pptKid(pPr, 'a', 'buChar') ? 'char' : pptKid(pPr, 'a', 'buNone') ? 'none' : '';
+      // Placeholders inherit their bullets from the layout and master (a body placeholder is a bulleted list).
+      const bullet = pptBullet(pPr) || def.bullet || '';
       const lines = [{ text: '', size: 0, boldChars: 0, field: '' }];
       for (const el of Array.from(p.children)) {
         const seg = lines[lines.length - 1];
@@ -308,7 +314,7 @@ async function pptSlide(zip, path, index, ctx) {
         const outlined = !pptKid(ln, 'a', 'noFill') && Boolean(pptKid(ln, 'a', 'solidFill') || pptKid(ln, 'a', 'gradFill') || Number(pptKid(style, 'a', 'lnRef')?.getAttribute('idx') || 0) > 0);
         if (pptKid(spPr, 'a', 'blipFill')) pictureRefs.push({ ...rect, rel: pptOne(spPr, 'a', 'blip')?.getAttributeNS(PPT_NS.r, 'embed'), crop: pptCrop(pptKid(spPr, 'a', 'blipFill')), alt: cNvPr?.getAttribute('descr') || '' });
         if (!paras.length) {
-          model.shapes.push({ ...rect, geom, filled, outlined, line: /line|connector/i.test(geom) || rect.h < 0.006 || rect.w < 0.004, arrow: /arrow|chevron|homePlate/i.test(geom) });
+          model.shapes.push({ ...rect, geom, filled, outlined, line: /line|connector/i.test(geom) || rect.h < 0.01 || rect.w < 0.006, arrow: /arrow|chevron|homePlate/i.test(geom) });
           continue;
         }
         const text = paras.map(p => p.text).join(' ');
@@ -418,12 +424,15 @@ async function parsePptx(buffer, progress = () => {}) {
     slides[opener].first = true;
     slides[opener].A = pptAnalyze(slides[opener]);
   }
-  // Untitled slides after a section slide (screenshots, pictures) take the section's name.
+  // Untitled slides without text of their own after a section slide (screenshots, pictures) take the section's name.
   let section = '';
   for (const model of slides) {
     const A = model.A;
     if (A.title && !model.first && !A.units.length && !A.list.length && !model.table && !model.chart && !model.smart) section = A.title;
-    else if (!A.title && section) A.title = section;
+    else if (!A.title && section && !A.units.length && !A.list.length && !A.lead) {
+      A.title = section;
+      A.inherited = true;
+    }
   }
   slides.forEach(model => (model.rank = pptRank(model, model.A, slides.length)));
   return slides;
@@ -441,7 +450,8 @@ const PPT_STATUS = [
   ['next', /\b(?:in arbeit|läuft|laufend|in progress|ongoing|in umsetzung|wip|aktuell)\b/i],
   ['open', /^(?:☐|⬜|□|\[ \])|\b(?:offen|open|todo|to do|geplant|planned|ausstehend|pending|nächste woche)\b/i],
 ];
-const PPT_CONTACT = /@|www\.|https?:|\+?\d[\d\s/()-]{7,}\d/;
+const PPT_PRICE = /\d[\d.,]*\s?(?:€|eur\b|\$|£|chf\b)|(?:€|\$|£)\s?\d/i;
+const PPT_CONTACT = /@|www\.|https?:|\+?\d[\d\s/()-]{7,}\d|(?:^|\s)[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?$/i;
 
 /** "42 %", "1.200+", "3x", "€4,2 Mio.", "< 24 h" – short texts that are a number with a unit. */
 function pptIsValue(text) {
@@ -458,7 +468,7 @@ const pptPercent = text => {
   const m = String(text).match(/(\d{1,3}(?:[.,]\d+)?)\s?%/);
   return m ? Number(m[1].replace(',', '.')) : null;
 };
-const pptStripMarker = text => String(text).replace(/^(?:[✓✔☑✅✗✘❌⚠☐⬜□•▪►–-]|\[[x ]\])\s*/i, '').replace(/^\d{1,2}[.)]\s+/, '').trim();
+const pptStripMarker = text => String(text).replace(/^(?:[✓✔☑✅✗✘❌⚠☐⬜□•▪►–-]|\[[x ]\])\s*/i, '').replace(/^(?:\d{1,2}[.)]|0\d)\s+/, '').trim();
 const pptOverlapX = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) / Math.max(0.001, Math.min(a.w, b.w));
 const pptGapY = (a, b) => Math.max(0, Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h));
 const pptContains = (box, part) => part.x + part.w / 2 > box.x && part.x + part.w / 2 < box.x + box.w && part.y + part.h / 2 > box.y && part.y + part.h / 2 < box.y + box.h;
@@ -487,19 +497,24 @@ function pptListItems(paras) {
     }
     const parts = pptSplit(p.text);
     const dated = p.text.match(PPT_DATE_START);
-    items.push({ ...parts, ...(dated ? { date: dated[1], title: pptSplit(dated[2]).title, text: pptSplit(dated[2]).text } : {}), raw: p.text, lines: [], state: pptStatus(p.text), percent: pptPercent(p.text), numbered: p.bullet === 'num' || /^\d{1,2}[.)]\s/.test(p.text), bold: p.bold, size: p.size });
+    items.push({ ...parts, ...(dated ? { date: dated[1], title: pptSplit(dated[2]).title, text: pptSplit(dated[2]).text } : {}), raw: p.text, lines: [], state: pptStatus(p.text), percent: pptPercent(p.text), numbered: p.bullet === 'num' || /^(?:\d{1,2}[.)]|0\d)\s/.test(p.text), bold: p.bold, size: p.size });
   }
   return items;
 }
 
 /** What one group of boxes (heading + text, number + label, date + event, photo + name …) says. */
 function pptUnit(parts) {
-  const unit = { title: '', text: '', value: '', date: '', step: '', image: '', name: '', role: '', lines: [], state: '', percent: null, numbered: false, headed: parts.filter(part => !part.picture).length > 1 };
+  const textParts = parts.filter(part => !part.picture && !part.badge).length;
+  const unit = { title: '', text: '', value: '', date: '', step: '', image: '', name: '', role: '', lines: [], state: '', percent: null, numbered: false, headed: textParts > 1 };
   const texts = [];
-  const textParts = parts.filter(part => !part.picture).length;
   for (const part of parts) {
     if (part.picture) {
       if (part.data && !unit.image) unit.image = part.data;
+      continue;
+    }
+    if (part.badge) {
+      unit.step = part.text;
+      unit.numbered = true;
       continue;
     }
     // Hand-wrapped lines in one box („Dynamische / Risikobewertung“) are one line.
@@ -648,12 +663,15 @@ function pptAnalyze(model) {
     const prominence = b => (b.size || median) * (b.bold ? 1.12 : 1) - b.y * 8;
     const usable = b => b.text.length <= 140 && b.paras.length <= 3 && /[a-zäöüß]{2}/i.test(b.text) && (b.w >= 0.18 || b.text.length <= 30) && !PPT_QUOTE.test(b.text) && !pptIsValue(b.text) && !PPT_STEP.test(b.text);
     const cand = blocks.filter(b => usable(b) && b.y < (model.first ? 0.75 : 0.34) && (model.first || b.y <= highest + 0.08)).sort((a, b) => prominence(b) - prominence(a))[0];
-    // A text clearly larger than everything else wins wherever it sits (a lone „Danke!“, a big question on the left).
-    const big = blocks.filter(b => usable(b) && b.text.length <= 80 && b.y < 0.7).sort((a, b) => b.size - a.size)[0];
+    // A text clearly larger than everything else wins wherever it sits (a lone „Danke!“, a big question on the left,
+    // the caption on a photo that fills the slide).
+    const backdrop = model.pictures.some(pic => !pic.chrome && pic.w * pic.h >= 0.5);
+    const big = blocks.filter(b => usable(b) && b.text.length <= 80 && (backdrop || b.y < 0.7)).sort((a, b) => b.size - a.size)[0];
     const others = blocks.filter(b => b !== big && !PPT_STEP.test(b.text));
     const second = Math.max(0, ...others.map(b => b.size));
     const alone = big && !others.length && big.text.length <= 60;
-    const pick = alone || (big && big.size >= Math.max(median * 1.3, second * 1.2) && (!cand || big.size >= cand.size * 1.2)) ? big : cand && (cand.size >= top * 0.88 || (cand.y < 0.2 && cand.size >= median * 1.15 && (cand.bold || cand.size >= median * 1.4))) ? cand : null;
+    const caption = backdrop && big && !cand && big.size >= second * 1.15;
+    const pick = alone || caption || (big && big.size >= Math.max(median * 1.3, second * 1.2) && (!cand || big.size >= cand.size * 1.2)) ? big : cand && (cand.size >= top * 0.88 || (cand.y < 0.2 && cand.size >= median * 1.15 && (cand.bold || cand.size >= median * 1.4))) ? cand : null;
     if (pick) {
       A.title = pick.text;
       titleRect = pick;
@@ -674,7 +692,9 @@ function pptAnalyze(model) {
       A.eyebrow = above.text;
       blocks = blocks.filter(b => b !== above);
     }
-    const below = blocks.filter(b => b.y >= titleRect.y + titleRect.h - 0.03 && b.y - (titleRect.y + titleRect.h) < 0.08 && b.text.length <= 140 && b.paras.length <= 2 && !b.filled && pptOverlapX(b, titleRect) > 0.3 && !pptIsValue(b.text) && !PPT_QUOTE.test(b.text)).sort((a, b) => a.y - b.y)[0];
+    // A line under the title is its subtitle – unless it is one of a row of equal labels (the first of three cards).
+    const inRow = b => blocks.some(o => o !== b && Math.abs(o.y - b.y) < 0.03 && Math.abs(o.size - b.size) < 1.5 && pptOverlapX(o, b) < 0.2);
+    const below = blocks.filter(b => b.y >= titleRect.y + titleRect.h - 0.03 && b.y - (titleRect.y + titleRect.h) < 0.08 && b.text.length <= 140 && b.paras.length <= 2 && !b.filled && !inRow(b) && pptOverlapX(b, titleRect) > 0.3 && !pptIsValue(b.text) && !PPT_QUOTE.test(b.text)).sort((a, b) => a.y - b.y)[0];
     if (below && !A.subtitle && below.size >= Math.max(median * 1.25, titleSize * 0.5) && (model.first || below.text.length <= 80)) {
       A.subtitle = below.text;
       blocks = blocks.filter(b => b !== below);
@@ -692,14 +712,20 @@ function pptAnalyze(model) {
   );
   boxes = boxes.filter(box => !panels.has(box) && !boxes.some(other => other !== box && !panels.has(other) && inside(other, box) && other.w * other.h > box.w * box.h));
   const sibling = b => blocks.some(o => o !== b && Math.abs(o.y - b.y) < 0.04 && pptOverlapX(o, b) < 0.2 && o.w > b.w * 0.6);
-  const lead = A.title && blocks.find(b => b.y >= titleBottom - 0.03 && b.y < titleBottom + 0.12 && b.paras.length === 1 && b.text.length <= 420 && b.w > 0.4 && !b.filled && !sibling(b) && !boxes.some(box => pptContains(box, b)) && !pptIsValue(b.text) && (!PPT_QUOTE.test(b.text) || blocks.length > 2));
+  const numberLeft = b => blocks.some(o => o !== b && o.w < 0.1 && /^(?:#|0?\d{1,2}[.)]?)$/.test(o.text) && o.x < b.x && Math.abs(o.y + o.h / 2 - (b.y + b.h / 2)) < 0.035);
+  // A sentence under the title is its lead – unless a number badge marks it as the first of a numbered row.
+  const lead = A.title && blocks.find(b => b.y >= titleBottom - 0.03 && b.y < titleBottom + 0.12 && b.paras.length === 1 && b.text.length <= 420 && b.w > 0.4 && !b.filled && !sibling(b) && !numberLeft(b) && !boxes.some(box => pptContains(box, b)) && !pptIsValue(b.text) && (!PPT_QUOTE.test(b.text) || blocks.length > 2));
   if (lead && blocks.length > 1) {
     A.lead = lead.text;
     blocks = blocks.filter(b => b !== lead);
   }
   const visible = model.pictures.filter(pic => !pic.chrome);
   const pictures = visible.filter(pic => pic.w * pic.h < 0.9 || visible.length === 1 || model.first);
-  const bigPic = pictures.filter(pic => pic.w * pic.h >= 0.12).sort((a, b) => b.w * b.h - a.w * a.h)[0] || null;
+  // Two to six pictures of about the same size are a row or grid of pictures, not one big picture with extras.
+  const largest = Math.max(0, ...pictures.map(pic => pic.w * pic.h));
+  const gallery = pictures.filter(pic => pic.data && pic.w * pic.h >= largest * 0.6 && pic.w * pic.h < 0.3);
+  const peers = gallery.length >= 2 && gallery.length <= 6 ? gallery : [];
+  const bigPic = peers.length ? null : pictures.filter(pic => pic.w * pic.h >= 0.12).sort((a, b) => b.w * b.h - a.w * a.h)[0] || null;
   if (bigPic) A.big = bigPic;
   A.smallPictures = pictures.filter(pic => pic.w * pic.h < 0.012).length;
   A.chevrons = [...model.shapes, ...blocks].filter(s => /chevron|homePlate|pentagon|rightArrow|notchedRightArrow/i.test(s.geom || '')).length;
@@ -715,8 +741,7 @@ function pptAnalyze(model) {
   }
   // Repeated units. Cards first: everything inside one box belongs together (boxes joined by a connector line
   // count as one). Free blocks then stack by column; number badges join their label.
-  const numberLeft = b => blocks.some(o => o !== b && o.w < 0.1 && /^(?:#|0?\d{1,2}[.)]?)$/.test(o.text) && o.x < b.x && Math.abs(o.y + o.h / 2 - (b.y + b.h / 2)) < 0.035);
-  const candidates = A.sections ? [] : [...blocks.filter(b => b.w < 0.62 || b.filled || b.outlined || numberLeft(b)).map(b => ({ ...b, block: b })), ...pictures.filter(pic => pic !== bigPic && pic.w * pic.h < 0.12 && pic.w * pic.h > 0.0015).map(pic => ({ ...pic, picture: true, paras: [] }))];
+  const candidates = A.sections ? [] : [...blocks.filter(b => b.w < 0.62 || b.filled || b.outlined || numberLeft(b)).map(b => ({ ...b, block: b })), ...pictures.filter(pic => pic !== bigPic && (pic.w * pic.h < 0.12 || peers.includes(pic)) && pic.w * pic.h > 0.0015).map(pic => ({ ...pic, picture: true, paras: [] }))];
   const boxRoot = boxes.map((_, i) => i);
   const rootOf = i => (boxRoot[i] === i ? i : (boxRoot[i] = rootOf(boxRoot[i])));
   model.shapes
@@ -732,6 +757,8 @@ function pptAnalyze(model) {
     return i < 0 ? -1 : rootOf(i);
   });
   const badge = c => !c.picture && c.w < 0.1 && /^(?:#|0?\d{1,2}[.)]?)$/.test(c.text);
+  // A number badge numbers its unit; it is never a value.
+  candidates.forEach(c => (c.badge = badge(c)));
   const cy = c => c.y + c.h / 2;
   const parent = candidates.map((_, i) => i);
   const find = i => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -762,6 +789,13 @@ function pptAnalyze(model) {
         if (!free.picture && pptOverlapX(free, box) >= 0.6 && free.y < box.y && pptGapY(free, box) <= 0.04) join(i, j);
         return;
       }
+      // A portrait or icon with its text right beside it is one unit (photo left, name and role right).
+      const pic = a.picture ? a : b.picture ? b : null;
+      const txt = pic === a ? b : a;
+      if (pic && !txt.picture && txt.x >= pic.x + pic.w - 0.01 && txt.x - (pic.x + pic.w) < 0.05 && cy(txt) > pic.y && cy(txt) < pic.y + pic.h) {
+        join(i, j);
+        return;
+      }
       // Below a block of body text, a new heading or icon starts the next unit.
       const [upper, lower] = a.y <= b.y ? [a, b] : [b, a];
       if (role(upper) === 'body' && role(lower) !== 'body') return;
@@ -770,24 +804,51 @@ function pptAnalyze(model) {
   );
   const groups = new Map();
   candidates.forEach((item, i) => groups.set(find(i), [...(groups.get(find(i)) || []), item]));
-  let units = [...groups.values()]
-    .filter(parts => parts.some(part => !part.picture && !badge(part)) || parts.some(part => part.data && part.w * part.h > 0.02))
-    .map(parts => {
-      const x = Math.min(...parts.map(p => p.x));
-      const y = Math.min(...parts.map(p => p.y));
-      return { parts: parts.sort((a, b) => a.y - b.y || a.x - b.x), x, y, w: Math.max(...parts.map(p => p.x + p.w)) - x, h: Math.max(...parts.map(p => p.y + p.h)) - y };
-    });
+  const bounds = parts => {
+    const x = Math.min(...parts.map(p => p.x));
+    const y = Math.min(...parts.map(p => p.y));
+    return { parts: parts.sort((a, b) => a.y - b.y || a.x - b.x), x, y, w: Math.max(...parts.map(p => p.x + p.w)) - x, h: Math.max(...parts.map(p => p.y + p.h)) - y };
+  };
+  let units = [...groups.values()].filter(parts => parts.some(part => !part.picture && !badge(part)) || parts.some(part => part.data && part.w * part.h > 0.02)).map(bounds);
+  // A picture on its own is a unit only in a row of pictures; a single one stays a picture of the slide.
+  const pictureOnly = units.filter(unit => unit.parts.every(part => part.picture));
+  if (pictureOnly.length === 1) units = units.filter(unit => unit !== pictureOnly[0]);
+  // A date or number standing alone (timeline labels above the axis, dates below) belongs to the text in its column.
+  const marker = p => !p.picture && p.paras.length === 1 && (PPT_DATE.test(p.text) || pptIsValue(p.text));
+  const lone = unit => unit.parts.every(marker);
+  for (const orphan of units.filter(lone)) {
+    const mate = units
+      .filter(u => !u.merged && !u.parts.some(marker) && !(u.parts.some(solid) && orphan.parts.some(solid)) && pptOverlapX(u, orphan) >= 0.5 && pptGapY(u, orphan) <= 0.12)
+      .sort((p, q) => pptGapY(p, orphan) - pptGapY(q, orphan))[0];
+    if (mate) {
+      Object.assign(mate, bounds([...mate.parts, ...orphan.parts]));
+      orphan.merged = true;
+    }
+  }
+  units = units.filter(unit => !unit.merged);
   if (units.length >= 2) {
-    const rows = [];
+    let rows = [];
     for (const unit of [...units].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2))) {
       const row = rows.find(r => Math.abs(r.cy - (unit.y + unit.h / 2)) < 0.09);
       if (row) row.units.push(unit);
       else rows.push({ cy: unit.y + unit.h / 2, units: [unit] });
     }
+    // Units staggered above and below an axis, none above another, are one row read from left to right.
+    if (rows.length > 1 && units.length >= 3 && units.every(u => units.every(o => o === u || pptOverlapX(u, o) < 0.3))) rows = [{ cy: 0.5, units: [...units] }];
     rows.forEach(row => row.units.sort((a, b) => a.x - b.x));
     units = rows.flatMap(row => row.units);
     A.rows = rows.map(row => row.units.length);
     A.units = units.map(unit => ({ ...pptUnit(unit.parts), x: unit.x, y: unit.y, w: unit.w, h: unit.h }));
+  }
+  // Text boxes that are plain lists of equal lines (an agenda in two columns) are one list, read column by column.
+  // Columns of running text (two paragraphs and more, no heading) are read the same way.
+  const plainList = unit => unit.parts.length === 1 && !unit.parts[0].picture && !solid(unit.parts[0]) && !unit.parts[0].outlined && (unit.parts[0].paras.length >= 3 || (unit.parts[0].paras.length >= 2 && unit.parts[0].text.length > 200)) && unit.parts[0].paras.every(p => p.level === 0 && p.bold === unit.parts[0].paras[0].bold && Math.abs(p.size - unit.parts[0].paras[0].size) < 1);
+  if (units.length >= 2 && units.every(plainList)) {
+    A.units = [];
+    A.rows = [];
+    units = [];
+  }
+  if (A.units.length >= 2) {
     const used = new Set(units.flatMap(unit => unit.parts.map(p => p.block).filter(Boolean)));
     blocks = blocks.filter(b => !used.has(b));
     // One sentence under the cards is the slide's takeaway.
@@ -800,7 +861,17 @@ function pptAnalyze(model) {
   }
   if (A.units.length === 2 && A.rows.length === 1 && A.units.every(u => u.lines.length >= 1 || u.text)) A.columns = A.units.map(u => ({ heading: u.headed ? u.title : '', lines: u.headed ? (u.lines.length ? u.lines : u.text ? [u.text] : []) : [u.title, ...u.lines].filter(Boolean) }));
   if (A.units.length === 4 && A.rows.length === 2 && A.rows.every(n => n === 2)) A.quad = A.units;
+  // One box on top, several below, joined by lines: an org chart.
+  A.hierarchy = A.rows.length === 2 && A.rows[0] === 1 && A.rows[1] >= 2 && A.rows[1] <= 5 && model.shapes.filter(s => s.line).length >= A.rows[1];
   blocks = blocks.filter(b => !(b.w < 0.1 && /^(?:#|0?\d{1,2}[.)]?)$/.test(b.text)));
+  // Reading order: top to bottom, and side by side boxes (two columns) left to right.
+  const bands = [];
+  for (const b of [...blocks].sort((p, q) => p.y - q.y)) {
+    const band = bands.find(group => group.some(o => b.y < o.y + o.h - 0.01 && o.y < b.y + b.h - 0.01));
+    if (band) band.push(b);
+    else bands.push([b]);
+  }
+  blocks = bands.flatMap(group => group.sort((p, q) => p.x - q.x));
   const listParas = blocks.flatMap(b => b.paras);
   A.paras = listParas;
   if (A.sections) A.list = [...A.sections, ...pptListItems(listParas)];
@@ -826,7 +897,7 @@ const PPT_KEYS = {
   cycle: /\b(zyklus|kreislauf|pdca|cycle|iterativ|iteration|loop|kontinuierlich)\b/i,
   compare: /\b(vorher|nachher|heute|morgen|alt|neu|before|after|today|tomorrow|ist|soll|pro|contra|vorteile|nachteile|pros|cons|vs\.?|versus|gegenüber|vergleich|comparison)\b/i,
   swot: /\b(stärken|schwächen|chancen|risiken|strengths|weaknesses|opportunities|threats|swot)\b/i,
-  team: /\b(team|unser team|our team|ansprechpartner|contacts?|people|köpfe|gesichter|wer wir sind|who we are)\b/i,
+  team: /\b(team|unser team|our team|ansprechpartner\w*|ansprechpersonen|contacts?|people|köpfe|gesichter|wer wir sind|who we are|vorstand|kandidat\w*|besetzung|rollen|roles|zuständig\w*|gremium|board|leadership|speakers?|referent\w*)\b/i,
   summary: /\b(zusammenfassung|summary|executive summary|fazit|key takeaways|kernaussagen|auf einen blick|at a glance|ergebnis)\b/i,
   options: /\b(option|optionen|variante|varianten|paket|pakete|tarif|preis|preise|pricing|plans?|angebot)\b/i,
   stairs: /\b(reifegrad|maturity|stufenmodell|level|levels|ausbaustufe|entwicklungsstufe)\b/i,
@@ -858,7 +929,8 @@ function pptRank(model, A, total) {
     const c = model.chart;
     const timeLike = c.categories.filter(cat => PPT_DATE.test(String(cat)) || /^\d{4}$/.test(String(cat))).length >= c.categories.length * 0.6;
     if (/pie|doughnut/.test(c.type)) add('donut', 0.97, T('Kreisdiagramm', 'Pie chart'));
-    else if (/line|area|scatter/.test(c.type) || (c.series.length > 1 && timeLike)) add('line', 0.96, T(`Liniendiagramm mit ${c.series.length} Reihe(n)`, `Line chart with ${c.series.length} series`));
+    else if (/line|area|scatter/.test(c.type)) add('line', 0.96, T(`Liniendiagramm mit ${c.series.length} Reihe(n)`, `Line chart with ${c.series.length} series`));
+    else if (c.series.length > 1 && timeLike) add('line', 0.92, T(`${c.series.length} Reihen über die Zeit – als Verlauf (Linien)`, `${c.series.length} series over time – as a trend (lines)`));
     else if (c.series.length > 1) add('table', 0.9, T(`Diagramm mit ${c.series.length} Reihen – alle Werte als Tabelle`, `Chart with ${c.series.length} series – all values as a table`));
     else if (c.bar || c.categories.some(cat => String(cat).length > 14)) add('chart', 0.95, T('Balkendiagramm', 'Bar chart'));
     else add('columns', 0.95, T('Säulendiagramm', 'Column chart'));
@@ -896,20 +968,35 @@ function pptRank(model, A, total) {
   const quoteText = [A.lead, ...list.map(i => i.raw), ...units.map(u => u.title)].find(text => PPT_QUOTE.test(text || ''));
   const words = text => String(text || '').split(/\s+/).filter(Boolean).length;
   if (quoteText && words(quoteText) <= 60 && words(A.text) - words(quoteText) <= Math.max(25, words(quoteText))) add('quote', 0.88, T('Text in Anführungszeichen', 'Text in quotation marks'));
+  else {
+    // „— Thomas Brandt, Leiter Kundendienst“ under one longer sentence: a quote without quotation marks.
+    const texts = [A.title, A.lead, ...list.map(i => i.raw), ...units.flatMap(u => [u.title, u.text])].filter(Boolean);
+    const by = texts.find(text => /^[\u2013\u2014-]\s*[A-ZÄÖÜ][\p{L}.-]+\s+[A-ZÄÖÜ]/u.test(text) && words(text) <= 14);
+    const said = by && texts.filter(text => text !== by).sort((a, b) => words(b) - words(a))[0];
+    if (said && words(said) >= 8 && words(said) <= 60 && texts.filter(text => text !== by && text !== said).every(text => words(text) <= 4)) add('quote', 0.87, T('Aussage mit Namensangabe', 'Statement with attribution'));
+  }
   const people = units.filter(u => u.image && u.name);
+  const named = items.filter(item => PPT_NAME.test(item.title || '') || PPT_NAME.test(item.text || '')).length;
   if (people.length >= 2) add('people', 0.93, T(`${people.length} Fotos mit Namen`, `${people.length} photos with names`));
-  else if (PPT_KEYS.team.test(A.title) && units.filter(u => PPT_NAME.test(u.title)).length >= 2) add('people', 0.85, T('Team mit Namen', 'Team with names'));
+  else if (PPT_KEYS.team.test(A.title) && n >= 2 && n <= 6 && named >= Math.max(2, n * 0.6)) add('people', 0.88, T(`${named} Personen mit Funktion`, `${named} people with their role`));
+  // A row of pictures with short captions (products, places, impressions) stays a row of pictures.
+  const captioned = units.filter(u => u.image && !u.name && `${u.title} ${u.text}`.trim().split(/\s+/).length <= 10);
+  if (!people.length && captioned.length >= 2 && captioned.length <= 5 && captioned.length >= units.length * 0.8) add('sequence', 0.88, T(`${captioned.length} Bilder mit Bildunterschrift`, `${captioned.length} pictures with captions`));
   const swotHits = (PPT_KEYS.swot.test(A.title) ? 1 : 0) + items.filter(item => PPT_KEYS.swot.test(item.title)).length;
   if (swotHits >= 3) add('swot', 0.95, T('Stärken, Schwächen, Chancen, Risiken', 'Strengths, weaknesses, opportunities, threats'));
-  if (A.quad && swotHits < 3) add('matrix', 0.72, T('Vier Felder im Quadrat', 'Four fields in a square'));
+  if (A.quad && swotHits < 3) add('matrix', /\b(priorisier\w*|portfolio|matrix|quadrant\w*|eisenhower|aufwand|nutzen|impact|effort|priorit\w*)\b/i.test(titleText) ? 0.86 : 0.72, T('Vier Felder im Quadrat', 'Four fields in a square'));
 
   const values = units.filter(u => u.value).length;
   const listValues = list.filter(item => pptIsValue(item.title.split(/\s+/).slice(0, 2).join(' ')) || /^[~≈<>+\-\u2212]?\s?[€$]?\d/.test(item.raw)).length;
   if (units.length >= 2 && values >= Math.max(2, units.length * 0.6)) {
-    if (units.length <= 4) add('stats', 0.9, T(`${values} große Zahlen mit Beschriftung`, `${values} big numbers with labels`));
-    if (units.length >= 4) add('kpi', units.length >= 5 ? 0.9 : 0.7, T(`${values} Kennzahlen`, `${values} KPIs`));
+    // Four long values („12,4 Mio. €“) do not fit side by side in big type: tiles in two columns do.
+    const wide = units.length === 4 && units.some(u => u.value.length >= 9);
+    if (units.length <= 4) add('stats', wide ? 0.82 : 0.9, T(`${values} große Zahlen mit Beschriftung`, `${values} big numbers with labels`));
+    if (units.length >= 4) add('kpi', units.length >= 5 || wide ? 0.9 : 0.7, wide ? T(`${values} Kennzahlen mit langen Werten – als Kacheln`, `${values} KPIs with long values – as tiles`) : T(`${values} Kennzahlen`, `${values} KPIs`));
     if (units.filter(u => u.percent !== null && u.percent <= 100).length >= 2 && units.length <= 4) add('rings', 0.66, T('Prozentwerte', 'Percentages'));
-    if (units.length <= 3 && PPT_KEYS.compare.test(all)) add('versus', 0.92, T('Zahlen im direkten Vergleich', 'Numbers side by side'));
+    // Numbers in a direct comparison: the labels say so (vorher/nachher, heute/Ziel) or the title does (vs., Vergleich).
+    const compared = PPT_KEYS.compare.test(units.map(u => u.title).join(' ')) || /\b(vs\.?|versus|vergleich|gegenüber|vorher|nachher|before|after|comparison|compared)\b/i.test(titleText);
+    if (units.length <= 3 && compared) add('versus', 0.92, T('Zahlen im direkten Vergleich', 'Numbers side by side'));
     else if (units.length <= 3) add('versus', 0.6, T('Zahlen nebeneinander', 'Numbers side by side'));
     if (PPT_KEYS.options.test(all)) add('options', 0.88, T('Varianten mit Preis oder Wert', 'Options with price or value'));
   } else if (list.length >= 2 && list.length <= 4 && listValues >= list.length * 0.6) add('stats', 0.8, T('Aufzählung beginnt mit Zahlen', 'List starts with numbers'));
@@ -925,19 +1012,45 @@ function pptRank(model, A, total) {
 
   const rowUnits = units.length >= 3 && A.rows[0] === units.length;
   const numbered = items.filter(item => item.numbered || item.step).length;
-  if (units.length >= 3 && units.length <= 8 && A.rows.every(count => count === 1) && numbered >= units.length * 0.6) add('agenda', 0.86, T(`${units.length} nummerierte Punkte untereinander`, `${units.length} numbered rows`));
+  // Numbered rows are an agenda only when they are short topics; numbered sentences are points of an argument.
+  const sentences = items.filter(item => /[.!?]$/.test(`${item.title} ${item.text}`.trim())).length;
+  const topics = avgLength <= 45 && sentences < n * 0.5;
+  if (units.length >= 3 && units.length <= 8 && A.rows.every(count => count === 1) && numbered >= units.length * 0.6) {
+    if (topics) add('agenda', 0.86, T(`${units.length} nummerierte Punkte untereinander`, `${units.length} numbered rows`));
+    else add('bullets', 0.84, T(`${units.length} nummerierte Aussagen untereinander`, `${units.length} numbered statements`));
+  }
   if (rowUnits && (A.chevrons >= 2 || A.arrows >= 2)) add('process', 0.9, T(`${units.length} Schritte mit Pfeilen`, `${units.length} steps with arrows`));
-  else if (n >= 3 && n <= 6 && numbered >= n * 0.6) add('process', PPT_KEYS.agenda.test(A.title) ? 0.5 : 0.82, T('Nummerierte Schritte', 'Numbered steps'));
+  else if (n >= 3 && n <= 6 && numbered >= n * 0.6) {
+    // Numbering alone does not make steps; a heading that names a process does.
+    if (PPT_KEYS.process.test(titleText)) add('process', 0.86, T('Nummerierte Schritte eines Ablaufs', 'Numbered steps of a process'));
+    else add('process', PPT_KEYS.agenda.test(A.title) ? 0.5 : 0.7, T('Nummerierte Schritte', 'Numbered steps'));
+    if (!topics) add('bullets', 0.8, T(`${n} nummerierte Aussagen`, `${n} numbered statements`));
+  }
   else if (n >= 3 && n <= 6 && PPT_KEYS.process.test(titleText)) add('process', 0.74, T('Überschrift beschreibt einen Ablauf', 'Heading describes a process'));
   const heads = `${titleText} ${items.map(item => item.title).join(' ')}`;
   if (n >= 3 && n <= 6 && PPT_KEYS.cycle.test(heads)) add('cycle', 0.86, T('Kreislauf', 'Cycle'));
   if (n >= 3 && n <= 6 && PPT_KEYS.stairs.test(heads)) add('stairs', 0.82, T('Stufen eines Reifegrads', 'Maturity levels'));
-  if (n >= 3 && n <= 6 && PPT_KEYS.funnel.test(heads)) add('funnel', 0.8, T('Trichter', 'Funnel'));
+  const funnelShapes = [...model.shapes, ...model.blocks].filter(s => /trapezoid|funnel/i.test(s.geom || '')).length;
+  if (n >= 3 && n <= 6 && (funnelShapes >= 3 || PPT_KEYS.funnel.test(heads))) add('funnel', funnelShapes >= 3 ? 0.92 : 0.8, funnelShapes >= 3 ? T(`Trichter aus ${funnelShapes} Stufen`, `Funnel with ${funnelShapes} stages`) : T('Trichter', 'Funnel'));
   if (n >= 3 && n <= 5 && PPT_KEYS.pyramid.test(heads)) add('pyramid', 0.78, T('Pyramide', 'Pyramid'));
-  if (n >= 2 && n <= 5 && PPT_KEYS.tree.test(A.title)) add('tree', 0.76, T('Struktur oder Organigramm', 'Structure or org chart'));
+  if (A.hierarchy) add('tree', 0.9, T(`Organigramm: ein Kasten oben, ${A.rows[1]} darunter`, `Org chart: one box on top, ${A.rows[1]} below`));
+  else if (n >= 2 && n <= 5 && PPT_KEYS.tree.test(A.title)) add('tree', 0.76, T('Struktur oder Organigramm', 'Structure or org chart'));
+  // Boxes with a name, a price and features: packages to choose from.
+  const priced = units.filter(u => u.title && [u.value, ...u.lines].some(text => PPT_PRICE.test(text || ''))).length;
+  if (units.length >= 2 && units.length <= 4 && priced >= units.length * 0.6) add('options', 0.9, T(`${units.length} Varianten mit Preis`, `${units.length} options with a price`));
   if (PPT_KEYS.summary.test(A.title) && n >= 2) add('summary', 0.84, T('Zusammenfassung', 'Summary'));
 
-  if (A.columns) add('compare', PPT_KEYS.compare.test(`${titleText} ${A.columns.map(c => c.heading).join(' ')}`) ? 0.91 : 0.8, A.columns[0].heading ? T(`Zwei Spalten: „${A.columns[0].heading}“ und „${A.columns[1].heading}“`, `Two columns: “${A.columns[0].heading}” and “${A.columns[1].heading}”`) : T('Zwei Spalten nebeneinander', 'Two columns side by side'));
+  if (A.columns) {
+    // „compare“ shows the left side as the old way (dimmed, crossed out): only for before/after, pro/contra, old/new.
+    // Two variants to choose from are options; two columns of equal weight stay two text columns.
+    const heads = A.columns.map(c => c.heading).join(' ');
+    const pair = A.columns[0].heading ? T(`„${A.columns[0].heading}“ und „${A.columns[1].heading}“`, `“${A.columns[0].heading}” and “${A.columns[1].heading}”`) : '';
+    if (PPT_KEYS.compare.test(`${titleText} ${heads}`)) add('compare', 0.91, pair ? T(`Vergleich: ${pair}`, `Comparison: ${pair}`) : T('Zwei Spalten im Vergleich', 'Two columns compared'));
+    else add('compare', 0.66, pair ? T(`Zwei Spalten: ${pair}`, `Two columns: ${pair}`) : T('Zwei Spalten nebeneinander', 'Two columns side by side'));
+    if (A.columns.every(c => c.heading) && (PPT_KEYS.options.test(heads) || /\b(?:[AB12]|I{1,2})\s*[:–-]/.test(heads))) add('options', 0.9, T(`Zwei Varianten: ${pair}`, `Two options: ${pair}`));
+    if (A.columns.every(c => c.heading)) add('textcols', 0.8, T(`Zwei Spalten mit Überschrift: ${pair}`, `Two columns with headings: ${pair}`));
+    else add('textcols', 0.72, T('Zwei Textspalten', 'Two text columns'));
+  }
   if (A.sections && units.length < 2) {
     const count = A.sections.length;
     const long = A.sections.reduce((sum, s) => sum + s.text.length, 0) / count > 220;
@@ -964,6 +1077,9 @@ function pptRank(model, A, total) {
     if ((area >= 0.5 && A.text.length < 160) || (area >= 0.3 && !A.text)) add('fullbleed', 0.9, T('Großes Foto mit wenig Text', 'Large photo with little text'));
     else add('media', A.text ? 0.84 : 0.7, T('Bild und Text', 'Image and text'));
   }
+  // Paragraphs of whole sentences without bullets are running text: a text page, in columns when long.
+  const running = A.paras.filter(p => !/^(char|num)$/.test(p.bullet) && p.text.length >= 80 && /[.!?:]$/.test(p.text)).length;
+  if (!units.length && A.paras.length >= 2 && running >= A.paras.length * 0.6) add('prose', 0.85, T(`Fließtext in ${A.paras.length} Absätzen`, `Running text in ${A.paras.length} paragraphs`));
   if (avgLength > 150 || (list.length > 8 && avgLength > 70)) {
     add('text', 0.8, T('Längerer Fließtext', 'Longer body text'));
     add('prose', 0.82, T('Längerer Fließtext – als Textseite', 'Longer body text – as a text page'));
@@ -982,7 +1098,8 @@ function pptRank(model, A, total) {
   if (source.size >= 6) {
     for (const item of ranked.slice(0, 8)) {
       try {
-        const kept = pptWords(pptSlideText(convertPptSlide(model, item.layout).slide));
+        const built = convertPptSlide(model, item.layout);
+        const kept = pptWords([built.slide, ...built.more].map(part => pptSlideText(part)).join(' '));
         item.coverage = [...source].filter(word => kept.has(word)).length / source.size;
         item.score -= 0.6 * Math.max(0, 0.85 - item.coverage);
       } catch {
@@ -994,6 +1111,19 @@ function pptRank(model, A, total) {
 }
 
 const pptWords = text => new Set(String(text || '').toLowerCase().split(/[^a-zäöüß0-9]+/).filter(word => word.length >= 3));
+const pptTokens = text => new Set(String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(token => token.length >= 2));
+/** Every piece of text on a PowerPoint slide, as the user wrote it (the safety net for the notes). */
+const pptPieces = (model, A) => [
+  A.inherited ? '' : A.title,
+  A.subtitle,
+  A.eyebrow,
+  A.lead,
+  A.takeaway,
+  ...A.units.map(u => [u.value, u.date, u.title, u.role, u.text].filter(Boolean).join(' ')),
+  ...A.list.map(item => [item.raw || item.title, ...(item.section ? [item.text] : item.lines || [])].filter(Boolean).join(' ')),
+  ...(model.table || []).map(row => row.filter(Boolean).join(' · ')),
+  ...(model.smart?.items || []).map(item => [item.title, ...item.children.map(child => child.title)].join(' · ')),
+].filter(Boolean);
 const pptSourceText = (model, A) => [A.title, A.subtitle, A.eyebrow, A.lead, A.takeaway, ...A.units.flatMap(u => [u.value, u.date, u.title, u.text, u.name, u.role]), ...A.list.flatMap(item => [item.raw, ...(item.lines || [])]), ...(model.table || []).flat(), ...(model.smart?.items || []).flatMap(item => [item.title, ...item.children.map(child => child.title)]), ...(model.chart?.categories || [])].join(' ');
 /** Visible text of a built slide (notes and technical fields left out). */
 function pptSlideText(value, key = '') {
@@ -1045,6 +1175,11 @@ function pptIconPicker() {
 
 const pptValue = value => (Number.isFinite(value) ? formatNum(value, Number.isInteger(value) ? 0 : 1, LANG.base) : String(value ?? ''));
 const pptNumberOf = item => {
+  if (item.value && !item.title) {
+    // „1.200 Anfragen“: the number is the value, the word after it the label (units such as % or Mio. € stay).
+    const m = item.value.match(/^([~≈<>+\-\u2212]?\s?[€$]?\s?\d[\d.,']*)\s+([A-Za-zÄÖÜäöüß][\p{L}-]{2,}(?:\s[\p{L}-]+)?)$/u);
+    if (m && !/^(?:mio|mrd|tsd|std|stunden|tage|days|jahre|years|monate|months|wochen|weeks|minuten|min|euro|eur|prozent|percent|pp)\.?$/i.test(m[2])) return { value: m[1], label: m[2], text: item.text };
+  }
   if (item.value) return { value: item.value, label: item.title, text: item.text };
   const m = pptStripMarker(item.raw || item.title).match(/^([~≈<>+\-\u2212]?\s?[€$]?\s?\d[\d.,']*\s?(?:%|x|×|k|Mio\.?|Mrd\.?|Tsd\.?|€|\$|h|Std\.?|Tage|days|Jahre|years|pp)?\+?)\s*[:\u2013\u2014-]?\s*(.*)$/i);
   if (m && /\d/.test(m[1])) {
@@ -1078,7 +1213,11 @@ function convertPptSlide(model, layout) {
   const title = A.title || '';
   const leadText = A.lead || A.takeaway;
   if (A.lead && A.takeaway) overflow.push(A.takeaway);
-  const head = () => ({ ...(A.eyebrow ? { eyebrow: A.eyebrow } : {}), title, ...(A.subtitle && A.subtitle.length <= 80 ? { subtitle: A.subtitle } : {}), ...(leadText || (A.subtitle && A.subtitle.length > 80) ? { lead: leadText || A.subtitle } : {}) });
+  // Our subtitle is the second headline line, as large as the title: a long PowerPoint subtitle reads as the lead.
+  const shortSub = A.subtitle && A.subtitle.length <= 60 ? A.subtitle : '';
+  const leadLine = [shortSub ? '' : A.subtitle, leadText].filter(Boolean).join(' ');
+  const head = () => ({ ...(A.eyebrow ? { eyebrow: A.eyebrow } : {}), title, ...(shortSub ? { subtitle: shortSub } : {}), ...(leadLine ? { lead: leadLine } : {}) });
+  let more = [];
   const line = item => [item.date, item.value, item.title, item.text].filter(Boolean).join(' – ');
   // Text beside the cards: more items on open layouts, notes everywhere else – never silently dropped.
   if (A.units.length >= 2 && !model.smart && A.list.length) {
@@ -1105,17 +1244,24 @@ function convertPptSlide(model, layout) {
   let slide;
   switch (layout) {
     case 'title': {
-      const lines = [A.lead, ...A.list.map(item => item.raw), ...A.units.map(unit => [unit.title, unit.text].filter(Boolean).join(' ')), A.takeaway].filter(Boolean);
-      const eyebrow = A.eyebrow || lines.find(text => text.length <= 70 && /\b(19|20)\d{2}\b|·|\s\|\s/.test(text));
+      // Occasion and date („Steering Committee · 12 November 2026“) are the eyebrow, a few words the subtitle (set as
+      // large as the title), anything longer the lead.
+      const lines = [A.subtitle, A.lead, ...A.list.map(item => item.raw), ...A.units.map(unit => [unit.title, unit.text].filter(Boolean).join(' ')), A.takeaway].filter(Boolean);
+      const eyebrow = A.eyebrow || lines.find(text => text.length <= 80 && /\b(19|20)\d{2}\b|·|\s\|\s/.test(text));
       const rest = lines.filter(text => text !== eyebrow);
-      slide = { ...(eyebrow ? { eyebrow } : {}), title: title || rest.shift() || '', subtitle: A.subtitle || rest.shift() || '', ...(rest.length ? { lead: rest.join(' · ') } : {}) };
+      const main = title || rest.shift() || '';
+      const subtitle = rest[0] && rest[0].length <= 28 && !/[.:]$/.test(rest[0]) ? rest.shift() : '';
+      slide = { ...(eyebrow ? { eyebrow } : {}), title: main, ...(subtitle ? { subtitle } : {}), ...(rest.length ? { lead: rest.join(' · ') } : {}) };
       const image = A.big ? bigImage() : undefined;
       if (image) Object.assign(slide, { visual: 'image', image });
       break;
     }
     case 'chapter': {
       const m = title.match(/^(\d{1,2})[.:)\s]+(.+)$/);
-      slide = { title: m ? m[2] : title || A.list[0]?.raw || '', ...(m || A.number ? { number: m ? m[1] : A.number } : {}), ...(A.subtitle || A.lead || A.list[0] ? { lead: A.subtitle || A.lead || (title ? A.list.map(item => item.raw).join(' ') : '') } : {}) };
+      // The text on a section slide (above or below its title) says what the chapter is about: our lead.
+      const kicker = /^(?:kapitel|teil|abschnitt|chapter|part|section)\b/i.test(A.eyebrow) ? A.eyebrow : '';
+      const lead = [A.subtitle, A.lead, kicker ? '' : A.eyebrow, title ? A.list.map(item => item.raw).join(' ') : ''].find(Boolean) || '';
+      slide = { ...(kicker ? { eyebrow: kicker } : {}), title: m ? m[2] : title || A.list[0]?.raw || '', ...(m || A.number ? { number: m ? m[1] : A.number } : {}), ...(lead ? { lead } : {}) };
       break;
     }
     case 'statement': {
@@ -1133,8 +1279,10 @@ function convertPptSlide(model, layout) {
     case 'prose': {
       const lines = items.map(item => {
         if (item.section) return [`### ${item.title}`, ...item.lines.map(text => `- ${text}`)].join('\n');
-        if (item.unit && item.title && item.text) return `### ${item.title}\n${item.text}`;
-        return [item.raw || [item.title, item.text].filter(Boolean).join(': '), ...(item.raw ? item.lines || [] : [])].join(' ');
+        // A heading of its own becomes a subheading; a first sentence split off a paragraph stays in it.
+        if (item.unit && item.title && item.text) return item.headed ? `### ${item.title}\n${item.text}` : `${item.title} ${item.text}`;
+        // Sub-points stay a list under their paragraph.
+        return [item.raw || [item.title, item.text].filter(Boolean).join(': '), ...(item.raw ? (item.lines || []).map(text => `- ${text}`) : [])].join('\n');
       });
       const body = lines.join('\n') || A.text;
       slide = { ...head(), body, columns: body.length > 950 ? 3 : body.length > 380 ? 2 : 1 };
@@ -1148,9 +1296,14 @@ function convertPptSlide(model, layout) {
       break;
     case 'quote': {
       const texts = [...A.list.map(item => item.raw), ...A.units.flatMap(unit => [unit.title, unit.text]), A.lead].filter(Boolean);
-      const quote = texts.find(text => PPT_QUOTE.test(text)) || [...texts].sort((a, b) => b.length - a.length)[0] || title;
-      const attribution = texts.find(text => text !== quote && /^[\u2013\u2014-]\s*\S/.test(text)) || texts.find(text => text !== quote && text.length <= 80) || '';
-      const [name, ...role] = attribution.replace(/^[\u2013\u2014-]\s*/, '').split(/,\s*/);
+      // Without quotation marks the quote is the longest sentence – it may have been read as the title.
+      const quote = texts.find(text => PPT_QUOTE.test(text)) || [...texts, title].filter(text => text && !/^[\u2013\u2014-]\s*\S/.test(text)).sort((a, b) => b.length - a.length)[0] || title;
+      // Attribution: „– Name, Rolle“ in one line, or the name with the role in the line below.
+      const after = texts.filter(text => text !== quote && text.length <= 100);
+      const attribution = after.find(text => /^[\u2013\u2014-]\s*\S/.test(text)) || after[0] || '';
+      const clean = attribution.replace(/^[\u2013\u2014-]\s*/, '');
+      const next = after[after.indexOf(attribution) + 1];
+      const [name, ...role] = PPT_NAME.test(clean) && next && !/^[\u2013\u2014-]/.test(next) ? [clean, next] : clean.split(/,\s*/);
       const portrait = model.pictures.find(pic => pic.data && Math.abs(pic.w / pic.h - 1) < 0.5 && pic.w * pic.h < 0.12);
       slide = { quote: quote.replace(/^[\u201e"\u201c\u00bb\u00ab\u2018\u201a']+|[\u201c"\u201d\u00ab\u00bb\u2019']+$/g, '').trim(), ...(name ? { name: name.trim() } : {}), ...(role.length ? { role: role.join(', ').trim() } : {}), ...(portrait ? { image: imageRef(portrait.data) } : {}) };
       break;
@@ -1167,7 +1320,8 @@ function convertPptSlide(model, layout) {
       overflow.push(...items.slice(0, 12).filter(item => item.text.split(/\s+/).length > 8 || item.title.split(/\s+/).length > 5).map(line));
       break;
     case 'checklist':
-      slide = { ...head(), items: cap(items, 10).map(item => ({ title: pptStripMarker(item.title).replace(/\s*[(\[]?(erledigt|offen|in arbeit|done|open|in progress)[)\]]?\s*$/i, ''), ...(item.text ? { text: item.text } : {}), state: item.state || 'open', ...(item.date ? { tag: item.date } : {}) })) };
+      // „Budget freigeben – erledigt“: the status word becomes the state, not a line of text.
+      slide = { ...head(), items: cap(items, 10).map(item => ({ title: pptStripMarker(item.title).replace(/\s*[(\[]?(erledigt|offen|in arbeit|done|open|in progress)[)\]]?\s*$/i, ''), ...(item.text && !(pptStatus(item.text) && item.text.split(/\s+/).length <= 3) ? { text: item.text } : {}), state: item.state || 'open', ...(item.date ? { tag: item.date } : {}) })) };
       break;
     case 'process':
       slide = { ...head(), items: cap(items, 6).map(item => ({ icon: icon(item.title, item.text), ...plain(item) })) };
@@ -1193,12 +1347,13 @@ function convertPptSlide(model, layout) {
       break;
     case 'kpi':
       slide = { ...head(), items: cap(items, 6).map(pptNumberOf).map(item => ({ label: item.label, value: item.value || '–', ...(item.text ? { note: item.text } : {}) })) };
+      if (slide.items.length === 4 && slide.items.some(item => item.value.length >= 9)) slide.columns = 2;
       break;
     case 'rings':
       slide = { ...head(), items: cap(items, 4).map(pptNumberOf).map(item => ({ value: item.value || '0 %', label: item.label, ...(item.text ? { text: item.text } : {}) })) };
       break;
     case 'versus':
-      slide = { ...head(), items: cap(items, 3).map(pptNumberOf).map(item => ({ label: item.label, value: item.value || '–', ...(item.text ? { text: item.text } : {}) })), highlight: Math.min(items.length, 3) };
+      slide = { ...head(), items: cap(items, 3).map(pptNumberOf).map(item => ({ label: item.label, value: item.value || '–', ...(item.text ? { text: item.text } : {}) })) };
       break;
     case 'progress':
       slide = { ...head(), items: cap(items, 7).map(item => ({ title: item.title.replace(/\s*[:\u2013-]?\s*\d{1,3}(?:[.,]\d+)?\s?%\s*$/, ''), ...(item.text && !/^\d{1,3}(?:[.,]\d+)?\s?%$/.test(item.text.trim()) ? { text: item.text.replace(/\s*\d{1,3}(?:[.,]\d+)?\s?%\s*$/, '') } : {}), value: `${item.percent ?? 0} %`, ...(item.state === 'risk' ? { state: 'rot' } : item.state === 'done' ? { state: 'grün' } : {}) })) };
@@ -1230,13 +1385,28 @@ function convertPptSlide(model, layout) {
       slide = { ...head(), items: cap(items, 6).map(pptNumberOf).map(item => ({ label: item.label, value: item.value || '', ...(item.text ? { text: item.text } : {}) })) };
       break;
     case 'tree':
-      slide = { ...head(), core: model.smart?.core || pptShort(title, 4), coreicon: 'hub', items: cap(items, 5).map(item => ({ icon: icon(item.title, item.text), title: item.title, ...(item.lines?.length ? { features: item.lines.slice(0, 4).join(' | ') } : item.text ? { text: item.text } : {}) })) };
+    {
+      // An org chart from boxes: the top box is the head, the boxes below are the branches.
+      const top = A.hierarchy && !model.smart ? items[0] : null;
+      const branches = top ? items.slice(1) : items;
+      slide = { ...head(), core: model.smart?.core || top?.title || pptShort(title, 4), coreicon: 'hub', ...(top?.text ? { centerlabel: top.text } : {}), items: cap(branches, 5).map(item => ({ icon: icon(item.title, item.text), title: item.title, ...(item.lines?.length > 1 ? { features: item.lines.slice(0, 4).join(' | ') } : item.text ? { text: item.text } : {}) })) };
+    }
       break;
     case 'venn':
       slide = { ...head(), items: cap(items, 3).map(plain), ...(model.smart?.core ? { core: model.smart.core } : {}) };
       break;
     case 'options':
-      slide = { ...head(), items: cap(items, 4).map(item => ({ title: item.title, ...(item.value ? { value: item.value } : {}), ...(item.lines?.length ? { features: item.lines.slice(0, 5).join(' | ') } : item.text ? { text: item.text } : {}) })), highlight: Math.min(2, items.length) };
+      // No highlight: which variant is recommended is not in the PowerPoint.
+      slide = {
+        ...head(),
+        items: cap(items, 4).map(item => {
+          // The price line of a package is its value, the other lines its features.
+          const price = item.value || (item.lines || []).find(text => PPT_PRICE.test(text) && text.length <= 30) || '';
+          const lines = (item.lines || []).filter(text => text !== price);
+          overflow.push(...lines.slice(5));
+          return { title: item.title, ...(price ? { value: price } : {}), ...(lines.length ? { features: lines.slice(0, 5).join(' | ') } : item.text && item.text !== price ? { text: item.text } : {}) };
+        }),
+      };
       break;
     case 'summary': {
       const kpis = items.filter(item => item.value).slice(0, 4);
@@ -1245,17 +1415,31 @@ function convertPptSlide(model, layout) {
       slide = { ...head(), items: cap(points.filter(item => item !== recommendation), 4).map(item => ({ icon: icon(item.title, item.text), ...plain(item) })), ...(kpis.length ? { kpis: kpis.map(item => ({ value: item.value, label: item.title })) } : {}), ...(recommendation ? { recommendation: line(recommendation) } : {}) };
       break;
     }
-    case 'table':
+    case 'table': {
+      let labels;
+      let rows;
       if (model.table) {
         const width = Math.max(...model.table.map(row => row.length));
-        const rows = model.table.map(row => [...row, ...Array(width - row.length).fill('')]);
-        slide = { ...head(), labels: rows[0].map(cell => cell || ' ').join(' | '), items: cap(rows.slice(1).map(row => ({ title: row[0] || '–', values: row.slice(1).map(cell => cell || '–').join(' | '), raw: row.join(' ') })), 9).map(({ raw, ...row }) => row) };
+        const cells = model.table.map(row => [...row, ...Array(width - row.length).fill('')]);
+        labels = cells[0].map(cell => cell || ' ').join(' | ');
+        rows = cells.slice(1).map(row => ({ title: row[0] || '–', values: row.slice(1).map(cell => cell || '–').join(' | ') }));
       } else if (model.chart && model.chart.series.length > 1) {
-        slide = { ...head(), labels: ['', ...model.chart.series.map(s => s.name || '')].join(' | '), items: cap(model.chart.categories.map((cat, i) => ({ title: String(cat), values: model.chart.series.map(s => `${pptValue(s.values[i])}${model.chart.unit ? ` ${model.chart.unit}` : ''}`).join(' | '), raw: String(cat) })), 9).map(({ raw, ...row }) => row) };
+        labels = ['', ...model.chart.series.map(s => s.name || '')].join(' | ');
+        rows = model.chart.categories.map((cat, i) => ({ title: String(cat), values: model.chart.series.map(s => `${pptValue(s.values[i])}${model.chart.unit ? ` ${model.chart.unit}` : ''}`).join(' | ') }));
       } else {
-        slide = { ...head(), labels: `${T('Punkt', 'Point')} | ${T('Details', 'Details')}`, items: cap(items, 9).map(item => ({ title: item.title, values: item.text || item.value || '–' })) };
+        labels = `${T('Punkt', 'Point')} | ${T('Details', 'Details')}`;
+        rows = items.map(item => ({ title: item.title, values: item.text || item.value || '–' }));
       }
+      // About seven rows fit a slide. A longer table continues on further slides with the same header – the rows are
+      // data and stay visible, evenly split (12 rows: 6 + 6).
+      const parts = Math.max(1, Math.ceil(rows.length / 7));
+      const size = Math.ceil(rows.length / parts);
+      const chunks = Array.from({ length: parts }, (_, i) => rows.slice(i * size, (i + 1) * size));
+      const named = i => (parts > 1 ? `${title || T('Tabelle', 'Table')} (${i + 1}/${parts})` : title);
+      slide = { ...head(), title: named(0), labels, items: chunks[0] };
+      more = chunks.slice(1).map((chunk, i) => ({ layout: 'table', title: named(i + 1), labels, items: chunk }));
       break;
+    }
     case 'columns':
     case 'chart':
     case 'donut':
@@ -1264,7 +1448,8 @@ function convertPptSlide(model, layout) {
         const top = slide.items.reduce((best, item) => (parseNum(item.value) > parseNum(best.value) ? item : best));
         Object.assign(slide, { center: top.value, centerlabel: top.label });
       } else if (model.chart?.series[0]?.name && model.chart.series[0].name !== title) slide.unit = model.chart.series[0].name;
-      if (model.chart && model.chart.series.length > 1) overflow.push(T(`Weitere Reihen im Original: ${model.chart.series.slice(1).map(s => s.name).join(', ')}`, `More series in the original: ${model.chart.series.slice(1).map(s => s.name).join(', ')}`));
+      if (model.chart && model.chart.series.length > 1) overflow.push(...model.chart.series.slice(1).map(s => `${s.name || T('Reihe', 'Series')}: ${model.chart.categories.map((cat, i) => `${cat} ${pptValue(s.values[i])}${model.chart.unit ? ` ${model.chart.unit}` : ''}`).join(' · ')}`));
+      if (chartRows().length > slide.items.length) overflow.push(...chartRows().slice(slide.items.length).map(row => `${row.label}: ${row.value}`));
       break;
     case 'line':
       slide = model.chart
@@ -1272,7 +1457,19 @@ function convertPptSlide(model, layout) {
         : { ...head(), labels: chartRows().map(row => row.label).join(' | '), items: [{ label: title || T('Reihe', 'Series'), values: chartRows().map(row => row.value).join(' | ') }] };
       break;
     case 'people':
-      slide = { ...head(), items: cap(items, 6).map(item => ({ name: item.name || item.title, ...(item.role || item.text ? { role: item.role || pptShort(item.text, 8) } : {}), ...(item.role && item.text ? { text: item.text } : {}), ...(item.image ? { image: imageRef(item.image) } : {}) })) };
+      slide = {
+        ...head(),
+        items: cap(items, 6).map(item => {
+          // „Vorsitz: Petra Hoffmann“ – the person is the part that is a name, the other part the role.
+          const swap = !item.name && !PPT_NAME.test(item.title || '') && PPT_NAME.test(item.text || '');
+          const role = item.role || (swap ? item.title : item.text && item.text.split(/\s+/).length <= 8 ? item.text : '');
+          const text = item.role ? item.text : !swap && item.text !== role ? item.text : '';
+          return { name: item.name || (swap ? item.text : item.title), ...(role ? { role } : {}), ...(text ? { text } : {}), ...(item.image ? { image: imageRef(item.image) } : {}) };
+        }),
+      };
+      break;
+    case 'sequence':
+      slide = { ...head(), items: cap(items, 5).map(item => ({ ...(item.image ? { visual: 'image', image: imageRef(item.image) } : { visual: 'icon', icon: icon(item.title, item.text) }), title: [item.title, item.text].filter(Boolean).join(' – ') })) };
       break;
     case 'media': {
       const image = bigImage();
@@ -1287,11 +1484,16 @@ function convertPptSlide(model, layout) {
       break;
     }
     case 'closing': {
-      const texts = items.map(item => item.raw || item.title).concat(A.lead ? [A.lead] : []);
+      // „anna@… · +49 …“ are two contacts; a short line without a colon is the second headline line, „Fragen? Gerne an:“
+      // leads into the contacts.
+      const texts = items.flatMap(item => [item.raw || item.title, ...(item.lines?.length ? item.lines : item.text ? [item.text] : [])]).filter(Boolean).concat(A.lead ? [A.lead] : []).flatMap(text => (PPT_CONTACT.test(text) && /\s[·|]\s/.test(text) ? text.split(/\s[·|]\s/) : [text]));
       const contacts = texts.filter(text => PPT_CONTACT.test(text));
       const rest = texts.filter(text => !contacts.includes(text));
-      const sub = A.subtitle || (rest[0] && rest[0].split(/\s+/).length <= 4 ? rest.shift() : '');
-      slide = { title: title || L('thanks'), ...(sub ? { subtitle: sub } : {}), ...(rest.length ? { lead: rest.join(' ') } : {}), ...(contacts.length ? { contacts: contacts.slice(0, 4).map(text => ({ title: text })) } : {}) };
+      const sub = A.subtitle || (rest[0] && rest[0].split(/\s+/).length <= 4 && !/:$/.test(rest[0]) ? rest.shift() : '');
+      // A picture on the closing slide (QR code, logo of the event) is its image.
+      const picture = model.pictures.find(pic => pic.data && !pic.chrome && pic.w * pic.h < 0.2);
+      slide = { title: title || L('thanks'), ...(sub ? { subtitle: sub } : {}), ...(rest.length ? { lead: rest.join(' ') } : {}), ...(contacts.length ? { contacts: contacts.slice(0, 4).map(text => ({ title: text })) } : {}), ...(picture ? { image: imageRef(picture.data) } : {}) };
+      overflow.push(...contacts.slice(4));
       break;
     }
     default:
@@ -1302,9 +1504,19 @@ function convertPptSlide(model, layout) {
     if (PPT_SOURCE_LAYOUTS.has(layout)) slide.source = A.source;
     else overflow.push(`${T('Quelle', 'Source')}: ${A.source}`);
   }
-  const notes = [model.notes, overflow.filter(Boolean).length ? `${T('Weitere Inhalte aus der PowerPoint-Folie:', 'More content from the PowerPoint slide:')}\n${overflow.filter(Boolean).map(text => `- ${text}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+  // Nothing is lost silently: every piece of the PowerPoint slide the layout does not show goes into the notes.
+  const shown = pptTokens([slide, ...more].map(item => pptSlideText(item)).concat(overflow).join(' '));
+  for (const piece of pptPieces(model, A)) {
+    const tokens = [...pptTokens(pptStripMarker(piece))];
+    if (tokens.length && tokens.filter(token => shown.has(token)).length < tokens.length * 0.6) {
+      overflow.push(piece);
+      tokens.forEach(token => shown.add(token));
+    }
+  }
+  const moved = overflow.filter(Boolean);
+  const notes = [model.notes, moved.length ? `${T('Weitere Inhalte aus der PowerPoint-Folie:', 'More content from the PowerPoint slide:')}\n${moved.map(text => `- ${text}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
   const prune = value => (Array.isArray(value) ? value.map(prune) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => [k, prune(v)])) : value);
-  return { slide: prune({ layout, ...slide, notes }), assets };
+  return { slide: prune({ layout, ...slide, notes }), assets, more: more.map(prune), moved: moved.length };
 }
 
 /* Dialog ------------------------------------------------------------------------------------------ */
@@ -1352,13 +1564,14 @@ function openPptxImport(file) {
     const hidden = models.filter(model => model.hidden).length;
     const steps = models.filter(model => model.buildOf !== undefined || model.repeatOf !== undefined).length;
     modal.querySelector('.kn-ppt-sub').textContent = T(`${models.length} Folien gefunden${hidden ? ` (${hidden} ausgeblendet)` : ''}${steps ? ` \u00b7 ${steps} Aufbau-Schritte/Wiederholungen abgew\u00e4hlt` : ''} \u00b7 je Folie ein Vorschlag mit Begr\u00fcndung, frei \u00e4nderbar`, `${models.length} slides found${hidden ? ` (${hidden} hidden)` : ''}${steps ? ` \u00b7 ${steps} build-up steps/repeats unticked` : ''} \u00b7 one suggestion with reason per slide, change it freely`);
-    models.forEach(model => (choices[model.index] = { pick: !model.hidden && model.buildOf === undefined && model.repeatOf === undefined, layout: model.rank[0]?.layout || 'bullets' }));
+    // Hidden slides come along and stay hidden while presenting (as in PowerPoint); build-up steps and repeats do not.
+    models.forEach(model => (choices[model.index] = { pick: model.buildOf === undefined && model.repeatOf === undefined, layout: model.rank[0]?.layout || 'bullets', why: `${T('Erkannt: ', 'Detected: ')}${model.rank[0]?.why || ''}`, extra: 0 }));
     body.innerHTML = `<div class="kn-ppt-list">${models
       .map(model => {
         const shown = model.pictures.filter(pic => pic.data && !pic.chrome).length;
-        const badges = [model.hidden && T('ausgeblendet', 'hidden'), model.buildOf !== undefined && T(`Aufbau-Schritt \u2013 vollst\u00e4ndig auf Folie ${pad(model.buildOf + 1)}`, `Build-up step \u2013 complete on slide ${pad(model.buildOf + 1)}`), model.repeatOf !== undefined && T(`Wiederholung von Folie ${pad(model.repeatOf + 1)}`, `Repeats slide ${pad(model.repeatOf + 1)}`), model.table && T('Tabelle', 'Table'), model.chart && T('Diagramm', 'Chart'), model.smart && 'SmartArt', shown && `${T('Bilder', 'Images')} \u00d7${shown}`, model.notes && T('Notizen', 'Notes')].filter(Boolean);
+        const badges = [model.hidden && T('ausgeblendet – bleibt ausgeblendet', 'hidden – stays hidden'), model.buildOf !== undefined && T(`Aufbau-Schritt \u2013 vollst\u00e4ndig auf Folie ${pad(model.buildOf + 1)}`, `Build-up step \u2013 complete on slide ${pad(model.buildOf + 1)}`), model.repeatOf !== undefined && T(`Wiederholung von Folie ${pad(model.repeatOf + 1)}`, `Repeats slide ${pad(model.repeatOf + 1)}`), model.table && T('Tabelle', 'Table'), model.chart && T('Diagramm', 'Chart'), model.smart && 'SmartArt', shown && `${T('Bilder', 'Images')} \u00d7${shown}`, model.notes && T('Notizen', 'Notes')].filter(Boolean);
         const preview = [model.A.lead, ...pptItemsOf(model, model.A).slice(0, 4).map(item => [item.value || item.date, item.title].filter(Boolean).join(' '))].filter(Boolean).join(' \u00b7 ');
-        return `<div class="kn-ppt-row" data-row="${model.index}"><label class="kn-ppt-check"><input type="checkbox" data-pick="${model.index}"${choices[model.index].pick ? ' checked' : ''}><b>${pad(model.index + 1)}</b></label><div class="kn-ppt-src"><strong>${esc(model.A.title || model.subtitle || T('(ohne Titel)', '(untitled)'))}</strong><span>${esc(preview.slice(0, 170))}</span>${badges.length ? `<em>${badges.map(badge => `<i>${esc(badge)}</i>`).join('')}</em>` : ''}</div><span class="kn-ppt-arrow">${icon('arrowForward')}</span><div class="kn-ppt-map"><select data-layout="${model.index}">${options(model)}</select><small class="kn-ppt-why">${esc(T('Erkannt: ', 'Detected: '))}${esc(model.rank[0]?.why || '')}</small></div>${thumbHTML()}</div>`;
+        return `<div class="kn-ppt-row" data-row="${model.index}"><label class="kn-ppt-check"><input type="checkbox" data-pick="${model.index}"${choices[model.index].pick ? ' checked' : ''}><b>${pad(model.index + 1)}</b></label><div class="kn-ppt-src"><strong>${esc(model.A.title || model.subtitle || T('(ohne Titel)', '(untitled)'))}</strong><span>${esc(preview.slice(0, 170))}</span>${badges.length ? `<em>${badges.map(badge => `<i>${esc(badge)}</i>`).join('')}</em>` : ''}</div><span class="kn-ppt-arrow">${icon('arrowForward')}</span><div class="kn-ppt-map"><select data-layout="${model.index}">${options(model)}</select><small class="kn-ppt-why"></small></div>${thumbHTML()}</div>`;
       })
       .join('')}</div>`;
     modal.querySelector('.kn-modal-foot').hidden = false;
@@ -1367,11 +1580,16 @@ function openPptxImport(file) {
   }
   function drawThumb(index) {
     const row = body.querySelector(`[data-row="${index}"]`);
-    const canvas = row?.querySelector('.kn-thumb-canvas');
+    if (!row) return;
+    const { slide, assets, more, moved } = convertPptSlide(models[index], choices[index].layout);
+    Object.assign(DECK.assets, assets);
+    // The reason says what happens: a long table on several slides, what the layout cannot show in the notes.
+    choices[index].extra = more.length;
+    const what = [more.length && T(`auf ${more.length + 1} Folien verteilt`, `split over ${more.length + 1} slides`), moved && T(`${moved} ${moved === 1 ? 'Inhalt' : 'Inhalte'} in den Notizen`, `${moved} ${moved === 1 ? 'item' : 'items'} in the notes`)].filter(Boolean);
+    row.querySelector('.kn-ppt-why').textContent = [choices[index].why, ...what].join(' \u00b7 ');
+    const canvas = row.querySelector('.kn-thumb-canvas');
     if (!canvas) return;
     canvas.querySelectorAll('.kn-slide').forEach(el => el.remove());
-    const { slide, assets } = convertPptSlide(models[index], choices[index].layout);
-    Object.assign(DECK.assets, assets);
     try {
       const view = withUid(localized(slide));
       const { el, builds } = slideElementFor(view, S.index, { static: true, fit: fitFor(view, S.index) });
@@ -1382,10 +1600,10 @@ function openPptxImport(file) {
     }
   }
   function update() {
-    const count = choices.filter(choice => choice && choice.pick).length;
+    const count = choices.filter(choice => choice && choice.pick).reduce((sum, choice) => sum + 1 + choice.extra, 0);
     modal.querySelector('[data-ppt-go] span').textContent = T(`${count} Folien \u00fcbernehmen`, `Import ${count} slides`);
     modal.querySelector('[data-ppt-go]').disabled = !count;
-    modal.querySelector('[data-ppt-all]').checked = count === models.length;
+    modal.querySelector('[data-ppt-all]').checked = choices.every(choice => !choice || choice.pick);
   }
   modal.addEventListener('change', event => {
     const target = event.target;
@@ -1394,7 +1612,7 @@ function openPptxImport(file) {
       const index = Number(target.dataset.layout);
       choices[index].layout = target.value;
       const reason = models[index].rank.find(item => item.layout === target.value);
-      target.parentElement.querySelector('.kn-ppt-why').textContent = reason ? `${T('Passt, weil: ', 'Fits because: ')}${reason.why}` : T('Eigene Wahl', 'Your choice');
+      choices[index].why = reason ? `${T('Passt, weil: ', 'Fits because: ')}${reason.why}` : T('Eigene Wahl', 'Your choice');
       drawThumb(index);
     } else if (target.dataset.pptAll !== undefined) {
       choices.forEach(choice => choice && (choice.pick = target.checked));
@@ -1407,12 +1625,14 @@ function openPptxImport(file) {
     if (!picked.length) return;
     const replace = modal.querySelector('[data-ppt-replace]').checked;
     pushUndo();
-    const slides = picked.map(model => {
-      const { slide, assets } = convertPptSlide(model, choices[model.index].layout);
+    const slides = picked.flatMap(model => {
+      const { slide, assets, more } = convertPptSlide(model, choices[model.index].layout);
       Object.assign(DECK.assets, assets);
-      // Slides hidden in PowerPoint stay hidden while presenting.
-      if (model.hidden) slide.hidden = 'yes';
-      return ensureSlideId(withUid(slide));
+      return [slide, ...more].map(part => {
+        // Slides hidden in PowerPoint stay hidden while presenting.
+        if (model.hidden) part.hidden = 'yes';
+        return ensureSlideId(withUid(part));
+      });
     });
     closeModal();
     const at = replace ? 0 : S.index + 1;
