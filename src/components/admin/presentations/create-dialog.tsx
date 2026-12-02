@@ -103,7 +103,7 @@ export function CreateDialog({ request, websiteLanguage, onClose, onCreated }: {
   }
 
   const sources: [CreateSource, typeof Presentation, string, string][] = [
-    ["start", LayoutTemplate, t("Startfolge"), t("Sechs Folien mit Ablauf, Kernaussage und nächsten Schritten.")],
+    ["start", LayoutTemplate, t("Startfolge"), t("Fertige Folien im Markenlook, zum Anpassen und Ergänzen.")],
     ["blank", Square, t("Leer"), t("Nur eine Titelfolie; Vorlagen kommen aus der Bibliothek.")],
     ["script", FileText, t("Folienskript"), t("Einfügen, als .md/.txt hochladen oder eine Offline-Datei (.html) zurückholen.")],
     ["pptx", FileUp, t("PowerPoint"), t("Eine .pptx-Datei übernehmen, so weit das Studio es kann.")],

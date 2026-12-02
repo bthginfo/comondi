@@ -1,6 +1,6 @@
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -15,7 +15,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 const repository = process.cwd();
 const root = mkdtempSync(path.join(tmpdir(), 'ws-presentation-studio-'));
-process.on('exit', () => { try { unlinkSync(path.join(root, 'src')); } catch { /* not linked */ } rmSync(root, { recursive: true, force: true }); });
+process.on('exit', () => { for (const link of linked) try { unlinkSync(link); } catch { /* not linked */ } rmSync(root, { recursive: true, force: true }); });
 const serverOnly = pathToFileURL(path.resolve('node_modules/server-only/empty.js')).href;
 const stub = (name: string, code: string) => { writeFileSync(path.join(root, name), code); return pathToFileURL(path.join(root, name)).href; };
 const nextHeaders = stub('next-headers.cjs', 'const jar=globalThis.__presentationCookies=new Map();exports.cookies=async()=>({has:name=>jar.has(name),get:name=>jar.has(name)?{name,value:jar.get(name)}:undefined,set:(name,value)=>{jar.set(name,value);},delete:name=>{jar.delete(name);}});exports.headers=async()=>new Map();');
@@ -26,8 +26,16 @@ registerHooks({
       : specifier === 'next/cache' ? { url: nextCache, shortCircuit: true } : next(specifier, context),
 });
 // Every data path of the website is `process.cwd()/.data` (src/lib/db.ts): the test works in the temporary directory,
-// which links the project's src/ for the files the studio reads at runtime (kit, brand package, fonts).
-symlinkSync(path.join(repository, 'src'), path.join(root, 'src'), 'dir');
+// which links the files the studio reads at runtime (kit and fonts). The project brand package (brands/site) stays out,
+// so the module is tested with the brand derived from the design settings and its generic start deck.
+const linked: string[] = [];
+const studioFolder = 'src/lib/presentation-studio';
+const links = [...readdirSync(path.join(repository, studioFolder)).filter(name => name !== 'brands').map(name => path.join(studioFolder, name)), path.join(studioFolder, 'brands/neutral'), 'src/assets/flyer-fonts'];
+for (const entry of links) {
+  mkdirSync(path.dirname(path.join(root, entry)), { recursive: true });
+  symlinkSync(path.join(repository, entry), path.join(root, entry));
+  linked.push(path.join(root, entry));
+}
 process.chdir(root);
 const jar = () => (globalThis as unknown as { __presentationCookies: Map<string, string> }).__presentationCookies;
 

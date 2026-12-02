@@ -60,7 +60,7 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   // Create dialog
   "Die Datei ist zu groß für ein Folienskript.": "The file is too large for a deck script.",
   "Startfolge": "Starter deck",
-  "Sechs Folien mit Ablauf, Kernaussage und nächsten Schritten.": "Six slides with agenda, key message and next steps.",
+  "Fertige Folien im Markenlook, zum Anpassen und Ergänzen.": "Ready-made slides in the brand's look, to adapt and extend.",
   "Leer": "Blank",
   "Nur eine Titelfolie; Vorlagen kommen aus der Bibliothek.": "Just a title slide; templates come from the library.",
   "Folienskript": "Deck script",

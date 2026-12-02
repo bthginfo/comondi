@@ -9,7 +9,7 @@ import { presentationStudioEnabledIn } from "./enabled";
 import { assetInfo, assetLimits, inspectAsset, readAsset, removeAssets, storeAsset, toDataUrl } from "./assets";
 import { deckFacts, mergeScripts, normalizeScript, slideLabel } from "./merge";
 import { validateDeck } from "./validate";
-import { pinnedConfigOf, currentLogo } from "./studio";
+import { pinnedConfigOf, currentLogo, siteStartDeck } from "./studio";
 import {
   AUTO_VERSION_MS, MAX_ASSETS, MAX_COMMENTS, MAX_LINKS, MAX_SLIDES, MAX_STORED_FILES, MAX_THUMBNAIL_BYTES, MAX_VERSIONS, MERGE_BASES, PENDING_ASSET_MS, PRESENCE_TTL_MS,
   atLeast, titleSchema, type AssetRef, type ConflictChoice, type MergeConflict, type Person, type PresenceEntry, type PresentationAccess, type PresentationComment,
@@ -309,7 +309,11 @@ export async function buildPresentation(input: CreateInput, actor: Actor & { kin
   const title = titleSchema.parse(input.title);
   const lang = input.lang ?? (config.defaultWebsiteLanguage === "en" ? "en" : "de");
   let script: string;
-  if (input.source === "start") script = startDeck(title, lang, { name: config.name || "Website" });
+  if (input.source === "start") {
+    // The project's own start deck (brands/site) where there is one in this language, else the generic one.
+    const own = siteStartDeck(lang);
+    script = own ? rewriteTitle(own, title) : startDeck(title, lang, { name: config.name || "Website" });
+  }
   else if (input.source === "script" || input.source === "ai" || input.source === "agent" || input.source === "duplicate") {
     const checked = validateDeck(input.script ?? "", { tidy: input.source !== "duplicate" });
     if (!checked.ok) throw new AppError(checked.issues.filter(issue => issue.severity === "error").map(issue => issue.message).join(" "), 422);

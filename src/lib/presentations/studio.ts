@@ -71,11 +71,26 @@ export async function presentationBrand(brand: PresentationBrand) {
  * settings cannot express. Read once per server instance.
  */
 let extras: Partial<BrandInput> | null | undefined;
-function withSiteExtras<T extends BrandInput>(brand: T): T {
+function siteExtras(): Partial<BrandInput> | null {
   if (extras === undefined || process.env.NODE_ENV === "development") {
     const dir = path.join(/* turbopackIgnore: true */ process.cwd(), "src", "lib", "presentation-studio", "brands", "site");
     try { extras = existsSync(/* turbopackIgnore: true */ path.join(dir, "brand.json")) ? readBrand(dir) : null; } catch (error) { console.error("[presentation-studio] brands/site", error instanceof Error ? error.message : error); extras = null; }
   }
+  return extras;
+}
+
+/**
+ * The start deck of the project brand package (`deck` in brands/site/brand.json, e.g. co:mondi's four worlds) for a new
+ * presentation in the package's language; null without one, then the generic start deck of the store applies.
+ */
+export function siteStartDeck(lang: "de" | "en"): string | null {
+  const brand = siteExtras();
+  const deck = typeof brand?.deck === "string" ? brand.deck.trim() : "";
+  return deck && (brand?.lang ?? "de") === lang ? deck : null;
+}
+
+function withSiteExtras<T extends BrandInput>(brand: T): T {
+  const extras = siteExtras();
   if (!extras) return brand;
   const texts = { de: { ...(brand.texts?.de ?? {}), ...(extras.texts?.de ?? {}) }, en: { ...(brand.texts?.en ?? {}), ...(extras.texts?.en ?? {}) } };
   const fonts = extras.fonts && (extras.fonts as BrandInput["fonts"]).sans?.faces?.length ? extras.fonts as BrandInput["fonts"] : brand.fonts;

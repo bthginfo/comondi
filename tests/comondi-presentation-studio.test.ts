@@ -64,3 +64,27 @@ test('dry run writes nothing; apply needs a backup, checks the revision and keep
   const again = await runPresentationStudioActivation(store, { apply: true, backup: async () => assert.fail('no backup when nothing changes') });
   assert.equal(again.saved, false);
 });
+
+test('the co:mondi brand package: the start deck tells the four worlds, without figures, and new presentations use it', async () => {
+  const { readBrand } = await import('../src/lib/presentation-studio/kit-files.mjs');
+  const { parseDeck } = await import('../src/lib/presentation-studio/deck-format.mjs');
+  const { readFileSync } = await import('node:fs');
+  const brand = readBrand('src/lib/presentation-studio/brands/site') as { lang?: string; deck: string; css: string; claims: string[]; assets: Record<string, string> };
+  assert.equal(brand.lang, 'de');
+  const deck = parseDeck(brand.deck) as { meta: { lang?: string }; slides: { layout: string; title?: string; eyebrow?: string }[] };
+  assert.equal(deck.meta.lang, 'de');
+  const chapters = deck.slides.filter(slide => slide.layout === 'chapter');
+  assert.deepEqual(chapters.map(slide => slide.title), ['Projekte & Prozesse.', 'Agile Transformation.', 'Hybride Zusammenarbeit.', 'KI im Arbeitsalltag.']);
+  assert.deepEqual(chapters.map(slide => slide.eyebrow), ['Bewährte Welt', 'Moderne Welt', 'Hybride Welt', 'Nächste Welt']);
+  assert.equal(deck.slides[0].layout, 'title');
+  assert.equal(deck.slides.at(-1)!.layout, 'closing');
+  // No made-up figures, references or results: no numbers apart from the steps of the notes and the address.
+  const visible = brand.deck.split('\n').filter(line => !/^\s*(notes:|  [A-ZÄÖÜ])/.test(line)).join('\n');
+  assert.doesNotMatch(visible, /\d+\s*(%|Prozent|Kund|Projekte\b|Jahre)/);
+  // Planets, star field and ringed planet come from the package.
+  for (const motif of ['--cm-jupiter', '--cm-neptune', '--cm-saturn', '--cm-moon', '--cm-stars', 'is-rings']) assert.match(brand.css, new RegExp(motif));
+  assert.ok(brand.claims.includes('Wir verbinden Welten. Damit Wandel wirkt.'));
+  // "Startfolge" in the CMS takes the package's deck for presentations in its language.
+  const store = readFileSync('src/lib/presentations/store.ts', 'utf8');
+  assert.match(store, /const own = siteStartDeck\(lang\);\n    script = own \? rewriteTitle\(own, title\) : startDeck\(/);
+});
