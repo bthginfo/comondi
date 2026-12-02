@@ -1,0 +1,463 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {Client,StreamableHTTPClientTransport,UnauthorizedError,discoverOAuthServerInfo,type OAuthClientProvider,type OAuthDiscoveryState,type StoredOAuthClientInformation,type StoredOAuthTokens} from '@modelcontextprotocol/client';
+import {createAgentAccess,type AgentAudit} from '../src/lib/server/agents/access';
+import {agentHttp,type AgentToolAdapter} from '../src/lib/server/agents/transport';
+import {createAgentOAuth,consentProof,validConsentProof,OAUTH_COLLECTIONS,type RecordStore} from '../src/lib/server/agents/oauth';
+import {registerHttp,resourceMetadataHttp,revokeHttp,serverMetadataHttp,tokenHttp,type OAuthHttpDeps} from '../src/lib/server/agents/oauth-http';
+import {clientMetadataUrlProblem,fetchClientMetadataDocument,parseClientMetadataDocument,publicAddress,redirectMatches,redirectUriProblem,type ClientMetadataDocument} from '../src/lib/server/agents/client-metadata';
+import {defaultMcpControl,offeredMcpScopes,type McpControl,type McpScope} from '../src/lib/agents/model';
+import {consentReturnPath,MCP_OAUTH_PATHS,pickAuthorizationParams} from '../src/lib/agents/oauth';
+
+const origin='https://cms.test',resource=origin+'/api/mcp';
+const claude='https://claude.ai/oauth/mcp-oauth-client-metadata',claudeCode='https://claude.ai/oauth/claude-code-client-metadata',chatgpt='https://chatgpt.com/oauth/client.json';
+const documents:Record<string,unknown>={
+ [claude]:{client_id:claude,client_name:'Claude',client_uri:'https://claude.ai',redirect_uris:['https://claude.ai/api/mcp/auth_callback'],grant_types:['authorization_code','refresh_token','urn:ietf:params:oauth:grant-type:jwt-bearer'],response_types:['code'],token_endpoint_auth_method:'none'},
+ // As published by OpenAI: private_key_jwt as preference, "none" among the supported methods.
+ [chatgpt]:{client_id:chatgpt,client_uri:'https://chatgpt.com/',redirect_uris:['https://chatgpt.com/connector_platform_oauth_redirect'],token_endpoint_auth_method:'private_key_jwt',token_endpoint_auth_methods_supported:['none','private_key_jwt'],grant_types:['authorization_code','refresh_token','urn:ietf:params:oauth:grant-type:jwt-bearer'],response_types:['code'],client_name:'ChatGPT',jwks_uri:'https://chatgpt.com/oauth/jwks.json'},
+ [claudeCode]:{client_id:claudeCode,client_name:'Claude Code',redirect_uris:['http://localhost/callback','http://127.0.0.1/callback'],grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:'none'},
+};
+
+function memoryRecords(){
+ const data=new Map<string,unknown>(),key=(collection:string,id:string)=>collection+':'+id;
+ const store:RecordStore={
+  get:async<T>(collection:string,id:string)=>(data.has(key(collection,id))?structuredClone(data.get(key(collection,id))) as T:null),
+  set:async(collection,id,value)=>{data.set(key(collection,id),structuredClone(value));},
+  update:async<T>(collection:string,id:string,update:(current:T)=>T)=>{const k=key(collection,id);if(!data.has(k))return null;const next=update(structuredClone(data.get(k)) as T);data.set(k,structuredClone(next));return structuredClone(next);},
+  remove:async(collection,id)=>{data.delete(key(collection,id));},
+  list:async<T>(collection:string)=>[...data.entries()].filter(([k])=>k.startsWith(collection+':')).map(([,value])=>structuredClone(value) as T),
+  prune:async(collection,before,field)=>{for(const[k,value]of data)if(k.startsWith(collection+':')&&String((value as Record<string,unknown>)[field])<before)data.delete(k);},
+ };
+ return{data,store};
+}
+
+/** Agent access and authorization server as in production, with memory storage, a movable clock and the HTTP handlers as fetch. */
+function fixture({presentations=false}={}){
+ let control:McpControl=defaultMcpControl(),time=Date.parse('2026-12-01T10:00:00Z');
+ const audits:AgentAudit[]=[],records=memoryRecords(),now=()=>new Date(time).toISOString();
+ const repo={readControl:async()=>structuredClone(control),mutateControl:async(update:(previous:McpControl|null)=>McpControl)=>{control=update(structuredClone(control));return structuredClone(control);},audit:async(entry:AgentAudit)=>{audits.push(entry);},lastUsage:async()=>({})};
+ const access=createAgentAccess({...repo,oauthAccess:(keyId,token,at)=>oauth.accessToken(keyId,token,at)},now);
+ const metadataFetches:string[]=[];
+ const oauth=createAgentOAuth({access,records:records.store,audit:repo.audit,now,clientMetadata:async clientId=>{metadataFetches.push(clientId);if(!documents[clientId])throw new (await import('../src/lib/server/agents/client-metadata')).ClientMetadataError('not found');return parseClientMetadataDocument(clientId,documents[clientId]);}});
+ const offered=()=>offeredMcpScopes(presentations);
+ const discovery=async()=>({enabled:control.enabled,origin,scopes:offered(),name:'Test'});
+ const deps:OAuthHttpDeps={oauth,discovery,limit:async()=>{}};
+ let reads=0;
+ const adapter:AgentToolAdapter={workspace:async()=>{reads++;return{revision:3,pages:[]};},page:async()=>({}),help:async()=>({}),updateText:async()=>({saved:'draft'}),createPage:async()=>({saved:'draft'}),createSocial:async()=>({}),analytics:async()=>({})};
+ const mcp=(request:Request)=>agentHttp(request,{access,adapter,origin:async()=>origin,limit:async()=>{},safeError:()=>'Rejected',challenge:async()=>control.enabled?{resourceMetadata:origin+MCP_OAUTH_PATHS.resourceMetadata,scope:'cms:read cms:draft'}:null});
+ const fetcher=(async(input:RequestInfo|URL,init?:RequestInit)=>{
+  const request=new Request(input instanceof Request?input:String(input),init),path=new URL(request.url).pathname;
+  if(path==='/.well-known/oauth-protected-resource/api/mcp'||path==='/.well-known/oauth-protected-resource')return resourceMetadataHttp(request,deps);
+  if(path==='/.well-known/oauth-authorization-server')return serverMetadataHttp(request,deps);
+  if(path===MCP_OAUTH_PATHS.token)return tokenHttp(request,deps);
+  if(path===MCP_OAUTH_PATHS.register)return registerHttp(request,deps);
+  if(path===MCP_OAUTH_PATHS.revoke)return revokeHttp(request,deps);
+  if(path==='/api/mcp')return mcp(request);
+  return new Response('not found',{status:404});
+ }) as typeof fetch;
+ const enable=async()=>{await access.admin({action:'settings',baseRevision:control.revision,enabled:true},'admin');};
+ const approve=(params:URLSearchParams|Record<string,string>,scopes:McpScope[]=['cms:read','cms:draft'],lifetime='30')=>oauth.decide(pickAuthorizationParams(params instanceof URLSearchParams?params:new URLSearchParams(params)),{approve:true,scopes,lifetime,label:'Claude (claude.ai)',owner:'admin'},{origin,offered:offered()});
+ const token=(form:Record<string,string>,headers:Record<string,string>={})=>fetcher(origin+MCP_OAUTH_PATHS.token,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',...headers},body:new URLSearchParams(form)});
+ return{access,oauth,records,audits,fetcher,enable,approve,token,deps,mcp,metadataFetches,get control(){return control;},get reads(){return reads;},advance:(ms:number)=>{time+=ms;}};
+}
+type Fixture=ReturnType<typeof fixture>;
+
+const verifier='v'.repeat(20)+'-verifier-with-enough-entropy-1234567890';
+const challenge=createHash('sha256').update(verifier).digest('base64url');
+async function registerClient(f:Fixture,metadata:Record<string,unknown>={}){
+ const response=await f.fetcher(origin+MCP_OAUTH_PATHS.register,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({client_name:'Test Agent',redirect_uris:['https://agent.test/callback'],token_endpoint_auth_method:'none',...metadata})});
+ return{status:response.status,body:await response.json() as Record<string,string>};
+}
+const authorizeParams=(clientId:string,extra:Record<string,string>={})=>({response_type:'code',client_id:clientId,redirect_uri:'https://agent.test/callback',code_challenge:challenge,code_challenge_method:'S256',state:'s1',scope:'cms:read cms:draft',resource,...extra});
+async function codeFor(f:Fixture,clientId:string,extra:Record<string,string>={},scopes?:McpScope[]){
+ const {redirect}=await f.approve(authorizeParams(clientId,extra),scopes);
+ return new URL(redirect).searchParams.get('code')!;
+}
+async function tokensFor(f:Fixture,clientId:string,scopes?:McpScope[]){
+ const code=await codeFor(f,clientId,{},scopes);
+ const response=await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_id:clientId,resource});
+ assert.equal(response.status,200);
+ return await response.json() as {access_token:string;refresh_token:string;expires_in:number;scope:string;token_type:string};
+}
+const mcpCall=(f:Fixture,headers:Record<string,string>)=>f.fetcher(resource,{method:'POST',headers:{'content-type':'application/json',accept:'application/json, text/event-stream',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})});
+
+/** An OAuth client provider like a real MCP client keeps it (memory only). */
+class TestProvider implements OAuthClientProvider{
+ info?:StoredOAuthClientInformation;saved?:StoredOAuthTokens;verifier='';discovery?:OAuthDiscoveryState;authorizationUrl?:URL;
+ constructor(public redirect='https://agent.test/callback',public clientMetadataUrl?:string){}
+ get redirectUrl(){return this.redirect;}
+ get clientMetadata(){return{client_name:'SDK Test Agent',redirect_uris:[this.redirect],grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:'none'};}
+ state(){return 'sdk-state';}
+ clientInformation(){return this.info;}
+ saveClientInformation(info:StoredOAuthClientInformation){this.info=info;}
+ tokens(){return this.saved;}
+ saveTokens(tokens:StoredOAuthTokens){this.saved=tokens;}
+ redirectToAuthorization(url:URL){this.authorizationUrl=url;}
+ saveCodeVerifier(value:string){this.verifier=value;}
+ codeVerifier(){return this.verifier;}
+ saveDiscoveryState(state:OAuthDiscoveryState){this.discovery=state;}
+ discoveryState(){return this.discovery;}
+}
+/** The whole sign-in as an MCP client runs it: 401, discovery, registration (or CIMD), consent, callback, connect. */
+async function sdkSignIn(f:Fixture,provider:TestProvider,scopes?:McpScope[]){
+ const first=new Client({name:'sdk-test',version:'1.0.0'});
+ await assert.rejects(()=>first.connect(new StreamableHTTPClientTransport(new URL(resource),{authProvider:provider,fetch:f.fetcher})),(error:unknown)=>error instanceof UnauthorizedError);
+ assert.ok(provider.authorizationUrl,'the client was sent to the consent page');
+ assert.equal(provider.authorizationUrl.origin+provider.authorizationUrl.pathname,origin+MCP_OAUTH_PATHS.authorize);
+ const {redirect}=await f.approve(provider.authorizationUrl.searchParams,scopes);
+ const callback=new URL(redirect);
+ const transport=new StreamableHTTPClientTransport(new URL(resource),{authProvider:provider,fetch:f.fetcher});
+ await transport.finishAuth(callback.searchParams);
+ const client=new Client({name:'sdk-test',version:'1.0.0'});
+ await client.connect(new StreamableHTTPClientTransport(new URL(resource),{authProvider:provider,fetch:f.fetcher}));
+ return{client,callback};
+}
+
+test('discovery: protected resource and authorization server metadata, validated by the official client; 404 while agent access is off',async()=>{
+ const f=fixture({presentations:true});
+ for(const path of ['/.well-known/oauth-protected-resource/api/mcp','/.well-known/oauth-authorization-server'])assert.equal((await f.fetcher(origin+path)).status,404,path+' while off');
+ await f.enable();
+ const prm=await (await f.fetcher(origin+'/.well-known/oauth-protected-resource/api/mcp')).json();
+ assert.equal(prm.resource,resource);assert.deepEqual(prm.authorization_servers,[origin]);assert.deepEqual(prm.bearer_methods_supported,['header']);
+ assert.ok(prm.scopes_supported.includes('presentations:write'),'presentation scopes while the studio is on');assert.ok(!prm.scopes_supported.includes('offline_access'));
+ const info=await discoverOAuthServerInfo(resource,{fetchFn:f.fetcher});
+ const as=info.authorizationServerMetadata!;
+ assert.equal(as.issuer,origin);assert.equal(as.authorization_endpoint,origin+'/admin/agents/authorize');assert.equal(as.token_endpoint,origin+'/api/mcp/oauth/token');
+ assert.deepEqual(as.code_challenge_methods_supported,['S256']);assert.deepEqual(as.response_types_supported,['code']);
+ assert.equal(as.client_id_metadata_document_supported,true);assert.ok(as.token_endpoint_auth_methods_supported!.includes('none'),'claude.ai uses CIMD only with "none"');
+ assert.equal(as.authorization_response_iss_parameter_supported,true);assert.ok(as.registration_endpoint);
+ const other=await resourceMetadataHttp(new Request('https://preview.vercel.test/.well-known/oauth-protected-resource/api/mcp'),f.deps);
+ assert.equal(other.status,404,'only the canonical host');
+ assert.equal((await serverMetadataHttp(new Request(origin+'/.well-known/oauth-authorization-server'),f.deps)).headers.get('access-control-allow-origin'),'*');
+});
+
+test('401 from /api/mcp names the resource metadata and default scopes; an invalid token adds the error; 404 while off',async()=>{
+ const f=fixture();
+ assert.equal((await mcpCall(f,{})).status,404,'agent access off: no OAuth challenge');
+ await f.enable();
+ const anonymous=await mcpCall(f,{});
+ assert.equal(anonymous.status,401);
+ assert.equal(anonymous.headers.get('www-authenticate'),'Bearer realm="CMS MCP", resource_metadata="https://cms.test/.well-known/oauth-protected-resource/api/mcp", scope="cms:read cms:draft"');
+ const invalid=await mcpCall(f,{authorization:'Bearer cmsoat_'+'a'.repeat(32)+'.'+'b'.repeat(43)});
+ assert.equal(invalid.status,401);assert.match(invalid.headers.get('www-authenticate')!,/, error="invalid_token"$/);
+ assert.equal(f.reads,0,'no tool reads before a valid token');
+});
+
+test('full PKCE flow with the official SDK client: registration, consent, iss check, tools, refresh with rotation',async()=>{
+ const f=fixture();await f.enable();
+ const provider=new TestProvider();
+ const {client,callback}=await sdkSignIn(f,provider);
+ const url=provider.authorizationUrl!;
+ assert.equal(url.searchParams.get('code_challenge_method'),'S256');assert.equal(url.searchParams.get('resource'),resource);
+ assert.equal(url.searchParams.get('scope'),'cms:read cms:draft','scope from the 401 challenge');assert.match(url.searchParams.get('client_id')!,/^mcpc_[a-f0-9]{32}$/);
+ assert.equal(callback.searchParams.get('state'),'sdk-state');assert.equal(callback.searchParams.get('iss'),origin);
+ const tokens=provider.saved!;
+ assert.match(tokens.access_token,/^cmsoat_/);assert.match(tokens.refresh_token!,/^cmsort_/);assert.equal(tokens.expires_in,3600);assert.equal(tokens.scope,'cms:read cms:draft');
+ // Stored as hashes only, as a normal connection in „KI & Agenten“.
+ assert.ok(![...f.records.data.values()].some(value=>JSON.stringify(value).includes(tokens.access_token)||JSON.stringify(value).includes(tokens.refresh_token!)));
+ const key=f.control.keys.at(-1)!;
+ assert.deepEqual(key.oauth,{client:'SDK Test Agent',host:'agent.test',kind:'dynamic'});assert.equal(key.label,'Claude (claude.ai)');assert.deepEqual(key.scopes,['cms:read','cms:draft']);
+ const view=await f.access.workspace(resource,{configured:false,provider:null,model:null});
+ assert.equal(view.keys.at(-1)!.status,'active');assert.ok(!JSON.stringify(view).includes('cmsoat_'));
+ try{
+  assert.deepEqual((await client.listTools()).tools.map(tool=>tool.name),['cms_workspace','cms_read_page','cms_help','cms_update_text','cms_create_page']);
+  assert.equal(JSON.parse(((await client.callTool({name:'cms_workspace',arguments:{}})).content as Array<{text:string}>)[0].text).revision,3);
+  // An hour later the access token has expired: the client refreshes on the 401 and retries.
+  f.advance(3600_000+1000);
+  const before=provider.saved!.refresh_token;
+  assert.equal(JSON.parse(((await client.callTool({name:'cms_workspace',arguments:{}})).content as Array<{text:string}>)[0].text).revision,3);
+  assert.notEqual(provider.saved!.refresh_token,before,'refresh token rotated');assert.notEqual(provider.saved!.access_token,tokens.access_token);
+  assert.ok(f.audits.some(entry=>entry.keyId===key.id&&entry.tool==='oauth_token'&&entry.code==='REFRESH'));
+ }finally{await client.close();}
+});
+
+test('Client ID Metadata Documents: claude.ai without registration, loopback redirects of Claude Code on any port',async()=>{
+ const f=fixture();await f.enable();
+ const provider=new TestProvider('https://claude.ai/api/mcp/auth_callback',claude);
+ const {client}=await sdkSignIn(f,provider);
+ try{
+  assert.equal(provider.info!.client_id,claude,'the client used its metadata URL, not DCR');
+  assert.equal((await f.records.store.list(OAUTH_COLLECTIONS.clients)).length,0,'no registration stored');
+  assert.deepEqual(f.control.keys.at(-1)!.oauth,{client:'Claude',host:'claude.ai',kind:'metadata'});
+  assert.ok((await client.listTools()).tools.length>0);
+ }finally{await client.close();}
+ const check=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(claudeCode,{redirect_uri:'http://localhost:3118/callback'}))),origin);
+ assert.ok(check.ok&&check.client.metadataHost==='claude.ai');
+ for(const redirect of ['http://localhost:3118/other','http://evil.test:3118/callback','https://localhost/callback']){
+  const rejected=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(claudeCode,{redirect_uri:redirect}))),origin);
+  assert.ok(!rejected.ok&&rejected.redirect===null,redirect+' is never redirected to');
+ }
+ const unknown=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams('https://unknown.test/client.json'))),origin);
+ assert.ok(!unknown.ok&&unknown.redirect===null);
+ // A public CIMD client cannot authenticate with a secret.
+ const code=await codeFor(f,claude,{redirect_uri:'https://claude.ai/api/mcp/auth_callback'});
+ const withSecret=await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://claude.ai/api/mcp/auth_callback',client_id:claude,client_secret:'x'});
+ assert.equal(withSecret.status,401);assert.equal((await withSecret.json()).error,'invalid_client');
+});
+
+test('codes: wrong verifier, reuse, wrong redirect, expiry, other client and plain PKCE are refused',async()=>{
+ const f=fixture();await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ const exchange=(code:string,overrides:Record<string,string>={})=>f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback',client_id:clientId,resource,...overrides});
+ const error=async(response:Response)=>({status:response.status,error:(await response.json()).error as string,cache:response.headers.get('cache-control')});
+ // Wrong verifier: refused, and the code is spent.
+ let code=await codeFor(f,clientId);
+ assert.deepEqual(await error(await exchange(code,{code_verifier:'w'.repeat(50)})),{status:400,error:'invalid_grant',cache:'no-store'});
+ assert.equal((await error(await exchange(code))).error,'invalid_grant','single use even after a failed attempt');
+ // Reuse after success: refused and the issued connection is revoked.
+ code=await codeFor(f,clientId);
+ const issued=await (await exchange(code)).json();
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+issued.access_token})).status,200);
+ assert.equal((await error(await exchange(code))).error,'invalid_grant');
+ assert.ok(f.control.keys.find(key=>key.oauth&&key.revokedAt),'connection revoked after code reuse');
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+issued.access_token})).status,401);
+ // Redirect URI must match exactly, at the consent page and at the token endpoint.
+ const wrong=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId,{redirect_uri:'https://agent.test/callback/other'}))),origin);
+ assert.ok(!wrong.ok&&wrong.redirect===null,'no redirect to an unregistered URI');
+ code=await codeFor(f,clientId);
+ assert.equal((await error(await exchange(code,{redirect_uri:'https://agent.test/other'}))).error,'invalid_grant');
+ // Expiry after 60 seconds.
+ code=await codeFor(f,clientId);f.advance(61_000);
+ assert.equal((await error(await exchange(code))).error,'invalid_grant');
+ // Bound to the client and to this resource.
+ const {body:{client_id:otherClient}}=await registerClient(f);
+ code=await codeFor(f,clientId);
+ assert.equal((await error(await exchange(code,{client_id:otherClient}))).error,'invalid_grant');
+ code=await codeFor(f,clientId);
+ assert.equal((await error(await exchange(code,{resource:'https://other.test/api/mcp'}))).error,'invalid_target');
+ // PKCE S256 is required: plain or missing challenges go back to the client as errors.
+ for(const extra of [{code_challenge_method:'plain'},{code_challenge:''},{response_type:'token'},{resource:'https://other.test/api/mcp'}] as Record<string,string>[]){
+  const check=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId,extra))),origin);
+  assert.ok(!check.ok&&check.redirect);const back=new URL(check.redirect);
+  assert.equal(back.origin+back.pathname,'https://agent.test/callback');assert.equal(back.searchParams.get('state'),'s1');assert.equal(back.searchParams.get('iss'),origin);assert.ok(back.searchParams.get('error'));
+ }
+ // Denied consent goes back with access_denied and creates nothing.
+ const keys=f.control.keys.length;
+ const denied=new URL((await f.oauth.decide(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId))),{approve:false,owner:'admin'},{origin,offered:offeredMcpScopes(false)})).redirect);
+ assert.equal(denied.searchParams.get('error'),'access_denied');assert.equal(f.control.keys.length,keys);
+ assert.equal((await error(await f.token({grant_type:'password',username:'a',password:'b',client_id:clientId}))).error,'unsupported_grant_type');
+});
+
+test('scopes: the token carries exactly the approved scopes; tools outside them are neither listed nor callable',async()=>{
+ const f=fixture({presentations:false});await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ await assert.rejects(()=>f.approve(authorizeParams(clientId),['cms:read','presentations:read']),/angebotene Rechte/,'presentation scopes only while the studio is on');
+ await assert.rejects(()=>f.approve(authorizeParams(clientId),['cms:draft']),/immer dabei/,'read access is always part of it');
+ const tokens=await tokensFor(f,clientId,['cms:read']);
+ assert.equal(tokens.scope,'cms:read');
+ const client=new Client({name:'scoped',version:'1.0.0'});
+ await client.connect(new StreamableHTTPClientTransport(new URL(resource),{requestInit:{headers:{Authorization:'Bearer '+tokens.access_token}},fetch:f.fetcher}));
+ try{
+  assert.deepEqual((await client.listTools()).tools.map(tool=>tool.name),['cms_workspace','cms_read_page','cms_help']);
+  const denied=await client.callTool({name:'cms_create_page',arguments:{}}).catch(error=>error);
+  assert.ok(denied instanceof Error||(denied as {isError?:boolean}).isError,'no write tool for a read-only connection');
+ }finally{await client.close();}
+ // A refresh cannot widen the grant.
+ const widened=await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId,scope:'cms:read cms:draft'});
+ assert.equal((await widened.json()).error,'invalid_scope');
+});
+
+test('revocation, audience and refresh rotation: revoked connections stop at once, replayed refresh tokens revoke the connection',async()=>{
+ const f=fixture();await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ // Audience: the token is valid for this resource only.
+ let tokens=await tokensFor(f,clientId);
+ await assert.rejects(()=>f.access.authenticate('Bearer '+tokens.access_token,'https://other.test/api/mcp'),/ungültig/);
+ assert.ok(await f.access.authenticate('Bearer '+tokens.access_token,resource));
+ // Revoked in „KI & Agenten“: the next request and the next refresh fail.
+ const keyId=f.control.keys.at(-1)!.id;
+ await f.access.admin({action:'revoke',baseRevision:f.control.revision,id:keyId},'admin');
+ const revoked=await mcpCall(f,{authorization:'Bearer '+tokens.access_token});
+ assert.equal(revoked.status,401);assert.match(revoked.headers.get('www-authenticate')!,/error="invalid_token"/);
+ assert.equal((await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json()).error,'invalid_grant');
+ // Rotation: a lost response may be retried within 60 seconds; a replay later revokes the connection.
+ tokens=await tokensFor(f,clientId);
+ const first=await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json();
+ assert.match(first.refresh_token,/^cmsort_/);assert.notEqual(first.refresh_token,tokens.refresh_token);
+ const retry=await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json();
+ assert.match(retry.access_token,/^cmsoat_/,'retry within 60 seconds');
+ assert.equal((await (await f.token({grant_type:'refresh_token',refresh_token:first.refresh_token,client_id:clientId})).json()).error,'invalid_grant','the lost branch is closed');
+ f.advance(61_000);
+ const replay=await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json();
+ assert.equal(replay.error,'invalid_grant');
+ assert.ok(f.control.keys.at(-1)!.revokedAt,'replay revokes the connection');
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+retry.access_token})).status,401);
+ assert.ok(f.audits.some(entry=>entry.code==='REFRESH_REUSED'));
+ // RFC 7009: the client ends its own connection.
+ tokens=await tokensFor(f,clientId);
+ const response=await f.fetcher(origin+MCP_OAUTH_PATHS.revoke,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token:tokens.refresh_token,client_id:clientId})});
+ assert.equal(response.status,200);assert.ok(f.control.keys.at(-1)!.revokedAt);
+ // The lifetime chosen at the consent ends the connection, refresh or not.
+ tokens=await tokensFor(f,clientId,undefined);
+ f.advance(31*86400_000);
+ assert.equal((await (await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).json()).error,'invalid_grant');
+});
+
+test('agent access switched off: every OAuth endpoint answers 404, existing tokens stop working, consent refuses',async()=>{
+ const f=fixture();await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ const tokens=await tokensFor(f,clientId);
+ await f.access.admin({action:'settings',baseRevision:f.control.revision,enabled:false},'admin');
+ for(const path of ['/.well-known/oauth-protected-resource/api/mcp','/.well-known/oauth-protected-resource','/.well-known/oauth-authorization-server'])assert.equal((await f.fetcher(origin+path)).status,404,path);
+ assert.equal((await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:clientId})).status,404);
+ assert.equal((await registerClient(f)).status,404);
+ assert.equal((await mcpCall(f,{})).status,404);
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+tokens.access_token})).status,404);
+ await assert.rejects(()=>f.approve(authorizeParams(clientId)),/ausgeschaltet/);
+});
+
+test('dynamic client registration: https or loopback redirects, confidential clients authenticate, unused registrations are removed',async()=>{
+ const f=fixture();await f.enable();
+ for(const uri of ['http://agent.test/callback','javascript:alert(1)','https://agent.test/cb#x','https://user:pw@agent.test/cb','custom-scheme:/cb']){
+  const result=await registerClient(f,{redirect_uris:[uri]});assert.equal(result.status,400,uri);assert.equal(result.body.error,'invalid_redirect_uri');
+ }
+ assert.equal((await registerClient(f,{redirect_uris:['http://127.0.0.1:4567/callback']})).status,201);
+ assert.equal((await registerClient(f,{grant_types:['client_credentials']})).body.error,'invalid_client_metadata');
+ const named=await registerClient(f,{client_name:'Evil‮etadot\u0000 Agent '.repeat(10)});
+ assert.ok(!/[‮\u0000]/.test(named.body.client_name)&&named.body.client_name.length<=80);
+ // Without token_endpoint_auth_method a client is confidential (RFC 7591): the secret is required at the token endpoint.
+ const confidential=await registerClient(f,{token_endpoint_auth_method:undefined});
+ assert.equal(confidential.body.token_endpoint_auth_method,'client_secret_basic');assert.match(confidential.body.client_secret,/^cmsmcs_/);
+ assert.ok(![...f.records.data.values()].some(value=>JSON.stringify(value).includes(confidential.body.client_secret)),'secret stored as hash');
+ const code=await codeFor(f,confidential.body.client_id);
+ const form={grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://agent.test/callback'};
+ const noSecret=await f.token({...form,client_id:confidential.body.client_id});
+ assert.equal(noSecret.status,401);
+ const basic='Basic '+Buffer.from(confidential.body.client_id+':'+confidential.body.client_secret).toString('base64');
+ const code2=await codeFor(f,confidential.body.client_id);
+ assert.equal((await f.token({...form,code:code2},{authorization:basic})).status,200);
+ // Garbage collection: unused registrations after a day; the used one stays while its connection lives.
+ f.advance(2*86400_000);
+ await f.oauth.cleanup();
+ const left=await f.records.store.list<{clientId:string}>(OAUTH_COLLECTIONS.clients);
+ assert.deepEqual(left.map(client=>client.clientId),[confidential.body.client_id]);
+ assert.equal((await f.records.store.list(OAUTH_COLLECTIONS.codes)).length,0,'expired codes removed');
+});
+
+test('client metadata documents and redirect URIs: SSRF guard, exact client_id, loopback matching',async()=>{
+ for(const address of ['10.0.0.1','127.0.0.1','169.254.169.254','172.16.5.4','192.168.1.1','100.64.0.1','0.0.0.0','::','::1','fe80::1','fd00::1','::ffff:127.0.0.1','::ffff:10.0.0.1','::ffff:a00:1','::a00:1','64:ff9b::a00:1','224.0.0.1','ff02::1'])assert.equal(publicAddress(address),false,address);
+ for(const address of ['160.79.104.10','8.8.8.8','2606:4700::6810:84e5'])assert.equal(publicAddress(address),true,address);
+ for(const url of ['http://claude.ai/x','https://127.0.0.1/x','https://[::1]/x','https://claude.ai','https://claude.ai/','https://claude.ai:8443/x','https://intranet/x','https://printer.local/x','https://user@claude.ai/x','https://claude.ai/x#f','https://CLAUDE.ai/x'])assert.ok(clientMetadataUrlProblem(url),url);
+ assert.equal(clientMetadataUrlProblem(claude),null);
+ // Resolved to a private address: refused before any connection.
+ let downloads=0;
+ await assert.rejects(()=>fetchClientMetadataDocument('https://rebind.example.com/client.json',{resolve:async()=>[{address:'93.184.216.34',family:4},{address:'10.1.2.3',family:4}],download:async()=>{downloads++;return{status:200,cacheControl:'',body:'{}'};}}),/public/);
+ assert.equal(downloads,0);
+ // The checked address is the one used; the document must name exactly its URL.
+ let used='';
+ const doc=await fetchClientMetadataDocument('https://agents.example.com/client.json',{resolve:async()=>[{address:'93.184.216.34',family:4}],download:async(_url,target)=>{used=target.address;return{status:200,cacheControl:'max-age=300',body:JSON.stringify({client_id:'https://agents.example.com/client.json',client_name:'Agent',redirect_uris:['https://agents.example.com/cb']})};}});
+ assert.equal(used,'93.184.216.34');assert.equal(doc.host,'agents.example.com');
+ assert.throws(()=>parseClientMetadataDocument(claude,{...documents[claude] as object,client_id:'https://claude.ai/other'}),/different client_id/);
+ assert.throws(()=>parseClientMetadataDocument(claude,{...documents[claude] as object,client_secret:'x'}),/secret/);
+ assert.throws(()=>parseClientMetadataDocument(claude,{...documents[claude] as object,token_endpoint_auth_method:'private_key_jwt'}),/public clients/);
+ assert.throws(()=>parseClientMetadataDocument(claude,{...documents[claude] as object,redirect_uris:['http://claude.ai/cb']}),/redirect_uris/);
+ const parsed:ClientMetadataDocument=parseClientMetadataDocument(claude,documents[claude]);assert.equal(parsed.name,'Claude');
+ assert.equal(redirectMatches('http://127.0.0.1/callback','http://127.0.0.1:50123/callback'),true);
+ assert.equal(redirectMatches('http://localhost/callback','http://127.0.0.1:50123/callback'),false);
+ assert.equal(redirectMatches('https://claude.ai/api/mcp/auth_callback','https://claude.ai:8443/api/mcp/auth_callback'),false,'no port freedom for https');
+ assert.equal(redirectMatches('https://claude.ai/api/mcp/auth_callback','https://claude.ai/api/mcp/auth_callback?x=1'),false);
+ assert.equal(redirectUriProblem('http://[::1]:8080/cb'),null);
+});
+
+test('consent page helpers: proof bound to session and parameters for 15 minutes, login returns only to the consent page',()=>{
+ const params=pickAuthorizationParams(new URLSearchParams({...authorizeParams('mcpc_'+'a'.repeat(32)),extra:'ignored'}));
+ assert.equal('extra' in params,false);
+ const at=Date.parse('2026-12-01T10:00:00Z'),proof=consentProof('session-a',params,at);
+ assert.equal(validConsentProof('session-a',params,proof,at+60_000),true);
+ assert.equal(validConsentProof('session-b',params,proof,at+60_000),false,'other session');
+ assert.equal(validConsentProof('session-a',{...params,redirect_uri:'https://evil.test/cb'},proof,at+60_000),false,'other parameters');
+ assert.equal(validConsentProof('session-a',params,proof,at+16*60_000),false,'expired');
+ assert.equal(validConsentProof('session-a',params,'123.abc',at),false);
+ const repeated=pickAuthorizationParams(new URLSearchParams('client_id=a&client_id=b&state=x'));
+ assert.deepEqual(repeated.repeated,['client_id']);
+ assert.equal(consentReturnPath('/admin/agents/authorize?client_id=x&state=y'),'/admin/agents/authorize?client_id=x&state=y');
+ for(const value of ['/admin','//evil.test/admin/agents/authorize','https://evil.test/admin/agents/authorize','/admin/agents/authorize/../../admin','/\\evil.test',' /admin/agents/authorize',null,42])assert.equal(consentReturnPath(value),null,String(value));
+});
+
+test('three ways to register: Client ID Metadata Document (ChatGPT), dynamic registration (ChatGPT callback ids), OAuth app of the owner',async()=>{
+ const f=fixture();await f.enable();
+ // ChatGPT by CIMD: its document prefers private_key_jwt but lists "none"; the stable redirect needs iss, which this server sends.
+ const viaDocument=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(chatgpt,{redirect_uri:'https://chatgpt.com/connector_platform_oauth_redirect'}))),origin);
+ assert.ok(viaDocument.ok&&viaDocument.client.kind==='metadata'&&viaDocument.client.name==='ChatGPT'&&viaDocument.client.metadataHost==='chatgpt.com');
+ let code=await codeFor(f,chatgpt,{redirect_uri:'https://chatgpt.com/connector_platform_oauth_redirect'});
+ let response=await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:'https://chatgpt.com/connector_platform_oauth_redirect',client_id:chatgpt,resource});
+ assert.equal(response.status,200,'public client with PKCE only');
+ assert.deepEqual(f.control.keys.at(-1)!.oauth,{client:'ChatGPT',host:'chatgpt.com',kind:'metadata'});
+ // ChatGPT by DCR with a callback-id redirect: matched exactly, no host list.
+ const callbackId='https://chatgpt.com/connector/oauth/AbC123xyz';
+ const {body:dynamic}=await registerClient(f,{client_name:'ChatGPT',redirect_uris:[callbackId]});
+ assert.ok((await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(dynamic.client_id,{redirect_uri:callbackId}))),origin)).ok);
+ const other=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(dynamic.client_id,{redirect_uri:'https://chatgpt.com/connector/oauth/other'}))),origin);
+ assert.ok(!other.ok&&other.redirect===null,'another callback id of the same host is refused');
+ // OAuth app created by the owner (Gemini, Copilot Studio): secret once, hash only, replay without secret.
+ await assert.rejects(()=>f.oauth.createApp({operationId:crypto.randomUUID(),name:'Gemini',redirectUris:['http://evil.test/cb']},'admin'),/https/);
+ const operationId=crypto.randomUUID();
+ const created=await f.oauth.createApp({operationId,name:'Gemini',redirectUris:['https://oauth-redirect.googleusercontent.com/r/my-project']},'admin');
+ assert.match(created.clientSecret!,/^cmsmcs_/);assert.match(created.app.clientId,/^mcpc_[a-f0-9]{32}$/);
+ assert.ok(![...f.records.data.values()].some(value=>JSON.stringify(value).includes(created.clientSecret!)));
+ const replay=await f.oauth.createApp({operationId,name:'Gemini',redirectUris:['https://oauth-redirect.googleusercontent.com/r/my-project']},'admin');
+ assert.equal(replay.clientSecret,null);assert.equal(replay.replayed,true);assert.equal((await f.oauth.listApps()).length,1);
+ const app=created.app,redirect='https://oauth-redirect.googleusercontent.com/r/my-project';
+ const check=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(app.clientId,{redirect_uri:redirect}))),origin);
+ assert.ok(check.ok&&check.client.kind==='manual');
+ // client_secret_post …
+ code=await codeFor(f,app.clientId,{redirect_uri:redirect});
+ const form={grant_type:'authorization_code',code_verifier:verifier,redirect_uri:redirect,resource};
+ assert.equal((await f.token({...form,code,client_id:app.clientId})).status,401,'secret required');
+ // Client authentication comes first: a caller without the secret cannot spend the code.
+ const post=await (await f.token({...form,code,client_id:app.clientId,client_secret:created.clientSecret!})).json();
+ assert.match(post.access_token,/^cmsoat_/);
+ assert.equal(f.control.keys.at(-1)!.oauth!.kind,'manual');
+ // … and client_secret_basic (URL-encoded per RFC 6749 §2.3.1).
+ code=await codeFor(f,app.clientId,{redirect_uri:redirect});
+ const basic='Basic '+Buffer.from(encodeURIComponent(app.clientId)+':'+encodeURIComponent(created.clientSecret!)).toString('base64');
+ const viaBasic=await (await f.token({...form,code},{authorization:basic})).json();
+ assert.match(viaBasic.refresh_token,/^cmsort_/);
+ const wrongSecret=await f.token({...form,code:await codeFor(f,app.clientId,{redirect_uri:redirect})},{authorization:'Basic '+Buffer.from(app.clientId+':wrong').toString('base64')});
+ assert.equal(wrongSecret.status,401);assert.match(wrongSecret.headers.get('www-authenticate')!,/^Basic/);
+ // Confidential clients keep their refresh token (Google account linking); the access token is new.
+ const refreshed=await (await f.token({grant_type:'refresh_token',refresh_token:viaBasic.refresh_token},{authorization:basic})).json();
+ assert.equal(refreshed.refresh_token,viaBasic.refresh_token);assert.notEqual(refreshed.access_token,viaBasic.access_token);
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+refreshed.access_token})).status,200);
+ f.advance(5*60_000);
+ assert.equal((await f.token({grant_type:'refresh_token',refresh_token:viaBasic.refresh_token},{authorization:basic})).status,200,'still valid later, bound by the secret');
+ assert.equal((await f.token({grant_type:'refresh_token',refresh_token:viaBasic.refresh_token,client_id:app.clientId})).status,401,'never without the secret');
+ assert.equal((await f.oauth.listApps())[0].connections,2);
+});
+
+test('revoking an OAuth app ends its connections at once; redirect addresses can be added later',async()=>{
+ const f=fixture();await f.enable();
+ const {app,clientSecret}=await f.oauth.createApp({operationId:crypto.randomUUID(),name:'Copilot Studio',redirectUris:[]},'admin');
+ const redirect='https://global.consent.azure-apim.net/redirect/abc';
+ const before=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(app.clientId,{redirect_uri:redirect}))),origin);
+ assert.ok(!before.ok&&before.redirect===null,'no redirect address yet');
+ await f.oauth.updateApp(app.clientId,[redirect]);
+ const code=await codeFor(f,app.clientId,{redirect_uri:redirect});
+ const tokens=await (await f.token({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:redirect,client_id:app.clientId,client_secret:clientSecret!})).json();
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+tokens.access_token})).status,200);
+ const revoked=await f.oauth.revokeApp(app.clientId);
+ assert.equal(revoked.status,'revoked');
+ assert.equal((await mcpCall(f,{authorization:'Bearer '+tokens.access_token})).status,401,'connection ended with the app');
+ assert.ok(f.control.keys.at(-1)!.revokedAt);
+ assert.equal((await f.token({grant_type:'refresh_token',refresh_token:tokens.refresh_token,client_id:app.clientId,client_secret:clientSecret!})).status,401,'invalid_client after revocation');
+ const after=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(app.clientId,{redirect_uri:redirect}))),origin);
+ assert.ok(!after.ok&&after.redirect===null,'a revoked app cannot start a new consent');
+ await assert.rejects(()=>f.oauth.updateApp(app.clientId,[redirect]),/widerrufen/);
+ f.advance(31*86400_000);await f.oauth.cleanup();
+ assert.equal((await f.oauth.listApps()).length,1,'apps of the owner are not garbage-collected like registrations');
+});
+
+test('iss (RFC 9207) on every authorization response: success, error and denial carry the exact issuer',async()=>{
+ const f=fixture();await f.enable();
+ const {body:{client_id:clientId}}=await registerClient(f);
+ const success=new URL((await f.approve(authorizeParams(clientId))).redirect);
+ assert.equal(success.searchParams.get('iss'),origin);assert.equal(success.searchParams.get('state'),'s1');
+ const error=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId,{code_challenge_method:'plain'}))),origin);
+ assert.ok(!error.ok&&error.redirect);assert.equal(new URL(error.redirect).searchParams.get('iss'),origin);
+ const denied=new URL((await f.oauth.decide(pickAuthorizationParams(new URLSearchParams(authorizeParams(clientId))),{approve:false,owner:'admin'},{origin,offered:offeredMcpScopes(false)})).redirect);
+ assert.equal(denied.searchParams.get('iss'),origin);
+ const metadata=await (await f.fetcher(origin+'/.well-known/oauth-authorization-server')).json();
+ assert.equal(metadata.authorization_response_iss_parameter_supported,true);assert.equal(metadata.issuer,origin);
+ assert.deepEqual(metadata.token_endpoint_auth_methods_supported,['none','client_secret_post','client_secret_basic']);
+});

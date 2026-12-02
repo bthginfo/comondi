@@ -3,6 +3,7 @@ import {z} from 'zod';
 import {agentTextPatchSchema,mcpOperationId,plainAgentText,type McpScope} from '../../agents/model';
 import {AgentAccessError,type AgentGrant,type createAgentAccess} from './access';
 import {MAX_SCRIPT_BYTES} from '../../presentations/model';
+import {MCP_RESOURCE_PATH} from '../../agents/oauth';
 
 /** Deck scripts of the presentation tools: the byte limit of the studio (characters alone would allow up to three times as much). */
 const utf8Bytes=(value:string)=>new TextEncoder().encode(value).length;
@@ -66,18 +67,29 @@ export function buildAgentServer(access:Access,grant:AgentGrant,adapter:AgentToo
  register('cms_analytics','Webanalyse lesen','Liest ausschließlich aggregierte Statistiken im erlaubten Zeitraum. Enthält keine Besucherkennungen, IP-Adressen oder Ereignislisten. Zeigt die Einwilligungs- und Messgrenzen.',z.object({from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),device:z.enum(['desktop','mobile','tablet']).optional(),path:z.string().max(300).optional(),source:z.string().max(120).optional(),campaign:z.string().max(100).optional(),country:z.string().regex(/^(?:[A-Z]{2}|unbekannt)$/).optional(),compare:z.boolean().optional()}).strict(),'analytics:read',true,input=>adapter.analytics(grant,input));
  return server;
 }
-/** `adapter` may be a function: it then runs only after origin, key and rate limits are checked (it reads the database). */
-export async function agentHttp(request:Request,deps:{access:Access;adapter:AgentToolAdapter|(()=>Promise<AgentToolAdapter>);origin:()=>Promise<string>;limit:(key:string)=>Promise<void>;safeError:(error:unknown)=>string}){
+/**
+ * `adapter` may be a function: it then runs only after origin, key and rate limits are checked (it reads the database).
+ * `challenge` names the OAuth metadata for a 401 (RFC 9728 §5.1, MCP authorization); null means agent access is off (404).
+ */
+export async function agentHttp(request:Request,deps:{access:Access;adapter:AgentToolAdapter|(()=>Promise<AgentToolAdapter>);origin:()=>Promise<string>;limit:(key:string)=>Promise<void>;safeError:(error:unknown)=>string;challenge?:()=>Promise<{resourceMetadata:string;scope:string}|null>}){
  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  try{
   const origin=await deps.origin(),actual=new URL(request.url),sentOrigin=request.headers.get('origin');
   const canonical=new URL(origin),requestHost=(request.headers.get('host')||actual.host).toLowerCase();
   if(requestHost!==canonical.host.toLowerCase()||sentOrigin&&sentOrigin!==origin)throw new AgentAccessError('Diese Anfrage stammt nicht vom freigegebenen CMS-Ursprung.',403,'AGENT_ORIGIN');
   if(request.method!=='POST')return new Response(null,{status:405,headers:{...headers,Allow:'POST'}});
-  await deps.limit('request');const grant=await deps.access.authenticate(request.headers.get('authorization'));await deps.limit('key:'+grant.keyId);
+  await deps.limit('request');const grant=await deps.access.authenticate(request.headers.get('authorization'),origin+MCP_RESOURCE_PATH);await deps.limit('key:'+grant.keyId);
   let adapter:AgentToolAdapter;
   try{adapter=typeof deps.adapter==='function'?await deps.adapter():deps.adapter;}catch{throw new AgentAccessError('Der Agentenzugang ist gerade nicht erreichbar. Bitte gleich erneut versuchen.',503,'AGENT_UNAVAILABLE');}
   const handler=createMcpHandler(()=>buildAgentServer(deps.access,grant,adapter,deps.safeError),{responseMode:'sse',maxRequestBodySize:MCP_MAX_REQUEST_BYTES,maxSubscriptions:0,keepAliveMs:0});
   try{const response=await handler.fetch(request),body=await response.text(),result=new Response(body,{status:response.status,headers:response.headers});for(const[k,v]of Object.entries(headers))result.headers.set(k,v);return result;}finally{await handler.close();}
- }catch(error){const status=error instanceof AgentAccessError?error.status:500;return Response.json({error:error instanceof AgentAccessError?error.message:'Der Agentenzugang konnte gerade nicht verarbeitet werden.'},{status,headers:{...headers,...(status===401?{'WWW-Authenticate':'Bearer realm="CMS MCP", error="invalid_token"'}:{})}});}
+ }catch(error){
+  const status=error instanceof AgentAccessError?error.status:500;
+  if(status!==401)return Response.json({error:error instanceof AgentAccessError?error.message:'Der Agentenzugang konnte gerade nicht verarbeitet werden.'},{status,headers});
+  const challenge=deps.challenge?await deps.challenge().catch(()=>undefined):undefined;
+  if(challenge===null)return Response.json({error:'Der MCP-Zugang ist ausgeschaltet.'},{status:404,headers});
+  // Without credentials no error code (RFC 6750 §3.1); OAuth clients start their sign-in from resource_metadata.
+  const parameters=['realm="CMS MCP"',...(challenge?['resource_metadata="'+challenge.resourceMetadata+'"','scope="'+challenge.scope+'"']:[]),...(request.headers.has('authorization')?['error="invalid_token"']:[])];
+  return Response.json({error:(error as AgentAccessError).message},{status,headers:{...headers,'WWW-Authenticate':'Bearer '+parameters.join(', ')}});
+ }
 }

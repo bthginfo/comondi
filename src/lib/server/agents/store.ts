@@ -1,9 +1,8 @@
 import {agentHelp} from './help';
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {AppError,commitAgentOperation,getDraftConfig,moduleLastUsage,pruneModuleRecords,getRecord,getSettings,getState,listRecords,mutateRecord,setRecord} from '@/lib/db';
+import {AppError,commitAgentOperation,getDraftConfig,pruneModuleRecords,getRecord,getSettings,getState} from '@/lib/db';
 import {defaultAnalyticsFilters} from '@/lib/analytics/model';
-import {defaultMcpControl,type McpControl} from '@/lib/agents/model';
 import {agentTextTargets,patchAgentText} from '@/lib/agents/text';
 import {applyAssistantPagePlan,assistantSectionCatalog} from '@/lib/assistant/pages';
 import {socialProjectFromSuggestion} from '@/lib/social/assistant';
@@ -11,7 +10,9 @@ import {websiteSchema} from '@/lib/validation';
 import {analytics} from '../analytics/store';
 import {readSocialBrand,requireSocialEnabled,assertSocialSources} from '../social/store';
 import {emptyProject,saveProjectState} from '../social/state';
-import {createAgentAccess,AgentAccessError,type AgentGrant,type AgentAudit} from './access';
+import {AgentAccessError,type AgentGrant} from './access';
+import {agentAccess} from './access-store';
+export {agentAccess};
 import {buildPresentation,finishAgentState,finishPresentation,getPresentation,listComments,listPresentations,nextAgentState,requirePresentationStudio,storedPresentation,type Actor as PresentationActor} from '@/lib/presentations/store';
 import {applySlideOperations,catalogue,deckReport,guideSections,presentationLinks,scriptFromOutline} from '@/lib/presentations/agent';
 import {validateDeck} from '@/lib/presentations/validate';
@@ -20,7 +21,6 @@ import {presentationStudioEnabledIn} from '@/lib/presentations/enabled';
 /** The tools of an MCP request: presentation tools only while the Presentation Studio is switched on. */
 export async function agentToolsNow():Promise<AgentToolAdapter>{return{...agentTools,presentationsAvailable:presentationStudioEnabledIn(await getDraftConfig())};}
 import type {AgentToolAdapter} from './transport';
-export const agentAccess=createAgentAccess({readControl:()=>getRecord<McpControl>('mcp-control','main'),mutateControl:update=>mutateRecord('mcp-control','main',defaultMcpControl(),p=>update(p)),audit:entry=>setRecord('mcp-audit',entry.id,entry),lastUsage:()=>moduleLastUsage('mcp-audit')});
 const guard=(g:AgentGrant)=>({collection:'mcp-control',id:'main',expected:g.control,notAfter:g.notAfter});
 function operation(g:AgentGrant,name:string,input:{operationId:string}){return{guard:guard(g),receiptId:g.keyId+':'+input.operationId,hash:createHash('sha256').update(name+'\0'+JSON.stringify(input)).digest('hex')};}
 async function replay(g:AgentGrant,name:string,input:{operationId:string}){const op=operation(g,name,input),previous=await getRecord<{hash:string;result:Record<string,unknown>}>('mcp-operations',op.receiptId);if(previous){if(previous.hash!==op.hash)throw new AgentAccessError('Diese Vorgangskennung wurde bereits für andere Angaben verwendet.');return previous.result;}return null;}
