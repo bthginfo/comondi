@@ -9,7 +9,8 @@ import {BlockList,isIP} from 'node:net';
  *
  * Server-side request forgery: https on the default port only, no IP literals, no single-label or local names, every
  * resolved address must be public, and the connection goes to exactly the address that was checked (no second DNS
- * answer). No redirects, at most 10 KB, 5 seconds; results are cached per instance as the response allows (1–60 min).
+ * answer). No redirects, at most 10 KB, 5 seconds; results are cached per instance as the response allows (1–60 min),
+ * failures for 30 seconds, so reloading a consent page cannot make this server fetch a failing URL again and again.
  */
 export type ClientMetadataDocument={clientId:string;name:string;redirectUris:string[];host:string};
 export class ClientMetadataError extends Error{}
@@ -130,13 +131,19 @@ const download:Download=(url,target,{timeoutMs,maxBytes})=>new Promise((resolve,
  req.end();
 });
 
-const cache=new Map<string,{document:ClientMetadataDocument;until:number}>();
+const cache=new Map<string,{document:ClientMetadataDocument;until:number}>(),failures=new Map<string,{error:unknown;until:number}>();
+const FAILURE_MS=30_000;
 function cacheSeconds(header:string){if(/no-store|no-cache/i.test(header))return 0;const age=/max-age=(\d+)/i.exec(header);return Math.min(3600,Math.max(60,age?Number(age[1]):300));}
 
 export async function fetchClientMetadataDocument(clientId:string,options:{resolve?:Resolve;download?:Download;timeoutMs?:number;maxBytes?:number;now?:()=>number}={}):Promise<ClientMetadataDocument>{
  const now=options.now??Date.now,cached=cache.get(clientId);
  if(cached&&cached.until>now())return cached.document;
  const problem=clientMetadataUrlProblem(clientId);if(problem)throw new ClientMetadataError(problem);
+ const failed=failures.get(clientId);if(failed&&failed.until>now())throw failed.error;
+ try{const document=await loadClientMetadataDocument(clientId,options,now);failures.delete(clientId);return document;}
+ catch(error){failures.delete(clientId);if(failures.size>=100)failures.delete(failures.keys().next().value!);failures.set(clientId,{error,until:now()+FAILURE_MS});throw error;}
+}
+async function loadClientMetadataDocument(clientId:string,options:{resolve?:Resolve;download?:Download;timeoutMs?:number;maxBytes?:number},now:()=>number):Promise<ClientMetadataDocument>{
  const url=new URL(clientId);
  let addresses:{address:string;family:number}[];
  try{addresses=await (options.resolve??resolveAll)(url.hostname);}catch{throw new ClientMetadataError('The client_id host could not be resolved.');}

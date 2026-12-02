@@ -6,7 +6,7 @@ import {createAgentAccess,type AgentAudit} from '../src/lib/server/agents/access
 import {agentHttp,type AgentToolAdapter} from '../src/lib/server/agents/transport';
 import {createAgentOAuth,consentClient,consentProof,consentScopes,validConsentProof,OAUTH_COLLECTIONS,type RecordStore} from '../src/lib/server/agents/oauth';
 import {registerHttp,resourceMetadataHttp,revokeHttp,serverMetadataHttp,tokenHttp,type OAuthHttpDeps} from '../src/lib/server/agents/oauth-http';
-import {clientMetadataUrlProblem,fetchClientMetadataDocument,parseClientMetadataDocument,publicAddress,redirectMatches,redirectUriProblem,vendorClaim,type ClientMetadataDocument} from '../src/lib/server/agents/client-metadata';
+import {ClientMetadataError,clientMetadataUrlProblem,fetchClientMetadataDocument,parseClientMetadataDocument,publicAddress,redirectMatches,redirectUriProblem,vendorClaim,type ClientMetadataDocument} from '../src/lib/server/agents/client-metadata';
 import {createConsentGuard} from '../src/lib/agents/consent-guard';
 import {readFileSync} from 'node:fs';
 import {adminModuleEnglish} from '../src/lib/admin-i18n/modules.en';
@@ -335,7 +335,7 @@ test('dynamic client registration: https or loopback redirects, confidential cli
  const basic='Basic '+Buffer.from(confidential.body.client_id+':'+confidential.body.client_secret).toString('base64');
  const code2=await codeFor(f,confidential.body.client_id);
  assert.equal((await f.token({...form,code:code2},{authorization:basic})).status,200);
- // Garbage collection: unused registrations after a day; the used one stays while its connection lives.
+ // Garbage collection: unused registrations after 15 minutes; the used one stays while its connection lives.
  f.advance(2*86400_000);
  await f.oauth.cleanup();
  const left=await f.records.store.list<{clientId:string}>(OAUTH_COLLECTIONS.clients);
@@ -705,4 +705,71 @@ test('OAuth connections last at most 365 days: no Endless at the consent, in the
  assert.equal((await f.access.admin({action:'create',baseRevision:f.control.revision,operationId:crypto.randomUUID(),label:'Key',lifetime:'endless',scopes:['cms:read']},'admin')).replayed,false);
  const page=readFileSync('src/components/admin/agent-consent.tsx','utf8');
  assert.match(page,/MCP_OAUTH_LIFETIMES\.map/);assert.doesNotMatch(page,/endless/i);
+});
+
+test('finding 6: a full registry never refuses a registration; the oldest unused gives way, active ones stay; unused live 15 minutes',async()=>{
+ const f=fixture();await f.enable();
+ const count=async()=>(await f.records.store.list<{manual?:unknown}>(OAUTH_COLLECTIONS.clients)).filter(client=>!client.manual).length;
+ // The oldest registration of all is behind an active connection.
+ const {body:{client_id:kept}}=await registerClient(f);
+ await tokensFor(f,kept,['cms:read']);
+ const ids:string[]=[];
+ for(let i=0;i<199;i++){f.advance(1000);ids.push((await f.oauth.register({redirect_uris:['https://agent.test/callback'],token_endpoint_auth_method:'none'})).client_id);}
+ assert.equal(await count(),200);
+ f.advance(1000);
+ const extra=await registerClient(f);
+ assert.equal(extra.status,201,'no 429 for a legitimate client when the registry is full');
+ assert.equal(await count(),200);
+ const left=async()=>new Set((await f.records.store.list<{clientId:string}>(OAUTH_COLLECTIONS.clients)).map(client=>client.clientId));
+ let present=await left();
+ assert.ok(present.has(kept),'the registration behind an active connection stays');
+ assert.ok(!present.has(ids[0]),'the oldest unused one gave way');assert.ok(present.has(ids[1])&&present.has(extra.body.client_id));
+ const gone=await f.oauth.validateAuthorization(pickAuthorizationParams(new URLSearchParams(authorizeParams(ids[0]))),origin);
+ assert.ok(!gone.ok&&gone.redirect===null,'an evicted registration starts over in its client');
+ // Parallel registrations: all succeed; count and insert are trimmed back to the limit.
+ const parallel=await Promise.all(Array.from({length:5},()=>registerClient(f)));
+ assert.ok(parallel.every(result=>result.status===201));
+ assert.equal(await count(),200);
+ present=await left();assert.ok(parallel.every(result=>present.has(result.body.client_id))&&present.has(kept));
+ // Unused registrations live 15 minutes (removed by the cleanup), the used one stays with its connection.
+ const fresh=(await registerClient(f)).body.client_id;
+ f.advance(14*60_000);await f.oauth.cleanup();
+ assert.ok(await f.records.store.get(OAUTH_COLLECTIONS.clients,fresh),'14 minutes: kept');
+ f.advance(2*60_000);await f.oauth.cleanup();
+ assert.equal(await f.records.store.get(OAUTH_COLLECTIONS.clients,fresh),null,'16 minutes: removed');
+ assert.ok(await f.records.store.get(OAUTH_COLLECTIONS.clients,kept),'in use: kept');
+ assert.equal(await count(),1);
+});
+
+test('finding 7: public metadata and the 401 challenge read the published configuration, renewed on publishing',()=>{
+ const store=readFileSync('src/lib/server/agents/access-store.ts','utf8');
+ const discovery=store.slice(store.indexOf('export const agentDiscovery'),store.indexOf('export function revalidateAgentDiscovery'));
+ assert.match(discovery,/getPublishedConfig\(\)/,'published configuration');
+ assert.doesNotMatch(store,/getDraftConfig/,'no draft read behind a public endpoint');
+ assert.match(discovery,/tags:\[[^\]]*'ws-published'/,'publishing renews it');
+ assert.match(readFileSync('src/lib/publishing-cache.ts','utf8'),/revalidateTag\('ws-published'/);
+ assert.match(store.slice(store.indexOf('export async function agentChallenge')),/await agentDiscovery\(\)/,'the challenge scopes come from the same state');
+ const http=readFileSync('src/lib/server/agents/oauth-http.ts','utf8');
+ assert.match(http,/protectedResourceMetadata\(state\.origin,state\.scopes,state\.name\)/);assert.match(http,/authorizationServerMetadata\(state\.origin,state\.scopes\)/);
+});
+
+test('client metadata documents: failed fetches are cached for 30 seconds',async()=>{
+ let time=Date.parse('2026-12-01T10:00:00Z'),downloads=0,lookups=0;
+ const failing='https://failing.example.com/client.json',unresolvable='https://unresolvable.example.com/client.json';
+ const options={now:()=>time,resolve:async(host:string)=>{lookups++;if(host.startsWith('unresolvable'))throw new Error('ENOTFOUND');return[{address:'93.184.216.34',family:4}];},download:async()=>{downloads++;return{status:200,cacheControl:'',body:'not json'};}};
+ for(let i=0;i<3;i++)await assert.rejects(()=>fetchClientMetadataDocument(failing,options),ClientMetadataError);
+ assert.equal(downloads,1,'reloading within 30 s does not fetch again');
+ for(let i=0;i<3;i++)await assert.rejects(()=>fetchClientMetadataDocument(unresolvable,options),/resolved/);
+ assert.equal(lookups,2,'DNS failures are cached too');
+ time+=31_000;
+ await assert.rejects(()=>fetchClientMetadataDocument(failing,options),/valid JSON/);
+ assert.equal(downloads,2,'after 30 s it is tried again');
+ // A success replaces the failure.
+ time+=31_000;
+ const document={client_id:failing,client_name:'Agent',redirect_uris:['https://failing.example.com/cb']};
+ const loaded=await fetchClientMetadataDocument(failing,{...options,download:async()=>{downloads++;return{status:200,cacheControl:'max-age=60',body:JSON.stringify(document)};}});
+ assert.equal(loaded.name,'Agent');
+ // URL problems are refused at once, without any lookup.
+ assert.equal(lookups,4);
+ await assert.rejects(()=>fetchClientMetadataDocument('https://10.0.0.1/x',options),/host name/);assert.equal(lookups,4);
 });

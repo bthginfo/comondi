@@ -1,6 +1,6 @@
 import 'server-only';
 import {revalidateTag,unstable_cache} from 'next/cache';
-import {databaseCacheNamespace,deleteRecord,getDraftConfig,getRecord,getSettings,listRecords,moduleLastUsage,mutateRecord,pruneModuleRecords,setRecord,updateExistingRecord} from '@/lib/db';
+import {databaseCacheNamespace,deleteRecord,getPublishedConfig,getRecord,getSettings,listRecords,moduleLastUsage,mutateRecord,pruneModuleRecords,setRecord,updateExistingRecord} from '@/lib/db';
 import {defaultMcpControl,offeredMcpScopes,type McpControl} from '@/lib/agents/model';
 import {MCP_OAUTH_PATHS} from '@/lib/agents/oauth';
 import {presentationStudioEnabledIn} from '@/lib/presentations/enabled';
@@ -28,11 +28,15 @@ export const agentOAuth=createAgentOAuth({
 });
 
 const discoveryTag='ws-mcp-discovery';
-/** Agent access on/off, canonical origin, offered scopes: cached until agent or site settings change (at most an hour for module switches). */
+/**
+ * Agent access on/off, canonical origin, offered scopes and site name for the public metadata and the 401 challenge.
+ * Public, so it reads the published configuration only (never a draft name or an unpublished module); cached until agent
+ * settings, site settings or a publication change it (ws-published, revalidatePublishedSite), at most an hour.
+ */
 export const agentDiscovery=unstable_cache(async():Promise<OAuthDiscovery>=>{
- const [control,settings,config]=await Promise.all([getRecord<McpControl>('mcp-control','main'),getSettings(),getDraftConfig()]);
+ const [control,settings,config]=await Promise.all([getRecord<McpControl>('mcp-control','main'),getSettings(),getPublishedConfig()]);
  return{enabled:control?.enabled===true,origin:new URL(settings.siteUrl).origin,scopes:offeredMcpScopes(presentationStudioEnabledIn(config)),name:config.name||'Website'};
-},['ws-mcp-discovery-v1',databaseCacheNamespace],{tags:[discoveryTag,'ws-settings'],revalidate:3600});
+},['ws-mcp-discovery-v2',databaseCacheNamespace],{tags:[discoveryTag,'ws-settings','ws-published'],revalidate:3600});
 export function revalidateAgentDiscovery(){revalidateTag(discoveryTag,{expire:0});}
 
 /** The challenge of a 401 from /api/mcp: where OAuth clients find the metadata, and the scopes to ask for by default. */

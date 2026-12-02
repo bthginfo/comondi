@@ -57,7 +57,7 @@ export type TokenResponse={access_token:string;token_type:'Bearer';expires_in:nu
 type Access=ReturnType<typeof createAgentAccess>;
 
 export const OAUTH_COLLECTIONS={clients:'mcp-oauth-clients',codes:'mcp-oauth-codes',grants:'mcp-oauth-grants'} as const;
-const REFRESH_RETRY_MS=60_000,RETIRED_REFRESH_TOKENS=50,MAX_CLIENTS=200,MAX_APPS=20,PKCE=/^[A-Za-z0-9._~-]{43,128}$/;
+const REFRESH_RETRY_MS=60_000,RETIRED_REFRESH_TOKENS=50,MAX_CLIENTS=200,UNUSED_CLIENT_MS=15*60_000,MAX_APPS=20,PKCE=/^[A-Za-z0-9._~-]{43,128}$/;
 const sha=(kind:string,value:string)=>createHash('sha256').update('cms-mcp-oauth-'+kind+'-v1\0'+value).digest('hex');
 const same=(a:string,b:string)=>a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const s256=(verifier:string)=>createHash('sha256').update(verifier).digest('base64url');
@@ -339,7 +339,12 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   return grant&&entry&&Date.parse(entry.expiresAt)>Date.parse(at)?{expiresAt:entry.expiresAt,resource:grant.resource}:null;
  }
 
- /** RFC 7591 Dynamic Client Registration: minimal records, https or loopback redirect URIs, at most 200 clients. */
+ /**
+  * RFC 7591 Dynamic Client Registration: minimal records, https or loopback redirect URIs. At most 200 registrations,
+  * and a new one never fails for lack of room: the oldest unused registration gives way (then the one whose connections
+  * ended longest ago); a registration behind an active connection stays. Inserting first and trimming afterwards keeps
+  * parallel registrations safe: they may overshoot for a moment, and each one trims again.
+  */
  async function register(body:unknown){
   const parsed=registrationSchema.safeParse(body);
   if(!parsed.success)throw new OAuthError('invalid_client_metadata','redirect_uris (1-5) are required; other fields must be strings');
@@ -349,23 +354,35 @@ export function createAgentOAuth(deps:{access:Access;records:RecordStore;audit:(
   if(input.response_types&&!input.response_types.includes('code'))throw new OAuthError('invalid_client_metadata','response_types must include code');
   const method=(input.token_endpoint_auth_method??'client_secret_basic') as OAuthClientAuth;
   if(!['none','client_secret_post','client_secret_basic'].includes(method))throw new OAuthError('invalid_client_metadata','token_endpoint_auth_method must be none, client_secret_post or client_secret_basic');
-  const at=now();
-  const dynamic=async()=>(await records.list<RegisteredClient>(OAUTH_COLLECTIONS.clients)).filter(client=>!client.manual).length;
-  if(await dynamic()>=MAX_CLIENTS){await cleanupClients(at,60*60_000);if(await dynamic()>=MAX_CLIENTS)throw new OAuthError('invalid_request','Too many registered clients; try again later',429);}
-  const clientId='mcpc_'+randomBytes(16).toString('hex'),secret=method==='none'?null:'cmsmcs_'+randomBytes(32).toString('base64url');
+  const at=now(),clientId='mcpc_'+randomBytes(16).toString('hex'),secret=method==='none'?null:'cmsmcs_'+randomBytes(32).toString('base64url');
   const client:RegisteredClient={clientId,name:clientName(input.client_name),redirectUris:[...new Set(input.redirect_uris)],authMethod:method,secretHash:secret?sha('client',secret):null,createdAt:at,usedAt:null};
   await records.set(OAUTH_COLLECTIONS.clients,clientId,client);
+  await makeRoom(at,clientId);
   return{client_id:clientId,client_id_issued_at:Math.floor(Date.parse(at)/1000),client_name:client.name,redirect_uris:client.redirectUris,grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:method,...(secret?{client_secret:secret,client_secret_expires_at:0}:{})};
  }
 
- /** Unused registrations go after a day (or `unusedMs`); used ones 30 days after their last connection ended. */
- async function cleanupClients(at:string,unusedMs=86400_000){
-  const [clients,grants,control]=await Promise.all([records.list<RegisteredClient>(OAUTH_COLLECTIONS.clients),records.list<GrantRecord>(OAUTH_COLLECTIONS.grants),access.control()]);
-  const active=new Set(control.keys.filter(k=>k.oauth&&!k.revokedAt&&!expired(k,at)).map(k=>k.id)),referenced=new Set(grants.filter(g=>active.has(g.keyId)).map(g=>g.clientId));
+ /** Registrations behind an active connection: never removed. */
+ async function referencedClients(at:string){
+  const [grants,control]=await Promise.all([records.list<GrantRecord>(OAUTH_COLLECTIONS.grants),access.control()]);
+  const active=new Set(control.keys.filter(k=>k.oauth&&!k.revokedAt&&!expired(k,at)).map(k=>k.id));
+  return new Set(grants.filter(g=>active.has(g.keyId)).map(g=>g.clientId));
+ }
+ /** Trims the registrations to MAX_CLIENTS after an insert: unused ones first (oldest first), then used ones by last use. */
+ async function makeRoom(at:string,keep:string){
+  const dynamic=(await records.list<RegisteredClient>(OAUTH_COLLECTIONS.clients)).filter(client=>!client.manual);
+  if(dynamic.length<=MAX_CLIENTS)return;
+  const referenced=await referencedClients(at);
+  const candidates=dynamic.filter(client=>client.clientId!==keep&&!referenced.has(client.clientId))
+   .sort((a,b)=>Number(Boolean(a.usedAt))-Number(Boolean(b.usedAt))||(a.usedAt??a.createdAt).localeCompare(b.usedAt??b.createdAt));
+  for(const client of candidates.slice(0,dynamic.length-MAX_CLIENTS))await records.remove(OAUTH_COLLECTIONS.clients,client.clientId);
+ }
+ /** Unused registrations go after 15 minutes (at the next cleanup); used ones 30 days after their last connection ended. */
+ async function cleanupClients(at:string){
+  const [clients,referenced]=await Promise.all([records.list<RegisteredClient>(OAUTH_COLLECTIONS.clients),referencedClients(at)]);
   for(const client of clients){
    if(client.manual){if(client.manual.revokedAt&&Date.parse(at)-Date.parse(client.manual.revokedAt)>90*86400_000)await records.remove(OAUTH_COLLECTIONS.clients,client.clientId);continue;}
    const age=Date.parse(at)-Date.parse(client.usedAt??client.createdAt);
-   if(client.usedAt?!referenced.has(client.clientId)&&age>30*86400_000:age>unusedMs)await records.remove(OAUTH_COLLECTIONS.clients,client.clientId);
+   if(client.usedAt?!referenced.has(client.clientId)&&age>30*86400_000:age>UNUSED_CLIENT_MS)await records.remove(OAUTH_COLLECTIONS.clients,client.clientId);
   }
  }
  /** OAuth apps of the owner (for consoles that need a client ID and secret): the secret is returned once and stored as a hash. */
