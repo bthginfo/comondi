@@ -1326,6 +1326,22 @@ function pxExtract(host, slideEl, metrics) {
     return wrap(inner(el, s, c, r));
   }
 
+  // Stacking level among siblings. A wrapper without position, paint, text or a stacking context of its own (.kn-chrome
+  // around the top bar) stacks at the level of its positioned children when they share one, as in the browser: the top
+  // bar (z-index 5) stays above the slide, also above the opaque surface of a light slide.
+  function zOf(n) {
+    if (n.nodeType !== 1) return 0;
+    const cs = getComputedStyle(n);
+    if (cs.position !== 'static') return Number.parseInt(cs.zIndex, 10) || 0;
+    if (cs.display === 'none' || P(cs.opacity) < 1 || ['transform', 'translate', 'rotate', 'scale'].some(p => cs[p] && cs[p] !== 'none') || cs.filter !== 'none' || cs.isolation === 'isolate' || (cs.mixBlendMode && cs.mixBlendMode !== 'normal')) return 0;
+    if (hasPaint(n, cs) || Array.from(n.childNodes).some(k => k.nodeType === 3 && k.textContent.trim())) return 0;
+    const zs = Array.from(n.children)
+      .map(k => getComputedStyle(k))
+      .filter(k => k.display !== 'none')
+      .map(k => (k.position !== 'static' ? Number.parseInt(k.zIndex, 10) || 0 : 0));
+    return zs.length && zs.every(z => z === zs[0]) ? zs[0] : 0;
+  }
+
   function inner(el, s, c, r) {
     if (el.localName === 'img') return imgNode(el, s, c);
     if (el.localName === 'svg') return svgNode(el, c);
@@ -1346,7 +1362,7 @@ function pxExtract(host, slideEl, metrics) {
       return out;
     }
     if (s.visibility !== 'hidden' && s.display === 'list-item') out.push(...markerNode(el, s, c2));
-    const kids = Array.from(el.childNodes).map((n, i) => ({ n, i, z: n.nodeType === 1 && getComputedStyle(n).position !== 'static' ? Number.parseInt(getComputedStyle(n).zIndex, 10) || 0 : 0 }));
+    const kids = Array.from(el.childNodes).map((n, i) => ({ n, i, z: zOf(n) }));
     kids.sort((a, b) => a.z - b.z || a.i - b.i);
     for (const { n } of kids) {
       if (n.nodeType === 3) {
