@@ -23,7 +23,9 @@ export const activityLabels = {
   'shop.retry-mail': 'Bestellmail erneut angestoßen',
   'assistant.executed': 'Assistentenaktion ausgeführt',
   'proposal.issued': 'Freigabelink erstellt',
-  'proposal.revoked': 'Freigabelink zurückgezogen'
+  'proposal.revoked': 'Freigabelink zurückgezogen',
+  'presentation.created': 'Präsentation angelegt',
+  'presentation.deleted': 'Präsentation gelöscht'
 } as const;
 export type ActivityAction = keyof typeof activityLabels;
 export type AdminActivity = { id: string; at: string; actor: string; action: ActivityAction; target?: string };

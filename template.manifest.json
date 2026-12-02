@@ -84,7 +84,8 @@
     "media-usage-and-local-store",
     "workspace-search-pages-settings",
     "cms-liquid-glass-workspace",
-    "cms-design-area"
+    "cms-design-area",
+    "presentation-studio"
   ],
   "recipes": [
     "podcast",
@@ -110,6 +111,7 @@
     "commerce": "server-authoritative Stripe Checkout; separate merchant configuration and sandbox validation required; grouped products and services, explicit inclusive VAT rules, country delivery zones, immutable numbered paid-invoice snapshots and private PDF originals, separated Stripe test/live modes and a two-step consumer withdrawal form with durable receipt",
     "social-sources": "local mock sources and official adapter contract; no account configured",
     "social-studio": "independent opt-in for every profile; private design collection, post/carousel/reel creation, format copies, media search and in-place media replacement, private MP4/WebM layers, local rendering and lazy exports",
+    "presentation-studio": "independent opt-in for every profile, default off; presentations in the website's brand derived automatically from the design settings (colours with contrast correction, logo with a white variant for dark slides, CMS typeface, name, claim, footer) or pinned to a stored brand state; the sandboxed studio kit of src/lib/presentation-studio (58 layouts, 155 templates, elements, scenes, symbols, speaker view) embedded through a postMessage bridge; start deck, blank, deck script, PowerPoint import and copy-paste AI creation; private records with revisions, versions and restore; private content-addressed images from the device or the media library; event-based collaboration without polling (presence on open, focus, slide change and leave; slide-by-slide three-way merge on save; conflict dialog per slide); comments per slide with mentions and resolved state; per-presentation roles (manage, edit, view) on top of owner and editor; expiring, revocable, noindex share links to view or edit along; exports PDF (print path with embedded fonts), PPTX (brand master, compact media), offline single-file HTML with the studio and AI guide, deck script (.md/.txt) and slide PNG; MCP tools presentation_list/read/create/update/validate/catalog/guide/link in the existing agent access; German and English CMS texts",
     "security-center": "owner-only dashboard, lockfile advisory checks, weekly GitHub dependency workflow and protected CMS responses",
     "ai-assistant": "explicit independent opt-in; selected text editing, reviewed pages from available sections, native factual CMS guidance, social drafts and ideas; own server-only OpenAI or Anthropic configuration for generation, separate labeled public simulations and editable generic assistant-showcase section",
     "social-publishing": "explicit default-off Post-Planner requiring Social-Studio; eight manual channels and native connectors including Meta Unified Login for new Instagram apps and preserved legacy Instagram Login, encrypted per-platform app settings, official OAuth and explicit account selection; own provider approval, private media and durable Queue setup required for real delivery; five-step visual provider onboarding; explicit Instagram carousels of 2–20 immutable JPEG slides with joint approval and durable native publishing; bounded provider-confirmed token lifetimes; separate explicit first-party Meta system-user import with explicit profile and publishing-authorization verification and 60-day renewal; visual week/month/list planner with immutable previews, focused editing and optional setup help; provider-confirmed scheduled delivery for Instagram, Facebook Pages, Threads, LinkedIn, Pinterest, YouTube and Bluesky; TikTok scheduled verified-domain PULL_FROM_URL inbox handoff with read-only reconciliation, final publication in TikTok; Bluesky UTF-8 link facets",
@@ -165,6 +167,12 @@
         "flag": "coach-studio",
         "guide": "docs/coach-studio.md",
         "use": "The user explicitly asks for tactical animation or Coach Studio. Independent of the club module."
+      },
+      "presentation-studio": {
+        "policy": "brief",
+        "flag": "presentation-studio",
+        "guide": "docs/presentation-studio.md",
+        "use": "The brief asks to create, present, share or download presentations (PDF, PowerPoint) in the company's look inside the CMS, or to work on presentations with an AI through MCP. Default off; no public section; share links are private, expiring and noindex."
       },
       "social-studio": {
         "policy": "brief",

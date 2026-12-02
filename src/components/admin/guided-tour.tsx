@@ -101,6 +101,11 @@ export const contextualHelp: ContextualHelpTopic[] = [
     hint: "Gespeicherte Taktiken können Sie als PDF oder interaktive HTML-Datei exportieren.",
   },
   {
+    view: "presentations", area: "Präsentationen", title: "Präsentationen im Markenlook.", terms: "präsentation folien vortrag pitch keynote powerpoint pptx pdf präsentieren teilen kommentare ki mcp",
+    text: "Starten Sie mit der Startfolge, einem Folienskript, einer PowerPoint-Datei oder „Mit KI erstellen“. Farben, Schriften und Logo kommen aus dem Design; mehrere Personen arbeiten gleichzeitig daran.",
+    hint: "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei oder das Folienskript. „Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten.",
+  },
+  {
     view: "settings", area: "App & Benachrichtigungen", title: "Das CMS als App öffnen.", terms: "app installieren startbildschirm dock push benachrichtigungen",
     text: "Fügen Sie den Arbeitsbereich zum Startbildschirm oder Dock hinzu. Verfügbare Browser-Benachrichtigungen können Sie unter „Einstellungen → App & Benachrichtigungen“ für dieses Gerät einschalten.",
     hint: "Die Installationsschritte hängen von Browser und Gerät ab.",

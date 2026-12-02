@@ -1,0 +1,52 @@
+import { AppError } from "@/lib/db";
+import { anyActor } from "@/lib/presentations/guest";
+import { readAsset, toDataUrl } from "@/lib/presentations/assets";
+import { INLINE_ASSET_BYTES, atLeast } from "@/lib/presentations/model";
+import { getPresentation, presentationRecord, requirePresentationStudio } from "@/lib/presentations/store";
+import { studioDocument } from "@/lib/presentations/studio";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** Origin of the page that embeds the studio (the CMS or a share page of this website). */
+function requestOrigin(request: Request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || url.protocol.replace(":", "");
+  return host ? `${proto}://${host}` : url.origin;
+}
+
+/**
+ * The studio document of one presentation for the iframe of the CMS editor or the share page: the kit's engine with the
+ * website's brand, the deck and the first images. Sandboxed by its own CSP (also when opened directly), framed only by
+ * pages of this website, never cached.
+ */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow, noarchive", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin" };
+  try {
+    await requirePresentationStudio();
+    const { id } = await params;
+    const actor = await anyActor(id);
+    const view = await getPresentation(id, actor);
+    const record = await presentationRecord(id);
+    // Images in the order the deck uses them, up to INLINE_ASSET_BYTES; the page delivers the rest after the first slide.
+    const order = [...new Set([...record.script.matchAll(/asset:([A-Za-z0-9_-]{1,40})/g)].map(match => match[1]))].filter(name => record.assets[name]);
+    const assets: Record<string, string> = {};
+    let bytes = 0;
+    for (const name of order) {
+      const ref = record.assets[name];
+      if (bytes + ref.size > INLINE_ASSET_BYTES && bytes > 0) break;
+      const file = await readAsset(ref.hash);
+      if (!file) continue;
+      assets[name] = toDataUrl(file.type, file.bytes);
+      bytes += ref.size;
+    }
+    const readonly = !atLeast(view.role, "edit");
+    const doc = await studioDocument({ id, script: record.script, assets, brand: record.brand, host: { origin: requestOrigin(request), rev: record.revision, readonly, media: actor.kind === "admin" && !readonly } });
+    return new Response(doc.html, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": doc.csp } });
+  } catch (error) {
+    const status = error instanceof AppError ? error.status : 500;
+    if (status === 500) console.error("[presentation-studio] studio document", error instanceof Error ? error.name : "error");
+    return new Response(status === 404 ? "Nicht gefunden." : "Das Studio konnte nicht geladen werden.", { status, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'" } });
+  }
+}

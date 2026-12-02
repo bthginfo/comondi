@@ -17,8 +17,8 @@ export function projectPublicSiteConfig(config: SiteConfig, includeMenu = true):
       } };
     }
   }
-  if (publicConfig.modules?.coachStudio) {
-    const { coachStudio: _privateCoachStudio, ...publicModules } = publicConfig.modules;
+  if (publicConfig.modules?.coachStudio || publicConfig.modules?.presentationStudio) {
+    const { coachStudio: _privateCoachStudio, presentationStudio: _privatePresentationStudio, ...publicModules } = publicConfig.modules;
     publicConfig.modules = publicModules;
   }
   const menu = publicConfig.modules?.restaurantMenu;

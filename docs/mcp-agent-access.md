@@ -22,6 +22,16 @@ Der vorhandene API-Assistent bleibt ein eigener Weg. Für Generierung im CMS bra
 | cms_create_page | cms:draft | Neue Entwurfsseite aus tatsächlich verfügbaren Abschnitten |
 | cms_create_social_draft | social:draft | Neuer bearbeitbarer Studio-Entwurf, wenn dieses CMS das Social-Studio besitzt |
 | cms_analytics | analytics:read | Aggregierte Webanalyse mit Zeitraum und Filtern |
+| presentation_list | presentations:read | Präsentationen mit id, Titel, Folienzahl, Revision und letzter Änderung (nur mit aktivem Präsentations-Studio) |
+| presentation_read | presentations:read | Folienskript, Revision, Gliederung mit Folien-ids, offene Kommentare und Prüfhinweise |
+| presentation_validate | presentations:read | Prüft und bereinigt ein Folienskript wie das Studio, speichert nichts |
+| presentation_catalog | presentations:read | Layouts, Vorlagen (mit Skript), Elemente und Symbole, kompakt und filterbar |
+| presentation_guide | presentations:read | Markenbezogene KI-Anleitung in Teilen (Überblick, Format, Design, Story, Vorlagen, eigene Szenen) |
+| presentation_link | presentations:read | CMS-Adressen zum Bearbeiten und Präsentieren (mit Anmeldung) |
+| presentation_create | presentations:write | Neue Präsentation aus Folienskript oder Gliederung, im Markenlook der Website |
+| presentation_update | presentations:write | Ganzes Skript oder einzelne Folien (replace, insert, remove, move) mit `baseRevision`; vorher entsteht eine Version |
+
+`presentations:write` setzt `presentations:read` voraus; beide Rechte erscheinen beim Erstellen eines Schlüssels nur, wenn das Präsentations-Studio aktiv ist. Ausgeschaltet bietet der Server die Präsentations-Werkzeuge nicht an. Teilen-Links, Löschen und Rechte je Präsentation bleiben Vorgänge im CMS. Anleitung für Claude Code, Claude Desktop und claude.ai: [Präsentations-Studio → Mit KI nutzen](presentation-studio.md#mit-ki-nutzen).
 
 Der Agent formuliert selbst und ruft keinen KI-Anbieter des CMS auf. Veröffentlichung, Social-Versand, Zahlungen, Erstattungen, Zugangsdaten und OAuth-Freigaben bleiben getrennte bewusst ausgelöste Vorgänge. Shop- oder Anfragehilfe gibt keine vollständigen Nachrichten und Kontaktdaten weiter. Gelesene Inhalte können beim externen KI-Anbieter verarbeitet werden; deshalb nur benötigte Rechte erteilen.
 

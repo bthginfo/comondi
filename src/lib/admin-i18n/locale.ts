@@ -35,6 +35,7 @@ const adminRouteTitles = {
   "/admin/sicherheit": { de: "Sicherheit", en: "Security" },
   "/admin/social": { de: "Social-Studio", en: "Social Studio" },
   "/admin/social/planner": { de: "Post-Planer", en: "Post planner" },
+  "/admin/presentations": { de: "Präsentationen", en: "Presentations" },
   "/admin/coach": { de: "Coach Studio", en: "Coach Studio" },
   "/admin/club": { de: "Vereinsverwaltung", en: "Club management" },
 } as const;

@@ -22,7 +22,7 @@ export function assertAgentGrant(control:McpControl|null,grant:AgentGrant,scope?
 }
 export function createAgentAccess(repo:AgentAccessRepository,now=()=>new Date().toISOString()){
  const read=async()=>mcpControlSchema.parse(await repo.readControl()??defaultMcpControl());
- async function workspace(endpoint:string|null,apiAssistant:McpWorkspace['apiAssistant']):Promise<McpWorkspace>{const [control,usage]=await Promise.all([read(),repo.lastUsage()]);return{enabled:control.enabled,revision:control.revision,endpoint,keys:control.keys.map(k=>view(k,control,usage,now())),apiAssistant,capabilities:MCP_CAPABILITIES};}
+ async function workspace(endpoint:string|null,apiAssistant:McpWorkspace['apiAssistant'],extra:string[]=[]):Promise<McpWorkspace>{const [control,usage]=await Promise.all([read(),repo.lastUsage()]);return{enabled:control.enabled,revision:control.revision,endpoint,keys:control.keys.map(k=>view(k,control,usage,now())),apiAssistant,capabilities:[...MCP_CAPABILITIES,...extra]};}
  async function admin(input:unknown,owner:string){
   const request=mcpAdminSchema.parse(input),at=now();
   const id=randomUUID(),secret='cmsmcp_'+id.replaceAll('-','')+'.'+randomBytes(32).toString('base64url');let created=false;

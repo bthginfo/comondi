@@ -12,6 +12,13 @@ const config: NextConfig = {
     {source:"/news/:slug.html",destination:"/aktuelles/:slug",permanent:true},
   ]; },
   poweredByHeader: false,
+  // The Presentation Studio composes its document from the kit sources at runtime (engine, styles, library, guide) and
+  // embeds the website's fonts (TrueType files of the CMS typefaces in src/assets/flyer-fonts).
+  outputFileTracingIncludes: {
+    '/api/presentations/studio/\\[id\\]': ['./src/lib/presentation-studio/kit/**/*', './src/lib/presentation-studio/*.mjs', './src/lib/presentation-studio/brands/site/**/*', './src/assets/flyer-fonts/**/*'],
+    '/api/admin/presentations/\\[\\[\\.\\.\\.operation\\]\\]': ['./src/lib/presentation-studio/kit/**/*', './src/lib/presentation-studio/*.mjs', './src/lib/presentation-studio/brands/site/**/*', './src/assets/flyer-fonts/**/*'],
+    '/api/mcp': ['./src/lib/presentation-studio/kit/**/*', './src/lib/presentation-studio/*.mjs', './src/lib/presentation-studio/brands/site/**/*', './src/assets/flyer-fonts/**/*'],
+  },
   images: { remotePatterns: [{ protocol: 'https', hostname: `${blobStore}.public.blob.vercel-storage.com`, pathname: '/**' }], formats: ['image/avif', 'image/webp'] },
   async headers() {
     return [
@@ -23,14 +30,18 @@ const config: NextConfig = {
       ] },
       // OAuth return documents and the CMS (src/proxy.ts) generate a stricter per-request nonce policy.
       // A matching static Next header would overwrite that response policy.
-      { source: '/:path((?!api/social/connectors/callback/|admin/|admin$).*)', headers: [
+      // The studio document of the Presentation Studio sends its own policy (script hash, sandbox, frame-ancestors 'self').
+      { source: '/:path((?!api/social/connectors/callback/|api/presentations/studio/|admin/|admin$).*)', headers: [
         { key: 'Content-Security-Policy', value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" },
       ] },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/coach/:path(access|edit|view)/:rest*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
+      { source: '/praesentation/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/members/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }, { key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/workspace-sw.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
       { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Cache-Control', value: 'no-store' }, {key:'Referrer-Policy',value:'no-referrer'}] },
+      // Framed by the CMS editor and the share page of this website only.
+      { source: '/api/presentations/studio/:id', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       { source: '/demo/:creator/:path*', headers: [
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Content-Security-Policy', value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'" },

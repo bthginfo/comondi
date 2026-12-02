@@ -20,6 +20,8 @@
     "review:visual": "node scripts/visual-review.mjs",
     "preflight": "node --conditions=react-server --import=tsx scripts/preflight.mjs",
     "social:assets": "node scripts/prepare-social-assets.mjs",
+    "presentation:build": "node scripts/presentation-kit/build.mjs",
+    "presentation:verify": "node scripts/presentation-kit/verify.mjs",
     "upgrade:site": "node scripts/upgrade-site.mjs",
     "backup:create": "node --conditions=react-server --env-file-if-exists=.env.local --import=tsx scripts/backup-site.ts create",
     "backup:restore": "node --conditions=react-server --import=tsx scripts/backup-site.ts restore",

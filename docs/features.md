@@ -160,3 +160,10 @@ Nur `src/styles/cms-glass.css`; keine Daten- oder Schemaänderung.
 - **KI-Assistent immer unten rechts.** Der Assistent ist ein runder Knopf, fest in der rechten unteren Bildschirmecke (Desktop 24 px Abstand, Handy über der Tab-Leiste, über einer offenen Speicherleiste). Vorher hing er am Ende des scrollenden Seitenbereichs und tauchte je nach Seite mitten im Inhalt auf. Der Bereich öffnet sich aus derselben Ecke; ein Tooltip nennt „KI-Assistent“.
 
 Nur `src/styles/cms-glass.css` und ein `title` in `assistant.tsx`; keine Daten- oder Schemaänderung. Eingebettete, Inline- und Demo-Assistenten behalten ihren Platz.
+
+## Präsentations-Studio (co:mondi, aus Starter 1.56)
+
+- **Optionales Modul `presentation-studio`** aus dem Website-Starter 1.56 übernommen: Präsentationen im co:mondi-Look online erstellen, gemeinsam bearbeiten (Präsenz, folienweises Zusammenführen, Konfliktdialog), kommentieren, über ablaufende Links teilen, Versionen, Export als PDF, PowerPoint, Offline-HTML, Folienskript und Folienbild, MCP-Werkzeuge für KI-Agenten. Anleitung: [Präsentations-Studio](presentation-studio.md), dort auch „Mit KI nutzen“ (MCP mit Claude, „Mit KI erstellen“, offline).
+- **Unterschiede zum Starter:** kein Flyer Studio (die TrueType-Dateien der elf CMS-Schriftarten liegen dafür allein in `src/assets/flyer-fonts/`), Navigation ohne `workspaceViewVisible` (Sichtbarkeit in `admin-app.tsx`), Testdaten über `process.chdir` statt `WS_LOCAL_DATA_DIR`, Hilfe-Anleitung im co:mondi-Format.
+
+**Bestehende Daten:** keine Schemaänderung, keine Migration, keine Pflicht-Umgebungsvariable; das Modul bleibt aus, bis es eingeschaltet wird. Neue Collections in `ws_records`: `presentations`, `presentation-revs`, `presentation-versions`, `presentation-presence`, `presentation-comments`, `presentation-assets`. Optional `PRIVATE_PRESENTATION_BLOB_READ_WRITE_TOKEN` (privater Blob-Store für Bilder), sonst `PRIVATE_SOCIAL_BLOB_READ_WRITE_TOKEN`, ohne beide auf Vercel als Datensatz in der Datenbank.
