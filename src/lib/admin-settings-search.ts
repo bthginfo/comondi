@@ -7,7 +7,7 @@ const terms: Record<string, string> = {
  branding: "logo brand icon bildmarke favicon",
  design: "markenfarbe logo design stil farben color schrift font größe typografie abstände layout liquid glass ios tiefe depth aurora atmosphäre bewegung motion",
  privacy: "cookies einwilligung consent tracking google analytics matomo statistik datenschutz privacy",
- email: "email e-mail smtp versand test mail postfach templates vorlagen",
+ email: "email e-mail smtp versand test mail postfach",
  security: "passwort password konto login sicherheit rollen team zugang",
  profile: "name unternehmen studio adresse kontakt telefon ansprechpartner website",
  site: "name website sprache language domain firma datensicherung",
