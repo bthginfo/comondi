@@ -147,6 +147,9 @@
 .cms-app--editor { height: 100dvh; overflow: hidden; }
 .cms-app--editor .cms-workspace { display: flex; flex-direction: column; min-height: 0; }
 .cms-main--editor { flex: 1; min-height: 0; display: flex; }
+/* The overview of presentations is an ordinary page that scrolls with the window; only an open presentation fills the screen. */
+.cms-app--editor:has([data-presentation-studio]) { height: auto; min-height: 100dvh; overflow: visible; }
+.cms-main--editor:has([data-presentation-studio]) { display: block; }
 .cms-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
 .cms-editor-toolbar { display: flex; gap: 18px; justify-content: space-between; align-items: center; padding: 13px 20px; background: #fff; border-bottom: 1px solid #e0e5db; }
 .cms-page-choice { display: flex; align-items: center; gap: 6px; min-width: 0; }
