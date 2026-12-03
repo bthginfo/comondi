@@ -68,10 +68,10 @@ Das Design kommt automatisch. Die Wirkung entsteht durch Story und Sprache – d
 
 ## 7. Interaktion und Rhythmus
 
-- Alle 4–6 Folien eine Atempause: `statement`, `chapter`, `fullbleed`, `quote`.
+- Alle 4–6 Folien eine Atempause, abwechselnd `statement`, `bigtext`, `quote`, `fullbleed` oder ein Kapitel (`chapter`).
 - Fragen ans Publikum als `statement` (`text: Was glauben Sie: Wie viele …?` + `accent:` mit der Auflösung auf Klick).
 - Kapitel (`chapter`) ab ca. 12 Folien; 3–4 Kapitel sind ideal.
-- Nicht dreimal dasselbe Layout hintereinander.
+- Nie zweimal dasselbe Layout direkt hintereinander, kein Layout öfter als zweimal (bei mehr als 16 Folien: Folienzahl ÷ 8). Wiederholt sich die Form des Inhalts, wechselt das Layout innerhalb der Gruppe: drei Zahlen einmal als `stats`, dann als `versus`, `kpi` oder `rings`.
 - Die letzte inhaltliche Folie ist ein Aufruf, nicht „Fragen?".
 
 ## 8. Vermeiden

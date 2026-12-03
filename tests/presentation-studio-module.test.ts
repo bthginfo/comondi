@@ -230,6 +230,47 @@ test('slide operations and outlines of the MCP tools keep the other slides and t
   assert.equal((catalogue({ kind: 'templates', id: 'roadmap' }) as { template: { layout: string } }).template.layout, 'roadmap');
 });
 
+test('layout variety: the CMS check, the outline default and the AI guide follow the same rule', async () => {
+  const { validateDeck, layoutVariety, LAYOUT_GROUPS, STRUCTURE_LAYOUTS } = await import('../src/lib/presentations/validate');
+  const { scriptFromOutline } = await import('../src/lib/presentations/agent');
+  const { deckFacts, normalizeScript } = await import('../src/lib/presentations/merge');
+  const { LAYOUT_NAMES } = await import('../src/lib/presentation-studio/deck-format.mjs');
+  const grouped = [...Object.values(LAYOUT_GROUPS).flat(), ...STRUCTURE_LAYOUTS];
+  assert.deepEqual([...grouped].sort(), [...LAYOUT_NAMES].sort(), 'every layout in exactly one group');
+  const codes = (layouts: string[]) => layoutVariety(layouts).map(check => check.code);
+  // Eight card slides: twice in a row (three named, the rest counted), too often, too few different layouts.
+  const monotone = ['title', 'cards', 'cards', 'cards', 'cards', 'cards', 'cards', 'closing'];
+  assert.deepEqual(codes(monotone), ['layout-twice', 'layout-twice', 'layout-twice', 'layout-twice', 'layout-overused', 'layout-variety']);
+  assert.match(layoutVariety(monotone)[0].message, /Folie 2 und 3: zweimal „cards“ hintereinander – eine davon anders, z\. B\. „bullets“, „areas“, „textcols“/);
+  // A varied deck passes; chapters, custom scenes and the frame do not count.
+  assert.deepEqual(codes(['title', 'agenda', 'chapter', 'cards', 'stats', 'process', 'chapter', 'compare', 'cards', 'statement', 'custom', 'custom', 'timeline', 'closing']), []);
+  // Above 16 slides a layout may appear slides ÷ 8 times: 17 slides allow three.
+  const long = ['title', 'cards', 'stats', 'cards', 'process', 'cards', 'compare', 'timeline', 'statement', 'orbit', 'kpi', 'phases', 'quote', 'table', 'roadmap', 'summary', 'closing'];
+  assert.deepEqual(codes(long), []);
+  assert.deepEqual(codes([...long.slice(0, 16), 'cards', 'closing']), ['layout-overused']);
+  const deck = `---\ntitle: T\nlang: de\n---\n\n${monotone.map(layout => `layout: ${layout}\ntitle: Folie.\nnotes: |\n  Text.`).join('\n\n---\n\n')}\n`;
+  const checked = validateDeck(deck);
+  assert.equal(checked.ok, true, 'variety warns, it never blocks a save');
+  assert(checked.issues.some(issue => issue.code === 'layout-variety' && issue.severity === 'warning'));
+  // An outline without layouts alternates list layouts instead of six card slides.
+  const outline = scriptFromOutline({ title: 'T', slides: Array.from({ length: 6 }, (_, i) => ({ title: `Punkt ${i + 1}.`, items: [{ title: 'A' }, { title: 'B' }, { title: 'C' }] })) });
+  const layouts = deckFacts(normalizeScript(outline).script).outline.map(slide => slide.layout);
+  assert.deepEqual(layouts, ['cards', 'bullets', 'areas', 'textcols', 'cards', 'bullets']);
+  // The Python check in the AI guide uses the same groups and gives the same verdicts.
+  const guide = readFileSync(path.join(repository, 'src/lib/presentation-studio/kit/guide/00-ki-anleitung.md'), 'utf8');
+  const python = guide.match(/^GRUPPEN = \{[\s\S]*?^GLIEDERUNG = .*$/m)?.[0] ?? '';
+  const groups = Object.fromEntries([...python.matchAll(/^ {4}'([^']+)': \[([^\]]*)\],$/gm)].map(match => [match[1], [...match[2].matchAll(/'([a-z]+)'/g)].map(name => name[1])]));
+  assert.deepEqual(groups, LAYOUT_GROUPS);
+  assert.deepEqual([...python.matchAll(/'([a-z]+)'/g)].map(match => match[1]).slice(-STRUCTURE_LAYOUTS.length), [...STRUCTURE_LAYOUTS]);
+  const check = guide.match(/^def abwechslung\(namen\):[\s\S]*?^    return hinweise$/m)?.[0] ?? '';
+  assert(check, 'abwechslung() in the guide');
+  const { spawnSync } = await import('node:child_process');
+  const run = spawnSync('python3', ['-I', '-c', `${python}\n${check}\nimport json, sys\nfor namen in json.load(sys.stdin):\n    print(len(abwechslung(namen)))`], { input: JSON.stringify([monotone, long, [...long.slice(0, 16), 'cards', 'closing']]), encoding: 'utf8' });
+  if (run.error) return; // no Python on this machine: the groups above are still compared
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(run.stdout.trim().split('\n').map(Number), [6, 0, 1]);
+});
+
 test('every t(…) text of the Presentation Studio has an English translation, and no German sits outside t(…)', async () => {
   const { adminPresentationEnglish } = await import('../src/lib/admin-i18n/presentations.en');
   const { adminModuleEnglish } = await import('../src/lib/admin-i18n/modules.en');

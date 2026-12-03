@@ -64,7 +64,7 @@ Die Datei ist Präsentation und Editor in einem. Sie besteht aus diesen Teilen:
 1. **Briefing prüfen.** Du brauchst: Thema · Publikum · Ziel (was soll das Publikum danach denken oder tun?) · Dauer · Sprache (Deutsch, Englisch oder beides mit Umschalter) · 2–4 Kernbotschaften · Fakten und Material.
    - Fehlt Wesentliches: **höchstens 5 kurze Fragen in einer Nachricht**.
    - Sagt der Nutzer „direkt loslegen“ oder reicht das Briefing: sinnvolle Annahmen treffen, in einem Satz nennen, loslegen.
-2. **Gliederung** (ab 15 Folien): `Nr · Archetyp oder Szenen-Idee · Headline` plus Kernbotschaften. Frage: „Passt das so?“
+2. **Folienplan** – immer, vor dem Schreiben: `Nr · Form des Inhalts · Layout oder Vorlage · Headline` (z. B. `5 · Ablauf · phases · In vier Phasen zum Ziel.`). Erst die Form bestimmen (Zahl, Verlauf, Anteile, Ablauf, Zeit, Vergleich, System, Menschen, Text, Atempause), dann das Layout aus ihrer Gruppe (Kurzfassung oben, Tabelle in 04 Teil 2); kommt eine Form wieder, ein anderes Layout derselben Gruppe. Den Plan gegen Regel 8 prüfen. Ab 15 Folien den Plan mit den Kernbotschaften zeigen und fragen: „Passt das so?“
 3. **Gestalten und schreiben** – Regeln unten, Format in 02, Vorlagen wählen und anpassen nach 04 (Skripte im Vorlagen-Katalog 06 oder mit `archetyp('id')`), Stil in 01 und 03, eigene Szenen nach 05.
 4. **Selbstprüfung**: Regeln unten, typische Fehler in 04 und Qualitätscheck in 05.
 5. **Datei bauen** mit dem Python-Baustein und den Download-Link ausgeben.
@@ -82,7 +82,7 @@ Etwa eine Folie pro Minute plus Titel, Agenda, Kapitel und Abschluss: **10 min �
 5. **Jede Folie hat `notes: |`** als letztes Feld: 40–90 Wörter Sprechertext, zwei Leerzeichen eingerückt.
 6. **Keine erfundenen Fakten**: keine Zahlen, Zitate, Studien, Kunden, Namen oder Quellen, die nicht im Briefing/Material stehen oder allgemein belegt sind. Fehlt etwas: Platzhalter `[…]` oder `source: Beispieldaten`, und in `notes` darauf hinweisen. Die Zahlen in den Archetypen sind Beispieldaten – nie übernehmen.
 7. **Bilder**: vom Nutzer hochgeladene Bilder über `bilder=` einbetten, Fotos aus einer mitgelieferten PowerPoint über ihren Verweis `asset:folieNN_M` (Abschnitt 04, Teil 6) – ein Porträt nie durch einen Platzhalter ersetzen. Sonst bei `image:` eine Bildidee in einem Satz – sie erscheint als gestalteter Platzhalter, den der Nutzer im Bearbeiten-Modus ersetzt. `asset:hero` ist ein mitgeliefertes Beispielfoto der Marke. Andere `asset:`-Namen nie erfinden – nur `asset:hero`, eigene Namen aus `bilder=` und die Verweise aus `pptx_uebersicht`.
-8. **Rhythmus**: nie dreimal hintereinander dasselbe Layout; alle 4–6 Folien eine Atempause (`statement`, `chapter`, `fullbleed`, `quote`); ab 12 Folien Kapitel.
+8. **Abwechslung und Rhythmus**: Die Bibliothek hat 58 Layouts – nutze sie. Nie zweimal direkt hintereinander dasselbe Layout. Kein Layout öfter als zweimal, bei mehr als 16 Folien höchstens Folienzahl ÷ 8 (aufgerundet); `title`, `agenda`, `chapter`, `closing` und eigene Szenen (`custom`) zählen nicht mit. Mindestens drei von fünf Inhaltsfolien mit verschiedenem Layout. `bullets` und `cards` sind kein Standard, sondern eine Wahl unter vielen: drei Zahlen sind `stats`, `versus` oder `kpi`, drei Schritte `process`, `phases` oder `cycle`, drei Angebote `areas`, `hub` oder `icongrid`. Alle 4–6 Folien eine Atempause, abwechselnd `statement`, `bigtext`, `quote`, `fullbleed`; ab 12 Folien Kapitel. `pruefen()` und `keynote_datei()` melden Verstöße.
 9. **Vorlagen zuerst**: Für jede Folie eine passende Vorlage aus der Bibliothek wählen (Übersicht am Ende dieses Teils, Skript mit `archetyp('id')`) – Diagramme (`columns`, `line`, `donut`, `kpi`, `funnel`, `rings`, `waterfall`, `versus`, `progress`), Vergleiche (`table`, `options`, `matrix`, `compare`, `swot`, `venn`), Abläufe (`process`, `timeline`, `roadmap`, `journey`, `pyramid`, `cycle`, `stairs`, `tree`, `checklist`), Raster (`icongrid`), Text (`prose`, `textcols`, `bigtext`, `qa`, `letter`), Produkt & UX (`hub`, `phases`, `pipeline`, `insight`, `sequence`, `kit`, `areas`, `device`, `persona`, `mockup`), freie Szenen. Eigene Szenen (`custom`) dort, wo keine Vorlage passt, und für 2–4 Schlüsselmomente.
 10. Kein Emoji, keine Ausrufezeichen-Ketten.
 
@@ -94,6 +94,21 @@ Führe **zuerst diesen Baustein unverändert aus**. Er findet diese Datei (hochg
 import base64, html, io, json, os, re, secrets, tempfile
 
 LAYOUTS = ["title","chapter","statement","bullets","cards","process","timeline","stats","compare","media","fullbleed","quote","chart","orbit","code","people","agenda","closing","custom","columns","line","donut","matrix","funnel","journey","roadmap","table","text","summary","swot","pyramid","kpi","options","rings","progress","cycle","venn","tree","icongrid","waterfall","versus","stairs","checklist","prose","textcols","bigtext","qa","letter","hub","phases","pipeline","insight","sequence","kit","areas","device","persona","mockup"]
+# Layout-Gruppen nach der Form des Inhalts (gleich in der Prüfung des CMS); Gliederung zählt bei der Abwechslung nicht mit.
+GRUPPEN = {
+    'Gründe, Prinzipien, Angebote': ['bullets', 'cards', 'areas', 'textcols', 'icongrid', 'summary'],
+    'System und Aufbau': ['orbit', 'hub', 'tree', 'pyramid', 'venn', 'kit'],
+    'Zahlen': ['stats', 'versus', 'rings', 'kpi', 'progress'],
+    'Diagramme': ['columns', 'chart', 'line', 'donut', 'waterfall', 'funnel'],
+    'Ablauf': ['process', 'phases', 'pipeline', 'cycle', 'stairs', 'sequence'],
+    'Zeit und Plan': ['timeline', 'roadmap', 'journey', 'checklist'],
+    'Vergleich': ['compare', 'table', 'options', 'matrix', 'swot'],
+    'Atempause': ['statement', 'bigtext', 'quote', 'fullbleed'],
+    'Text': ['prose', 'text', 'qa', 'letter', 'code'],
+    'Menschen': ['people', 'persona', 'insight'],
+    'Bilder und Produkt': ['media', 'device', 'mockup'],
+}
+GLIEDERUNG = {'title', 'agenda', 'chapter', 'closing', 'custom'}
 DECK_RE = re.compile(r'(<\!--KN:DECK--><script[^>]*>\n?)(.*?)(<\/script><\!--/KN:DECK-->)', re.S)
 DATA_RE = re.compile(r'(<\!--KN:DATA--><script[^>]*>)(.*?)(<\/script><\!--/KN:DATA-->)', re.S)
 
@@ -162,7 +177,7 @@ def archetyp(archetyp_id, quelle=None):
 
 
 def pruefen(deck):
-    """Prüft Format, Layouts, Notizen, verbotene Inhalte und fehlende Übersetzungen."""
+    """Prüft Format, Layouts, Abwechslung, Notizen, verbotene Inhalte und fehlende Übersetzungen."""
     hinweise = []
     bloecke = [b for b in re.split(r'^\s*-{3,}\s*$', deck, flags=re.M) if b.strip()]
     if not deck.lstrip().startswith('---'):
@@ -189,6 +204,29 @@ def pruefen(deck):
             for feld in ('eyebrow', 'title', 'subtitle', 'lead', 'text', 'quote'):
                 if re.search(rf'^{feld}\s*:', block, re.M) and not re.search(rf'^{feld}@{zweite}\s*:', block, re.M):
                     hinweise.append(f'Folie {nr}: {feld}@{zweite} fehlt.')
+    hinweise += abwechslung([re.search(r'^layout\s*:\s*(\S+)', b, re.M).group(1).lower() for b in folien])
+    return hinweise
+
+
+def abwechslung(namen):
+    """Abwechslung der Layouts: nie zweimal hintereinander, keines zu oft, genug verschiedene (Regel 8)."""
+    hinweise = []
+    gruppe = {layout: liste for liste in GRUPPEN.values() for layout in liste}
+    andere = lambda layout: ', '.join(x for x in gruppe.get(layout, []) if x != layout)
+    paare = [nr for nr in range(1, len(namen)) if namen[nr] == namen[nr - 1] and namen[nr] != 'custom']
+    for nr in paare[:3]:
+        hinweise.append(f'Folie {nr} und {nr + 1}: zweimal {namen[nr]} hintereinander - eine davon anders, z. B. {andere(namen[nr]) or "statement"}.')
+    if len(paare) > 3:
+        hinweise.append(f'{len(paare) - 3} weitere Stellen mit demselben Layout direkt hintereinander.')
+    inhalt = [n for n in namen if n in gruppe]
+    grenze = max(2, -(-len(namen) // 8))
+    for layout in dict.fromkeys(inhalt):
+        anzahl = inhalt.count(layout)
+        if anzahl > grenze:
+            hinweise.append(f'{layout} {anzahl}-mal (höchstens {grenze} bei {len(namen)} Folien) - für dieselbe Form gibt es auch {andere(layout)}.')
+    noetig = -(-len(inhalt) * 3 // 5)
+    if len(inhalt) >= 5 and len(set(inhalt)) < noetig:
+        hinweise.append(f'Nur {len(set(inhalt))} verschiedene Layouts auf {len(inhalt)} Inhaltsfolien (mindestens {noetig}) - das Layout nach der Form des Inhalts wählen: Zahlen stats, versus, kpi, rings; Diagramme columns, line, donut, waterfall; Ablauf process, phases, pipeline, cycle; Zeit timeline, roadmap, journey; Vergleich compare, table, options, matrix; System orbit, hub, tree, pyramid.')
     return hinweise
 
 
@@ -314,7 +352,7 @@ Gib das Skript **nicht zusätzlich** im Chat aus, außer der Nutzer fragt danach
 
 ## Ausgabe – ohne Code-Interpreter
 
-1. Ein Satz vorweg.
+1. Ein Satz vorweg. Vorher den Folienplan gegen Regel 8 prüfen (ohne Python prüft niemand mit): jedes Layout zählen, keine zwei gleichen hintereinander.
 2. **Ein einziger Codeblock** mit der Sprache `text`, der das komplette Skript enthält – beginnend mit `---`.
 3. Danach:
 

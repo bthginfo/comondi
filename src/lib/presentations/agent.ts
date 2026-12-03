@@ -85,10 +85,22 @@ export async function aiPromptParts(lang: "de" | "en") {
   };
 }
 
+/** Layouts for outline slides with a list but without a layout: all show title, text and icon of the items. */
+const OUTLINE_LIST_LAYOUTS = ["cards", "bullets", "areas", "textcols"];
+
 /** A deck script from an outline (title and slides with a few fields), for agents that prefer structure to syntax. */
 export function scriptFromOutline(outline: { title: string; lang?: "de" | "en"; subtitle?: string; slides: { layout?: string; eyebrow?: string; title: string; subtitle?: string; text?: string; items?: { title: string; text?: string; icon?: string }[]; notes?: string }[] }) {
+  // A slide with a list but no layout takes the least used list layout that differs from the slide before it,
+  // so an outline without layouts does not become a row of identical card slides.
+  const used = new Map<string, number>();
+  let previous = "";
   const slides: DeckSlide[] = outline.slides.map(slide => {
-    const entry: DeckSlide = { layout: slide.layout && LAYOUT_NAMES.includes(slide.layout) ? slide.layout : slide.items?.length ? "cards" : "statement" };
+    const chosen = slide.layout && LAYOUT_NAMES.includes(slide.layout) ? slide.layout
+      : !slide.items?.length ? "statement"
+      : OUTLINE_LIST_LAYOUTS.filter(name => name !== previous).sort((a, b) => (used.get(a) ?? 0) - (used.get(b) ?? 0))[0];
+    used.set(chosen, (used.get(chosen) ?? 0) + 1);
+    previous = chosen;
+    const entry: DeckSlide = { layout: chosen };
     for (const key of ["eyebrow", "title", "subtitle", "text", "notes"] as const) if (slide[key]) entry[key] = slide[key];
     if (slide.items?.length) entry.items = slide.items.map(item => ({ title: item.title, ...(item.text ? { text: item.text } : {}), ...(item.icon ? { icon: item.icon } : {}) }));
     return entry;

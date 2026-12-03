@@ -77,7 +77,7 @@ Wähle nach der **Aussage** und der **Form des Inhalts** – nicht nach der Opti
 | Abschluss | `summary`, `checklist`, `closing` | 3–4 Punkte |
 
 - Passt eine Vorlage nur fast, nimm eine andere oder entwirf eine eigene Szene (Teil 05) – eine verbogene Vorlage sieht schlechter aus als beides.
-- Abwechslung ist Teil der Qualität: nie dreimal hintereinander dasselbe Layout, und gleiche Inhalte nicht immer in `bullets` packen. Drei Gründe sind `cards`, drei Schritte `process`, drei Zahlen `stats`.
+- Abwechslung ist Teil der Qualität (Regel 8 in 00): nie zweimal direkt hintereinander dasselbe Layout, kein Layout öfter als zweimal, und gleiche Inhalte nicht immer in `bullets` oder `cards` packen. Jede Zeile der Tabelle hat mehrere Layouts – kommt eine Form wieder, nimm das nächste: Gründe als `cards`, dann `areas`, dann `icongrid`; Schritte als `process`, dann `phases` oder `cycle`; Zahlen als `stats`, dann `versus`, `kpi` oder `rings`.
 
 ## 3. Eine Vorlage anpassen – Schritt für Schritt
 
@@ -240,7 +240,7 @@ Die Notizen der PowerPoint sind die Grundlage: auf 40–90 gesprochene Wörter b
 - [ ] Jede Kernaussage der PowerPoint steht auf einer Folie oder bewusst in den Notizen – nichts verloren, nichts erfunden.
 - [ ] Jede Headline ist eine Aussage (Satz mit Punkt), keine Überschrift wie „Ergebnisse“.
 - [ ] Keine Folie mit mehr als 5 Punkten oder mehr als etwa 40 Wörtern sichtbarem Text.
-- [ ] Jede Folie hat eine passende Vorlage oder eine bewusst entworfene eigene Szene; Layout-Mix, nie dreimal dasselbe hintereinander.
+- [ ] Jede Folie hat eine passende Vorlage oder eine bewusst entworfene eigene Szene. Abwechslung nach Regel 8 (00): nie zweimal dasselbe Layout hintereinander, keines öfter als zweimal, drei von fünf Inhaltsfolien mit verschiedenem Layout – auch wenn die PowerPoint selbst nur Aufzählungen hatte.
 - [ ] Keine alten Farben, Schriften, Logos oder Rahmen – nur der Markenrahmen (Teil 01).
 - [ ] Zahlen identisch mit dem Original, mit `source`.
 - [ ] Jedes Foto der PowerPoint (vor allem Porträts) steht als `asset:folieNN_M` auf seiner Folie; `keynote_datei` meldet keine fehlenden Bilder.

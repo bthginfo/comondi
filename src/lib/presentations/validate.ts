@@ -9,6 +9,52 @@ export type DeckCheck = { severity: "error" | "warning" | "hint"; slide: number;
 export type DeckValidation = { ok: boolean; script: string; tidied: boolean; title: string; slides: number; languages: string[]; issues: DeckCheck[] };
 
 const LAYOUTS = new Set(LAYOUT_NAMES);
+
+/** Layout groups by the shape of the content, the same as GRUPPEN in the AI guide (kit/guide/00-ki-anleitung.md). */
+export const LAYOUT_GROUPS: Record<string, readonly string[]> = {
+  "Gründe, Prinzipien, Angebote": ["bullets", "cards", "areas", "textcols", "icongrid", "summary"],
+  "System und Aufbau": ["orbit", "hub", "tree", "pyramid", "venn", "kit"],
+  Zahlen: ["stats", "versus", "rings", "kpi", "progress"],
+  Diagramme: ["columns", "chart", "line", "donut", "waterfall", "funnel"],
+  Ablauf: ["process", "phases", "pipeline", "cycle", "stairs", "sequence"],
+  "Zeit und Plan": ["timeline", "roadmap", "journey", "checklist"],
+  Vergleich: ["compare", "table", "options", "matrix", "swot"],
+  Atempause: ["statement", "bigtext", "quote", "fullbleed"],
+  Text: ["prose", "text", "qa", "letter", "code"],
+  Menschen: ["people", "persona", "insight"],
+  "Bilder und Produkt": ["media", "device", "mockup"],
+};
+/** Opening, structure and own scenes: they do not count for variety. */
+export const STRUCTURE_LAYOUTS: readonly string[] = ["title", "agenda", "chapter", "closing", "custom"];
+const GROUP_OF = new Map(Object.values(LAYOUT_GROUPS).flatMap(group => group.map(layout => [layout, group] as const)));
+const quoted = (names: readonly string[]) => names.map(name => `„${name}“`).join(", ");
+const others = (layout: string) => (GROUP_OF.get(layout) ?? []).filter(name => name !== layout);
+
+/**
+ * Variety of layouts (rule 8 of the AI guide): never the same layout twice in a row, no layout more than twice
+ * (above 16 slides: slides ÷ 8), at least three in five content slides with a different layout.
+ */
+export function layoutVariety(layouts: string[]): DeckCheck[] {
+  const checks: DeckCheck[] = [];
+  const pairs = layouts.flatMap((layout, index) => (index > 0 && layout === layouts[index - 1] && layout !== "custom" ? [index] : []));
+  for (const index of pairs.slice(0, 3)) {
+    const alternatives = others(layouts[index]);
+    checks.push({ severity: "warning", slide: index + 1, code: "layout-twice", message: `Folie ${index} und ${index + 1}: zweimal „${layouts[index]}“ hintereinander – eine davon anders${alternatives.length ? `, z. B. ${quoted(alternatives.slice(0, 3))}` : ""}.` });
+  }
+  if (pairs.length > 3) checks.push({ severity: "warning", slide: 0, code: "layout-twice", message: `${pairs.length - 3} weitere Stellen mit demselben Layout direkt hintereinander.` });
+  const content = layouts.filter(layout => GROUP_OF.has(layout));
+  const limit = Math.max(2, Math.ceil(layouts.length / 8));
+  const counts = new Map<string, number>();
+  for (const layout of content) counts.set(layout, (counts.get(layout) ?? 0) + 1);
+  for (const [layout, count] of counts) {
+    if (count > limit) checks.push({ severity: "warning", slide: 0, code: "layout-overused", message: `„${layout}“ ${count}-mal (höchstens ${limit} bei ${layouts.length} Folien) – für dieselbe Form gibt es auch ${quoted(others(layout))}.` });
+  }
+  const needed = Math.ceil((content.length * 3) / 5);
+  if (content.length >= 5 && counts.size < needed) {
+    checks.push({ severity: "warning", slide: 0, code: "layout-variety", message: `Nur ${counts.size} verschiedene Layouts auf ${content.length} Inhaltsfolien (mindestens ${needed}). Das Layout nach der Form des Inhalts wählen: Zahlen „stats“, „versus“, „kpi“, „rings“; Diagramme „columns“, „line“, „donut“, „waterfall“; Ablauf „process“, „phases“, „pipeline“, „cycle“; Zeit „timeline“, „roadmap“, „journey“; Vergleich „compare“, „table“, „options“, „matrix“; System „orbit“, „hub“, „tree“, „pyramid“.` });
+  }
+  return checks;
+}
 const TEXT_FIELDS = ["eyebrow", "title", "subtitle", "lead", "text", "quote"];
 
 /** Splits like the parser: blocks between lines of three or more dashes. */
@@ -54,6 +100,7 @@ export function validateDeck(input: string, options: { tidy?: boolean } = {}): D
     }
     if (/^\s*js\s*:/m.test(block)) add("hint", n, "slide-js", `Folie ${n}: eigenes JavaScript läuft erst, wenn jemand es beim Öffnen erlaubt.`);
   });
+  for (const check of layoutVariety(deck.slides.map(slide => String(slide.layout ?? "")))) add(check.severity, check.slide, check.code, check.message);
   const title = typeof deck.meta.title === "string" ? deck.meta.title.trim() : "";
   if (!title) add("hint", 0, "title-missing", "Kein Titel im Kopfblock (title: …).");
   return { ok: !issues.some(issue => issue.severity === "error"), script: source.trim() + "\n", tidied: source !== raw, title, slides: deck.slides.length, languages, issues };
