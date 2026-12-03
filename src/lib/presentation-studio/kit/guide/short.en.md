@@ -109,6 +109,7 @@ The studio has 58 layouts. For every slide decide the **shape of the content** f
 
 **Text to read**
 - `prose` – text page: `body: |` (paragraphs)
+- `text` – running text with a fact column: `body: |`, `items` (value, label) or `quote` + `source`
 - `qa` – questions and answers: `items` (title = question, text = answer)
 - `letter` – letter, foreword: `greeting`, `body: |`, `signoff`, `name`, `role`
 - `code` – code or prompt: `file`, `code: |`
@@ -117,6 +118,30 @@ The studio has 58 layouts. For every slide decide the **shape of the content** f
 - `people` – team: `items` (name, role, text)
 - `persona` – persona: `name`, `role`, `quote`, `items` (icon, title, `text: |` with `- ` lines)
 - `media` – image and text: `image` (image idea in one sentence), `items` (2–4 short points)
+
+**Product, screens, approach**
+- `sequence` – 3–5 image tiles with arrows (need → concept → product): `items` (title = caption, visual: person | wire | screen | phone | number | icon, text, value)
+- `insight` – user voice → decision → screen: `quote`, `decision`, `screen`, `status`, `items` (title, state: done | next)
+- `device` – features next to a phone or browser: `items` (icon, title, text), `screen`, `status`, `rightitems` (title, text, value)
+- `kit` – shared building blocks on the left, products using them on the right: `left`, `right`, `items` (title, text, visual: pill | button | input | chip | toggle | check), `rightitems` (icon, title, text)
+- `mockup` – screenshots in MacBook, tablet, phone: `items` (device: laptop | tablet | phone, image)
+
+The 58th layout, `custom` (your own scene in HTML), needs the full guide and is not allowed here.
+
+**Variants.** When a layout comes back, use a different variant:
+- `prose`: `columns: 1` | `2` | `3`, `headline: side`, `dropcap: yes`, side box with `asidetitle` + `aside: |`
+- `textcols`: `numbered: yes` (large numbers) or `rows: yes` (stacked)
+- `cards`, `icongrid`, `areas`, `kpi`: `columns: 2` | `3` | `4`
+- `qa`: `columns: 1` or `terms: yes` (glossary)
+- `bullets`, `title`: `image` (image idea) beside the text; `title` with `visual: orbit` (`core`, `items`) or `cta`
+- `bigtext`: `align: center` · `statement`: `icon`
+- `cards`, `chart`, `columns`, `donut`, `versus`, `table`, `options`: `highlight` (number), plus `badge` for `versus`, `table`, `options`
+- `columns`: `target` + `targetlabel` (target line) · `donut`: `centerlabel`
+- `process`: `loop: yes` · `phases`: `current`, `bandtitle` + `band` · `pipeline`: `resulticon`
+- `roadmap`: `today` + `todaylabel` · `stairs`: `current` + `todaylabel`
+- `hub`, `device`, `mockup`: `side: left` · `device`, `media`: `frame: browser`
+
+**Templates.** Every layout comes with ready-made templates, 155 in all. If you have the offline file or MCP access, pick the matching template for each slide – from the catalog in the file, with `archetyp('id')` or `presentation_catalog` (kind `templates`) – and adapt it instead of starting from an empty layout.
 
 Icons – only these names: `add` · `api` · `apps` · `arrowBack` · `arrowDown` · `arrowForward` · `arrowUp` · `audit` · `award` · `bolt` · `box` · `brain` · `bug` · `building` · `calendar` · `call` · `camera` · `cancel` · `car` · `cart` · `certificate` · `chart` · `chat` · `check` · `checkCircle` · `checklist` · `chevronLeft` · `chevronRight` · `chip` · `clock` · `close` · `cloud` · `code` · `compass` · `construction` · `contrast` · `copy` · `darkMode` · `dashboard` · `database` · `delete` · `devices` · `doc` · `dot` · `download` · `edit` · `energy` · `error` · `euro` · `expand` · `eye` · `eyeOff` · `factory` · `feedback` · `filter` · `fingerprint` · `flag` · `folder` · `fullscreen` · `fullscreenExit` · `globe` · `grid` · `handshake` · `health` · `heart` · `help` · `history` · `home` · `hub` · `idea` · `image` · `info` · `insights` · `inspect` · `key` · `lab` · `language` · `law` · `layers` · `leaf` · `lightMode` · `link` · `lock` · `loop` · `mail` · `map` · `medical` · `mic` · `money` · `more` · `motion` · `move` · `northEast` · `notes` · `palette` · `panelClose` · `panelOpen` · `pause` · `person` · `phone` · `pie` · `pin` · `plane` · `play` · `policy` · `print` · `puzzle` · `question` · `quote` · `recycle` · `redo` · `remove` · `replay` · `robot` · `robotArm` · `rocket` · `route` · `save` · `saveAs` · `school` · `science` · `search` · `sensor` · `settings` · `shield` · `ship` · `slideshow` · `solar` · `sparkle` · `speed` · `star` · `target` · `team` · `terminal` · `text` · `thumb` · `timeline` · `tools` · `train` · `tree` · `trend` · `trendDown` · `trophy` · `truck` · `tune` · `undo` · `upload` · `userCheck` · `verified` · `video` · `warehouse` · `warning` · `water`
 

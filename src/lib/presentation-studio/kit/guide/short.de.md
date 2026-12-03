@@ -109,6 +109,7 @@ Das Studio hat 58 Layouts. Wähle für jede Folie zuerst die **Form des Inhalts*
 
 **Text zum Nachlesen**
 - `prose` – Textseite: `body: |` (Absätze)
+- `text` – Fließtext mit Faktenspalte: `body: |`, `items` (value, label) oder `quote` + `source`
 - `qa` – Fragen und Antworten: `items` (title = Frage, text = Antwort)
 - `letter` – Brief, Vorwort: `greeting`, `body: |`, `signoff`, `name`, `role`
 - `code` – Code oder Prompt: `file`, `code: |`
@@ -117,6 +118,30 @@ Das Studio hat 58 Layouts. Wähle für jede Folie zuerst die **Form des Inhalts*
 - `people` – Team: `items` (name, role, text)
 - `persona` – Persona: `name`, `role`, `quote`, `items` (icon, title, `text: |` mit `- `-Zeilen)
 - `media` – Bild und Text: `image` (Bildidee in einem Satz), `items` (2–4 kurze Punkte)
+
+**Produkt, Screens, Vorgehen**
+- `sequence` – 3–5 Bildkacheln mit Pfeilen (Bedarf → Konzept → Produkt): `items` (title = Bildunterschrift, visual: person | wire | screen | phone | number | icon, text, value)
+- `insight` – Nutzerstimme → Entscheidung → Screen: `quote`, `decision`, `screen`, `status`, `items` (title, state: done | next)
+- `device` – Funktionen neben Phone oder Browser: `items` (icon, title, text), `screen`, `status`, `rightitems` (title, text, value)
+- `kit` – gemeinsame Bausteine links, Produkte rechts: `left`, `right`, `items` (title, text, visual: pill | button | input | chip | toggle | check), `rightitems` (icon, title, text)
+- `mockup` – Screenshots in MacBook, Tablet, Phone: `items` (device: laptop | tablet | phone, image)
+
+Das 58. Layout, `custom` (eigene Szene mit HTML), braucht die volle Anleitung und ist hier nicht erlaubt.
+
+**Varianten.** Kommt ein Layout ein zweites Mal, dann in einer anderen Variante:
+- `prose`: `columns: 1` | `2` | `3`, `headline: side`, `dropcap: yes`, Merkkasten mit `asidetitle` + `aside: |`
+- `textcols`: `numbered: yes` (große Nummern) oder `rows: yes` (untereinander)
+- `cards`, `icongrid`, `areas`, `kpi`: `columns: 2` | `3` | `4`
+- `qa`: `columns: 1` oder `terms: yes` (Glossar)
+- `bullets`, `title`: `image` (Bildidee) daneben; `title` mit `visual: orbit` (`core`, `items`) oder `cta`
+- `bigtext`: `align: center` · `statement`: `icon`
+- `cards`, `chart`, `columns`, `donut`, `versus`, `table`, `options`: `highlight` (Nummer), dazu `badge` bei `versus`, `table`, `options`
+- `columns`: `target` + `targetlabel` (Ziellinie) · `donut`: `centerlabel`
+- `process`: `loop: yes` · `phases`: `current`, `bandtitle` + `band` · `pipeline`: `resulticon`
+- `roadmap`: `today` + `todaylabel` · `stairs`: `current` + `todaylabel`
+- `hub`, `device`, `mockup`: `side: left` · `device`, `media`: `frame: browser`
+
+**Vorlagen.** Zu jedem Layout gibt es fertige Vorlagen, 155 insgesamt. Wer die Offline-Datei oder den MCP-Zugang hat, sucht für jede Folie die passende Vorlage – im Katalog der Datei, mit `archetyp('id')` oder `presentation_catalog` (kind `templates`) – und passt sie an, statt mit einem leeren Layout zu beginnen.
 
 Icons – nur diese Namen: `add` · `api` · `apps` · `arrowBack` · `arrowDown` · `arrowForward` · `arrowUp` · `audit` · `award` · `bolt` · `box` · `brain` · `bug` · `building` · `calendar` · `call` · `camera` · `cancel` · `car` · `cart` · `certificate` · `chart` · `chat` · `check` · `checkCircle` · `checklist` · `chevronLeft` · `chevronRight` · `chip` · `clock` · `close` · `cloud` · `code` · `compass` · `construction` · `contrast` · `copy` · `darkMode` · `dashboard` · `database` · `delete` · `devices` · `doc` · `dot` · `download` · `edit` · `energy` · `error` · `euro` · `expand` · `eye` · `eyeOff` · `factory` · `feedback` · `filter` · `fingerprint` · `flag` · `folder` · `fullscreen` · `fullscreenExit` · `globe` · `grid` · `handshake` · `health` · `heart` · `help` · `history` · `home` · `hub` · `idea` · `image` · `info` · `insights` · `inspect` · `key` · `lab` · `language` · `law` · `layers` · `leaf` · `lightMode` · `link` · `lock` · `loop` · `mail` · `map` · `medical` · `mic` · `money` · `more` · `motion` · `move` · `northEast` · `notes` · `palette` · `panelClose` · `panelOpen` · `pause` · `person` · `phone` · `pie` · `pin` · `plane` · `play` · `policy` · `print` · `puzzle` · `question` · `quote` · `recycle` · `redo` · `remove` · `replay` · `robot` · `robotArm` · `rocket` · `route` · `save` · `saveAs` · `school` · `science` · `search` · `sensor` · `settings` · `shield` · `ship` · `slideshow` · `solar` · `sparkle` · `speed` · `star` · `target` · `team` · `terminal` · `text` · `thumb` · `timeline` · `tools` · `train` · `tree` · `trend` · `trendDown` · `trophy` · `truck` · `tune` · `undo` · `upload` · `userCheck` · `verified` · `video` · `warehouse` · `warning` · `water`
 
