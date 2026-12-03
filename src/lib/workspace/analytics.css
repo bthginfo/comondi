@@ -32,7 +32,7 @@
 .an-workspace .an-kicker {
   display: block;
   margin: 0;
-  font-size: .69rem;
+  font-size: .75rem;
   letter-spacing: .13em;
   text-transform: uppercase;
   font-weight: 750;
@@ -95,7 +95,7 @@
   border-radius: 999px;
   padding: .34rem .62rem;
   color: var(--an-muted);
-  font-size: .73rem;
+  font-size: .75rem;
   line-height: 1.2;
   font-weight: 650;
 }

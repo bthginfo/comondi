@@ -1102,3 +1102,16 @@
   max-height: calc(100dvh - var(--cms-fab-bottom) - var(--cms-fab-size) - 40px);
 }
 @media (prefers-reduced-motion: reduce) { .cms-app.cms-app--glass .assistant-launcher { transition: none; } }
+
+/* 1.58 · Phones and tablets: every area ends above the tab bar and the assistant button, also the areas without the
+   page frame (analytics, newsletter, AI connections), and the header keeps the name of the area readable on narrow
+   phones (it showed "Übers…" at 320 px). */
+@media (max-width: 1180px) {
+  .cms-app.cms-app--glass .cms-page,
+  .cms-app.cms-app--glass .cms-main:not(.cms-main--editor):not(:has(> .cms-page)) { padding-bottom: calc(var(--cms-fab-bottom) + var(--cms-fab-size) + 16px); }
+}
+@media (max-width: 380px) {
+  .cms-root.cms-app--glass.cms-app .cms-app-header { padding: 0 10px; gap: 6px; }
+  .cms-app.cms-app--glass .cms-app-header > div, .cms-app.cms-app--glass .cms-header-end { gap: 2px; }
+  .cms-app.cms-app--glass .cms-app-header .cms-icon-button { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+}
