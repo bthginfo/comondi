@@ -176,3 +176,8 @@
 
 /* Touch: the day buttons of the planner are a finger high. */
 @media(pointer:coarse){.schedule-day-number{min-height:40px}}
+/* 1.58.2 · Tablets and small laptops: channel, time, brand and "Manuell" are 12 px (they were 8 px below 1201 px, "Manuell"
+   everywhere). In narrow week columns the time wraps under the channel, the brand ends in "…", and titles and statuses
+   hyphenate instead of breaking mid-word or running past the card. */
+.schedule-delivery{font-size:12px}
+@media(max-width:1200px){.schedule-card-meta{font-size:12px;flex-wrap:wrap;row-gap:0}.schedule-card-brand{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.schedule-card-copy>strong,.schedule-status{overflow-wrap:normal;-webkit-hyphens:auto;hyphens:auto}.schedule-status{min-width:0}}
