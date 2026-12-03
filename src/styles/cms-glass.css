@@ -1127,3 +1127,15 @@
 .cms-app .ws-site .ws-section-select { font-size: 12px !important; }
 @media (pointer: coarse) { .cms-app .ws-site .ws-section-select { padding: 8px 11px; } }
 .cms-app .ws-site .ws-blog-editor-help { font-size: 12px; }
+/* Phones: the floating action bar of the editor stays inside the screen (an older width: 100% pushed "Veröffentlichen"
+   10 px past the right edge), the template editor hides the tab bar like the page editor (it covered "Veröffentlichen"),
+   and at 320 px the template note gets its own line instead of squeezing the status and the versions button. */
+@media (max-width: 760px) {
+  .cms-app--glass .cms-editor--glass .cms-editor-actions { width: auto; }
+  .cms-app--glass[data-view="templates"] .cms-mobile-dock { display: none; }
+}
+@media (max-width: 380px) {
+  .cms-app--glass .cms-editor--glass .cms-editor-actions > .cms-editor-publish { min-width: 0; padding-inline: 8px; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar { flex-wrap: wrap; row-gap: 0; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar > .cms-editor-template-note { order: 3; flex: 1 0 100%; padding: 0 4px 4px; }
+}
