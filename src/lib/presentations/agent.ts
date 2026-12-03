@@ -2,6 +2,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { LAYOUT_NAMES, parseDeck, serializeDeck, serializeSlide, type DeckSlide } from "../presentation-studio/deck-format.mjs";
+import { renderTemplateDirectory } from "../presentation-studio/catalogue.mjs";
 import { getDraftConfig, getSettings } from "../db";
 import { deckFacts, normalizeScript, withSlideIds } from "./merge";
 import { validateDeck } from "./validate";
@@ -68,8 +69,12 @@ export type GuideSection = "overview" | "design" | "format" | "story" | "templat
 const SECTION_INDEX: Record<GuideSection, number> = { overview: 0, design: 1, format: 2, story: 3, templates: 4, custom: 5 };
 /** The brand's AI guide in parts (Markdown). The full catalogue of 155 templates stays out: see catalogue(). */
 export async function guideSections(sections: GuideSection[] = ["overview", "format"]) {
-  const parts = (await brandGuide()).split(/^(?=# )/m);
-  const strip = (text: string) => text.replace(/^## Python-Baustein[\s\S]*?(?=^## )/m, "").replace(/^## Ausgabe – mit Code-Interpreter[\s\S]*?(?=^## )/m, "");
+  // Parts start at their numbered heading („# 01 · Design-System“); a comment line in a code block („# Layout-Gruppen …“)
+  // must not open a new part, or every section after it shifts by one.
+  const parts = (await brandGuide()).split(/^(?=# \d\d · )/m);
+  // Over MCP the script of a template comes from presentation_catalog, not from the Python helper of the offline file.
+  const strip = (text: string) => text.replace(/^## Python-Baustein[\s\S]*?(?=^## )/m, "").replace(/^## Ausgabe – mit Code-Interpreter[\s\S]*?(?=^## )/m, "")
+    .replace(/Ganzes Skript: `print\(archetyp\('id'\)\)`\.[^\n]*/, "Ganzes Skript einer Vorlage: `presentation_catalog` mit kind `templates` und `id`. Für jede Inhaltsfolie zuerst die passende Vorlage wählen, ihr Skript holen und alle Beispieldaten ersetzen.");
   return [...new Set(sections)].map(section => ({ section, markdown: strip(parts[SECTION_INDEX[section]] ?? "") }));
 }
 
@@ -79,7 +84,8 @@ export async function aiPromptParts(lang: "de" | "en") {
   const kit = studioKit();
   return {
     brand: config.name || "Website",
-    short: lang === "en" ? kit.guide.shortEn : kit.guide.shortDe,
+    // The short guide plus one line per template, so an AI without file or MCP access knows all of them too.
+    short: `${(lang === "en" ? kit.guide.shortEn : kit.guide.shortDe).trim()}\n\n${renderTemplateDirectory(kit.library, lang)}`,
     layouts: layoutCatalogue().map(entry => entry.name),
     icons: Object.keys(kit.icons.paths).filter(name => name !== "dot").sort(),
   };

@@ -271,6 +271,36 @@ test('layout variety: the CMS check, the outline default and the AI guide follow
   assert.deepEqual(run.stdout.trim().split('\n').map(Number), [6, 0, 1]);
 });
 
+test('every AI way knows all layouts and all 155 templates: studio prompt, CMS prompt, offline file and MCP', async () => {
+  const { readKit } = await import('../src/lib/presentation-studio/kit-files.mjs');
+  const { composeStudio, renderGuide, normalizeBrand } = await import('../src/lib/presentation-studio/compose.mjs');
+  const { readBrand } = await import('../src/lib/presentation-studio/kit-files.mjs');
+  const { LAYOUT_NAMES } = await import('../src/lib/presentation-studio/deck-format.mjs');
+  const { aiPromptParts, guideSections } = await import('../src/lib/presentations/agent');
+  const kit = readKit();
+  const ids = kit.library.flatMap(category => category.templates.map(template => template.id));
+  assert.equal(ids.length, 155);
+  const missing = (text: string, names: readonly string[]) => names.filter(name => !text.includes(`\`${name}\``));
+  // The short guide names every layout (custom only as the one that needs the full guide).
+  for (const short of [kit.guide.shortDe, kit.guide.shortEn]) assert.deepEqual(missing(short, LAYOUT_NAMES), []);
+  // „Mit KI“ in the studio copies the short guide with the directory of all templates, in both languages.
+  const html = composeStudio({ kit, brand: readBrand(), data: { id: 'test' } }).html;
+  const kitData = JSON.parse(html.match(/<script type="application\/json" id="kn-kit">([\s\S]*?)<\/script>/)![1].replace(/<\\\//g, '</'));
+  for (const lang of ['de', 'en'] as const) assert.deepEqual(missing(kitData.aiShort[lang], ids), [], `studio prompt ${lang}`);
+  assert.match(kitData.aiShort.de, /`textseite-initiale` \(prose · columns: 2 · dropcap: yes\)/, 'the directory names the options that make a template');
+  // The CMS dialog „Neue Präsentation → Mit KI“ uses the same parts.
+  for (const lang of ['de', 'en'] as const) assert.deepEqual(missing((await aiPromptParts(lang)).short, ids), [], `CMS prompt ${lang}`);
+  // The offline file lists them at the end of its first part; over MCP the overview points to presentation_catalog.
+  assert.deepEqual(missing(renderGuide(kit, normalizeBrand(readBrand())).split(/^# 01/m)[0], ids), []);
+  const [overview, design, format, custom] = await guideSections(['overview', 'design', 'format', 'custom']);
+  assert.match(design.markdown, /^# 01 · /);
+  assert.match(format.markdown, /^# 02 · /);
+  assert.match(custom.markdown, /^# 05 · /);
+  assert.deepEqual(missing(overview.markdown, ids), []);
+  assert.match(overview.markdown, /Ganzes Skript einer Vorlage: `presentation_catalog`/);
+  assert.doesNotMatch(overview.markdown, /print\(archetyp\('id'\)\)/);
+});
+
 test('every t(…) text of the Presentation Studio has an English translation, and no German sits outside t(…)', async () => {
   const { adminPresentationEnglish } = await import('../src/lib/admin-i18n/presentations.en');
   const { adminModuleEnglish } = await import('../src/lib/admin-i18n/modules.en');

@@ -4,7 +4,7 @@
    The engine script does not depend on the brand, so every brand shares one CSP hash. */
 
 import { createHash } from 'node:crypto';
-import { renderCatalogue, renderOverview } from './catalogue.mjs';
+import { renderCatalogue, renderOverview, renderTemplateDirectory } from './catalogue.mjs';
 
 export const STUDIO_VERSION = '2.0.0';
 
@@ -417,7 +417,7 @@ export function composeStudio({ kit, brand: brandInput, deck = '', data = {}, op
   const deckBlock = deckText.replace(/<(\/script|!--)/gi, '<\\$1');
   const assets = { ...brand.assets, ...(data.assets || {}) };
   const deckData = { id: data.id || 'studio-blank', saved: data.saved || 0, assets, ...(data.start ? { start: data.start } : {}), ...(data.host ? { host: data.host } : {}), ...(data.server ? { server: data.server } : {}), ...(data.home ? { home: data.home } : {}) };
-  const kitData = { icons: kit.icons, aiShort: { de: kit.guide.shortDe.trim(), en: kit.guide.shortEn.trim() } };
+  const kitData = { icons: kit.icons, aiShort: { de: `${kit.guide.shortDe.trim()}\n\n${renderTemplateDirectory(kit.library, 'de')}`, en: `${kit.guide.shortEn.trim()}\n\n${renderTemplateDirectory(kit.library, 'en')}` } };
   const title = (deckText.match(/^title\s*:\s*(.+)$/m) || [])[1]?.trim() || `${r.name} · Präsentations-Studio`;
   const connect = options.connectSrc || "'none'";
   const csp = `default-src 'none'; script-src 'sha256-${hash}' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src ${connect}; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'`;

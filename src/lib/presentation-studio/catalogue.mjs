@@ -27,18 +27,41 @@ export function renderCatalogue(categories) {
   return out.join('\n');
 }
 
-/** Short overview (one line per template) for the first part of the guide. */
-export function renderOverview(categories) {
+/** Options that give a template its look (columns, drop cap, highlight …): named in the overview line, so an assistant
+    without the script can still build the same slide from the layout fields. */
+const LOOK_KEYS = ['visual', 'columns', 'headline', 'dropcap', 'numbered', 'rows', 'terms', 'align', 'frame', 'side', 'loop', 'record', 'highlight', 'badge', 'target', 'today', 'current', 'core', 'center', 'aside', 'band', 'result', 'kpis', 'dots', 'image', 'icon', 'bleed', 'float', 'mode'];
+const SHOWN_VALUE = /^(yes|no|side|none|left|center|browser|orbit|image|rings|light|\d)$/;
+function lookOf(script) {
+  const found = new Map();
+  for (const line of String(script || '').split(/\r?\n/)) {
+    const match = line.match(/^([a-z]+):\s*(.*)$/);
+    if (match && LOOK_KEYS.includes(match[1]) && !found.has(match[1])) found.set(match[1], match[2].trim());
+  }
+  return LOOK_KEYS.filter(key => found.has(key)).map(key => SHOWN_VALUE.test(found.get(key)) ? `${key}: ${found.get(key)}` : key);
+}
+
+/** Short overview (one line per template: id, layout with its look, when to use it) for the guides. */
+export function renderOverview(categories, lang = 'de') {
+  const en = lang === 'en';
   const out = [];
   for (const category of categories) {
-    out.push(`### ${category.category}`);
+    out.push(`### ${en ? category.categoryEn : category.category}`);
     for (const item of category.templates) {
-      const when = usageLines(item.usage)[0] || '';
-      out.push(`- \`${item.id}\` (${item.layout}) – ${when.replace(/^(WANN|WHEN):\s*/, '')}`);
+      const when = usageLines(en ? item.usageEn || item.usage : item.usage)[0] || '';
+      out.push(`- \`${item.id}\` (${[item.layout, ...lookOf(item.script)].join(' · ')}) – ${when.replace(/^(WANN|WHEN):\s*/, '')}`);
     }
     out.push('');
   }
   return out.join('\n').trim();
+}
+
+/** All templates as a section for the short guide that every assistant reads (studio prompt „Mit KI“). */
+export function renderTemplateDirectory(categories, lang = 'de') {
+  const count = categories.reduce((sum, category) => sum + category.templates.length, 0);
+  const intro = lang === 'en'
+    ? [`## Templates – all ${count}`, '', 'One line each: id, layout with the options that give the template its look, and when to use it. For every content slide pick the matching template first, use its layout with these options and write your own content – templates only hold sample data. Across the deck, use different templates.']
+    : [`## Vorlagen – alle ${count}`, '', 'Je Zeile: Kennung, Layout mit den Optionen, die den Look der Vorlage ausmachen, und wofür. Wähle für jede Inhaltsfolie zuerst die passende Vorlage, nimm ihr Layout mit diesen Optionen und schreibe eigene Inhalte – Vorlagen enthalten nur Beispieldaten. Über die Präsentation hinweg verschiedene Vorlagen wählen.'];
+  return [...intro, '', renderOverview(categories, lang)].join('\n');
 }
 
 /** Reads the catalogue back: [{ id, layout, theme, category, categoryEn, title, titleEn, usage, usageEn, script }]. */

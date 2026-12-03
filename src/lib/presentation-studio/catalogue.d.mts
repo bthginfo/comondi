@@ -5,5 +5,6 @@ export interface CatalogueEntry extends Template { theme: string; category: stri
 export const CATALOGUE_START: string;
 export const CATALOGUE_END: string;
 export function renderCatalogue(categories: TemplateCategory[]): string;
-export function renderOverview(categories: TemplateCategory[]): string;
+export function renderOverview(categories: TemplateCategory[], lang?: "de" | "en"): string;
+export function renderTemplateDirectory(categories: TemplateCategory[], lang?: "de" | "en"): string;
 export function parseCatalogue(markdown: string): CatalogueEntry[];

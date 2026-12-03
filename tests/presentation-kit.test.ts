@@ -150,5 +150,5 @@ test('the guide explains the brand: tokens table, typography and the template ov
   const guide = renderGuide(kit, normalizeBrand(neutral));
   assert.match(guide, /\| `--kn-accent` \| `#7fd6c2` \| `#1d7462` \|/);
   assert.match(guide, /Schrift \*\*Inter\*\*/);
-  assert.equal((guide.match(/^- `[a-z0-9-]+` \([a-z]+\) – /gm) || []).length, 155);
+  assert.equal((guide.match(/^- `[a-z0-9-]+` \([a-z]+(?: · [^)]+)?\) – /gm) || []).length, 155);
 });
