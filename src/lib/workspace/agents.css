@@ -49,3 +49,5 @@
 @media(max-width:1020px){.cm-ai-layout,.cm-ai-header{grid-template-columns:1fr}}
 @media(max-width:600px){.cm-ai-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-ai-tile{min-height:88px;padding:11px}.cm-ai-tile:last-child{grid-column:1/-1}.cm-ai-connection{flex-direction:column}.cm-ai-connection .cm-button{width:100%}.cm-ai-copy{flex-direction:column}.cm-ai-copy .cm-button{align-self:flex-start}.cm-ai-switch{padding:12px 14px}}
 @media(prefers-reduced-motion:reduce){.cm-ai-toggle,.cm-ai-toggle::after,.cm-ai-tile{transition:none}}
+/* Touch: the switch keeps its look and gets a finger-sized hit area. */
+@media(pointer:coarse){.cm-ai-toggle::before{content:"";position:absolute;inset:-7px -4px}}

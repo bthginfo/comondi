@@ -173,3 +173,6 @@
   .schedule-overview .schedule-scopes { flex-wrap: wrap; overflow: visible; gap: 4px; }
   .schedule-overview .schedule-scopes > button { min-height: 40px; padding-inline: 8px; }
 }
+
+/* Touch: the day buttons of the planner are a finger high. */
+@media(pointer:coarse){.schedule-day-number{min-height:40px}}

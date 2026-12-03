@@ -1115,3 +1115,15 @@
   .cms-app.cms-app--glass .cms-app-header > div, .cms-app.cms-app--glass .cms-header-end { gap: 2px; }
   .cms-app.cms-app--glass .cms-app-header .cms-icon-button { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
 }
+
+/* 1.58.1 · Phones: the page editor shows the full page name at 320 px (it showed "S…"), because the preview size moves
+   into the status row; the versions button is a finger high; section labels and editor notes in the preview 12 px. */
+@media (max-width: 760px) {
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar > button { min-height: 36px; }
+}
+@media (max-width: 380px) {
+  .cms-app--glass .cms-editor--glass .cms-editor-toolbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lead lead" "status device"; }
+}
+.cms-app .ws-site .ws-section-select { font-size: 12px !important; }
+@media (pointer: coarse) { .cms-app .ws-site .ws-section-select { padding: 8px 11px; } }
+.cms-app .ws-site .ws-blog-editor-help { font-size: 12px; }
