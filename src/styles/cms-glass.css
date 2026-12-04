@@ -542,9 +542,12 @@
 .cms-app--glass .cms-editor--glass .cms-preview-document--tablet { border-radius: 26px; box-shadow: 0 0 0 7px #1c1c1f, 0 0 0 8px #3a3a3f, 0 30px 60px -20px rgba(0, 0, 0, .4); }
 .cms-app--glass .cms-editor--glass .cms-preview-stage--mobile { padding-inline: 18px; }
 .cms-app--glass .cms-editor--glass .cms-preview-stage--mobile .cms-preview-scaled-space, .cms-app--glass .cms-editor--glass .cms-preview-stage--tablet .cms-preview-scaled-space { margin-top: 12px; }
-/* Zoom chips float in the lower right corner of the canvas instead of a bar above it. */
+/* Zoom chips float in the lower right corner of the canvas instead of a bar above it. They stick to the visible corner
+   while the preview scrolls (absolute positioning left them behind, over the middle of the page): sticky with a top of
+   the full height plus the stage's 72px bottom padding minus their own height and gap; the negative margin keeps them
+   from taking room above the page. */
 .cms-app--glass .cms-editor--glass .cms-preview-scale-tools {
-  position: absolute; top: auto; bottom: 14px; right: 14px; left: auto; width: auto; margin: 0; z-index: 25;
+  position: sticky; top: calc(100% + 20px); bottom: auto; right: auto; left: auto; width: fit-content; margin: 0 14px -38px auto; z-index: 25;
   padding: 3px; gap: 2px; border: 0; border-radius: var(--cms-r-pill);
   background: var(--cms-glass-strong); -webkit-backdrop-filter: var(--cms-blur); backdrop-filter: var(--cms-blur); box-shadow: var(--cms-shadow-2), var(--cms-specular); color: var(--cms-ink-2);
 }

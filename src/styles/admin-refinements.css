@@ -110,7 +110,7 @@
 .cms-canvas-editor .ws-site .cms-canvas-link:hover{border-color:transparent!important;background:var(--cms-accent, #436d1d)!important;color:var(--cms-on-accent, #fff)!important}
 .cms-canvas-editor .ws-site .cms-canvas-link:focus-visible{outline:2px solid var(--cms-ring, var(--cms-accent, #548038));outline-offset:2px}
 .cms-library-groups{display:grid;gap:22px}.cms-library-group>h3{margin:0 0 10px;font-size:14px}.cms-appearance-fields{margin:10px 0}
-@media(max-width:1000px){.cms-device-switch .cms-icon-button,.cms-preview-scale-tools>button{min-width:44px;min-height:44px}.cms-preview-bar{flex-wrap:wrap}.cms-canvas-editor .ws-site .cms-canvas-link{width:32px;height:32px}.cms-canvas-editor .ws-site .cms-canvas-link::after{inset:-6px}}
+@media(max-width:1000px){.cms-app--glass .cms-editor--glass .cms-preview-scale-tools{margin-bottom:-50px}.cms-device-switch .cms-icon-button,.cms-preview-scale-tools>button{min-width:44px;min-height:44px}.cms-preview-bar{flex-wrap:wrap}.cms-canvas-editor .ws-site .cms-canvas-link{width:32px;height:32px}.cms-canvas-editor .ws-site .cms-canvas-link::after{inset:-6px}}
 /* "Bild bearbeiten" chip: icon in the colour of its label against the designs' figure rules; on small pictures only the
    icon, shown on hover and focus (always on touch screens), so portraits and thumbnails stay visible. */
 .cms-canvas-editor .ws-site .ws-image-edit-button > svg{flex:none;width:16px;height:16px;color:inherit!important;stroke:currentColor!important;fill:none!important;opacity:1}
@@ -121,7 +121,8 @@
    design often lie on the picture's corner, and a permanent chip covered them. Touch screens keep it visible there. */
 @media (hover:hover){.cms-app .cms-canvas-editor .ws-site.ws-site-editable .ws-section-selected .ws-image-editable:not(:hover):not(:focus-within) > .ws-image-edit-button:not(:focus-visible){opacity:0}}
 /* Empty fields on the canvas say what belongs there (data-placeholder of EditableText). */
-.cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty::before{content:attr(data-placeholder);opacity:.62;pointer-events:none}
+/* The designs decorate some labels with ::before (a short line, or none at all); an empty field shows its name instead. */
+.cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty::before{content:attr(data-placeholder)!important;display:inline!important;position:static!important;width:auto!important;height:auto!important;margin:0!important;background:none!important;border:0!important;transform:none!important;opacity:.62;pointer-events:none}
 .cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty{outline:1px dashed currentColor;outline-offset:4px}
 .cms-canvas-editor .ws-site .ws-editable-text[data-placeholder]:empty + .ws-editable-text[data-placeholder]:empty{margin-inline-start:1em}
 /* Selection, text outlines and the text cursor on the canvas follow the CMS accent like the toolbars and the hover

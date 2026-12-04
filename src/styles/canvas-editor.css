@@ -87,8 +87,16 @@
 @media (max-width: 700px), (hover: none) and (pointer: coarse) { .cms-canvas-section-toolbar.cms-canvas-chrome-toolbar { display: flex; } }
 @container cms-canvas (max-width: 800px) { .cms-canvas-chrome-toolbar .cms-canvas-section-label { display: block; flex: 1 0 100%; white-space: normal; padding-bottom: 2px; } }
 /* Note on a part the design derives from other content or the settings (data-cms-source, derived.ts). */
-.cms-canvas-derived { position: absolute; z-index: 9; pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: min(460px, calc(100% - 16px)); padding: 6px 6px 6px 10px; border-radius: 8px; border-top: 2px solid var(--cms-accent, #c03f8f); background: var(--cms-surface, #fff); color: var(--cms-ink, #1d1d1f); font-size: 12px; line-height: 1.4; box-shadow: 0 4px 18px #0000002e; transform: scale(var(--cms-preview-inverse-scale, 1)); transform-origin: top left; }
+/* Its own width (not shrink-to-fit against the left edge), so the position measured once keeps it inside the canvas. */
+.cms-canvas-derived { position: absolute; z-index: 9; pointer-events: auto; display: flex; width: max-content; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: min(460px, calc(100% - 16px)); padding: 6px 6px 6px 10px; border-radius: 8px; border-top: 2px solid var(--cms-accent, #c03f8f); background: var(--cms-surface, #fff); color: var(--cms-ink, #1d1d1f); font-size: 12px; line-height: 1.4; box-shadow: 0 4px 18px #0000002e; transform: scale(var(--cms-preview-inverse-scale, 1)); transform-origin: top left; }
 .cms-canvas-derived > svg { flex: none; color: var(--cms-accent-text, var(--cms-accent, #c03f8f)); }
 .cms-canvas-derived > span { flex: 1 1 180px; min-width: 0; }
 .cms-canvas-derived > .cms-canvas-text-button { color: var(--cms-accent-text, var(--cms-accent, #c03f8f)); font-weight: 600; }
 .cms-canvas-editor .ws-site [data-cms-source]:hover { outline: 1px dashed var(--cms-accent, #c03f8f); outline-offset: 3px; }
+/* Inspector: a hidden section says so in words and offers to show it again (section-inspector-controls.tsx). */
+.cms-app--glass .cms-inspector-canvas-hint[data-section-hidden] { background: var(--cms-warning-tint, #fff4dc); }
+.cms-app--glass .cms-inspector-canvas-hint[data-section-hidden] svg { color: var(--cms-warning, #8a5a00); }
+/* Symbols read like the website outside the selected section; the dashed frame shows where they can be changed
+   (selected section, pointer, focus). An empty symbol slot ("Symbol hinzufügen") is not on the website. */
+.ws-site.ws-site-editable [data-section-id]:not(.ws-section-selected):not(:hover) .ws-icon-edit-trigger:not(:focus-visible) { border-color: transparent; background: transparent; }
+.ws-site.ws-site-editable [data-section-id]:not(.ws-section-selected) .ws-icon-edit-empty:not(:focus) { display: none !important; }

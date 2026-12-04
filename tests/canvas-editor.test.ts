@@ -95,3 +95,31 @@ test("on the canvas the website's menu opens inside the preview; the website kee
   assert.match(tools, /const next = menuOpen \? \{ chrome: chromeAt \} :/);
   assert.match(tools, /attributes: true, attributeFilter: \["open"\]/);
 });
+
+test("canvas toolbars clear the selection capsule and headers over the page; zoom chips stay in the corner", () => {
+  const tools = read("src/components/admin/canvas-editor-tools.tsx");
+  // The selection capsule floats over the top of the preview: toolbars stop below it.
+  assert.match(tools, /querySelector<HTMLElement>\(":scope > \[data-canvas-capsule\]"\)/);
+  assert.match(read("src/components/admin/private-canvas-tools.tsx"), /data-canvas-capsule=""/);
+  assert.doesNotMatch(tools, /Math\.max\(\(rect\.top - base\.top\) \/ scale \+ offset, topVisible/, "toolbars use the floor below the capsule");
+  // The website's sticky header keeps logo and navigation in view: toolbars, notes and name chips move below it.
+  assert.match(tools, /\.ws-site header, \.ws-site nav/);
+  assert.match(tools, /\^\(sticky\|fixed\)\$/);
+  assert.match(tools, /return \{ top: clear\(/);
+  assert.match(tools, /\[data-section-id\] > \.ws-section-select/);
+  // A derived part without a box of its own (display: contents) gets its note on the box around its children.
+  assert.match(tools, /function boxOf\(element: Element\): DOMRect/);
+  assert.match(tools, /const rect = boxOf\(derivedTarget\)/);
+  assert.match(tools, /ref=\{derivedBar\} className="cms-canvas-derived"/);
+  // One more measurement once the selection has settled.
+  assert.match(tools, /const late = window\.setTimeout\(schedule, 450\)/);
+  assert.match(tools, /window\.clearTimeout\(late\)/);
+  const glass = read("src/styles/cms-glass.css");
+  assert.match(glass, /\.cms-preview-scale-tools \{\n  position: sticky; top: calc\(100% \+ 20px\)/);
+  assert.match(read("src/styles/admin-refinements.css"), /@media\(max-width:1000px\)\{\.cms-app--glass \.cms-editor--glass \.cms-preview-scale-tools\{margin-bottom:-50px\}/);
+  const canvas = read("src/styles/canvas-editor.css");
+  assert.match(canvas, /\.cms-canvas-derived \{[^}]*width: max-content;/);
+  assert.match(canvas, /\.cms-inspector-canvas-hint\[data-section-hidden\] \{ background: var\(--cms-warning-tint/);
+  assert.match(canvas, /:not\(\.ws-section-selected\) \.ws-icon-edit-empty:not\(:focus\) \{ display: none !important; \}/);
+  assert.match(read("src/styles/admin-refinements.css"), /\[data-placeholder\]:empty::before\{content:attr\(data-placeholder\)!important;display:inline!important/);
+});
