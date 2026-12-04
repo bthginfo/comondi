@@ -158,3 +158,9 @@ test('the capture sandbox works on a copy with made-up accounts and leaves the s
     rmSync(base, { recursive: true, force: true });
   }
 });
+
+test("closing a Help guide closes the dialog first, so the focus returns to its card", () => {
+  const viewer = readFileSync("src/components/admin/help-guide-viewer.tsx", "utf8");
+  assert.match(viewer, /const close = useCallback\(\(\) => \{ const element = dialog\.current; if \(element\?\.open\) element\.close\(\); onClose\(\); \}, \[onClose\]\);/);
+  assert.doesNotMatch(viewer, /onClick=\{onClose\}|last \? onClose\(\)|event\.preventDefault\(\); onClose\(\);/);
+});

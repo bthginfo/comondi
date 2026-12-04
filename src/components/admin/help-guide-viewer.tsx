@@ -151,6 +151,10 @@ export function GuideViewer({ guide, onClose, onShowInCms, initialStep = 0 }: { 
     setIndex(target);
   }, [guide.steps.length, index]);
 
+  // The dialog closes before React removes it, so the browser returns the focus to the card (WebKit on touch devices
+  // ignores a later focus() outside a user gesture).
+  const close = useCallback(() => { const element = dialog.current; if (element?.open) element.close(); onClose(); }, [onClose]);
+
   function keydown(event: ReactKeyboardEvent<HTMLDialogElement>) {
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
     if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -166,14 +170,14 @@ export function GuideViewer({ guide, onClose, onShowInCms, initialStep = 0 }: { 
   const targetText = target.tour ? t("Öffnet „{p1}“ und zeigt dort die Schritte live.", { p1: area }) : t("Öffnet „{p1}“.", { p1: area });
   const count = (position: number) => t("Schritt {p1} von {p2}", { p1: position + 1, p2: guide.steps.length });
 
-  return <dialog ref={dialog} className={styles.viewer} aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }} onKeyDown={keydown}>
+  return <dialog ref={dialog} className={styles.viewer} aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }} onKeyDown={keydown}>
     <div className={styles.viewerInner}>
       <header className={styles.viewerHead}>
         <div>
           <p className={styles.eyebrow}>{t("Anleitung")} · {minutesLabel(guide.minutes, t)} · {t("{p1} Schritte", { p1: guide.steps.length })}</p>
           <h2 id={`${id}-title`}>{t(guide.title)}</h2>
         </div>
-        <button type="button" className={`cms-icon-button ${styles.close}`} aria-label={t("Anleitung schließen")} title={t("Schließen")} onClick={onClose}><X size={20} aria-hidden="true" /></button>
+        <button type="button" className={`cms-icon-button ${styles.close}`} aria-label={t("Anleitung schließen")} title={t("Schließen")} onClick={close}><X size={20} aria-hidden="true" /></button>
       </header>
       <div className={styles.viewerBody}>
         <div className={styles.stage}>
@@ -199,7 +203,7 @@ export function GuideViewer({ guide, onClose, onShowInCms, initialStep = 0 }: { 
           </div>
           <div className={styles.controls}>
             <button type="button" className="cms-button cms-button--default" disabled={index === 0} onClick={() => go(index - 1)}><ArrowLeft size={16} aria-hidden="true" />{t("Zurück")}</button>
-            <button ref={next} type="button" className="cms-button cms-button--primary" onClick={() => (last ? onClose() : go(index + 1))}>{last ? <>{t("Fertig")}<Check size={16} aria-hidden="true" /></> : <>{t("Weiter")}<ArrowRight size={16} aria-hidden="true" /></>}</button>
+            <button ref={next} type="button" className="cms-button cms-button--primary" onClick={() => (last ? close() : go(index + 1))}>{last ? <>{t("Fertig")}<Check size={16} aria-hidden="true" /></> : <>{t("Weiter")}<ArrowRight size={16} aria-hidden="true" /></>}</button>
           </div>
           <p className={styles.keys} aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> {t("blättern")} · <kbd>Esc</kbd> {t("schließen")}</p>
           <div className={styles.cmsLink}>
