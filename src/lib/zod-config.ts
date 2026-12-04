@@ -3,8 +3,8 @@ import { z } from 'zod';
 // German default messages for every schema. Explicit messages in a schema still take precedence.
 z.config(z.locales.de());
 z.config({ customError: issue => {
-  if (issue.code === 'too_big') return issue.origin === 'string' ? `Bitte höchstens ${issue.maximum} Zeichen verwenden.` : issue.origin === 'array' ? `Bitte höchstens ${issue.maximum} Einträge anlegen.` : undefined;
-  if (issue.code === 'too_small') return issue.origin === 'string' ? (Number(issue.minimum) <= 1 ? 'Bitte füllen Sie dieses Feld aus.' : `Bitte mindestens ${issue.minimum} Zeichen verwenden.`) : issue.origin === 'array' ? `Bitte mindestens ${issue.minimum} Einträge anlegen.` : undefined;
+  if (issue.code === 'too_big') return issue.origin === 'string' ? `Bitte höchstens ${issue.maximum} Zeichen verwenden.` : issue.origin === 'array' ? `Bitte höchstens ${issue.maximum} Einträge anlegen.` : issue.origin === 'number' ? `Bitte höchstens ${issue.maximum} angeben.` : undefined;
+  if (issue.code === 'too_small') return issue.origin === 'string' ? (Number(issue.minimum) <= 1 ? 'Bitte füllen Sie dieses Feld aus.' : `Bitte mindestens ${issue.minimum} Zeichen verwenden.`) : issue.origin === 'array' ? `Bitte mindestens ${issue.minimum} Einträge anlegen.` : issue.origin === 'number' ? `Bitte mindestens ${issue.minimum} angeben.` : undefined;
   if (issue.code === 'invalid_format') return issue.format === 'email' ? 'Bitte geben Sie eine gültige E-Mail-Adresse an.' : issue.format === 'url' ? 'Bitte geben Sie eine vollständige Adresse an.' : 'Das Format dieser Angabe ist nicht gültig.';
   return undefined;
 } });
