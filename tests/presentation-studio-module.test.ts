@@ -712,3 +712,13 @@ test('the offline studio download: CMS session with rights, 404 while off, a pri
   assert.match(source('src/components/admin/admin-app.tsx'), /function openAgents\(anchor\?: string\) \{\s*navigateRef\.current\("agents"/, 'guide card, dialogs and studio open "KI & Agenten" the same way');
   assert.match(source('src/components/admin/presentations/create-dialog.tsx'), /data-way="offline">[\s\S]*?<OfflineStudioLink>/, 'the dialog uses the same offline download as the overview');
 });
+
+test('the presentation overview fits a 320 px phone and scrolls with the window', () => {
+  // One column that never grows past the screen: the filter chips scroll sideways instead of widening the page.
+  assert.match(source('src/components/admin/presentations/presentations.module.css'), /^\.page \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/m);
+  assert.match(source('src/components/admin/presentations/presentations.module.css'), /^\.chips \{[^}]*overflow-x: auto;/m);
+  // The overview leaves the full-screen editor shell; an open presentation keeps it.
+  const admin = source('src/styles/admin.css');
+  assert.match(admin, /\.cms-app--editor:has\(:is\(\[data-presentation-studio\], \.cms-blog-view > \.cms-page\)\) \{ height: auto; min-height: 100dvh; overflow: visible; \}/);
+  assert.match(admin, /\.cms-main--editor:has\(:is\(\[data-presentation-studio\], \.cms-blog-view > \.cms-page\)\) \{ display: block; \}/);
+});
