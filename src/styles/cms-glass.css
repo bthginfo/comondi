@@ -384,6 +384,13 @@
   .cms-app--glass .cms-sidebar { width: 296px; box-shadow: var(--cms-shadow-3); background: var(--cms-glass-strong); }
   .cms-app--glass .cms-page { padding: 26px 24px 120px; }
   .cms-root.cms-app--glass.cms-app .cms-app-header { padding: 0 16px; }
+  /* The post editor ends above the tab bar, so "Suchmaschinen & Vorschau" and the last fields stay reachable. */
+  .cms-app--glass:not(.cms-app--focus) .cms-blog-editor-panes { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+/* Narrow phones (320 px): the tab bar takes a little more width so „Übersicht“ and „Website“ stay whole at 12 px. */
+@media (max-width: 360px) {
+  .cms-app--glass .cms-mobile-dock { inset: auto 8px max(10px, env(safe-area-inset-bottom)); padding: 4px; }
+  .cms-app--glass .cms-mobile-dock > button { letter-spacing: -.01em; padding-inline: 0; }
 }
 .cms-app--glass .cms-nav-backdrop { background: var(--cms-scrim); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 @media (max-width: 600px) {
@@ -751,6 +758,16 @@
 .cms-app--glass .cms-toast--error::before { background: var(--cms-danger); }
 .cms-app--glass .cms-toast--error { box-shadow: var(--cms-shadow-2), inset 0 0 0 1px color-mix(in oklab, var(--cms-danger) 35%, transparent); }
 @keyframes cms-toast-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+/* The close button keeps the workspace ink on glass (the light skin colours it for a dark toast), and the message
+   takes the room next to its status dot. */
+.cms-app--glass .cms-toast .cms-icon-button { color: var(--cms-ink-2); }
+.cms-app--glass .cms-toast .cms-icon-button:hover { background: var(--cms-fill); color: var(--cms-ink); }
+.cms-app--glass .cms-toast > span:first-of-type { flex: 1 1 auto; }
+/* Settings search: the whole field is the tap target; on phones the area scroller bleeds to the 16 px page edge. */
+.cms-app--glass .cms-settings-search input { align-self: stretch; }
+@media (max-width: 760px) { .cms-app--glass .cms-settings-nav { margin-inline: -16px; padding-inline: 16px; } }
+/* Inquiry filters: the larger glass type needs the selects to size to their longest option. */
+.cms-app--glass .cms-inquiry-toolbar .cms-select-wrap { width: auto; min-width: 160px; }
 
 /* ---------- 10 · Section gallery --------------------------------------------------------------- */
 .cms-app--glass .cms-library-search { gap: 8px; }
@@ -1138,4 +1155,20 @@
   .cms-app--glass .cms-editor--glass .cms-editor-actions > .cms-editor-publish { min-width: 0; padding-inline: 8px; }
   .cms-app--glass .cms-editor--glass .cms-editor-subbar { flex-wrap: wrap; row-gap: 0; }
   .cms-app--glass .cms-editor--glass .cms-editor-subbar > .cms-editor-template-note { order: 3; flex: 1 0 100%; padding: 0 4px 4px; }
+}
+
+/* Editor toolbar from 761px: the page picker gives way first and the draft status only shortens once the picker has
+   reached its floor (a fractional flex-shrink on the status would leave the rest overflowing, so the lead shrinks
+   1000 times faster instead). The status needs no fixed cap at tablet widths any more. */
+@media (min-width: 761px) {
+  .cms-app--glass .cms-editor--glass .cms-editor-lead { flex-shrink: 1000; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar { flex: 0 1 auto; min-width: 0; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar > [role="status"] { flex: 0 1 auto; min-width: 34px; max-width: none; overflow: hidden; }
+  .cms-app--glass .cms-editor--glass .cms-editor-subbar > button { flex: none; }
+}
+/* Phones: the page picker may narrow instead of covering "Seiteneinstellungen und SEO" (WebKit draws no ellipsis in a
+   select and otherwise counts the cut title as toolbar overflow); "Veröffentlichen" may narrow as well. */
+@media (max-width: 760px) {
+  .cms-app--glass .cms-editor--glass .cms-page-choice .cms-select { min-width: 0; overflow: hidden; }
+  .cms-app--glass .cms-editor--glass .cms-editor-actions > .cms-editor-publish { min-width: 0; }
 }

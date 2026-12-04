@@ -121,6 +121,13 @@
 .cms-app-header { height: 66px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dce3d8; background: #fff; }
 .cms-app-header > div { display: flex; align-items: center; gap: 14px; font-size: 12px; color: #5d6f60; }
 .cms-app-header strong { font-weight: 500; color: #233d30; }
+/* A long website name or area title is shortened instead of widening the page on phones. */
+.cms-app-header { gap: 12px; }
+.cms-app-header > div:first-child { min-width: 0; }
+.cms-app-header > div:first-child > :is(span, strong) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cms-app-header > div:first-child > span:not(.cms-header-separator) { flex-shrink: 50; }
+.cms-app-header > div:first-child > .cms-header-separator, .cms-app-header > div:first-child > .cms-icon-button, .cms-header-end { flex: none; }
+@media (max-width: 440px) { .cms-app-header > div:first-child > span:first-of-type, .cms-header-separator { display: none; } }
 .cms-header-separator { color: #b5c1ad; font-size: 16px; }
 .cms-avatar { width: 31px; height: 31px; background: #e5edd8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #35532e; font-size: 12px; font-weight: 600; }
 .cms-environment { font-size: 12px; }
