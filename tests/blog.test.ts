@@ -18,3 +18,16 @@ test('post pages hydrate nested blog sections and retain body content',()=>{
   const site=fixture();site.posts![0].sections.push(createSection('blog-list'));const page=resolvePage(site,'blog/beitrag')!;
   assert.equal(page.sections[0].content.heading,'Nachricht');assert.equal(page.sections[2].content.items?.length,1);
 });
+
+test("the editor says why the website leaves a section out", async () => {
+  const { sectionHiddenReason } = await import("../src/lib/blog");
+  const { createSection } = await import("../src/lib/section-library");
+  const feed = createSection("blog-cards");
+  const base = { config: { blog: { enabled: true } }, posts: [{ status: "published" }] } as unknown as Parameters<typeof sectionHiddenReason>[1];
+  assert.equal(sectionHiddenReason(feed, base), undefined);
+  assert.equal(sectionHiddenReason({ ...feed, visible: false }, base), "Ausgeblendet");
+  assert.equal(sectionHiddenReason(feed, { ...base, config: { blog: { enabled: false } } } as typeof base), "Beiträge sind ausgeschaltet");
+  assert.equal(sectionHiddenReason(feed, { ...base, posts: [] }), "Noch kein veröffentlichter Beitrag");
+  assert.equal(sectionHiddenReason({ ...feed, id: "blog-feed" }, { ...base, posts: [] }), undefined, "the overview of all posts shows its list");
+  assert.equal(sectionHiddenReason(createSection("richtext"), { ...base, posts: [] }), undefined);
+});

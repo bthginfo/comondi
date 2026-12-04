@@ -66,5 +66,7 @@ test("hidden sections dim only their diagram so the name keeps a readable contra
     assert.doesNotMatch(rule.body, /(?:^|;)\s*(?:color|filter)\s*:/, `no faded text colour on hidden rows: ${rule.selector}`);
   }
   const editor = readFileSync(new URL("../src/components/admin/page-editor.tsx", import.meta.url), "utf8");
-  assert.match(editor, /!candidate\.visible && <small className="cms-section-hidden-note">.*adminText\("Ausgeblendet"\)/, "hidden sections say so in words");
+  // Hidden sections, and lists of posts the website leaves out, say so in words (sectionHiddenReason in src/lib/blog.ts).
+  assert.match(editor, /const hidden = sectionHiddenReason\(candidate, content\)/);
+  assert.match(editor, /hidden && <small className="cms-section-hidden-note">.*adminText\("Nicht auf der Website · \{p1\}", \{ p1: adminText\(hidden\) \}\) : adminText\(hidden\)/, "hidden sections say so in words");
 });

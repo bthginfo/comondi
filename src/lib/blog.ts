@@ -2,6 +2,7 @@ import type { BlogPost, ContentItem, PageContent, Section, WebsiteContent } from
 import { defaultBlog } from './site-config';
 import { defaultDesign } from './section-library';
 import { applyRouteTemplate, blogFeedType } from './route-templates';
+import { TEMPLATE_CONTENT_ID } from './route-template-keys';
 import { resolveShopPage, shopPublicPages } from './commerce/route-pages';
 import { isCommerceDestination } from './commerce/pages';
 import { searchTitle } from './search-readiness.mjs';
@@ -44,6 +45,20 @@ export function hydrateBlogSections(page: PageContent, content: WebsiteContent, 
       };
     })
   };
+}
+
+/**
+ * Why the website leaves out a section that the editor still shows, in the words of the outline and the inspector;
+ * undefined while the website shows it. Same rule as hydrateBlogSections and BlogFeed: a list of posts needs the posts
+ * switched on and, except for the overview's own list, at least one published post.
+ */
+export function sectionHiddenReason(section: Section, content: Pick<WebsiteContent, 'config' | 'posts'>): string | undefined {
+  if (!section.visible) return 'Ausgeblendet';
+  if (!BLOG_SECTION_TYPES.has(section.type)) return undefined;
+  if (!(content.config.blog ?? defaultBlog).enabled) return 'Beiträge sind ausgeschaltet';
+  // The overview of all posts ('blog-feed', its template slot in the editor) shows its list even while it is empty.
+  if (section.id !== 'blog-feed' && section.id !== TEMPLATE_CONTENT_ID && !(content.posts ?? []).some(post => post.status === 'published')) return 'Noch kein veröffentlichter Beitrag';
+  return undefined;
 }
 
 export function blogIndexPage(content: WebsiteContent, preview = false): PageContent {
