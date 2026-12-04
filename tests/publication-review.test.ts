@@ -70,3 +70,40 @@ test("hidden sections dim only their diagram so the name keeps a readable contra
   assert.match(editor, /const hidden = sectionHiddenReason\(candidate, content\)/);
   assert.match(editor, /hidden && <small className="cms-section-hidden-note">.*adminText\("Nicht auf der Website · \{p1\}", \{ p1: adminText\(hidden\) \}\) : adminText\(hidden\)/, "hidden sections say so in words");
 });
+
+/** Key order of a JSONB column: shorter keys first, then by bytes. The published version comes back from Neon like this. */
+function databaseOrder<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(databaseOrder) as T;
+  if (!value || typeof value !== "object") return value;
+  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
+  return Object.fromEntries(entries.map(([key, entry]) => [key, databaseOrder(entry)])) as T;
+}
+
+test("the review names only real design changes and marks only edited sections", async () => {
+  const { designChanges } = await import("../src/lib/site-style");
+  const published = websiteSchema.parse(content);
+  const draft = databaseOrder(structuredClone(published));
+  assert.deepEqual(designChanges(published.config, draft.config), [], "a different key order is no change");
+  const spelled = structuredClone(published);
+  spelled.config.theme.primary = spelled.config.theme.primary.toUpperCase();
+  assert.deepEqual(designChanges(published.config, spelled.config), [], "a different spelling of a colour is no change");
+  const recoloured = structuredClone(published);
+  recoloured.config.theme.primary = "#123456";
+  assert.deepEqual(designChanges(published.config, recoloured.config).map(change => change.key), ["colors"]);
+  const html = render({ state: { ...reviewState(), published: databaseOrder(reviewState().published) } });
+  assert.equal((html.match(/data-state="changed"/g) ?? []).length, 1, "only the edited section is marked");
+});
+
+test("search hints in the review also cover changed published posts", async () => {
+  const { postSearchPages, searchHints } = await import("../src/lib/search-hints");
+  const published = websiteSchema.parse(content);
+  published.config.blog = { ...published.config.blog!, enabled: true };
+  const post = { id: "neu", slug: "neu", title: "Neu", excerpt: "Kurz.", author: "", date: "2026-12-04", updatedAt: "2026-12-04T10:00:00.000Z", status: "published" as const, sections: [], seo: { title: "", description: "" } };
+  const draft = { ...structuredClone(published), posts: [...(published.posts ?? []), post] };
+  const pages = postSearchPages(draft, published);
+  assert.deepEqual(pages.map(page => page.id), ["neu"], "only the added post");
+  assert.equal(pages[0].seo.description, "Kurz.", "without its own description the short text counts");
+  assert.match(searchHints(pages, postSearchPages(draft)).map(hint => hint.message).join(" "), /Beschreibung zu kurz/);
+  assert.deepEqual(postSearchPages({ ...draft, config: { ...draft.config, blog: { ...draft.config.blog!, enabled: false } } }, published), [], "no hints while posts are off");
+  assert.match(readFileSync("src/components/admin/publication-review.tsx", "utf8"), /searchHints\(postSearchPages\(state\.draft, state\.published\), postSearchPages\(state\.draft\)\)/);
+});

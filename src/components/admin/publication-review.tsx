@@ -8,9 +8,9 @@ import { cmsTypeface } from "@/lib/cms-typefaces";
 import { buttonTextFor } from "@/lib/brand-palette";
 import { SectionPreview } from "./section-library-dialog";
 import type { CSSProperties } from "react";
-import { publicationChanges } from "@/lib/publication-changes";
+import { equal, publicationChanges } from "@/lib/publication-changes";
 import { publishIssueMessages } from "@/lib/publish-check";
-import { searchHints } from "@/lib/search-hints";
+import { postSearchPages, searchHints } from "@/lib/search-hints";
 import type { AdminMessageValues } from "@/lib/admin-i18n/locale";
 import { ApiError, ArrowRight, Button, Modal, Notice, errorMessage } from "./admin-ui";
 import type { PreviewDevice } from "./preview-frame";
@@ -44,8 +44,9 @@ function DesignThumb({ config }: { config: SiteConfig }) {
 
 /** Schematic page thumbnail: one tile per visible section, new or changed sections highlighted. */
 function PageThumb({ sections, before }: { sections: Section[]; before?: Section[] }) {
-  const previous = new Map((before ?? []).map(section => [section.id, JSON.stringify(section)]));
-  return <span className="cms-review-page-thumb" aria-hidden="true">{sections.filter(section => section.visible).slice(0, 7).map(section => <span key={section.id} data-state={!previous.has(section.id) ? "new" : previous.get(section.id) !== JSON.stringify(section) ? "changed" : undefined}><SectionPreview type={section.type} mini /></span>)}</span>;
+  // Compared by value: the saved draft and the published version may list the same keys in a different order.
+  const previous = new Map((before ?? []).map(section => [section.id, section]));
+  return <span className="cms-review-page-thumb" aria-hidden="true">{sections.filter(section => section.visible).slice(0, 7).map(section => <span key={section.id} data-state={!previous.has(section.id) ? "new" : !equal(previous.get(section.id), section) ? "changed" : undefined}><SectionPreview type={section.type} mini /></span>)}</span>;
 }
 
 export function PublicationReview({ state, onClose, onConfirm, busy, error, onReload, t = value => value, pathFor, onPreview }: {
@@ -69,7 +70,8 @@ export function PublicationReview({ state, onClose, onConfirm, busy, error, onRe
   const firstPage = changes.find(change => draftPages.has(change.id))?.id;
   // Search texts of the pages this publication adds or changes (same rule as the SEO fields); they never block.
   const changedPages = state.draft.pages.filter(page => changes.some(change => change.id === page.id && change.kind !== "removed"));
-  const hints = searchHints(changedPages, state.draft.pages);
+  // Published posts this publication adds or changes, with the title and description their search result shows.
+  const hints = [...searchHints(changedPages, state.draft.pages), ...searchHints(postSearchPages(state.draft, state.published), postSearchPages(state.draft))];
   const design = designChanges(state.published.config, state.draft.config);
   return <Modal title={t("Veröffentlichung prüfen")} description={t("Vergleichen Sie den gespeicherten Entwurf mit dem aktuellen Stand Ihrer Website.")}
     wide busy={busy} onClose={onClose} footer={<>

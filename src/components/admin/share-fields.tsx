@@ -7,6 +7,7 @@ import { useAdminLanguage } from "./admin-language";
 import { Button, Field, Input, Textarea, Toggle } from "./admin-ui";
 import { MediaPicker, type MediaActions } from "./media-manager";
 import styles from "./share-fields.module.css";
+import { previewHost } from "@/lib/preview-host";
 
 type Seo = PageContent["seo"];
 
@@ -15,7 +16,7 @@ type Seo = PageContent["seo"];
  * with the texts and the image the website uses, and the choice of the preview image. Turning the own texts off
  * removes `seo.share`; what was typed stays in this session in case they are turned on again.
  */
-export function ShareFields({ seo, search, shared, image, onChange, media, onUpload, template = false }: {
+export function ShareFields({ seo, search, shared, image, onChange, media, onUpload, template = false, host }: {
   seo: Seo;
   /** The search texts the website uses (also the placeholders of the own texts). */
   search: { title: string; description: string };
@@ -27,6 +28,8 @@ export function ShareFields({ seo, search, shared, image, onChange, media, onUpl
   media: MediaAsset[];
   onUpload: MediaActions["onUpload"];
   template?: boolean;
+  /** Host of the share card (previewHost); without it the host the CMS runs on. */
+  host?: string;
 }) {
   const { t } = useAdminLanguage();
   const [picker, setPicker] = useState(false);
@@ -62,7 +65,7 @@ export function ShareFields({ seo, search, shared, image, onChange, media, onUpl
       <figcaption>{t("So erscheint ein geteilter Link")}</figcaption>
       <div className={styles.frame}>
         {image.src ? <img src={image.src} alt="" /> : <span className={styles.placeholder}>{status}</span>}
-        <div className={styles.text}><small>{t("ihre-domain.de")}</small><strong>{texts.title}</strong>{texts.description && <p>{texts.description}</p>}</div>
+        <div className={styles.text}><small>{host || previewHost()}</small><strong>{texts.title}</strong>{texts.description && <p>{texts.description}</p>}</div>
       </div>
     </figure>
     <div className={styles.image}>

@@ -1288,6 +1288,7 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "„{page}“, Abschnitt „{section}“: Bitte ergänzen Sie eine Überschrift.": "Add a heading to “{section}” on “{page}”.",
   "„{page}“, Abschnitt „{section}“: Bitte ergänzen Sie Text oder blenden Sie den Abschnitt aus.": "Add text to “{section}” on “{page}” or hide the section.",
   "Nicht auf der Website · {p1}": "Not on the website · {p1}",
+  "Leer: Die Kurzbeschreibung des Beitrags wird verwendet.": "Empty: the post's short description is used.",
   "Nicht auf der Website: {p1}.": "Not on the website: {p1}.",
   "Beiträge sind ausgeschaltet": "posts are switched off",
   "Noch kein veröffentlichter Beitrag": "no published post yet",

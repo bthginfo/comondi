@@ -1,6 +1,8 @@
 import type { AdminMessage } from "./admin-i18n/locale";
-import type { PageContent } from "./types";
-import { SEARCH_SNIPPET_LIMITS, searchSnippetCheck } from "./search-readiness.mjs";
+import type { PageContent, WebsiteContent } from "./types";
+import { equal } from "./publication-changes";
+import { defaultBlog } from "./site-config";
+import { SEARCH_SNIPPET_LIMITS, searchSnippetCheck, searchTitle } from "./search-readiness.mjs";
 
 /**
  * Notes on the search texts of the pages a publication adds or changes, for the publication review. They never block
@@ -21,4 +23,19 @@ export function searchHints(changed: readonly PageContent[], pages: readonly Pag
     }
   }
   return hints;
+}
+
+/**
+ * The published posts of a draft as their search results show them, for searchHints: the own SEO title or the post
+ * title (with the website's name while it fits, as blogPostPage writes it) and the own description or the short text.
+ * With `published`, only the posts this publication adds or changes. Empty while the posts are switched off.
+ */
+export function postSearchPages(draft: WebsiteContent, published?: WebsiteContent): PageContent[] {
+  const blog = draft.config.blog ?? defaultBlog;
+  if (!blog.enabled) return [];
+  const before = new Map((published?.posts ?? []).map(post => [post.id, post]));
+  return (draft.posts ?? []).filter(post => post.status === "published" && (!published || !equal(before.get(post.id), post))).map(post => ({
+    id: post.id, slug: `${blog.slug}/${post.slug}`, title: post.title, locale: "de", sections: [],
+    seo: { ...post.seo, title: searchTitle(post.seo.title, post.title, draft.config.name), description: post.seo.description || post.excerpt },
+  }));
 }
