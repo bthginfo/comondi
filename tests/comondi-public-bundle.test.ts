@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 // co:mondi's own guard for what its public pages download (starter 1.58.7 split the editor out of the public bundle).
@@ -80,4 +80,16 @@ test('client bundles keep zod off eval and ship only the German locale', () => {
   const config = read('src/lib/zod-config.ts');
   assert.match(config, /from 'zod\/v4\/locales\/de\.js'/);
   assert.doesNotMatch(code(config), /z\.locales/, 'z.locales pulls every language into the browser');
+});
+
+test('the creator entry is loaded on demand only and does not contain the page renderer (starter 1.58.8)', () => {
+  // Stylesheets that belong to two entries are merged with their neighbours. While the creator entry imported the
+  // renderer, a stylesheet imported in or below site-view.tsx could end up in one file with shop, social and commerce styles.
+  const creator = staticGraph('src/components/creator/creator-public-site.tsx');
+  assert(!creator.files.has('src/components/site/site-view.tsx'), 'creator-public-site.tsx gets the renderer as a prop (View)');
+  const walk = (dir: string): string[] => readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]);
+  const importers = walk('src').filter(file => /\.(tsx?|mjs)$/.test(file)).filter(file => staticImports(read(file)).some(specifier => resolve(file, specifier) === 'src/components/creator/creator-public-site.tsx'));
+  assert.deepEqual(importers, [], 'creator-public-site.tsx is loaded with import() only');
+  // co:mondi pages render through comondi-public.tsx; the creator styles are not a static dependency of them.
+  assert(![...staticGraph('src/components/site/public-site-view.tsx').files].some(file => file.startsWith('src/components/creator/')));
 });

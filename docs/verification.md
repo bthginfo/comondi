@@ -50,3 +50,30 @@ Nicht geprüft: Live-Domain, Vercel-Bildoptimierung, Lighthouse.
 | `npm run typecheck`, Tests (698, davon 3 übersprungen), `npm run build` | bestanden |
 
 Nicht geprüft: Live-Domain, Vercel-Bildoptimierung, Lighthouse, Abschnitte des allgemeinen Renderers auf der öffentlichen Seite (die Inhalte enthalten keine).
+
+## Starter 1.58.8 (Creator-Einstieg ohne Seiten-Renderer, Starter-Update-Skript bleibt im Starter)
+
+Übernommen mit dem Skript aus dem Starter (`apply-starter-release.mjs`, 1.58.7 → 1.58.8), lokal mit `.data` und den Startinhalten geprüft; Vergleichsstand `1c37c3e` als eigener Produktions-Build. Die Kopien `scripts/apply-starter-release.mjs` und `tests/apply-starter-release.test.ts` sind entfernt (`--remove-old-copy`); die Prüfung des Creator-Einstiegs steht in `tests/comondi-public-bundle.test.ts`.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `/`, `/kontakt`, `/ueber-uns`, `/leistungen/projektmanagement`, 390 und 1440 px, reduzierte Bewegung, ganze Seite, alle Bilder geladen | 0 abweichende Pixel auf allen 8 Aufnahmen, sichtbarer Text gleich, keine Konsolen- oder Netzwerkfehler |
+| Stylesheets je Seite (Chromium, CSS-Coverage nach Durchscrollen, 1440 px) | vorher und nachher gleich: 5 Dateien, 55,04 kB übertragen, 267,1 kB entpackt; siehe Tabelle unten |
+| Creator-, Shop-, Commerce- oder Coach-Styles auf diesen Seiten | keine, vorher wie nachher: `public-site-view.tsx` erreicht keine Datei unter `src/components/creator/`, und `comondi.tsx` importiert nur die eigenen CSS-Module |
+| `experimental.cssChunking: 'graph'` (eigener Build, nicht übernommen) | öffentliche Seiten 53,59 kB statt 55,04 kB in weiter 5 Dateien, 8 von 8 Aufnahmen pixelgleich; `/admin/login` 25 statt 15 Stylesheets (201,8 statt 188,3 kB), Übersicht 36 statt 26, Seiteneditor 34 statt 24, dort ebenfalls pixelgleich. Verworfen: 1,45 kB je öffentlicher Seite gegen 10 Anfragen mehr im CMS |
+| CMS: Anmeldung, Übersicht, „Startseite bearbeiten“ bei 1440 und 390 px gegen `1c37c3e` | 6 von 6 Aufnahmen pixelgleich; 121 Textfelder im Editor wie vorher, Tippen in die erste Zeile des co:mondi-Auftakts kommt an (nicht gespeichert), keine Konsolenfehler |
+| `robots.txt` ohne `NEXT_PUBLIC_DESIGN_REVIEW=false` | weiter `Disallow: /` |
+| `npm run verify:local` | bestanden |
+| `npm run typecheck`, Tests (695, davon 3 übersprungen), `npm run build` | bestanden |
+
+| Stylesheet (alle vier Seiten laden dieselben) | übertragen | entpackt | ungenutzt auf `/` |
+| --- | --- | --- | --- |
+| `globals.css` mit `site.css`, `site-motion.css`, `modules.css` (allgemeiner Renderer, Arbeitsbereiche) | 20,06 kB | 98,9 kB | 94,3 kB |
+| `comondi.module.css`, `comondi-pages.module.css`, `comondi-atlas.module.css` (Entwurf „Atlas“) | 23,36 kB | 117,2 kB | 93,9 kB |
+| `comondi-pages-atlas.module.css` (Entwurf „Atlas“), `motion.module.css` und kleine Module | 7,25 kB | 35,0 kB | 33,6 kB |
+| Stilvorgaben und Markenzeile (`site-style-presets.css`) | 3,14 kB | 8,4 kB | 6,1 kB |
+| `@font-face` der CMS-Schriften (`cms-typefaces.css`) | 1,23 kB | 7,7 kB | 7,7 kB |
+
+Ungenutzt je Seite: `/` 235,6 kB (88 %), `/kontakt` 244,3 kB (91 %), `/ueber-uns` 242,6 kB (91 %), `/leistungen/projektmanagement` 241,3 kB (90 %). Coverage zählt Zustände, die erst bei Bedienung gelten (`:hover`, geöffnetes Menü), als ungenutzt.
+
+Nicht geprüft: Live-Domain, Vercel-Vorschau, Lighthouse, Entwurf „Atlas“ und Beitragsseiten im Pixelvergleich, die Creator-Demo (`/demo/…`; das Modul ist hier nicht aktiv), WebKit und Firefox.

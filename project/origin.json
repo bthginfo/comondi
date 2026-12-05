@@ -1,7 +1,7 @@
 {
   "template": "https://github.com/bthginfo/website-starter",
-  "version": "1.58.7",
-  "sourceCommit": "f8f0b457167eee95e2d7c360601607ed73a9c067",
+  "version": "1.58.8",
+  "sourceCommit": "396afc6f1edfc80beff78a97c6e269309a0261fb",
   "profile": "consulting",
   "note": "Am 2026-11-26 mit scripts/upgrade-site.mjs von 1.36.0 auf 1.46.0 (CMS-Bedienung) aktualisiert. Teile des CMS waren bereits aus 1.40 bis 1.45 übernommen; Design Kosmos/Atlas, Inhalte und eigene Abschnitte bleiben unverändert. Am 2026-11-26 auf 1.47.0 (CMS im Liquid-Glass-Look, Bereich „Design“) aktualisiert: CMS-Akzent aus dem co:mondi-Pink, im Design-Bereich Kosmos/Atlas statt der Starter-Layouts, eigenes Logo in Kopf- und Fußzeile; öffentliche Seiten ohne Auswahl unverändert. Danach 1.47.1 (lesbare Hilfe-Anleitungen) und 1.47.2 (KI-Assistent als runder Knopf unten rechts) übernommen. Am 2026-11-30 die Seitenübersicht aus 1.49.0 (Commit a1666ce, docs/page-overview.md) und die bebilderte Hilfe aus dem Projekt Hagn (docs/help-guides.md) übernommen; die übrigen Teile von 1.48 und 1.49 noch nicht.",
   "upgradedAt": "2026-11-26"
