@@ -12,7 +12,7 @@ import path from 'node:path';
 import type { CmsState, Inquiry, MediaAsset, Revision, SiteConfig, SiteSettings, WebsiteContent } from './types';
 import { seedContent, seedFirstPartyAnalytics, seedMedia } from '@/data/seed';
 import { initialAnalyticsSettings } from './server/analytics/settings';
-import { useRemoteDatabase } from './database-policy';
+import { previewWithoutDatabase, useRemoteDatabase } from './database-policy';
 import {commercePageRoutes} from './commerce/pages';
 import { projectPublicContent, projectPublicSiteConfig } from './public-projection';
 import {hasLocalMediaReference,hasRemoteMediaReference,type MediaReferenceAsset} from './media-references';
@@ -41,6 +41,11 @@ export const databaseCacheNamespace=databaseIdentity?createHash('sha256').update
 
 export const defaultSettings:SiteSettings={smtp:{enabled:false,host:'',port:465,secure:true,user:'',from:'',to:'',password:''},retentionDays:365,onboardingComplete:false,siteUrl:process.env.NEXT_PUBLIC_SITE_URL||'http://localhost:3000',storageRegion:'fra1',databaseRegion:'fra1'};
 export function databaseConfigured(){return Boolean(sql);}
+/** A preview deployment without a database (database-policy.ts): the seed content, read-only. Every write is refused. */
+const previewSeed=!sql&&previewWithoutDatabase(process.env);
+export const PREVIEW_READ_ONLY_MESSAGE='Diese Vorschau läuft ohne Datenbank und zeigt die Startinhalte. Anmelden und Speichern sind hier nicht möglich.';
+export function databaseReadOnly(){return previewSeed;}
+let previewStore:LocalStore|undefined;
 async function query(statement:string,parameters:unknown[]=[],operation='database.query'):Promise<Row[]>{
   if(!sql)throw new AppError('Die Datenbank ist noch nicht eingerichtet.',503);
   const measured=process.env.WS_DB_DIAGNOSTICS==='1'||process.env.WS_DB_METRICS==='1';
@@ -54,6 +59,8 @@ function firstPartyAnalyticsSeed() {
   return seedFirstPartyAnalytics && seedContent.config.consent.enabled ? initialAnalyticsSettings(true) : null;
 }
 async function readLocal():Promise<LocalStore>{
+  // No file system either: the seed is held in memory, and every reader gets its own copy.
+  if(previewSeed)return structuredClone(previewStore??={state:newState(),records:Object.fromEntries(seedMedia.map(asset=>['media:'+asset.id,asset]))});
   try {
     return JSON.parse(await readFile(localPath,'utf8'));
   } catch (error) {
@@ -66,12 +73,13 @@ async function readLocal():Promise<LocalStore>{
   }
 }
 async function withLocal<T>(action:(store:LocalStore)=>T|Promise<T>):Promise<T>{
+  if(previewSeed)throw new AppError(PREVIEW_READ_ONLY_MESSAGE,503);
   const next=localQueue.then(async()=>{const store=await readLocal();const result=await action(store);await mkdir(directory,{recursive:true});const tmp=localPath+'.'+randomUUID()+'.tmp';await writeFile(tmp,JSON.stringify(store),{mode:0o600});await replaceLocalFile(tmp,localPath);return result;});localQueue=next.catch(()=>undefined);return next;
 }
 export async function initialize():Promise<void>{
   if(initialized)return initialized;
   initialized=(async()=>{
-    if(!sql){if(process.env.VERCEL)throw new AppError('Für die veröffentlichte Website ist DATABASE_URL erforderlich.',503);await withLocal(store=>{for(const asset of seedMedia)store.records['media:'+asset.id]??=asset;});return;}
+    if(!sql){if(previewSeed)return;if(process.env.VERCEL)throw new AppError('Für die veröffentlichte Website ist DATABASE_URL erforderlich.',503);await withLocal(store=>{for(const asset of seedMedia)store.records['media:'+asset.id]??=asset;});return;}
   })().catch(error=>{initialized=undefined;throw error;});
   return initialized;
 }

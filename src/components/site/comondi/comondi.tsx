@@ -27,8 +27,8 @@ import { ComondiPageSection, hasComondiPageSection } from "./comondi-pages";
 import { planetWorld } from "@/lib/comondi-sections";
 import { derivedFrom } from "../derived";
 
-/** The file the global stylesheet names for 'Manrope Variable' (latin); the bundler resolves both to one address. */
-const manropeLatin = new URL("../../../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2", import.meta.url).href;
+/** The file globals.css names for 'Manrope Variable' (latin), the same address the starter preloads (src/lib/font-preload.ts). */
+const manropeLatin = "/cms-fonts/manrope-latin-wght-normal.woff2";
 
 export function ComondiSite({ page, site, editable, selectedSectionId, onSectionSelect, onSectionChange, fallback }: VariantSiteProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export function ComondiSite({ page, site, editable, selectedSectionId, onSection
   } as CSSProperties;
   // Manrope sets every Kosmos text. Fetched with the document instead of after the stylesheets, it is there for the
   // first layout, so headings do not re-wrap (and push the page) when it replaces the fallback font. Only the
-  // server names it: in the browser the same file has an absolute address, which would add a second hint.
+  // server names it; the document carries the hint.
   if (typeof window === "undefined" && !editable && !atlas && site.theme.font !== "dm-sans" && !site.theme.headingFont && !site.theme.bodyFont) preload(manropeLatin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   const Main = editable ? "div" : "main";
   const footer = site.footer;

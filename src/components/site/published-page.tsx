@@ -17,6 +17,8 @@ import { createSection } from '@/lib/section-library';
 import { cachedAnalyticsConfig, cachedNewsletterDisclosure } from '@/lib/server/analytics/public';
 import { StructuredData } from '@/components/structured-data';
 import { PublicSiteView } from './public-site-view';
+import { withResponsiveImages } from '@/lib/responsive-image';
+import { preloadSiteFonts } from '@/lib/font-preload';
 import { DocumentLanguage } from './document-language';
 
 async function publishedRoute(path: string, query?: string) {
@@ -83,11 +85,14 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
     scripts: items.length ? { items, generation: digest(consentScriptDefinitionKey(items)) } : undefined,
   };
   const site = { ...hideInactiveCommerceLinks(content.config, index.pages), consent: banner };
+  // co:mondi pages name their own face (comondi.tsx: Manrope for Kosmos, none for Atlas, which sets Syne and Archivo).
+  if (!sections.some(section => section.type.startsWith('comondi-'))) preloadSiteFonts(content.config);
   const alternate = alternateShopPage(page, index);
   const switchPages = alternate ? [...index.pages, page, alternate] : index.pages;
   return <>
     {language !== 'de' && <DocumentLanguage lang={language} />}
     <StructuredData page={page} site={content.config} base={siteUrl} post={post} bilingual={bilingual} />
-    <PublicSiteView cartHref={cartHref} page={{...page,sections}} site={site} consent={consent} translations={languageSwitchSlugs(page, switchPages)} />
+    {/* Pictures get widths for phones here, in the public rendering only (src/lib/responsive-image.ts). */}
+    <PublicSiteView cartHref={cartHref} page={{...page,sections:withResponsiveImages(sections)}} site={site} consent={consent} translations={languageSwitchSlugs(page, switchPages)} />
   </>;
 }

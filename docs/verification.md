@@ -17,3 +17,17 @@ Der Starter wurde aus dem in `template.manifest.json` dokumentierten CMS-Stand a
 Die lokale Windows-Neuinstallation und Browser-/Development-Laufzeitversuche liefen in Zeitüberschreitungen. Lokale Typ- und Modultests verwendeten vorübergehend bestehende Abhängigkeiten. Der vollständige Nachweis mit sauber installierten Paketen und Produktionsserver erfolgte deshalb in GitHub Actions. Die vorübergehende Verknüpfung wird nicht mit der Vorlage ausgeliefert.
 
 Für diesen Starter wurden keine produktiven Neon-, Blob- oder SMTP-Ressourcen angelegt. Echte Uploads und Mailzustellung benötigen die eigene Einrichtung und Prüfung je Website. Neue Kundendesigns werden zusätzlich visuell und auf Bedienbarkeit geprüft; die enthaltenen Rechtstextseiten und Unternehmensangaben sind bewusst Platzhalter.
+
+## Starter 1.58.6 · 5. Dezember 2026
+
+Übernommen mit `scripts/apply-starter-release.mjs` (1.58.5 → 1.58.6), lokal mit `.data` und den Startinhalten geprüft:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Produktions-Build vorher (`a1f7fe9`) und nachher, `/`, `/kontakt`, `/ueber-uns`, `/leistungen/projektmanagement`, 390 und 1440 px, reduzierte Bewegung, ganze Seite | 0 abweichende Pixel, sichtbarer Text gleich |
+| Font-Preload der öffentlichen Seiten | weiter genau eine Datei: Manrope, jetzt `/cms-fonts/manrope-latin-wght-normal.woff2` statt der Datei unter `/_next/static/media/`; DM Sans wird nicht vorgeladen. Die co:mondi-Seiten laden selbst vor (`comondi.tsx`, nicht für Atlas), Seiten ohne co:mondi-Abschnitte über `preloadSiteFonts` |
+| Bilder | Porträts (342 und 522 px) sind schmaler als die kleinste Stufe und bleiben ohne `srcset`; die Planetenszene behält ihr eigenes `srcset`. `/_next/image` liefert für das Planetenbild und ein Porträt aus dem Blob-Store 200 (AVIF) |
+| Build mit `VERCEL=1 VERCEL_ENV=preview` ohne `DATABASE_URL` | bestanden; `/`, `/kontakt`, `/sitemap.xml` 200, `/admin/login` mit Hinweis, `POST /api/admin/login` 503, `.data` unverändert |
+| `npm run typecheck`, Tests (690, davon 3 übersprungen), `npm run build` | bestanden |
+
+Nicht geprüft: Live-Domain, Vercel-Bildoptimierung, Lighthouse.
