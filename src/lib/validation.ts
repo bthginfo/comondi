@@ -1,6 +1,6 @@
 import './zod-config';
 import { cmsAppearanceSchema } from "./cms-appearance-schema";
-import { siteStyleSchema } from "./site-style";
+import { siteStyleSchema } from "./site-style-schema";
 import { CLUB_FIXTURE_MODES, isClubTimeZone } from './club/fixtures';
 import {catalogRuleIssues,DELIVERY_COUNTRIES} from './commerce/pricing';
 import { z } from 'zod';

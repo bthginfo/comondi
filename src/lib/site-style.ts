@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { CMS_TYPEFACES, cmsTypeface, type CmsTypeface } from "./cms-typefaces";
 import type { ColorPalette, DesignVariant, SiteConfig, SiteStyleSettings } from "./types";
 import { normalizeHex } from "./cms-accent";
@@ -8,25 +7,8 @@ import { paletteFor } from "./theme";
 /**
  * Site-wide style presets of the CMS design area. Every option is optional and absent by default,
  * so existing websites keep their look until somebody chooses something in “Design”.
+ * Their validation is in site-style-schema.ts; this module stays free of it because the public website imports it.
  */
-const typeface = z.enum(Object.keys(CMS_TYPEFACES) as [CmsTypeface, ...CmsTypeface[]]);
-const hex = z.string().regex(/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/);
-export const siteStyleSchema = z.object({
-  headingFont: typeface.optional(),
-  bodyFont: typeface.optional(),
-  typeScale: z.enum(["compact", "balanced", "generous"]).optional(),
-  buttonShape: z.enum(["rounded", "pill", "square"]).optional(),
-  density: z.enum(["compact", "balanced", "airy"]).optional(),
-  imageStyle: z.enum(["natural", "rounded", "framed"]).optional(),
-  logo: z.object({
-    url: z.string().max(2048).regex(/^(?:\/(?!\/)|https:\/\/)/, "Bitte ein Bild aus der Mediathek wählen."),
-    alt: z.string().max(300),
-    showName: z.boolean().optional(),
-  }).optional(),
-  brandColor: hex.optional(),
-  paletteStyle: z.enum(["clear", "soft", "vivid", "dark"]).optional(),
-});
-
 export type FontPairing = { id: string; name: string; description: string; heading?: CmsTypeface; body?: CmsTypeface };
 /** Curated, legible pairs of locally hosted families (no external font requests). */
 export const FONT_PAIRINGS: readonly FontPairing[] = [

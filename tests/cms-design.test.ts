@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import content from "./fixtures/starter-content.json";
 import { CMS_DARK_CANVAS, CMS_FALLBACK_ACCENT, CMS_LIGHT_CANVAS, brandCandidates, cmsAccentVariables, contrast, deriveCmsAccent, hexToOklch } from "../src/lib/cms-accent";
 import { buttonTextFor, checkPalette, dominantColors, fixPalette, paletteProposals } from "../src/lib/brand-palette";
-import { FONT_PAIRINGS, currentPairing, designChanges, siteStyleAttributes, siteStyleSchema } from "../src/lib/site-style";
+import { FONT_PAIRINGS, currentPairing, designChanges, siteStyleAttributes } from "../src/lib/site-style";
+import { siteStyleSchema } from "../src/lib/site-style-schema";
 import { websiteSchema } from "../src/lib/validation";
 import type { WebsiteContent } from "../src/lib/types";
 
