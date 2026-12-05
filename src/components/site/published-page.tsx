@@ -19,6 +19,7 @@ import { StructuredData } from '@/components/structured-data';
 import { PublicSiteView } from './public-site-view';
 import { withResponsiveImages } from '@/lib/responsive-image';
 import { preloadSiteFonts } from '@/lib/font-preload';
+import { pageIcons } from '@/lib/page-icons';
 import { DocumentLanguage } from './document-language';
 
 async function publishedRoute(path: string, query?: string) {
@@ -93,6 +94,6 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
     {language !== 'de' && <DocumentLanguage lang={language} />}
     <StructuredData page={page} site={content.config} base={siteUrl} post={post} bilingual={bilingual} />
     {/* Pictures get widths for phones here, in the public rendering only (src/lib/responsive-image.ts). */}
-    <PublicSiteView cartHref={cartHref} page={{...page,sections:withResponsiveImages(sections)}} site={site} consent={consent} translations={languageSwitchSlugs(page, switchPages)} />
+    <PublicSiteView cartHref={cartHref} page={{...page,sections:withResponsiveImages(sections)}} site={site} consent={consent} translations={languageSwitchSlugs(page, switchPages)} icons={pageIcons(sections)} />
   </>;
 }

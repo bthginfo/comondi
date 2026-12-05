@@ -7,8 +7,9 @@ import type { ContentItem, SectionContent } from "@/lib/types";
 import { comondiMotion } from "@/lib/comondi-motion";
 import { ContentLink, EditableChoice, EditableImage, EditableText } from "../editable";
 import { SectionHeadingProvider, useSectionHeadingLevel } from "../heading-level";
-import { ContactForm } from "../contact-form";
-import { consentEvent } from "../consent";
+import dynamic from "next/dynamic";
+import { consentEvent } from "../consent-event";
+import { sectionPart } from "../section-parts";
 import type { VariantSectionProps, VariantSiteProps } from "../variants/types";
 import { ComondiLogo, ComondiNavigation } from "./comondi-navigation";
 import { ProcessExplorer, WorldExplorer, worldIndex } from "./comondi-explorers";
@@ -27,8 +28,12 @@ import { ComondiPageSection, hasComondiPageSection } from "./comondi-pages";
 import { planetWorld } from "@/lib/comondi-sections";
 import { derivedFrom } from "../derived";
 
-/** The file globals.css names for 'Manrope Variable' (latin), the same address the starter preloads (src/lib/font-preload.ts). */
-const manropeLatin = "/cms-fonts/manrope-latin-wght-normal.woff2";
+/** Written out, so the public page does not load the list of CMS typefaces; tests/comondi-public-bundle.test.ts compares
+ * the ?v= with CMS_FONT_VERSION (src/lib/font-preload.ts).
+ * The file globals.css names for 'Manrope Variable' (latin), the same address the starter preloads (src/lib/font-preload.ts). */
+const manropeLatin = "/cms-fonts/manrope-latin-wght-normal.woff2?v=a4566175";
+// Only the contact page shows the form: it loads with that page. The CMS has it in its own bundle (../editing.tsx).
+const ContactForm = sectionPart("ContactForm", dynamic(() => import("../contact-form").then(module => module.ContactForm)));
 
 export function ComondiSite({ page, site, editable, selectedSectionId, onSectionSelect, onSectionChange, fallback }: VariantSiteProps) {
   const root = useRef<HTMLDivElement>(null);

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ContentLink, EditableImage, EditableText } from "../src/components/site/editable";
+import "../src/components/site/editing-fields";
 import { derivedFrom } from "../src/components/site/derived";
 
 // Canvas editor (ported from the Hagn CMS): grips in CMS colours, compact image chips, empty optional fields only in
@@ -39,7 +40,7 @@ test("grips and chips use the CMS colours; empty optional fields show in the sel
   assert.match(refinements, /\.cms-canvas-link > svg\{[^}]*stroke:currentColor!important/);
   assert.match(refinements, /\[data-section-id\]:not\(\.ws-section-selected\):not\(:hover\):not\(:focus-within\) \.cms-canvas-link\{visibility:hidden!important\}/);
   assert.match(refinements, /\.ws-image-edit-button > svg\{[^}]*color:inherit!important/);
-  assert.match(read("src/components/site/editable.tsx"), /setCompact\(width > 0 && \(width < 170 \|\| height < 90\)\)/);
+  assert.match(read("src/components/site/editing-fields.tsx"), /setCompact\(width > 0 && \(width < 170 \|\| height < 90\)\)/);
   const canvas = read("src/styles/canvas-editor.css");
   assert.match(canvas, /\[data-section-id\]:not\(\.ws-section-selected\) :is\(\.ws-editable-text\[data-placeholder\]:not\(:focus\), \[data-content-link\]:has\(> \.ws-editable-text\[data-placeholder\]:not\(:focus\)\), \.ws-image-editable:has\(> \.ws-image-empty\)\) \{ display: none !important; \}/);
 });
