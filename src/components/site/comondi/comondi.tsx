@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { preload } from "react-dom";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import type { ContentItem, SectionContent } from "@/lib/types";
 import { comondiMotion } from "@/lib/comondi-motion";
@@ -25,6 +26,9 @@ import { styles } from "./styles";
 import { ComondiPageSection, hasComondiPageSection } from "./comondi-pages";
 import { planetWorld } from "@/lib/comondi-sections";
 import { derivedFrom } from "../derived";
+
+/** The file the global stylesheet names for 'Manrope Variable' (latin); the bundler resolves both to one address. */
+const manropeLatin = new URL("../../../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2", import.meta.url).href;
 
 export function ComondiSite({ page, site, editable, selectedSectionId, onSectionSelect, onSectionChange, fallback }: VariantSiteProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -54,6 +58,10 @@ export function ComondiSite({ page, site, editable, selectedSectionId, onSection
     "--cm-site-radius": `${site.theme.radius}px`,
     "--cm-font": site.theme.font === "dm-sans" ? "'DM Sans Variable', sans-serif" : "'Manrope Variable', sans-serif",
   } as CSSProperties;
+  // Manrope sets every Kosmos text. Fetched with the document instead of after the stylesheets, it is there for the
+  // first layout, so headings do not re-wrap (and push the page) when it replaces the fallback font. Only the
+  // server names it: in the browser the same file has an absolute address, which would add a second hint.
+  if (typeof window === "undefined" && !editable && !atlas && site.theme.font !== "dm-sans" && !site.theme.headingFont && !site.theme.bodyFont) preload(manropeLatin, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   const Main = editable ? "div" : "main";
   const footer = site.footer;
   const footerLinks = footer?.columns.length ? footer.columns.flatMap(column => column.links) : site.navigation;

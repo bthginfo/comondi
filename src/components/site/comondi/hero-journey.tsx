@@ -276,7 +276,7 @@ function Journey({ worlds, copy, scene, headingLevel, onFail }: {
               {world.meta && <span className={styles.eyebrow}><span className={styles.worldDot} aria-hidden="true" />{world.meta}</span>}
               <Heading id={titleId} className={styles.journeyTitle}>{textWithBreaks(world.title)}</Heading>
               {world.text && <p className={styles.journeyText}>{textWithBreaks(world.text)}</p>}
-              {world.href && <ContentLink href={world.href} className={styles.outlineButton} label={`Mehr über ${world.title} erfahren`}>
+              {world.href && <ContentLink href={world.href} className={styles.outlineButton} label={`Mehr erfahren über ${world.title}`}>
                 Mehr erfahren <ArrowUpRight size={17} aria-hidden="true" />
               </ContentLink>}
             </div>;

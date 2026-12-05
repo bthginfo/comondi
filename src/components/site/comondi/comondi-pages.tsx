@@ -1,9 +1,10 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { preload } from "react-dom";
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, Flag, Mail, MessagesSquare, Phone, Send, Wrench } from "lucide-react";
 import type { ComondiDesign, ContentItem, Section, SectionContent, SiteConfig } from "@/lib/types";
-import { entryWorld, factLines, magazineTopics, planetWorld, questionsHref, worldForText } from "@/lib/comondi-sections";
+import { COMONDI_PLANETS, entryWorld, factLines, magazineTopics, planetWorld, questionsHref, worldForText } from "@/lib/comondi-sections";
 import { ContentLink, EditableImage, EditableText } from "../editable";
 import { derivedFrom } from "../derived";
 import { AtlasPlanet } from "./atlas-planet";
@@ -191,6 +192,9 @@ function PlanetHero(props: ComondiPageSectionProps) {
   const k = useKit(props);
   const planet = props.section.design.comondiPlanet ?? "jupiter";
   const world = planetWorld(planet);
+  // The Kosmos planet is a stylesheet background, which the browser only finds after the stylesheets. Naming it
+  // in the document lets the largest element of a service page load with the page (Atlas draws its planet instead).
+  if (props.design === "kosmos") preload(`/comondi/textures/${COMONDI_PLANETS[world]}.webp`, { as: "image", fetchPriority: "high" });
   return <div className={styles.phero} data-planet={planet} data-world={world}>
     <div className={styles.pheroCopy}>
       {k.text("subheading", "span", styles.eyebrow)}{k.text("heading", "p", styles.pheroTitle)}{k.text("text", "p", styles.pgLead)}{k.actions()}

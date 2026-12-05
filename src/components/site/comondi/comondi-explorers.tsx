@@ -116,7 +116,7 @@ export function WorldExplorer({ storageKey, ...props }: ExplorerProps & { storag
               </li>)}
             </ul>}
             {(item.href || editable) && <ContentLink href={item.href} editable={editable} editField="href" editItemId={item.id}
-              className={styles.outlineButton} label={`Mehr über ${item.title} erfahren`}>
+              className={styles.outlineButton} label={`Mehr erfahren über ${item.title}`}>
               Mehr erfahren <ArrowUpRight size={17} aria-hidden="true" />
             </ContentLink>}
           </div>

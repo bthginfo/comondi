@@ -59,8 +59,15 @@ test('the WebGL planet animates on phones too, but waits for a settled page; onl
   const gate = source.slice(source.indexOf('function posterOnly()'), source.indexOf('export function PlanetScene'));
   assert.match(gate, /saveData === true/);
   for (const removed of ['(pointer: coarse)', 'max-width: 760px', 'hardwareConcurrency', 'deviceMemory']) assert.ok(!gate.includes(removed), removed);
-  // three.js is imported only after the load event and an idle period, or at the first interaction
+  // after the load event an idle moment only fetches library and textures; the scene itself starts at the first use
+  // of the page or after a few quiet seconds
   assert.match(source, /addEventListener\("load", afterLoad/);
-  assert.match(source, /requestIdleCallback\(ready/);
+  assert.match(source, /requestIdleCallback\(warm/);
+  assert.match(source, /setTimeout\(\(\) => \{ settled = true; start\(\); \}, quietBeforeStart\);/);
+  for (const type of ['"scroll"', '"touchstart"', '"pointerdown"', '"keydown"']) assert.ok(/const firstUse = \[(.*?)\]/.exec(source)?.[1].includes(type), type);
+  // the start is spread over steps: programs per object with a bounded wait, textures one by one
+  assert.match(source, /renderer\.compile\(object, camera, scene\)/);
+  assert.match(source, /step < 90 && !disposed && !renderer\.getContext\(\)\.isContextLost\(\)/);
+  assert.match(source, /renderer\.initTexture\(texture\); await pause\(\);/);
   assert.match(source, /const start = \(\) => \{ if \(!near \|\| !settled\) return;/);
 });

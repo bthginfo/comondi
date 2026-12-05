@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { MoveHorizontal } from "lucide-react";
 import type { ComondiMotionSettings } from "@/lib/types";
 import { defaultComondiMotion } from "@/lib/comondi-motion";
@@ -26,9 +27,22 @@ const journeyShots = [
 /** Planets that are not in focus fade back to this brightness. */
 const journeyDim = 0.3;
 
+const defaultPoster = "/comondi/planet-poster.webp";
+const posterSizes = "(max-width: 760px) 100vw, 46vw";
+const posterSet = (format: "avif" | "webp") => `/comondi/planet-poster-640.${format} 640w, /comondi/planet-poster-800.${format} 800w, /comondi/planet-poster${format === "avif" ? "-1000" : ""}.${format} 1000w`;
+const phone = "(max-width: 760px)";
+const texturePath = (name: string) => `/comondi/textures/${name}.webp`;
+/** Saturn, Jupiter, the Moon and, in the journey, Neptune; phones start with the light versions. */
+const sceneTextures = (mobile: boolean, journey: boolean) => ["saturn", mobile ? "jupiter-preview" : "jupiter", mobile ? "moon-preview" : "moon", ...(journey ? [mobile ? "neptune-preview" : "neptune"] : [])];
+/** Any of these means the visitor has begun to use the page. */
+const firstUse = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"] as const;
+/** Without one of them the scene waits this long after the page has loaded. */
+const quietBeforeStart = 5000;
+/** Lets the browser paint and answer input between the steps of the scene's start. */
+const pause = (ms = 0) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
 /**
- * The planet animates on every device, phones included (the owner's choice): the scene only starts after the page has
- * loaded and gone idle (see below), so it no longer blocks the first paint. Only visitors who asked their browser to
+ * The planet animates on every device, phones included (the owner's choice). Only visitors who asked their browser to
  * save data keep the poster.
  */
 function posterOnly() {
@@ -36,7 +50,7 @@ function posterOnly() {
   return device.connection?.saveData === true;
 }
 
-export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mondi", poster = "/comondi/planet-poster.webp", motionSettings = defaultComondiMotion, ambientPaused = false, interactionHint, desktopHint, journey }: {
+export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mondi", poster = defaultPoster, motionSettings = defaultComondiMotion, ambientPaused = false, interactionHint, desktopHint, journey }: {
   label?: string; poster?: string; motionSettings?: ComondiMotionSettings;
   ambientPaused?: boolean; interactionHint?: string; desktopHint?: string;
   /** Set by the opening journey: the camera then follows the scroll timeline across the whole stage. */
@@ -64,28 +78,36 @@ export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mond
   useEffect(() => {
     const element = host.current;
     if (!element || posterOnly()) return;
-    // The scene starts once it is near the viewport and the page is settled: after the load event and an
-    // idle period, or at the first interaction, whichever comes first. Until then the poster is the hero.
-    let near = false, settled = false, idle = 0, timer = 0;
-    const interactions = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    // The scene starts once it is near the viewport and the visitor begins to use the page, or once the page has
+    // been loaded and left alone for a few seconds. The first seconds belong to the page itself: creating the
+    // graphics context, compiling the shaders and drawing would otherwise occupy the main thread while the page
+    // becomes usable. Until then the poster is the hero. After the load event an idle moment only fetches what
+    // the scene needs (library and textures), so the first touch does not have to wait for the network.
+    let near = false, settled = false, idle = 0, timer = 0, warmTimer = 0;
     const stop = () => {
       observer.disconnect(); removeEventListener("load", afterLoad);
-      interactions.forEach(type => removeEventListener(type, interact));
+      firstUse.forEach(type => removeEventListener(type, interact));
       if (idle) cancelIdleCallback(idle);
-      clearTimeout(timer);
+      clearTimeout(timer); clearTimeout(warmTimer);
     };
     const start = () => { if (!near || !settled) return; stop(); setActivated(true); };
     const interact = () => { settled = true; start(); };
+    const warm = () => {
+      idle = 0;
+      if (!near) return;
+      void import("@/lib/planet-three").catch(() => {});
+      for (const name of sceneTextures(matchMedia(phone).matches, journeyMode)) new Image().src = texturePath(name);
+    };
     const afterLoad = () => {
-      const ready = () => { idle = 0; settled = true; start(); };
-      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(ready, { timeout: 2500 }); else timer = window.setTimeout(ready, 600);
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(warm, { timeout: 2500 }); else warmTimer = window.setTimeout(warm, 600);
+      timer = window.setTimeout(() => { settled = true; start(); }, quietBeforeStart);
     };
     const observer = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; start(); }, { rootMargin: "180px" });
     observer.observe(element);
-    interactions.forEach(type => addEventListener(type, interact, { passive: true }));
+    firstUse.forEach(type => addEventListener(type, interact, { passive: true }));
     if (document.readyState === "complete") afterLoad(); else addEventListener("load", afterLoad, { once: true });
     return stop;
-  }, []);
+  }, [journeyMode]);
   useEffect(() => {
     const element = stage.current;
     const section = element?.closest<HTMLElement>('[data-section-type="comondi-hero"]');
@@ -114,12 +136,17 @@ export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mond
     let cleanup = () => {};
     const journey = journeyRef.current;
     void import("@/lib/planet-three").then(async THREE => {
+      // Evaluating the library, creating the context, building the scene and compiling the shaders are separate
+      // steps with a pause in between, so starting the scene never holds the page for one long stretch.
+      await pause();
       if (disposed) return;
-      const mobile = matchMedia("(max-width: 760px)").matches;
+      const mobile = matchMedia(phone).matches;
       const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power", preserveDrawingBuffer: process.env.NODE_ENV === "development" });
       // The journey canvas covers the whole stage, so its pixel count is capped instead of only its density.
       const pixelRatio = (width = 1, height = 1) => journey ? Math.min(devicePixelRatio, mobile ? 1.3 : 1.5, Math.sqrt(2.6e6 / Math.max(1, width * height))) : Math.min(devicePixelRatio, mobile ? 1.15 : 1.6);
       renderer.setPixelRatio(pixelRatio());
+      // Asking for the link status makes the browser wait for the graphics driver; the check stays for development.
+      renderer.debug.checkShaderErrors = process.env.NODE_ENV === "development";
       renderer.domElement.setAttribute("aria-hidden", "true");
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -143,13 +170,13 @@ export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mond
       const textures: InstanceType<typeof THREE.Texture>[] = [];
       cleanup = () => { textures.forEach(texture => texture.dispose()); renderer.dispose(); renderer.domElement.remove(); };
       const getTexture = async (name: string) => {
-        const texture = await loader.loadAsync(`/comondi/textures/${name}.webp`);
+        const texture = await loader.loadAsync(texturePath(name));
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
         textures.push(texture);
         return texture;
       };
-      const [saturn, jupiter, moon, neptuneMap] = await Promise.all([getTexture("saturn"), getTexture(mobile ? "jupiter-preview" : "jupiter"), getTexture(mobile ? "moon-preview" : "moon"), journey ? getTexture(mobile ? "neptune-preview" : "neptune") : null]);
+      const [saturn, jupiter, moon, neptuneMap] = await Promise.all(sceneTextures(mobile, Boolean(journey)).map(getTexture));
       if (disposed) { textures.forEach(t => t.dispose()); renderer.dispose(); renderer.domElement.remove(); return; }
       const sphere = new THREE.SphereGeometry(1, mobile ? 48 : 80, mobile ? 32 : 56);
       const main = new THREE.Group();
@@ -207,6 +234,20 @@ export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mond
       starsGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({ size: journey ? 0.032 : 0.019, color: 0xc5d8ff, transparent: true, opacity: journey ? 0.5 : 0.4, sizeAttenuation: true }));
       scene.add(stars);
+      // Shaders: each object's program is requested in a step of its own and links in the background where the browser
+      // supports it. The wait is bounded (a lost context never reports back); the first frame finishes whatever is left.
+      const compiling: ReturnType<typeof renderer.compile> = new Set();
+      for (const object of [planet, atmosphere, rings, small, satellite, neptune, neptuneGlow, stars]) {
+        if (!object) continue;
+        renderer.compile(object, camera, scene).forEach(material => compiling.add(material));
+        await pause();
+        if (disposed) return;
+      }
+      const linked = () => [...compiling].every(material => (renderer.properties.get(material) as { currentProgram?: { isReady(): boolean | null } }).currentProgram?.isReady() !== false);
+      for (let step = 0; step < 90 && !disposed && !renderer.getContext().isContextLost() && !linked(); step++) await pause(16);
+      // Each texture is decoded and uploaded in a step of its own instead of all of them inside the first frame.
+      for (const texture of textures) { if (disposed) return; renderer.initTexture(texture); await pause(); }
+      if (disposed) return;
       const reduce = matchMedia("(prefers-reduced-motion: reduce)");
       let visible = false, contextLost = false;
       let focus: PlanetFocus = "overview";
@@ -494,9 +535,16 @@ export function PlanetScene({ label = "Dreidimensionale Planetenwelt von co:mond
     }).catch(() => { cleanup(); if (!disposed) { setReady(false); journey?.fail(); } });
     return () => { disposed = true; cleanup(); };
   }, [activated]);
-  const posterImage = <img src={poster} srcSet={poster === "/comondi/planet-poster.webp" ? "/comondi/planet-poster-640.webp 640w, /comondi/planet-poster-800.webp 800w, /comondi/planet-poster.webp 1000w" : undefined}
-    sizes="(max-width: 760px) 100vw, 46vw" width="1000" height="792" fetchPriority="high"
-    alt="" aria-hidden="true" className={`${styles.planetPoster} ${ready ? styles.fallbackHidden : ""}`} />;
+  // The poster is the largest element of the first view. Browsers that read AVIF get it at about a third of the
+  // WebP size; the preload names the type, so every browser fetches exactly one file.
+  const ownPoster = poster === defaultPoster;
+  if (ownPoster) preload("/comondi/planet-poster-800.avif", { as: "image", type: "image/avif", imageSrcSet: posterSet("avif"), imageSizes: posterSizes, fetchPriority: "high" });
+  const posterImage = <picture>
+    {ownPoster && <source type="image/avif" srcSet={posterSet("avif")} sizes={posterSizes} />}
+    <img src={poster} srcSet={ownPoster ? posterSet("webp") : undefined}
+      sizes={posterSizes} width="1000" height="792" fetchPriority="high"
+      alt="" aria-hidden="true" className={`${styles.planetPoster} ${ready ? styles.fallbackHidden : ""}`} />
+  </picture>;
   const hint = ready && (interactionHint || desktopHint) && <span className={styles.planetHint}>
     <MoveHorizontal size={17} aria-hidden="true" />
     <span className={styles.planetTouchHint}>{interactionHint || desktopHint}</span>
