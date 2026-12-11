@@ -8,7 +8,8 @@ const profileDesigns = {
     image: 'workshop',
     layout: 'split',
     heroDesign: { theme: 'soft' },
-    intro: 'Wir klären zuerst, was Sie brauchen. Dann planen wir die Arbeit mit Ihnen und bleiben bis zur Übergabe erreichbar.',
+    intro:
+      'Wir klären zuerst, was Sie brauchen. Dann planen wir die Arbeit mit Ihnen und bleiben bis zur Übergabe erreichbar.',
     feature: 'scroll-story',
     featureDesign: { theme: 'dark', imageSide: 'left' },
   },
@@ -27,7 +28,8 @@ const profileDesigns = {
     image: 'planning',
     layout: 'split',
     heroDesign: { theme: 'soft', imageSide: 'left' },
-    intro: 'Wir sortieren mit Ihnen die Ausgangslage, machen Optionen vergleichbar und halten fest, womit Sie beginnen können.',
+    intro:
+      'Wir sortieren mit Ihnen die Ausgangslage, machen Optionen vergleichbar und halten fest, womit Sie beginnen können.',
     feature: 'scene-sequence',
     featureDesign: { theme: 'dark', width: 'full' },
   },
@@ -53,12 +55,30 @@ const innerPageMotifs = {
 };
 
 const innerPageIntros = {
-  leistungen: ['Was wir für Sie übernehmen.', 'Vom ersten Gespräch bis zur Übergabe stimmen wir mit Ihnen ab, welche Leistungen zu Ihrem Vorhaben passen.'],
-  'ueber-uns': ['So arbeiten wir.', 'Uns interessiert, wie sich eine Idee im Alltag bewährt. Deshalb sprechen wir früh über die Details, die später den Unterschied machen.'],
-  team: ['Wer an Ihrem Vorhaben arbeitet.', 'Wir klären zu Beginn, wer Ihr Ansprechpartner ist und wer welche Aufgabe übernimmt.'],
-  projekte: ['Arbeiten im Detail.', 'Schauen Sie sich an, wie aus einer Ausgangslage ein Entwurf und daraus eine konkrete Lösung wird.'],
-  ablauf: ['Vom Gespräch zur Übergabe.', 'Sie wissen bei jedem Schritt, was entschieden ist und welche Fragen wir als Nächstes gemeinsam klären.'],
-  kontakt: ['Erzählen Sie uns, was Sie vorhaben.', 'Schreiben Sie uns, worum es geht und wann Sie starten möchten. Wir besprechen mit Ihnen, was als Erstes sinnvoll ist.'],
+  leistungen: [
+    'Was wir für Sie übernehmen.',
+    'Vom ersten Gespräch bis zur Übergabe stimmen wir mit Ihnen ab, welche Leistungen zu Ihrem Vorhaben passen.',
+  ],
+  'ueber-uns': [
+    'So arbeiten wir.',
+    'Uns interessiert, wie sich eine Idee im Alltag bewährt. Deshalb sprechen wir früh über die Details, die später den Unterschied machen.',
+  ],
+  team: [
+    'Wer an Ihrem Vorhaben arbeitet.',
+    'Wir klären zu Beginn, wer Ihr Ansprechpartner ist und wer welche Aufgabe übernimmt.',
+  ],
+  projekte: [
+    'Arbeiten im Detail.',
+    'Schauen Sie sich an, wie aus einer Ausgangslage ein Entwurf und daraus eine konkrete Lösung wird.',
+  ],
+  ablauf: [
+    'Vom Gespräch zur Übergabe.',
+    'Sie wissen bei jedem Schritt, was entschieden ist und welche Fragen wir als Nächstes gemeinsam klären.',
+  ],
+  kontakt: [
+    'Erzählen Sie uns, was Sie vorhaben.',
+    'Schreiben Sie uns, worum es geht und wann Sie starten möchten. Wir besprechen mit Ihnen, was als Erstes sinnvoll ist.',
+  ],
 };
 
 function visualSection(id, type, name, design) {
@@ -80,12 +100,23 @@ export function applyStarterLayout(content, profile, aesthetic = 'standard') {
   const photoAtlas = aesthetic === 'photo-atlas';
   if (photoAtlas) {
     Object.assign(content.config.theme, {
-      aesthetic, primary: '#242925', accent: '#d3dfbe', background: '#f8f7f2', radius: 4, font: 'dm-sans',
+      aesthetic,
+      primary: '#242925',
+      accent: '#d3dfbe',
+      background: '#f8f7f2',
+      radius: 4,
+      font: 'dm-sans',
     });
   }
   const headingTypeface = photoAtlas ? 'dm-sans' : selected.headingTypeface;
   const type = headingTypeface && aesthetic !== 'liquid-glass' ? { headingTypeface } : {};
-  const design = { ...hero.design, ...type, radius: content.config.theme.radius, spacing: 'compact', animation: 'reveal' };
+  const design = {
+    ...hero.design,
+    ...type,
+    radius: content.config.theme.radius,
+    spacing: 'compact',
+    animation: 'reveal',
+  };
   const look = (overrides = {}) => ({ ...design, ...overrides });
   const cta = {
     ...contact,
@@ -97,7 +128,9 @@ export function applyStarterLayout(content, profile, aesthetic = 'standard') {
     type: profile === 'creator' ? 'creator-hero' : 'showcase-hero',
     name: profile === 'creator' ? 'Creator · Auftakt' : 'Bildbühne',
     design: {
-      ...design, heroLayout: selected.layout, ...selected.heroDesign,
+      ...design,
+      heroLayout: selected.layout,
+      ...selected.heroDesign,
       ...(photoAtlas ? { heroLayout: 'split', imageSide: 'left', theme: 'light' } : {}),
       ...(profile === 'portfolio' && aesthetic === 'standard' ? { radius: 0 } : {}),
     },
@@ -110,22 +143,34 @@ export function applyStarterLayout(content, profile, aesthetic = 'standard') {
   };
 
   if (profile === 'creator') {
-    Object.assign(cover.content, { primaryLabel: 'Inhalte entdecken', primaryHref: '#inhalte', secondaryLabel: 'Media Kit', secondaryHref: '/media-kit' });
+    Object.assign(cover.content, {
+      primaryLabel: 'Inhalte entdecken',
+      primaryHref: '#inhalte',
+      secondaryLabel: 'Media Kit',
+      secondaryHref: '/media-kit',
+    });
     home.sections = [cover, cta];
     return;
   }
 
   const story = selected.feature !== 'project-stage';
-  const featureName = selected.feature === 'scene-sequence' ? 'Szenenwechsel beim Scrollen' : story ? 'Fotogeschichte' : 'Projektgalerie';
-  const feature = visualSection(story ? 'home-story' : 'home-project-stage', selected.feature,
-    featureName, { ...design, spacing: 'normal', ...selected.featureDesign });
+  const featureName =
+    selected.feature === 'scene-sequence' ? 'Szenenwechsel beim Scrollen' : story ? 'Fotogeschichte' : 'Projektgalerie';
+  const feature = visualSection(story ? 'home-story' : 'home-project-stage', selected.feature, featureName, {
+    ...design,
+    spacing: 'normal',
+    ...selected.featureDesign,
+  });
   if (profile === 'services') {
     Object.assign(cover.content, { secondaryLabel: 'So arbeiten wir', secondaryHref: '#home-story' });
   }
   if (profile === 'portfolio') {
     Object.assign(cover.content, { primaryLabel: 'Arbeiten ansehen', primaryHref: '#home-project-stage' });
     const [firstProject, ...otherProjects] = feature.content.items;
-    feature.content.items = [...otherProjects, firstProject].map(item => ({ ...item, meta: 'Beispiel · ' + item.meta }));
+    feature.content.items = [...otherProjects, firstProject].map(item => ({
+      ...item,
+      meta: 'Beispiel · ' + item.meta,
+    }));
     feature.content.heading = 'Ausgewählte Arbeiten.';
     feature.content.text = 'Drei Beispielprojekte aus Raum, Handwerk und Publikation.';
   }
@@ -143,7 +188,14 @@ export function applyStarterLayout(content, profile, aesthetic = 'standard') {
     feature.content.heading = 'So arbeiten wir zusammen.';
     feature.content.text = 'Ein Beispielablauf vom ersten Gespräch bis zur Übergabe.';
   }
-  home.sections = homeSections(profile, { config: content.config, cover, cta, feature, look, blogSlug: content.config.blog.slug });
+  home.sections = homeSections(profile, {
+    config: content.config,
+    cover,
+    cta,
+    feature,
+    look,
+    blogSlug: content.config.blog.slug,
+  });
 
   for (const page of content.pages) {
     if (page === home) continue;
@@ -151,8 +203,15 @@ export function applyStarterLayout(content, profile, aesthetic = 'standard') {
     if (lead?.type !== 'hero') continue;
     const motif = innerPageMotifs[page.slug];
     lead.type = 'showcase-hero';
-    lead.design = { ...lead.design, ...type, radius: design.radius, animation: 'reveal', spacing: 'compact',
-      heroLayout: page.slug === 'projekte' ? 'panorama' : 'split', imageSide: page.slug === 'ueber-uns' ? 'left' : 'right' };
+    lead.design = {
+      ...lead.design,
+      ...type,
+      radius: design.radius,
+      animation: 'reveal',
+      spacing: 'compact',
+      heroLayout: page.slug === 'projekte' ? 'panorama' : 'split',
+      imageSide: page.slug === 'ueber-uns' ? 'left' : 'right',
+    };
     lead.content.image = motif ? { ...starterArtwork[motif] } : undefined;
     lead.content.caption = motif ? 'Beispielmotiv' : undefined;
     if (Object.hasOwn(innerPageIntros, page.slug)) {
@@ -161,27 +220,43 @@ export function applyStarterLayout(content, profile, aesthetic = 'standard') {
     }
 
     if (page.slug === 'projekte') {
-      const gallery = visualSection('projects-gallery', profile === 'portfolio' ? 'project-index' : 'project-stage',
+      const gallery = visualSection(
+        'projects-gallery',
+        profile === 'portfolio' ? 'project-index' : 'project-stage',
         profile === 'portfolio' ? 'Filterbare Projektübersicht' : 'Projektgalerie',
-        { ...design, spacing: 'normal', theme: 'dark', imageSide: 'left', columns: 2 });
+        { ...design, spacing: 'normal', theme: 'dark', imageSide: 'left', columns: 2 },
+      );
       page.sections.splice(1, 1, gallery);
     }
     if (page.slug === 'leistungen' && (profile === 'services' || profile === 'consulting')) {
-      const directory = visualSection('services-cards', 'editorial-index', 'Themenverzeichnis',
-        { ...design, spacing: 'normal', theme: 'soft' });
+      const directory = visualSection('services-cards', 'editorial-index', 'Themenverzeichnis', {
+        ...design,
+        spacing: 'normal',
+        theme: 'soft',
+      });
       if (profile === 'services') {
         directory.type = 'services';
         directory.name = 'Leistungen';
         const icons = ['MessagesSquare', 'Layers', 'Compass'];
-        directory.content.items = directory.content.items.map((item, index) => ({...item, icon: icons[index]}));
+        directory.content.items = directory.content.items.map((item, index) => ({ ...item, icon: icons[index] }));
       }
       page.sections.splice(1, 1, directory);
     }
     if (page.slug === 'ablauf') {
       const workflow = profile === 'consulting';
-      const timeline = visualSection('process-steps', workflow ? 'workflow-demo' : 'scroll-story', workflow ? 'Animierter Ablauf' : 'Fotogeschichte',
-        { ...design, spacing: 'normal', theme: workflow ? 'soft' : 'dark', imageSide: 'left' });
+      const timeline = visualSection(
+        'process-steps',
+        workflow ? 'workflow-demo' : 'scroll-story',
+        workflow ? 'Animierter Ablauf' : 'Fotogeschichte',
+        { ...design, spacing: 'normal', theme: workflow ? 'soft' : 'dark', imageSide: 'left' },
+      );
       page.sections.splice(1, 1, timeline);
     }
   }
+
+  // Headings share the profile's typeface on every page, also in the sections a profile leaves as they were.
+  if (type.headingTypeface)
+    for (const page of content.pages)
+      for (const section of page.sections)
+        if (section.design && !section.design.headingTypeface) section.design = { ...section.design, ...type };
 }

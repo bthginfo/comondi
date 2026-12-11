@@ -2,7 +2,7 @@ import type { ContentItem, SectionType } from "./types";
 
 /** The four planets of the service worlds. Each one also chooses the diagram of a service page. */
 export const COMONDI_PLANETS = ["jupiter", "neptune", "saturn", "moon"] as const;
-export type ComondiPlanet = typeof COMONDI_PLANETS[number];
+export type ComondiPlanet = (typeof COMONDI_PLANETS)[number];
 export const comondiPlanetLabels: Record<ComondiPlanet, string> = {
   jupiter: "Jupiter · Strukturplan",
   neptune: "Neptun · Kreislauf",
@@ -51,7 +51,18 @@ export interface ComondiSectionGuide {
   planet?: boolean;
 }
 
-const person = { title: "Name", text: "Wofür ihr euch an diese Person wendet", label: "Rolle", meta: null, href: null, tags: null, details: null, email: "E-Mail-Adresse", phone: "Telefonnummer", image: "Porträt" } as const;
+const person = {
+  title: "Name",
+  text: "Wofür ihr euch an diese Person wendet",
+  label: "Rolle",
+  meta: null,
+  href: null,
+  tags: null,
+  details: null,
+  email: "E-Mail-Adresse",
+  phone: "Telefonnummer",
+  image: "Porträt",
+} as const;
 const noContact = { email: null, phone: null } as const;
 
 /** CMS guidance for the co:mondi subpage sections. The renderer reads the same fields. */
@@ -59,46 +70,128 @@ export const comondiSectionGuides: Partial<Record<SectionType, ComondiSectionGui
   "comondi-map": {
     hint: "Die Landkarte zeigt alle Welten gleichzeitig. Jeder Eintrag ist eine Welt mit Planet, Teilleistungen und Link zur Leistungsseite. Bei vier Einträgen liegen die Welten auf einer gemeinsamen Umlaufbahn um die Mitte.",
     maxItems: 8,
-    section: { heading: "Überschrift der Seite", subheading: "Kleine Zeile über der Überschrift", text: "Einleitung", caption: "Beschriftung der Kartenmitte", quote: null, attribution: null },
-    item: { title: "Name der Welt", text: "Wann diese Welt passt", meta: "Kategorie (z. B. Bewährte Welt)", label: "Beschriftung des Links", href: "Leistungsseite", details: "Teilleistungen (ein Eintrag je Zeile)", tags: "Passende Methoden", image: null, ...noContact },
+    section: {
+      heading: "Überschrift der Seite",
+      subheading: "Kleine Zeile über der Überschrift",
+      text: "Einleitung",
+      caption: "Beschriftung der Kartenmitte",
+      quote: null,
+      attribution: null,
+    },
+    item: {
+      title: "Name der Welt",
+      text: "Wann diese Welt passt",
+      meta: "Kategorie (z. B. Bewährte Welt)",
+      label: "Beschriftung des Links",
+      href: "Leistungsseite",
+      details: "Teilleistungen (ein Eintrag je Zeile)",
+      tags: "Passende Methoden",
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-pairs": {
     hint: "Jeder Eintrag verbindet zwei Welten. Unter „Verbundene Welten“ stehen die beiden Namen; daraus wählt die Seite die Planeten (Projekt → Jupiter, Agil/Change → Neptun, Hybrid → Saturn, KI → Mond).",
     maxItems: 6,
     section: { quote: null, attribution: null },
-    item: { title: "Frage", text: "Antwort", details: "Verbundene Welten (zwei Zeilen)", label: "Beschriftung des Links", href: "Linkziel", meta: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Frage",
+      text: "Antwort",
+      details: "Verbundene Welten (zwei Zeilen)",
+      label: "Beschriftung des Links",
+      href: "Linkziel",
+      meta: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-formats": {
     hint: "Die Formen liegen als Umlaufbahnen um die Mitte. Der erste Eintrag liegt außen, der letzte am nächsten an eurem Team.",
     maxItems: 6,
     section: { attribution: "Beschriftung der Mitte", caption: "Hinweis unter der Liste", quote: null },
-    item: { title: "Form der Begleitung", text: "Beschreibung", meta: "Kurzbezeichnung", label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Form der Begleitung",
+      text: "Beschreibung",
+      meta: "Kurzbezeichnung",
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-planet-hero": {
     hint: "Einstieg einer Leistungsseite. Den Planeten und das passende Motiv wählt ihr unter „Gestaltung“; er färbt die ganze Seite ein.",
     maxItems: 0,
-    section: { heading: "Überschrift der Seite", subheading: "Welt und Thema", text: "Einleitung", primary: "Hauptaktion", secondary: "Zweite Aktion", quote: null, attribution: null, caption: null },
+    section: {
+      heading: "Überschrift der Seite",
+      subheading: "Welt und Thema",
+      text: "Einleitung",
+      primary: "Hauptaktion",
+      secondary: "Zweite Aktion",
+      quote: null,
+      attribution: null,
+      caption: null,
+    },
 
     planet: true,
   },
   "comondi-questions": {
     hint: "Typische Ausgangslagen als Fragen. Besucher können Fragen markieren; die Auswahl wird beim Klick auf die Hauptaktion als Nachricht ins Kontaktformular übernommen.",
     maxItems: 8,
-    section: { attribution: "Einstieg: Überschrift", quote: "Einstieg: Text", caption: "Hinweis zur Auswahl", primary: "Aktion mit Auswahl", secondary: null },
-    item: { title: "Frage", text: "Kurze Antwort (optional)", meta: null, label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    section: {
+      attribution: "Einstieg: Überschrift",
+      quote: "Einstieg: Text",
+      caption: "Hinweis zur Auswahl",
+      primary: "Aktion mit Auswahl",
+      secondary: null,
+    },
+    item: {
+      title: "Frage",
+      text: "Kurze Antwort (optional)",
+      meta: null,
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-service-work": {
     hint: "Was co:mondi konkret tut. Das Motiv folgt dem Planeten unter „Gestaltung“: Jupiter zeigt einen Strukturplan, Neptun einen Kreislauf, Saturn eine Brücke (erster und letzter Eintrag bilden die Ufer), Mond die Phasen.",
     maxItems: 8,
     section: { attribution: "Beschriftung der Mitte oder Wurzel", caption: "Passende Methoden", quote: null },
-    item: { title: "Baustein", text: "Beschreibung", meta: "Kurzbezeichnung", details: "Konkrete Tätigkeiten (ein Eintrag je Zeile)", label: null, href: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Baustein",
+      text: "Beschreibung",
+      meta: "Kurzbezeichnung",
+      details: "Konkrete Tätigkeiten (ein Eintrag je Zeile)",
+      label: null,
+      href: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
     planet: true,
   },
   "comondi-related": {
     hint: "Verweise auf Beiträge aus den Perspektiven. Titel, Thema, Teaser und Link werden hier gepflegt.",
     maxItems: 6,
     section: { quote: null, attribution: null, caption: null },
-    item: { title: "Titel des Beitrags", text: "Teaser", meta: "Thema", label: "Beschriftung des Links", href: "Beitrag", details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Titel des Beitrags",
+      text: "Teaser",
+      meta: "Thema",
+      label: "Beschriftung des Links",
+      href: "Beitrag",
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-next": {
     hint: "Abschluss einer Seite mit Kontaktaktion. Einträge sind Ansprechpersonen; ohne Einträge erscheint nur der Aufruf.",
@@ -109,14 +202,39 @@ export const comondiSectionGuides: Partial<Record<SectionType, ComondiSectionGui
   "comondi-route": {
     hint: "Road2Goat als Route. Jeder Eintrag ist eine Etappe; die Reihenfolge bestimmt den Weg.",
     maxItems: 12,
-    section: { heading: "Überschrift der Seite", attribution: "Beschriftung am Start", caption: "Beschriftung am Ziel", quote: null },
-    item: { title: "Etappe", label: "Leitsatz der Etappe", text: "Beschreibung", details: "Stichpunkte (ein Eintrag je Zeile)", meta: null, href: null, tags: null, image: null, ...noContact },
+    section: {
+      heading: "Überschrift der Seite",
+      attribution: "Beschriftung am Start",
+      caption: "Beschriftung am Ziel",
+      quote: null,
+    },
+    item: {
+      title: "Etappe",
+      label: "Leitsatz der Etappe",
+      text: "Beschreibung",
+      details: "Stichpunkte (ein Eintrag je Zeile)",
+      meta: null,
+      href: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-terms": {
     hint: "Zwei Spalten, die sich gegenüberstehen. Die Zusatzzeile eines Eintrags bestimmt seine Spalte; Einträge mit derselben Zusatzzeile stehen zusammen. Darunter folgt das Tempo.",
     maxItems: 16,
     section: { quote: "Tempo: Leitsatz", attribution: "Tempo: Bezeichnung", caption: "Tempo: Erläuterung" },
-    item: { title: "Zusage", text: "Beschreibung", meta: "Spalte", label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Zusage",
+      text: "Beschreibung",
+      meta: "Spalte",
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-portraits": {
     hint: "Porträts der Menschen hinter co:mondi. Das Kurzporträt ist erst sichtbar, wenn es ausgefüllt ist; bitte nur freigegebene Angaben eintragen.",
@@ -128,44 +246,123 @@ export const comondiSectionGuides: Partial<Record<SectionType, ComondiSectionGui
     hint: "Die Haltung als Leitworte. Das Leitwort erscheint groß, die Beschreibung daneben.",
     maxItems: 6,
     section: { quote: null, attribution: null, caption: null },
-    item: { title: "Leitwort", text: "Beschreibung", meta: "Kurzbezeichnung", label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Leitwort",
+      text: "Beschreibung",
+      meta: "Kurzbezeichnung",
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-constellation": {
     hint: "Kompetenzen als Sternbild. Jeder Eintrag ist ein Stern; die Reihenfolge bestimmt die Verbindungslinie.",
     maxItems: 8,
     section: { quote: null, attribution: null, caption: null },
-    item: { title: "Kompetenz", meta: "Zuordnung", text: "Beschreibung (optional)", label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Kompetenz",
+      meta: "Zuordnung",
+      text: "Beschreibung (optional)",
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-places": {
     hint: "Standorte auf einer Karte. München und Stuttgart werden nach ihrer Lage platziert, weitere Orte gleichmäßig verteilt.",
     maxItems: 4,
     section: { caption: "Beschriftung der Verbindung", quote: null, attribution: null },
-    item: { title: "Ort", meta: "Bezeichnung", text: "Anschrift (eine Zeile je Angabe)", label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Ort",
+      meta: "Bezeichnung",
+      text: "Anschrift (eine Zeile je Angabe)",
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
   "comondi-magazine": {
     hint: "Magazinübersicht. Der erste Eintrag wird hervorgehoben; Einträge mit demselben Thema lassen sich gemeinsam filtern.",
     maxItems: 60,
-    section: { heading: "Überschrift der Seite", attribution: "Beschriftung der Themenauswahl", caption: "Beschriftung für alle Themen", quote: null },
-    item: { title: "Titel des Beitrags", text: "Teaser", meta: "Thema", tags: "Format", label: "Beschriftung des Links", href: "Beitrag", image: "Titelbild (optional)", details: null, ...noContact },
+    section: {
+      heading: "Überschrift der Seite",
+      attribution: "Beschriftung der Themenauswahl",
+      caption: "Beschriftung für alle Themen",
+      quote: null,
+    },
+    item: {
+      title: "Titel des Beitrags",
+      text: "Teaser",
+      meta: "Thema",
+      tags: "Format",
+      label: "Beschriftung des Links",
+      href: "Beitrag",
+      image: "Titelbild (optional)",
+      details: null,
+      ...noContact,
+    },
   },
   "comondi-article": {
     hint: "Leselayout eines Beitrags mit Lesefortschritt und Inhaltsverzeichnis. Autor und Datum erscheinen nur, wenn sie eingetragen sind. „Auf einen Blick“: erste Zeile ohne Doppelpunkt ist die Überschrift, danach eine Angabe je Zeile als „Bezeichnung: Wert“.",
     maxItems: 30,
-    section: { heading: "Titel des Beitrags", subheading: "Thema", text: "Einleitung", attribution: "Autor oder Autorin", caption: "Datum", quote: "Auf einen Blick", secondary: "Link zur Übersicht" },
-    item: { title: "Kapitelüberschrift", text: "Kapiteltext", label: "Beschriftung des Links (optional)", href: "Linkziel (optional)", meta: null, details: null, tags: null, image: null, ...noContact },
+    section: {
+      heading: "Titel des Beitrags",
+      subheading: "Thema",
+      text: "Einleitung",
+      attribution: "Autor oder Autorin",
+      caption: "Datum",
+      quote: "Auf einen Blick",
+      secondary: "Link zur Übersicht",
+    },
+    item: {
+      title: "Kapitelüberschrift",
+      text: "Kapiteltext",
+      label: "Beschriftung des Links (optional)",
+      href: "Linkziel (optional)",
+      meta: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
     quoteLines: true,
   },
   "comondi-contact": {
     hint: "Kontaktformular mit direkten Ansprechpersonen. E-Mail-Adresse und Anschrift stammen aus den allgemeinen Einstellungen; die Formulartexte stehen unter „Formulartexte“.",
     maxItems: 4,
-    section: { attribution: "Überschrift über den Ansprechpersonen", quote: null, caption: null, primary: null, secondary: null },
+    section: {
+      attribution: "Überschrift über den Ansprechpersonen",
+      quote: null,
+      caption: null,
+      primary: null,
+      secondary: null,
+    },
     item: person,
   },
   "comondi-after": {
     hint: "Was nach dem Absenden einer Anfrage passiert. Die Einträge erscheinen als Verlauf.",
     maxItems: 6,
     section: { quote: null, attribution: null, caption: null, primary: null, secondary: null },
-    item: { title: "Schritt", text: "Beschreibung", meta: "Status", label: null, href: null, details: null, tags: null, image: null, ...noContact },
+    item: {
+      title: "Schritt",
+      text: "Beschreibung",
+      meta: "Status",
+      label: null,
+      href: null,
+      details: null,
+      tags: null,
+      image: null,
+      ...noContact,
+    },
   },
 };
 
@@ -177,31 +374,60 @@ export const comondiPageSectionTypes = Object.keys(comondiSectionGuides) as Sect
  * without an entry (comondi-legal, comondi-article) keep the plain text diagram.
  */
 export const comondiPreviewGroups: Readonly<Record<string, string>> = {
-  "comondi-hero": "hero", "comondi-planet-hero": "hero", "comondi-inner": "statement",
-  "comondi-proof": "logos", "comondi-constellation": "logos", "comondi-intro": "split",
-  "comondi-worlds": "services", "comondi-map": "map", "comondi-places": "map", "comondi-pairs": "comparison", "comondi-terms": "comparison",
-  "comondi-process": "steps", "comondi-after": "steps", "comondi-route": "timeline", "comondi-service-work": "timeline",
-  "comondi-culture": "cards", "comondi-values": "columns", "comondi-formats": "columns",
-  "comondi-team": "team", "comondi-portraits": "team", "comondi-contact": "contact",
-  "comondi-cta": "cta", "comondi-next": "cta", "comondi-faq": "faq", "comondi-questions": "list",
-  "comondi-articles": "cards", "comondi-related": "cards", "comondi-magazine": "gallery",
+  "comondi-hero": "hero",
+  "comondi-planet-hero": "hero",
+  "comondi-inner": "statement",
+  "comondi-proof": "logos",
+  "comondi-constellation": "logos",
+  "comondi-intro": "split",
+  "comondi-worlds": "services",
+  "comondi-map": "map",
+  "comondi-places": "map",
+  "comondi-pairs": "comparison",
+  "comondi-terms": "comparison",
+  "comondi-process": "steps",
+  "comondi-after": "steps",
+  "comondi-route": "timeline",
+  "comondi-service-work": "timeline",
+  "comondi-culture": "cards",
+  "comondi-values": "columns",
+  "comondi-formats": "columns",
+  "comondi-team": "team",
+  "comondi-portraits": "team",
+  "comondi-contact": "contact",
+  "comondi-cta": "cta",
+  "comondi-next": "cta",
+  "comondi-faq": "faq",
+  "comondi-questions": "list",
+  "comondi-articles": "cards",
+  "comondi-related": "cards",
+  "comondi-magazine": "gallery",
 };
 
 /** Facts written as "Bezeichnung: Wert" per line; an optional first line without a colon is the title. */
 export function factLines(value?: string): { title?: string; facts: { term: string; detail: string }[] } {
-  const lines = (value || "").split("\n").map(line => line.trim()).filter(Boolean);
+  const lines = (value || "")
+    .split("\n")
+    .map(line => line.trim())
+    .filter(Boolean);
   const title = lines[0] && !lines[0].includes(":") ? lines.shift() : undefined;
   return {
     title,
     facts: lines.map(line => {
       const split = line.indexOf(":");
-      return split < 0 ? { term: "", detail: line } : { term: line.slice(0, split).trim(), detail: line.slice(split + 1).trim() };
+      return split < 0
+        ? { term: "", detail: line }
+        : { term: line.slice(0, split).trim(), detail: line.slice(split + 1).trim() };
     }),
   };
 }
 
 /** The contact link of the questions section carries the chosen questions as an editable message. */
-export function questionsHref(href: string | undefined, questions: string[], intro = "Diese Fragen beschäftigen uns:"): string {
+export function questionsHref(
+  href: string | undefined,
+  questions: string[],
+  intro = "Diese Fragen beschäftigen uns:",
+): string {
   const base = href || "/kontakt";
   if (!questions.length) return base;
   const message = `${intro}\n${questions.map(question => `– ${question}`).join("\n")}`;

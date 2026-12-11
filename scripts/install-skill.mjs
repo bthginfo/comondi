@@ -9,7 +9,8 @@ const projectMarker = fileURLToPath(new URL('../project/origin.json', import.met
 const codexDirectory = process.env.CODEX_HOME || path.join(homedir(), '.codex');
 const destination = path.join(codexDirectory, 'skills', 'website-starter');
 const update = process.argv.slice(2).includes('--update');
-if (process.argv.slice(2).some(argument => argument !== '--update')) throw new Error('Usage: npm run skill:install -- [--update]');
+if (process.argv.slice(2).some(argument => argument !== '--update'))
+  throw new Error('Usage: npm run skill:install -- [--update]');
 try {
   await stat(projectMarker);
   throw new Error('Install the skill from the neutral Website Starter repository.');
@@ -19,13 +20,22 @@ try {
 try {
   await stat(destination);
   if (update) {
-    const backup = path.join(codexDirectory, 'skill-backups', 'website-starter', new Date().toISOString().replace(/[:.]/gu, '-') + '-' + randomUUID().slice(0, 8));
+    const backup = path.join(
+      codexDirectory,
+      'skill-backups',
+      'website-starter',
+      new Date().toISOString().replace(/[:.]/gu, '-') + '-' + randomUUID().slice(0, 8),
+    );
     await mkdir(path.dirname(backup), { recursive: true });
     await cp(destination, backup, { recursive: true, force: false, errorOnExist: true });
     await cp(source, destination, { recursive: true, force: true });
     console.log('Skill aktualisiert: ' + destination + '\nBisherige Fassung gesichert: ' + backup);
   } else {
-    console.log('Der Skill ist bereits installiert: ' + destination + '. Zum Aktualisieren npm run skill:install -- --update verwenden.');
+    console.log(
+      'Der Skill ist bereits installiert: ' +
+        destination +
+        '. Zum Aktualisieren npm run skill:install -- --update verwenden.',
+    );
   }
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;

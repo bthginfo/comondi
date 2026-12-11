@@ -11,5 +11,11 @@ import pagesAtlas from "./comondi-pages-atlas.module.css";
  */
 const modules = [base, atlas, pages, pagesAtlas];
 export const styles: Record<string, string> = Object.fromEntries(
-  [...new Set(modules.flatMap(module => Object.keys(module)))].map(name => [name, modules.map(module => module[name]).filter(Boolean).join(" ")]),
+  [...new Set(modules.flatMap(module => Object.keys(module)))].map(name => [
+    name,
+    modules
+      .map(module => module[name])
+      .filter(Boolean)
+      .join(" "),
+  ]),
 );

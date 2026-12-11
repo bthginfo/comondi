@@ -1,48 +1,298 @@
-@import '@fontsource-variable/manrope';
-@import '../styles/site.css';
-@import '../styles/site-motion.css';
-@import '../styles/cms-typefaces.css';
-@import '../styles/site-style-presets.css';
+@import "@fontsource-variable/manrope";
+@import "../styles/site.css";
+@import "../styles/site-motion.css";
+@import "../styles/cms-typefaces.css";
+@import "../styles/site-style-presets.css";
 
 /* Body and heading faces from public/cms-fonts, the addresses the pages preload (src/lib/font-preload.ts).
    The ?v= value names the content of the files (CMS_FONT_VERSION), so they are cached for a year; a changed file gets a
    new value (tests/public-loading.test.ts says which).
    DM Sans keeps font-display: optional (no layout shift when it is late). The two Manrope rules repeat the Latin
    faces of the @fontsource import above under the preloaded address; its other scripts still come from the import. */
-@font-face{font-family:'DM Sans Variable';font-style:normal;font-display:optional;font-weight:100 1000;src:url(/cms-fonts/dm-sans-latin-ext-wght-normal.woff2?v=a4566175) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:'DM Sans Variable';font-style:normal;font-display:optional;font-weight:100 1000;src:url(/cms-fonts/dm-sans-latin-wght-normal.woff2?v=a4566175) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:'Manrope Variable';font-style:normal;font-display:swap;font-weight:200 800;src:url(/cms-fonts/manrope-latin-ext-wght-normal.woff2?v=a4566175) format('woff2-variations');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:'Manrope Variable';font-style:normal;font-display:swap;font-weight:200 800;src:url(/cms-fonts/manrope-latin-wght-normal.woff2?v=a4566175) format('woff2-variations');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{--font-display:'Manrope Variable','Manrope',sans-serif;--font-body:'DM Sans Variable','DM Sans',sans-serif;--font-editorial:'Bodoni Moda Variable',serif;--font-cinematic:'Barlow Condensed',sans-serif;color-scheme:light;font-family:var(--font-body);background:#f4f5f0;color:#142b27}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}button,input,textarea,select{font:inherit}button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button{cursor:pointer}img{max-width:100%}a{color:inherit}::selection{background:#d6f478;color:#142b27}:focus-visible{outline:3px solid #587a22;outline-offset:4px}input,textarea{caret-color:#315b32}body::-webkit-scrollbar{width:10px}body::-webkit-scrollbar-track{background:#eef0e8}body::-webkit-scrollbar-thumb{background:#a3b0a7;border-radius:12px;border:2px solid #eef0e8}
-.system-page{min-height:100dvh;display:grid;place-items:center;padding:32px}.system-page>div{max-width:650px}.system-page h1{font-family:var(--font-display);font-size:clamp(2rem,6vw,4rem);letter-spacing:-.035em;line-height:1.12}.system-page p{line-height:1.7}.system-page a,.system-page button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:#142b27;color:white;text-decoration:none;padding:14px 24px;margin-top:16px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@font-face {
+  font-family: "DM Sans Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 1000;
+  src: url(/cms-fonts/dm-sans-latin-ext-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "DM Sans Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 1000;
+  src: url(/cms-fonts/dm-sans-latin-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(/cms-fonts/manrope-latin-ext-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Manrope Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(/cms-fonts/manrope-latin-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  --font-display: "Manrope Variable", "Manrope", sans-serif;
+  --font-body: "DM Sans Variable", "DM Sans", sans-serif;
+  --font-editorial: "Bodoni Moda Variable", serif;
+  --font-cinematic: "Barlow Condensed", sans-serif;
+  color-scheme: light;
+  font-family: var(--font-body);
+  background: #f4f5f0;
+  color: #142b27;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  /* Starter 1.59 adds text-size-adjust: 100% here, which stops iOS from enlarging text in landscape. co:mondi keeps
+     the previous rendering until that change has been looked at on an iPhone. */
+}
+body {
+  margin: 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+}
+img {
+  max-width: 100%;
+}
+a {
+  color: inherit;
+}
+::selection {
+  background: #d6f478;
+  color: #142b27;
+}
+:focus-visible {
+  outline: 3px solid #587a22;
+  outline-offset: 4px;
+}
+input,
+textarea {
+  caret-color: #315b32;
+}
+body::-webkit-scrollbar {
+  width: 10px;
+}
+body::-webkit-scrollbar-track {
+  background: #eef0e8;
+}
+body::-webkit-scrollbar-thumb {
+  background: #a3b0a7;
+  border-radius: 12px;
+  border: 2px solid #eef0e8;
+}
+.system-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+}
+.system-page > div {
+  max-width: 650px;
+}
+.system-page h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 4rem);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+.system-page p {
+  line-height: 1.7;
+}
+.system-page a,
+.system-page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: #142b27;
+  color: white;
+  text-decoration: none;
+  padding: 14px 24px;
+  margin-top: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* The co:mondi footer includes the native privacy-settings action. */
-.comondi-site-root .ws-native-consent-entry{display:none}
-.comondi-site-root .ws-consent{border-color:#d7d4ed30;background:linear-gradient(135deg,#171c2ef5,#0e1324fa);color:#eef0f8;backdrop-filter:blur(24px);box-shadow:0 18px 80px #0006,inset 0 1px 0 #ffffff10;border-radius:20px}
-.comondi-site-root .ws-consent .ws-button{border-radius:24px;border-color:#cad4f23d}
+.comondi-site-root .ws-native-consent-entry {
+  display: none;
+}
+.comondi-site-root .ws-consent {
+  border-color: #d7d4ed30;
+  background: linear-gradient(135deg, #171c2ef5, #0e1324fa);
+  color: #eef0f8;
+  backdrop-filter: blur(24px);
+  box-shadow:
+    0 18px 80px #0006,
+    inset 0 1px 0 #ffffff10;
+  border-radius: 20px;
+}
+.comondi-site-root .ws-consent .ws-button {
+  border-radius: 24px;
+  border-color: #cad4f23d;
+}
 
 /* Keep the first mobile screen useful while both consent choices stay equally prominent. */
-html:has(.comondi-site-root:not(.ws-site-editable)) { background: #060a15; }
-.comondi-site-root .ws-consent-wrap { left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: min(610px, calc(100vw - 32px)); }
-.comondi-site-root .ws-consent { border-color: #d4dfff43; background: #111a2bef; padding: 18px 20px; }
-.comondi-site-root .ws-consent-heading { gap: 10px; }
-.comondi-site-root .ws-consent-heading h2 { margin: 0; font-size: 18px; font-weight: 680; }
-.comondi-site-root .ws-consent-heading > svg { width: 20px; flex: none; }
-.comondi-site-root .ws-consent > p { margin: 8px 0 0; font-size: 14px; line-height: 1.48; color: #cbd4e7; }
-.comondi-site-root .ws-consent-actions { gap: 8px; margin-top: 12px; }
-.comondi-site-root .ws-consent-actions .ws-button { min-height: 44px; background: #c9d8fd12; color: #f2f5ff; border-color: #cbd8ff51; }
-.comondi-site-root .ws-consent-actions .ws-button:hover { background: #c9d8fd24; color: #fff; border-color: #dde7ff87; }
-.comondi-site-root .ws-consent-actions .ws-text-button { min-height: 44px; padding: 0; }
-.comondi-site-root .ws-consent-links { margin-top: 0; font-size: 12px; }
-.comondi-site-root .ws-consent-links > a { display: inline-flex; align-items: center; min-height: 40px; }
-.comondi-site-root .ws-consent :is(a,button,input):focus-visible { outline: 2px solid #cbdafe; outline-offset: 3px; }
+html:has(.comondi-site-root:not(.ws-site-editable)) {
+  background: #060a15;
+}
+.comondi-site-root .ws-consent-wrap {
+  left: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(610px, calc(100vw - 32px));
+}
+.comondi-site-root .ws-consent {
+  border-color: #d4dfff43;
+  background: #111a2bef;
+  padding: 18px 20px;
+}
+.comondi-site-root .ws-consent-heading {
+  gap: 10px;
+}
+.comondi-site-root .ws-consent-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 680;
+}
+.comondi-site-root .ws-consent-heading > svg {
+  width: 20px;
+  flex: none;
+}
+.comondi-site-root .ws-consent > p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: #cbd4e7;
+}
+.comondi-site-root .ws-consent-actions {
+  gap: 8px;
+  margin-top: 12px;
+}
+.comondi-site-root .ws-consent-actions .ws-button {
+  min-height: 44px;
+  background: #c9d8fd12;
+  color: #f2f5ff;
+  border-color: #cbd8ff51;
+}
+.comondi-site-root .ws-consent-actions .ws-button:hover {
+  background: #c9d8fd24;
+  color: #fff;
+  border-color: #dde7ff87;
+}
+.comondi-site-root .ws-consent-actions .ws-text-button {
+  min-height: 44px;
+  padding: 0;
+}
+.comondi-site-root .ws-consent-links {
+  margin-top: 0;
+  font-size: 12px;
+}
+.comondi-site-root .ws-consent-links > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.comondi-site-root .ws-consent :is(a, button, input):focus-visible {
+  outline: 2px solid #cbdafe;
+  outline-offset: 3px;
+}
+/* Starter 1.59 turns its own phone card into a two-column grid (site.css, container up to 600 px). The co:mondi card
+   keeps its layout from before: both answers in one row, settings and legal links below. These rules put back the
+   values the starter changed; the block for 540 px below still decides the phone layout. */
+@container ws-site (max-width: 600px) {
+  .comondi-site-root .ws-consent-actions .ws-button {
+    flex: 1;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent {
+    display: block;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-actions {
+    display: flex;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-actions .ws-button {
+    margin-top: 0;
+    font-size: 11px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-actions .ws-text-button {
+    margin: 0 0 0 5px;
+    font-size: 11px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-links {
+    justify-content: flex-start;
+    min-height: 0;
+  }
+}
 @media (max-width: 540px) {
-  .comondi-site-root .ws-consent-wrap { left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 20px); }
-  .comondi-site-root .ws-consent { padding: 12px 14px 8px; }
-  .comondi-site-root .ws-consent-actions .ws-button { flex: 1 1 calc(50% - 5px); justify-content: center; padding-inline: 5px; }
-  .comondi-site-root .ws-consent-wrap .ws-consent { display: grid; grid-template-columns: 1fr; }
-  .comondi-site-root .ws-consent-wrap .ws-consent-links { margin-top: -39px; margin-right: 105px; gap: 0 12px; }
-  .comondi-site-root .ws-consent-wrap .ws-consent-actions .ws-text-button { margin-left: auto; }
+  .comondi-site-root .ws-consent-wrap {
+    left: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: calc(100vw - 20px);
+  }
+  .comondi-site-root .ws-consent {
+    padding: 12px 14px 8px;
+  }
+  .comondi-site-root .ws-consent-actions .ws-button {
+    flex: 1 1 calc(50% - 5px);
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-links {
+    margin-top: -39px;
+    margin-right: 105px;
+    gap: 0 12px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-actions .ws-text-button {
+    margin-left: auto;
+  }
 }

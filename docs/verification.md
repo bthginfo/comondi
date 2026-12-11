@@ -77,3 +77,44 @@ Nicht geprüft: Live-Domain, Vercel-Bildoptimierung, Lighthouse, Abschnitte des 
 Ungenutzt je Seite: `/` 235,6 kB (88 %), `/kontakt` 244,3 kB (91 %), `/ueber-uns` 242,6 kB (91 %), `/leistungen/projektmanagement` 241,3 kB (90 %). Coverage zählt Zustände, die erst bei Bedienung gelten (`:hover`, geöffnetes Menü), als ungenutzt.
 
 Nicht geprüft: Live-Domain, Vercel-Vorschau, Lighthouse, Entwurf „Atlas“ und Beitragsseiten im Pixelvergleich, die Creator-Demo (`/demo/…`; das Modul ist hier nicht aktiv), WebKit und Firefox.
+
+Prüfung für 1.59.0 am 11. Dezember 2026 (Bedienung, Formatierung, Prüfwerkzeuge), lokale Produktions-Builds mit `.data`, SMTP aus, Chromium:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `npm run format:check`, `npm run lint`, `npm run typecheck` | sauber; ESLint 0 Fehler, 19 Hinweise |
+| `npm test` | 908 von 908 |
+| `npm run build` | erfolgreich |
+| `npm run verify:local`, `npm run verify:editor` | bestanden; Editor auf 1440 × 900 und 390 × 844 |
+| Anmeldeseite, JS und CSS übertragen (CDP, leerer Cache) | 196,8 kB statt 361,7 kB |
+| Anmeldung bis Startansicht, ohne Vorausladen | 410 kB statt 759 kB |
+| `review:visual` auf erzeugten Websites | `material-studio`, `night-programme`, `field-notes`, `tax-office`, `--profile creator`, `services`, `portfolio`, `editorial`, `consulting`, Photo Atlas: 0 Fehler; Liquid Glass: 1 Fehler (siehe unten) |
+| Erzeugte Website (`--profile services`) | `prettier --check` sauber, ESLint 0 Fehler, Build erfolgreich |
+| Öffentliche Seiten | weiter vorgerendert (`x-nextjs-prerender: 1`), `theme-color` aus dem Hintergrund der Website |
+
+Im Browser bei 1280 und 390 px durchgegangen, mit Stichproben bei 320 px: alle Bereiche des CMS-Kerns, Shop bis zur Übergabe an den Zahlungsanbieter, Bestellungen in acht Zuständen, Angebotsfreigabe, Reservierungsformular mit Doppelbuchung des letzten Tischs, Terminbuchung mit Absage, Newsletter-Editor, Vereinsverwaltung und Mitgliederbereich, die drei Studios und der Beitragsplaner. Offen: Bei Liquid Glass liegt die Einwilligungskarte auf `/kontakt` am Smartphone über dem Telefonlink (das Glas-Panel schiebt die Kontaktliste rund 87 px tiefer als im Standard). Wer ein Präsentations-Studio mit ungespeichertem Folientext über die Seitenleiste verlässt, bekommt eine Warnung; bestätigt man sie, ist der Text verworfen. Ein gebuchter Termin lässt sich im CMS nicht absagen. Meta-Beschreibungen der erzeugten Unterseiten sind Platzhalter mit 41–54 Zeichen. Nicht geprüft: Safari und iOS (WebKit fehlt in der Prüfumgebung), echte HEIC-Dateien, der Postgres-Pfad des Zusammenführens, echte Zahlungen, Mail- und Newsletterversand, Kanal-Anbindungen des Social Studios, KI-Funktionen, Messung an einer Live-Domain.
+
+Prüfung für 1.59.1 am 11. Dezember 2026: Skript-Richtlinie von CMS und Mitgliederbereich (Nonce je Aufruf über `src/proxy.ts`), lokaler Produktions-Build mit Sandbox-Daten (`scripts/help-guides/sandbox.mjs`), Präsentations-Studio, Flyer-Studio, Vereinsverwaltung, Coach Studio, Termine und Speisekarte an, Chromium über Playwright bei 1440 × 900 und als Pixel 7:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Antwortkopf auf 26 Adressen unter `/admin` und `/members` (alle CMS-Ansichten, Studios, Newsletter, Statistik, Verein, Coach, Termine, Vorlagen, Sicherheit, KI-Zugänge, Anmeldung, Beitritt), beide Größen | überall `script-src 'self' 'nonce-…' 'strict-dynamic'; worker-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'`, Nonce je Aufruf neu |
+| Skript-Tags der Anmeldeseite | 15 von 15 tragen den Nonce der Antwort |
+| `securitypolicyviolation` und Konsole auf diesen Seiten | 0 Verstöße, 0 Konsolenfehler; jede Seite hydriert |
+| Anmeldung im Browser über das Formular | führt nach `/admin` |
+| Service Worker der CMS-App (`/workspace-sw.js`, Bereich `/admin`) | registriert |
+| Gegenprobe im Editor: `<img onerror>` per `innerHTML`, `new Function` | beide blockiert (`script-src-attr`, `script-src eval`) |
+| Startseite `/` | bisherige Richtlinie ohne Nonce, `s-maxage=31536000`, `x-nextjs-cache: HIT` |
+| `/admin/social`, `/admin/social/planner` | 404 mit der Richtlinie (Modul in der Sandbox aus), nicht geprüft |
+| `npm run verify:local -- http://localhost:3102` (`.data`, SMTP aus) | bestanden (Login, Herkunftsschutz, Entwurf, Konfliktschutz, Veröffentlichung/Cache, Kontaktpostfach, Export) |
+| `npm run typecheck`, `npm test` (794 Tests), `npm run build` | bestanden |
+
+Dieselbe Richtlinie zusammen mit dem Stand 1.59.0 (Bereiche und englische Texte des CMS werden erst bei Bedarf geladen), lokaler Produktions-Build mit `.data`, Chromium 1280 × 800 und 390 × 844:
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| 20 erreichbare CMS-Ansichten nach Anmeldung über das Formular, deutsch (Desktop) und englisch (Smartphone, `ws_admin_language=en`) | überall Antwortkopf mit Nonce, 0 `securitypolicyviolation`, 0 Konsolenfehler, englische Überschriften geladen |
+| `/admin/presentations`, `/admin/flyers`, `/admin/social`, `/admin/club`, `/admin/coach` | 404 mit der Richtlinie (Module lokal aus), in diesem Lauf nicht geprüft |
+| `npm run verify:local -- http://localhost:3111`, `npm run verify:editor -- http://localhost:3111` | bestanden (Desktop und Smartphone) |
+| `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (923 Tests), `npm run build` | bestanden, ESLint ohne Fehler (19 Hinweise) |
+| Anmeldung in zwei Schritten (TOTP, Notfallcodes) | nur über `tests/second-factor.test.ts` und `tests/admin-login-limits.test.ts`; Einrichtung und Anmeldung mit Code in diesem Lauf nicht im Browser geprüft |

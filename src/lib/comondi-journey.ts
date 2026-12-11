@@ -8,8 +8,17 @@ export const journeyWeights = { opening: 0.55, travel: 1, stay: 0.95, closing: 0
 /** The scene has four planets; more worlds would make the opening longer than it is useful. */
 export const maxJourneyWorlds = 6;
 
-export interface JourneySegment { from: number; to: number; start: number; end: number }
-export interface JourneyPosition { from: number; to: number; t: number }
+export interface JourneySegment {
+  from: number;
+  to: number;
+  start: number;
+  end: number;
+}
+export interface JourneyPosition {
+  from: number;
+  to: number;
+  t: number;
+}
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
 export const smoothstep = (edge0: number, edge1: number, value: number) => {
@@ -25,7 +34,9 @@ export const smootherstep = (value: number) => {
 /** Length of the journey in weight units; the opening uses it to size the scroll track. */
 export function journeyUnits(worlds: number) {
   const count = Math.max(0, Math.min(maxJourneyWorlds, Math.floor(worlds)));
-  return journeyWeights.opening + (count + 1) * journeyWeights.travel + count * journeyWeights.stay + journeyWeights.closing;
+  return (
+    journeyWeights.opening + (count + 1) * journeyWeights.travel + count * journeyWeights.stay + journeyWeights.closing
+  );
 }
 
 const segmentCache = new Map<number, JourneySegment[]>();
@@ -60,9 +71,12 @@ export function journeyPosition(progress: number, worlds: number): JourneyPositi
 }
 
 /** The copy panel of a shot: the opening text returns for the closing overview. */
-export const journeyPanel = (shot: number, worlds: number) => shot > worlds ? 0 : shot;
+export const journeyPanel = (shot: number, worlds: number) => (shot > worlds ? 0 : shot);
 
-export interface JourneyPanelState { opacity: number; offset: number }
+export interface JourneyPanelState {
+  opacity: number;
+  offset: number;
+}
 
 /**
  * Visibility of each copy panel (index 0 = opening text, 1…n = worlds). The outgoing text leaves

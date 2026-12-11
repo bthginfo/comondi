@@ -13,22 +13,43 @@ function reviewState(): CmsState {
   const published = websiteSchema.parse(content);
   const draft = structuredClone(published);
   draft.pages[0].sections[0].content.heading = "Neue Überschrift";
-  return { draft, published, updatedAt: "2026-11-26T10:00:00.000Z", publishedAt: "2026-11-25T10:00:00.000Z", revision: 4, revisions: [] };
+  return {
+    draft,
+    published,
+    updatedAt: "2026-11-26T10:00:00.000Z",
+    publishedAt: "2026-11-25T10:00:00.000Z",
+    revision: 4,
+    revisions: [],
+  };
 }
-const render = (props: Partial<Parameters<typeof PublicationReview>[0]>) => renderToStaticMarkup(createElement(PublicationReview, {
-  state: reviewState(), busy: false, onClose: () => {}, onConfirm: () => {}, ...props,
-}));
+const render = (props: Partial<Parameters<typeof PublicationReview>[0]>) =>
+  renderToStaticMarkup(
+    createElement(PublicationReview, {
+      state: reviewState(),
+      busy: false,
+      onClose: () => {},
+      onConfirm: () => {},
+      ...props,
+    }),
+  );
 /** The dialog footer is rendered after the body: the last button is the primary action. */
-const primaryButton = (html: string) => [...html.matchAll(/<button[^>]*class="cms-button cms-button--primary[^"]*"[^>]*>(.*?)<\/button>/g)].at(-1);
+const primaryButton = (html: string) =>
+  [...html.matchAll(/<button[^>]*class="cms-button cms-button--primary[^"]*"[^>]*>(.*?)<\/button>/g)].at(-1);
 
 test("a failed publication is classified so the review dialog offers the right way out", () => {
-  assert.deepEqual(publicationFailure(new TypeError("Failed to fetch")), { kind: "retry", message: "Die Verbindung konnte nicht hergestellt werden. Bitte prüfen Sie Ihr Netz und versuchen Sie es erneut." });
+  assert.deepEqual(publicationFailure(new TypeError("Failed to fetch")), {
+    kind: "retry",
+    message: "Die Verbindung konnte nicht hergestellt werden. Bitte prüfen Sie Ihr Netz und versuchen Sie es erneut.",
+  });
   assert.equal(publicationFailure(new ApiError("Der Speicher ist gerade nicht erreichbar.", 503)).kind, "retry");
   assert.equal(publicationFailure(new ApiError("Ihre Sitzung ist abgelaufen.", 401)).kind, "retry");
   const conflict = publicationFailure(new ApiError("Konflikt", 409));
   assert.equal(conflict.kind, "conflict");
   assert.match(conflict.message, /zwischenzeitlich geändert/);
-  const blocked = publicationFailure(new ApiError("Ungültig", 400, [{ message: "Bitte ergänzen Sie {p1}.", values: { p1: "das Impressum" } }]), (message: string) => message.replace("{p1}", "das Impressum"));
+  const blocked = publicationFailure(
+    new ApiError("Ungültig", 400, [{ message: "Bitte ergänzen Sie {p1}.", values: { p1: "das Impressum" } }]),
+    (message: string) => message.replace("{p1}", "das Impressum"),
+  );
   assert.deepEqual(blocked, { kind: "blocked", message: "Bitte ergänzen Sie das Impressum." });
 });
 
@@ -39,7 +60,11 @@ test("the review dialog shows a publishing error inside the dialog with a reacha
 
   const failed = render({ error: publicationFailure(new ApiError("Der Speicher ist gerade nicht erreichbar.", 503)) });
   const dialog = failed.slice(failed.indexOf("<dialog"), failed.indexOf("</dialog>"));
-  assert.match(dialog, /role="alert"[^>]*>.*Die Veröffentlichung ist fehlgeschlagen\..*Der Speicher ist gerade nicht erreichbar\./s, "the error is part of the modal dialog, not a toast behind it");
+  assert.match(
+    dialog,
+    /role="alert"[^>]*>.*Die Veröffentlichung ist fehlgeschlagen\..*Der Speicher ist gerade nicht erreichbar\./s,
+    "the error is part of the modal dialog, not a toast behind it",
+  );
   assert.match(dialog, /Ihr Entwurf bleibt gespeichert/);
   const retry = primaryButton(failed);
   assert.equal(retry?.[1], "Erneut versuchen");
@@ -58,24 +83,41 @@ test("a conflict blocks publishing in the dialog and offers to load the current 
 });
 
 test("hidden sections dim only their diagram so the name keeps a readable contrast", () => {
-  const css = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const rules = [...css.matchAll(/([^{}]*cms-section-row--hidden[^{}]*)\{([^}]*)\}/g)].map(match => ({ selector: match[1].trim(), body: match[2] }));
+  const css = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const rules = [...css.matchAll(/([^{}]*cms-section-row--hidden[^{}]*)\{([^}]*)\}/g)].map(match => ({
+    selector: match[1].trim(),
+    body: match[2],
+  }));
   assert(rules.length > 0);
   for (const rule of rules) {
-    if (/opacity/.test(rule.body)) assert.match(rule.selector, /cms-section-diagram--mini$/, `only the diagram may be dimmed: ${rule.selector}`);
-    assert.doesNotMatch(rule.body, /(?:^|;)\s*(?:color|filter)\s*:/, `no faded text colour on hidden rows: ${rule.selector}`);
+    if (/opacity/.test(rule.body))
+      assert.match(rule.selector, /cms-section-diagram--mini$/, `only the diagram may be dimmed: ${rule.selector}`);
+    assert.doesNotMatch(
+      rule.body,
+      /(?:^|;)\s*(?:color|filter)\s*:/,
+      `no faded text colour on hidden rows: ${rule.selector}`,
+    );
   }
   const editor = readFileSync(new URL("../src/components/admin/page-editor.tsx", import.meta.url), "utf8");
   // Hidden sections, and lists of posts the website leaves out, say so in words (sectionHiddenReason in src/lib/blog.ts).
   assert.match(editor, /const hidden = sectionHiddenReason\(candidate, content\)/);
-  assert.match(editor, /hidden && <small className="cms-section-hidden-note">.*adminText\("Nicht auf der Website · \{p1\}", \{ p1: adminText\(hidden\) \}\) : adminText\(hidden\)/, "hidden sections say so in words");
+  assert.match(
+    editor,
+    /\{hidden && \(\s*<small className="cms-section-hidden-note">(?:(?!<\/small>)[\s\S])*adminText\("Nicht auf der Website · \{p1\}", \{ p1: adminText\(hidden\) \}\)\s+: adminText\(hidden\)\}\s*<\/small>/,
+    "hidden sections say so in words",
+  );
 });
 
 /** Key order of a JSONB column: shorter keys first, then by bytes. The published version comes back from Neon like this. */
 function databaseOrder<T>(value: T): T {
   if (Array.isArray(value)) return value.map(databaseOrder) as T;
   if (!value || typeof value !== "object") return value;
-  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
+  const entries = Object.entries(value as Record<string, unknown>).sort(
+    ([a], [b]) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0),
+  );
   return Object.fromEntries(entries.map(([key, entry]) => [key, databaseOrder(entry)])) as T;
 }
 
@@ -86,10 +128,17 @@ test("the review names only real design changes and marks only edited sections",
   assert.deepEqual(designChanges(published.config, draft.config), [], "a different key order is no change");
   const spelled = structuredClone(published);
   spelled.config.theme.primary = spelled.config.theme.primary.toUpperCase();
-  assert.deepEqual(designChanges(published.config, spelled.config), [], "a different spelling of a colour is no change");
+  assert.deepEqual(
+    designChanges(published.config, spelled.config),
+    [],
+    "a different spelling of a colour is no change",
+  );
   const recoloured = structuredClone(published);
   recoloured.config.theme.primary = "#123456";
-  assert.deepEqual(designChanges(published.config, recoloured.config).map(change => change.key), ["colors"]);
+  assert.deepEqual(
+    designChanges(published.config, recoloured.config).map(change => change.key),
+    ["colors"],
+  );
   const html = render({ state: { ...reviewState(), published: databaseOrder(reviewState().published) } });
   assert.equal((html.match(/data-state="changed"/g) ?? []).length, 1, "only the edited section is marked");
 });
@@ -98,12 +147,42 @@ test("search hints in the review also cover changed published posts", async () =
   const { postSearchPages, searchHints } = await import("../src/lib/search-hints");
   const published = websiteSchema.parse(content);
   published.config.blog = { ...published.config.blog!, enabled: true };
-  const post = { id: "neu", slug: "neu", title: "Neu", excerpt: "Kurz.", author: "", date: "2026-12-04", updatedAt: "2026-12-04T10:00:00.000Z", status: "published" as const, sections: [], seo: { title: "", description: "" } };
+  const post = {
+    id: "neu",
+    slug: "neu",
+    title: "Neu",
+    excerpt: "Kurz.",
+    author: "",
+    date: "2026-12-04",
+    updatedAt: "2026-12-04T10:00:00.000Z",
+    status: "published" as const,
+    sections: [],
+    seo: { title: "", description: "" },
+  };
   const draft = { ...structuredClone(published), posts: [...(published.posts ?? []), post] };
   const pages = postSearchPages(draft, published);
-  assert.deepEqual(pages.map(page => page.id), ["neu"], "only the added post");
+  assert.deepEqual(
+    pages.map(page => page.id),
+    ["neu"],
+    "only the added post",
+  );
   assert.equal(pages[0].seo.description, "Kurz.", "without its own description the short text counts");
-  assert.match(searchHints(pages, postSearchPages(draft)).map(hint => hint.message).join(" "), /Beschreibung zu kurz/);
-  assert.deepEqual(postSearchPages({ ...draft, config: { ...draft.config, blog: { ...draft.config.blog!, enabled: false } } }, published), [], "no hints while posts are off");
-  assert.match(readFileSync("src/components/admin/publication-review.tsx", "utf8"), /searchHints\(postSearchPages\(state\.draft, state\.published\), postSearchPages\(state\.draft\)\)/);
+  assert.match(
+    searchHints(pages, postSearchPages(draft))
+      .map(hint => hint.message)
+      .join(" "),
+    /Beschreibung zu kurz/,
+  );
+  assert.deepEqual(
+    postSearchPages(
+      { ...draft, config: { ...draft.config, blog: { ...draft.config.blog!, enabled: false } } },
+      published,
+    ),
+    [],
+    "no hints while posts are off",
+  );
+  assert.match(
+    readFileSync("src/components/admin/publication-review.tsx", "utf8"),
+    /searchHints\(postSearchPages\(state\.draft, state\.published\), postSearchPages\(state\.draft\)\)/,
+  );
 });

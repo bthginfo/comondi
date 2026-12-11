@@ -12,11 +12,18 @@ test("the CMS accent of co:mondi follows the pink brand accent, not the backgrou
   assert.equal(candidates[0], config.theme.palettes?.[1]?.accent ?? config.theme.accent);
   const accent = deriveCmsAccent(candidates);
   assert.equal(accent.source, "brand");
-  const hue = hexToOklch(accent.light.accent).h, pink = hexToOklch("#ed62b9").h;
+  const hue = hexToOklch(accent.light.accent).h,
+    pink = hexToOklch("#ed62b9").h;
   assert.ok(Math.abs(hue - pink) < 12, `hue ${hue} close to ${pink}`);
 });
 
 test("a chosen brand colour and a distinct primary colour still lead", () => {
-  assert.deepEqual(brandCandidates({ brandColor: "#1d3a8a", primary: "#060a15", accent: "#ed62b9", background: "#060a15" }), ["#1d3a8a", "#ed62b9"]);
-  assert.deepEqual(brandCandidates({ primary: "#1d3a8a", accent: "#ed62b9", background: "#ffffff" }), ["#1d3a8a", "#ed62b9"]);
+  assert.deepEqual(
+    brandCandidates({ brandColor: "#1d3a8a", primary: "#060a15", accent: "#ed62b9", background: "#060a15" }),
+    ["#1d3a8a", "#ed62b9"],
+  );
+  assert.deepEqual(brandCandidates({ primary: "#1d3a8a", accent: "#ed62b9", background: "#ffffff" }), [
+    "#1d3a8a",
+    "#ed62b9",
+  ]);
 });

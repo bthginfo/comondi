@@ -20,6 +20,4 @@ export function comondiMotion(settings?: Partial<ComondiMotionSettings>): Comond
   return { ...defaultComondiMotion, ...settings };
 }
 
-export const comondiPlanetItems = [
-  { id: "planet-interaction-hint", title: "Wischen & entdecken", text: "" },
-];
+export const comondiPlanetItems = [{ id: "planet-interaction-hint", title: "Wischen & entdecken", text: "" }];

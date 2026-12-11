@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SEARCH_SNIPPET_LIMITS, descriptionAdvice, descriptionSnippet, searchTitle, textWidth, titleAdvice, titleFits, titleSnippet } from "../src/lib/search-readiness.mjs";
+import {
+  SEARCH_SNIPPET_LIMITS,
+  descriptionAdvice,
+  descriptionSnippet,
+  searchTitle,
+  textWidth,
+  titleAdvice,
+  titleFits,
+  titleSnippet,
+} from "../src/lib/search-readiness.mjs";
 import { searchHints } from "../src/lib/search-hints";
 import { pageMetadata } from "../src/lib/metadata";
 import source from "../src/data/content.json";
@@ -17,8 +26,16 @@ test("titles are measured by their width, descriptions by 120–155 characters",
   assert.ok(textWidth("iiiiiiiiii") * 3 < textWidth("mmmmmmmmmm"));
   assert.ok(titleFits("Agile Unternehmensberatung München & Stuttgart | co:mondi"));
   assert.ok(!titleFits("Hybride Zusammenarbeit und Organisationsentwicklung in München und Stuttgart"));
-  assert.deepEqual(["", "Kurz", "Kontakt | co:mondi", "x".repeat(90)].map(titleAdvice), ["empty", "short", "good", "long"]);
-  assert.deepEqual([0, 40, 100, 140, 156].map(length => descriptionAdvice("x".repeat(length))), ["empty", "short", "ok", "ideal", "long"]);
+  assert.deepEqual(["", "Kurz", "Kontakt | co:mondi", "x".repeat(90)].map(titleAdvice), [
+    "empty",
+    "short",
+    "good",
+    "long",
+  ]);
+  assert.deepEqual(
+    [0, 40, 100, 140, 156].map(length => descriptionAdvice("x".repeat(length))),
+    ["empty", "short", "ok", "ideal", "long"],
+  );
   const cut = titleSnippet("Hybride Zusammenarbeit und Organisationsentwicklung in München und Stuttgart | co:mondi");
   assert.ok(cut.endsWith(" …") && textWidth(cut) <= 580, cut);
   assert.ok(descriptionSnippet("Wort ".repeat(40)).length <= 157);
@@ -31,18 +48,50 @@ test("the website name is added only while the title still appears in full; own 
   const content = structuredClone(source) as unknown as WebsiteContent;
   const page = content.pages.find(candidate => candidate.slug === "kontakt") ?? content.pages[0];
   const own = { ...page, seo: { ...page.seo, title: "  Eigener  Titel  " } };
-  assert.equal(pageMetadata(own, content, "https://example.org").title, "  Eigener  Titel  ", "the <title> of a page with its own SEO title does not change");
+  assert.equal(
+    pageMetadata(own, content, "https://example.org").title,
+    "  Eigener  Titel  ",
+    "the <title> of a page with its own SEO title does not change",
+  );
   const none = { ...page, title: "Kontakt", seo: { ...page.seo, title: "" } };
   assert.equal(pageMetadata(none, content, "https://example.org").title, `Kontakt | ${content.config.name}`);
   const wide = { ...page, title: long, seo: { ...page.seo, title: "" } };
-  assert.equal(pageMetadata(wide, { ...content, config: { ...content.config, name: "co:mondi Unternehmensberatung" } }, "https://example.org").title, long);
+  assert.equal(
+    pageMetadata(
+      wide,
+      { ...content, config: { ...content.config, name: "co:mondi Unternehmensberatung" } },
+      "https://example.org",
+    ).title,
+    long,
+  );
 });
 
 test("the publication review notes search texts of changed pages without blocking", () => {
-  const page = (id: string, seo: Partial<PageContent["seo"]>) => ({ id, slug: id, title: id, locale: "de", sections: [], seo: { title: `Ein passender Titel für die Seite ${id} | co:mondi`, description: `${id}: ${"x".repeat(130)}`, noindex: false, ...seo } }) as unknown as PageContent;
-  const pages = [page("gut", {}), page("breit", { title: "W".repeat(40) }), page("lang", { description: "y".repeat(222) }), page("privat", { title: "", description: "", noindex: true })];
+  const page = (id: string, seo: Partial<PageContent["seo"]>) =>
+    ({
+      id,
+      slug: id,
+      title: id,
+      locale: "de",
+      sections: [],
+      seo: {
+        title: `Ein passender Titel für die Seite ${id} | co:mondi`,
+        description: `${id}: ${"x".repeat(130)}`,
+        noindex: false,
+        ...seo,
+      },
+    }) as unknown as PageContent;
+  const pages = [
+    page("gut", {}),
+    page("breit", { title: "W".repeat(40) }),
+    page("lang", { description: "y".repeat(222) }),
+    page("privat", { title: "", description: "", noindex: true }),
+  ];
   const hints = searchHints(pages, pages);
-  assert.deepEqual(hints.map(hint => hint.pageId), ["breit", "lang"]);
+  assert.deepEqual(
+    hints.map(hint => hint.pageId),
+    ["breit", "lang"],
+  );
   assert.match(hints[0].message, /SEO-Titel zu lang/);
   assert.equal(hints[0].values?.width, textWidth("W".repeat(40)));
   assert.match(hints[1].message, /Beschreibung zu lang/);
@@ -57,5 +106,5 @@ test("the SEO fields, the Google preview, the visual review and the help follow 
   assert.match(inspector, /titleSnippet\(resultTitle\)/);
   assert.match(inspector, /descriptionSnippet\(page\.seo\.description\)/);
   assert.match(read("scripts/visual-review.mjs"), /!titleFits\(v\.findings\.meta\.title\)/);
-  assert.match(read("src/components/admin/dashboard-help.tsx"), /etwa 580 Pixel passt.*120–155 Zeichen ideal/);
+  assert.match(read("src/components/admin/help-panel.tsx"), /etwa 580 Pixel passt.*120–155 Zeichen ideal/);
 });

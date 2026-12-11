@@ -5,7 +5,7 @@ Dieser Maßstab ist die messbare Untergrenze jeder Website aus dem Starter. Er e
 ## Prüfablauf
 
 1. Lokale Vorschau starten (`npm run dev`) und in einem zweiten Terminal `npm run review:visual -- http://localhost:3000` ausführen. Ohne Pfade prüft das Skript die Startseite und bis zu vier verlinkte Unterseiten. `--design 1…5` wählt ein Ausgangslayout, `--tablet` ergänzt 834 px, `--pages <n>` ändert die Seitenzahl.
-2. In `.checks/visual/<zeitpunkt>/` die **Kontaktbögen** (`*-bogen-*.png`) für Desktop und Smartphone tatsächlich ansehen. Sie zeigen jede Bildschirmhöhe der Seite nebeneinander, auch Zwischenzustände von Scroll-Szenen. Dazu `*-0-mit-einwilligung.png` (erster Bildschirm mit Einwilligungsdialog) und `*-mobile-ruhig.png` (reduzierte Bewegung).
+2. In `.checks/visual/<zeitpunkt>/` die **Kontaktbögen** (`*-bogen-*.png`) für Desktop und Smartphone tatsächlich ansehen. Sie zeigen jede Bildschirmhöhe der Seite nebeneinander, auch Zwischenzustände von Scroll-Szenen. Dazu `*-0-mit-einwilligung.png` (erster Bildschirm mit Einwilligungsdialog), `*-desktop-0-laptop.png` (derselbe Einstieg bei 1366 × 700) und `*-mobile-ruhig.png` (reduzierte Bewegung).
 3. `report.md` lesen. **Fehler** vor jeder Abnahme beheben. Jeden **Hinweis** entweder beheben oder im Abschlussbericht begründen.
 4. Nach Korrekturen erneut prüfen. Vor dem Livegang dieselbe Prüfung gegen die echte Domain laufen lassen.
 
@@ -20,19 +20,22 @@ Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhan
 - Sekundärtexte wie Bildunterschriften, Metadaten, Formularhilfen, Footer und rechtliche Links mindestens 12 px. 11 px nur für kurze Versal-Labels mit Laufweite. Nie darunter, auch nicht für Markenzusätze im Header.
 - Schriftgrößen neuer Layouts kommen aus der gemeinsamen Skala in `src/styles/site.css` (`--ws-text-xs` 12 px, `--ws-text-sm` 14 px, `--ws-text-base` 16 px, `--ws-text-read` 17 px, `--ws-text-lede` 18–20 px, `--ws-heading-s` bis `--ws-heading-xl`). Feste Pixelwerte nur mit Begründung; die Tabelle steht in `DESIGN.md` unter „Öffentliche Typografie“.
 - Höchstens zwei Schriftfamilien, optional eine Monospace für Daten. Jede Familie wird lokal ausgeliefert und vollständig geladen. Eine Glyphen-Schrift (etwa ein Logo-Buchstabe über `unicode-range`) steht im Stack nur vor einer vollwertigen Markenschrift, nie direkt vor `sans-serif`. Sonst erscheinen alle übrigen Zeichen in einer Systemschrift.
-- Markenschriften für Überschriften mit `font-display: swap` oder `fallback` laden und nur die tatsächlich verwendeten Schnitte vorladen. `optional` lässt die Systemschrift bei langsamer Verbindung dauerhaft stehen. Die visuelle Prüfung meldet, welche Schrift Chromium wirklich gezeichnet hat, und als Fehler jeden Schriftstapel, dessen erste Familie weder eine deklarierte Schrift noch eine Systemschrift ist. Das betrifft etwa die Variablen von `next/font`: Sie tragen je nach Bundler einen erzeugten Namen. Schriften deshalb im CSS mit ihrem echten Familiennamen ansprechen.
-- Große Überschriften am Desktop ohne Silbentrennung. Lieber umformulieren, die Spalte verbreitern oder den Schriftgrad anpassen. Auf dem Smartphone ist die Trennung langer Komposita erlaubt.
+- Markenschriften für Überschriften mit `font-display: swap` oder `fallback` laden und nur die tatsächlich verwendeten Schnitte vorladen. `optional` lässt die Systemschrift bei langsamer Verbindung dauerhaft stehen. Eine Schrift mit `optional` wird deshalb auf jeder Seite vorgeladen, die sie zeigt, auch wenn ein Modul sie mitbringt und das Design der Website eine andere nennt (`src/lib/font-preload.ts`). Die visuelle Prüfung meldet, welche Schrift Chromium wirklich gezeichnet hat, und als Fehler jeden Schriftstapel, dessen erste Familie weder eine deklarierte Schrift noch eine Systemschrift ist. Das betrifft etwa die Variablen von `next/font`: Sie tragen je nach Bundler einen erzeugten Namen. Schriften deshalb im CSS mit ihrem echten Familiennamen ansprechen.
+- Große Überschriften am Desktop ohne Silbentrennung. Lieber umformulieren, die Spalte verbreitern oder den Schriftgrad anpassen. Auf dem Smartphone ist die Trennung langer Komposita erlaubt. Dort bleiben Überschriftenwörter bis zwölf Buchstaben ganz („selbständig“).
+- Im Fließtext werden nur lange Wörter getrennt: ab zwölf Buchstaben am Desktop, ab zehn auf dem Smartphone, mit mindestens vier Buchstaben vor und nach dem Trennstrich. Kurze Absätze wie Einstiegstext, Kartentext und Bildunterschrift bleiben am Desktop ohne Trennung. Die Grundstile setzen das über `hyphenate-limit-chars`; eigene Abschnitte übernehmen die Regel und setzen kein `hyphens: auto` ohne Grenze.
+- Überschriften tragen auf allen Seiten dieselbe Schrift. Die visuelle Prüfung meldet eine zweite Familie in H1 und H2. Ein Layout mit eigener Auszeichnungsschrift setzt `--ws-display` für alle Abschnitte darunter.
 - Genau eine sichtbare H1 je Seite.
 
 ### Kontrast
 
 - Text mindestens 4,5:1, große Schrift ab 24 px mindestens 3:1. Das gilt auch für Grau auf dunklem Grund, Text auf Fotos und Bedienelemente in eingebetteten Demos.
 - Sekundäre Buttons auf Fotos erhalten eine eigene Fläche oder einen Verlauf darunter. Ein dünner Rahmen auf unruhigem Bild reicht nicht.
+- Text auf einer Akzentfläche (Kachel, Plakette, Schrittnummer) nimmt die Text- oder die Hintergrundfarbe der Website, je nachdem, welche den höheren Kontrast zum Akzent hat. Die Grundstile liefern sie als `--ws-on-accent`.
 
 ### Erster Bildschirm
 
 - Desktop (1440 × 900) und Smartphone (390 × 844) zeigen ohne Scrollen: das Angebot in Klartext als H1, eine Hauptaktion als Button außerhalb der Navigation und das Hauptmotiv. Auf dem Smartphone mindestens H1 und Hauptaktion.
-- Der Einwilligungsdialog verdeckt weder H1 noch Hauptaktion vollständig.
+- Der Einwilligungsdialog ist eine kompakte Karte: am Desktop höchstens 440 px breit in einer Ecke, auf dem Smartphone höchstens ein Drittel der Bildschirmhöhe. Er verdeckt weder H1 noch Hauptaktion; beide Antworten sind gleich groß und ohne Scrollen erreichbar. Die Karte der Grundstile steht links unten und wechselt am Desktop in die rechte Ecke, wenn sie links Überschrift, Aktion, Reiter oder Formularfeld der Seite berührt und rechts deutlich weniger verdeckt; Überschrift und erste Aktion zählen dabei voll, weitere Links und Knöpfe weniger, ein leeres Feld am wenigsten. Auf einem Laptop (1366 × 700) reicht die Karte bis in Einleitung und Hauptaktion; die visuelle Prüfung lädt den Einstieg deshalb auch in dieser Größe und meldet dieselbe Überdeckung als Fehler. Legt ein Auftritt die Ecke selbst fest, gilt seine Wahl für beide Größen. Die visuelle Prüfung misst Fläche und Überdeckung und nennt am Desktop Reiter, Schalter und Links, die zu mehr als der Hälfte unter der Karte liegen.
 - Ein Bedienelement im Header (etwa ein Theme-Schalter) verdrängt auf dem Smartphone nicht Logo oder Menü.
 
 ### Inhalt und Belege
@@ -52,9 +55,12 @@ Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhan
 
 ### Bedienung
 
-- Hauptaktionen und Navigation mindestens 44 × 44 px groß, kein Bedienelement unter 24 × 24 px.
-- Sichtbarer Fokus und vollständiger Tastaturweg durch Navigation, Menü, Tabs und Formular.
-- Formulare zeigen Senden, laufenden Versand, bestätigten Erfolg und Fehler mit erhaltenen Eingaben.
+- Hauptaktionen und Navigation mindestens 44 × 44 px groß, kein Bedienelement unter 24 × 24 px. Links im Footer sind am Desktop mindestens 32 px hoch, auf dem Smartphone 44 px; der Weg zum Seitenanfang ist ein Kreis von 44 px.
+- Sichtbarer Fokus und vollständiger Tastaturweg durch Navigation, Menü, Tabs und Formular. Der Fokusrahmen hat mindestens 3:1 Kontrast zur Fläche, auf der er liegt. Ein Rahmen in `currentColor` verschwindet an gefüllten Buttons und gedrückten Filtern, deren Textfarbe die Farbe des Bandes ist; dort nimmt er die Textfarbe des Abschnitts (`--section-fg`). Die visuelle Prüfung geht am Desktop den Tastaturweg ab und meldet Rahmen unter 3:1.
+- Bildlegenden, Plaketten und Tafeln liegen nie über einem Bedienelement. `review:links` prüft jeden Button, jeden Tab und jede Auswahl im Inhalt an der Mitte und meldet verdeckte als Fehler.
+- Die Datenschutzeinstellungen sind auf jeder Seite über genau ein Bedienelement erreichbar: „Cookie-Einstellungen“ im Footer. Der Eintrag unter der Seite erscheint nur, wenn dieser Button ausgeblendet ist.
+- Formulare zeigen Senden, laufenden Versand, bestätigten Erfolg und Fehler mit erhaltenen Eingaben. Ein Feld ohne gültige Eingabe ist nach dem ersten Sendeversuch an Ort und Stelle markiert (`:user-invalid`), der Fokus steht im ersten betroffenen Feld. Eingabefelder sind mindestens 16 px groß, damit iOS nicht hineinzoomt, und tragen passende `autocomplete`- und `type`-Angaben.
+- Menü, Dialoge und Auswahllisten schließen mit Escape und geben den Fokus an ihren Auslöser zurück. Beschriftungen für Bildschirmleser folgen der Seitensprache.
 - Eingebettete Demos zeigen beim Laden ein Vorschaubild oder Skelett statt einer leeren Fläche.
 
 ### Bilder und Ladezeit
@@ -93,8 +99,14 @@ Messwerte allein machen keine hervorragende Website. Bewerte nach der Prüfung j
 | Hellgraue 12–13-px-Absätze auf dunklem Grund | Absatz auf 16–18 px, Farbe auf mindestens 4,5:1 anheben. Hierarchie über Größe und Gewicht statt über Blässe bilden. |
 | Überschriften fallen auf eine Systemschrift zurück | Schriftstapel um die vollwertige Markenschrift ergänzen und die Datei lokal laden. |
 | Scroll-Szene zeigt zwischendurch leere Fläche oder Fragmente | Zustände neu takten, Zwischenstufen mit Inhalt füllen oder die Szene kürzen. |
+| Einwilligungsdialog liegt über Einstiegstext oder Hauptmotiv | Kompakte Karte der Grundstile verwenden (`.ws-consent`), eigene Dialoge auf höchstens 440 px Breite und ein Drittel der Smartphone-Höhe begrenzen. |
+| Kurze Wörter am Zeilenende getrennt („spä-ter“, „All-tag“) | `hyphenate-limit-chars` der Grundstile übernehmen, kein eigenes `hyphens: auto` ohne Grenze. |
+| Unterseite zeigt Überschriften in einer zweiten Schrift | Überschriftenschrift des Profils in allen Abschnitten setzen (`design.headingTypeface`) oder als Schrift der Website festlegen. |
 | Startbildschirm ohne Hauptaktion | Primären Button in den Einstieg setzen. Die Navigation ersetzt ihn nicht. |
 | Footer, Bildunterschriften, Tagline in 6–10 px | Auf 12 px anheben oder den Inhalt streichen. |
+| Bildlegende liegt als Plakette über Umschaltern, Kennzahlen erscheinen als Kacheln statt als Tabelle | Die Grundstile gestalten Legende (`.ws-visual-caption`) und Kennzahlen (`.ws-stats`) mit hoher Spezifität. Ein eigenes Stylesheet setzt Position, Fläche und Raster ausdrücklich zurück und wird nach jedem Update der Grundstile im Browser geprüft. |
+| Fokusrahmen an gefülltem Button oder gedrücktem Filter nicht zu sehen | `outline-color: var(--section-fg, currentColor)` statt `currentColor`. |
+| Footer zeigt zwei gleiche Überschriften über der Navigation | `footer.navigationHeading` und den Titel der einzigen Spalte gleich benennen; die Spaltenüberschrift entfällt dann. |
 | Abschluss wiederholt eine frühere Überschrift | Abschluss als konkrete nächste Handlung formulieren, etwa „Termin für ein Erstgespräch wählen“. |
 | Demo-Iframe zeigt beim Laden nur „wird geöffnet …“ | Standbild der Demo als Platzhalter, danach austauschen. |
 | Großes Hauptmotiv als PNG oder JPEG über 500 KB | Als AVIF oder WebP in passenden Breiten ausliefern, `sizes` setzen. |

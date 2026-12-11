@@ -59,9 +59,15 @@
   content: "";
   position: absolute;
   border-radius: 50%;
-  background-image: radial-gradient(circle at 33% 26%, rgba(255, 255, 255, 0.3), rgba(94, 98, 147, 0.1) 36%, rgba(4, 8, 23, 0.95) 84%), var(--cm-planet, var(--cm-neptune));
-  background-size: 100% 100%, auto 100%;
-  background-position: center, 28% center;
+  background-image:
+    radial-gradient(circle at 33% 26%, rgba(255, 255, 255, 0.3), rgba(94, 98, 147, 0.1) 36%, rgba(4, 8, 23, 0.95) 84%),
+    var(--cm-planet, var(--cm-neptune));
+  background-size:
+    100% 100%,
+    auto 100%;
+  background-position:
+    center,
+    28% center;
   box-shadow:
     0 0 140px color-mix(in srgb, var(--cm-tint, #596fda) 45%, transparent),
     inset -40px -30px 90px rgba(10, 13, 39, 0.8),
@@ -71,10 +77,22 @@
 
 /* Chapter slides: one planet per chapter (Jupiter, Neptune, Saturn, Moon), an orbit, the number in front.
    The text column keeps its own space on the left. */
-.L-chapter[data-variant="0"] { --cm-planet: var(--cm-jupiter); --cm-tint: #9d6478; }
-.L-chapter[data-variant="1"] { --cm-planet: var(--cm-neptune); --cm-tint: #596fda; }
-.L-chapter[data-variant="2"] { --cm-planet: var(--cm-saturn); --cm-tint: #8363bb; }
-.L-chapter[data-variant="3"] { --cm-planet: var(--cm-moon); --cm-tint: #467f9b; }
+.L-chapter[data-variant="0"] {
+  --cm-planet: var(--cm-jupiter);
+  --cm-tint: #9d6478;
+}
+.L-chapter[data-variant="1"] {
+  --cm-planet: var(--cm-neptune);
+  --cm-tint: #596fda;
+}
+.L-chapter[data-variant="2"] {
+  --cm-planet: var(--cm-saturn);
+  --cm-tint: #8363bb;
+}
+.L-chapter[data-variant="3"] {
+  --cm-planet: var(--cm-moon);
+  --cm-tint: #467f9b;
+}
 .L-chapter::before {
   top: 50%;
   right: 70px;
@@ -129,7 +147,9 @@
   height: 140px;
   border: 14px solid rgba(214, 222, 255, 0.2);
   border-radius: 50%;
-  box-shadow: 0 0 0 10px rgba(214, 222, 255, 0.06), inset 0 0 0 8px rgba(214, 222, 255, 0.07);
+  box-shadow:
+    0 0 0 10px rgba(214, 222, 255, 0.06),
+    inset 0 0 0 8px rgba(214, 222, 255, 0.07);
   transform: rotate(-14deg);
   z-index: 0;
 }
@@ -146,7 +166,9 @@
 .kn-mode-light .L-chapter::before,
 .kn-mode-light.L-title.is-rings .L-title-visual::before,
 .kn-mode-light .L-title.is-rings .L-title-visual::before {
-  box-shadow: 0 0 80px color-mix(in srgb, var(--cm-tint, #596fda) 30%, transparent), inset -40px -30px 90px rgba(10, 13, 39, 0.6);
+  box-shadow:
+    0 0 80px color-mix(in srgb, var(--cm-tint, #596fda) 30%, transparent),
+    inset -40px -30px 90px rgba(10, 13, 39, 0.6);
 }
 .kn-mode-light .L-chapter::after,
 .kn-mode-light .L-title.is-rings .L-title-visual::after {

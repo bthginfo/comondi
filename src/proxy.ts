@@ -1,25 +1,16 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from "next/server";
+import { createNonce, workspaceContentSecurityPolicy } from "@/lib/workspace-csp";
 
-/**
- * The CMS shows inquiries and drafts, so it only runs scripts that carry a fresh per-request nonce.
- * Next.js adds the nonce to its own scripts; chunks loaded later are allowed through 'strict-dynamic'.
- * Only /admin is matched: public pages stay static and are served without running this proxy.
- */
+// Runs for the CMS and the members area only (both render per request). Public pages stay prerendered and come from
+// the CDN without this function: tests/static-public-pages.test.ts pins the matcher.
 export function proxy(request: NextRequest) {
-  const nonce = btoa(crypto.randomUUID());
-  const policy = [
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
-    "worker-src 'self' blob:",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; ');
+  const policy = workspaceContentSecurityPolicy(createNonce(), process.env.NODE_ENV === "development");
+  // Next.js takes the nonce for its script tags from this request header.
   const headers = new Headers(request.headers);
-  headers.set('Content-Security-Policy', policy);
+  headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
-  response.headers.set('Content-Security-Policy', policy);
+  response.headers.set("Content-Security-Policy", policy);
   return response;
 }
 
-export const config = { matcher: ['/admin', '/admin/:path*'] };
+export const config = { matcher: ["/admin/:path*", "/members/:path*"] };

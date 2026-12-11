@@ -13,4 +13,17 @@ import { HeroComposition } from "./variants/hero-compositions";
 import { ProjectIndex, ProjectStage, SceneSequence, ScrollStory, WorkflowDemo } from "./visual-sections";
 import { FullContentIcon } from "./content-icon-full";
 
-registerSectionParts({ NewsletterSignup, AppointmentBooking, ContactForm, ExternalMedia, BlogFeed, HeroComposition, ScrollStory, SceneSequence, WorkflowDemo, ProjectStage, ProjectIndex, FullContentIcon });
+registerSectionParts({
+  NewsletterSignup,
+  AppointmentBooking,
+  ContactForm,
+  ExternalMedia,
+  BlogFeed,
+  HeroComposition,
+  ScrollStory,
+  SceneSequence,
+  WorkflowDemo,
+  ProjectStage,
+  ProjectIndex,
+  FullContentIcon,
+});
