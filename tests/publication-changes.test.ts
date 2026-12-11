@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import content from "../src/data/content.json";
+// Starter features are tested against the frozen neutral starter content, so the cases also hold in a website with its own.
+import content from "./fixtures/starter-content.json";
 import { websiteSchema } from "../src/lib/validation";
 import { publicationChanges } from "../src/lib/publication-changes";
 import { createSection } from "../src/lib/section-library";

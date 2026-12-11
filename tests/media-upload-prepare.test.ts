@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import {
@@ -31,6 +31,9 @@ import { createMediaOperations, MediaOperationError, type MediaOperations } from
 
 const MB = 1024 * 1024;
 const read = (file: string) => readFileSync(file, "utf8");
+// A website that removed the Flyer Studio has no picker of its own.
+const flyerPicker = "src/components/admin/flyers/image-picker.tsx";
+const hasFlyerStudio = existsSync(flyerPicker);
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap(name => {
     const file = path.join(dir, name);
@@ -525,11 +528,12 @@ test("every place that uploads into the media library prepares the picture with 
   const uploaders = sources.filter(file =>
     /["']\/api\/admin\/media["'],\s*\{\s*method:\s*["']POST["']/.test(read(file)),
   );
-  assert.deepEqual(uploaders.sort(), [
-    "src/components/admin/admin-app.tsx",
-    // co:mondi has no Flyer Studio; its image picker is not part of this website.
-    "src/components/site/editing-fields.tsx",
-  ]);
+  assert.deepEqual(
+    uploaders.sort(),
+    ["src/components/admin/admin-app.tsx", flyerPicker, "src/components/site/editing-fields.tsx"].filter(
+      file => file !== flyerPicker || hasFlyerStudio,
+    ),
+  );
   for (const file of [...uploaders, "src/components/admin/media-manager.tsx"]) {
     const source = read(file);
     assert.match(source, /import \{ prepareImageForUpload \} from "@\/lib\/media-upload-prepare";/, file);
@@ -539,6 +543,8 @@ test("every place that uploads into the media library prepares the picture with 
     // No second, older rule in front of it.
     assert.doesNotMatch(source, /4 \* 1024 \* 1024|höchstens 4 MB|größer als 4 MB/, file);
   }
+  // No other canvas code scales pictures for the library.
+  if (hasFlyerStudio) assert.doesNotMatch(read(flyerPicker), /toBlob|createImageBitmap/);
   // The media manager and the canvas dialog offer phone formats and show the step.
   for (const file of ["src/components/admin/media-manager.tsx", "src/components/site/editing-fields.tsx"]) {
     const source = read(file);
@@ -569,4 +575,14 @@ test("the progress text fits a 320 px phone, in the media area and in the pictur
     /compact\s+\? t\("Große Fotos werden automatisch verkleinert"\)\s+: t\("JPG, PNG, WebP, AVIF oder HEIC · große Fotos werden automatisch verkleinert"\)/,
   );
   assert.ok(adminCoreEnglish["Große Fotos werden automatisch verkleinert"]);
+});
+
+test("the Flyer Studio keeps its formats and messages", { skip: !hasFlyerStudio }, () => {
+  const picker = read(flyerPicker);
+  assert.match(
+    picker,
+    /if \(!\(MEDIA_UPLOAD_TYPES as readonly string\[\]\)\.includes\(file\.type\)\)\s+throw new Error\("Bitte wählen Sie ein JPG-, PNG- oder WebP-Bild\."\);/,
+  );
+  assert.match(picker, /accept="image\/jpeg,image\/png,image\/webp"/);
+  assert.match(picker, /t\("Bild wird vorbereitet …"\)/);
 });

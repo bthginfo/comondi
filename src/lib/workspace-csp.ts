@@ -13,9 +13,9 @@ export function workspaceContentSecurityPolicy(nonce: string, development = fals
   return [
     // React rebuilds server error stacks with eval in development only.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
-    // The service worker of the installable app and the PDF preview's worker are files of this origin.
-    // co:mondi (policy of this website since before starter 1.59.1): blob: stays allowed for the workers the video
-    // library of the Social Studio creates from a Blob, and forms may only post to this origin.
+    // The service worker of the installable app and the PDF preview's worker are files of this origin. The video
+    // export of the Social Studio (mediabunny) starts helper workers from blob: addresses, for example for clips
+    // with transparency; only a script that already runs with the nonce can create one.
     "worker-src 'self' blob:",
     "base-uri 'self'",
     "object-src 'none'",

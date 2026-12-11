@@ -15,7 +15,9 @@ import { availableSectionLibrary, createSection } from "../src/lib/section-libra
 import { publishIssues } from "../src/lib/publish-check";
 import { scroll3dStops } from "../src/lib/scroll-3d";
 
-const starterOnly = existsSync("project/origin.json") ? "Requires the neutral website starter" : false;
+// New sites come only from the neutral starter: a generated website refuses to scaffold another one.
+const generatedProject =
+  existsSync("project/origin.json") && "generated customer project: new sites come only from the neutral starter";
 
 test("every scaffold feature has a maintained activation guide and an accepted CLI flag", async () => {
   const modules = Object.values(manifest.activation.modules);
@@ -36,7 +38,7 @@ test("every scaffold feature has a maintained activation guide and an accepted C
 
 test(
   "club generation adds only its own module and links; published links disappear when the module is disabled",
-  { skip: starterOnly },
+  { skip: generatedProject },
   async t => {
     const root = await mkdtemp(path.join(tmpdir(), "starter-club-test-"));
     t.after(() => rm(root, { recursive: true, force: true }));
@@ -64,7 +66,7 @@ test(
   },
 );
 
-test("opt-in 3D stories keep their chapter design through CMS validation", { skip: starterOnly }, async t => {
+test("opt-in 3D stories keep their chapter design through CMS validation", { skip: generatedProject }, async t => {
   const root = await mkdtemp(path.join(tmpdir(), "starter-scroll-3d-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const output = path.join(root, "portfolio");
