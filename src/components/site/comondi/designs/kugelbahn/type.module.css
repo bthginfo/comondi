@@ -1,0 +1,102 @@
+/* Headings: every line fills its column (see type.tsx). The column is the container the sizes hang on. */
+.column {
+  container: kb-column / inline-size;
+  width: 100%;
+  position: relative;
+}
+.column .big,
+.column .plain,
+.column .plain > *,
+.column .rows,
+.column .rows * {
+  margin: 0;
+  font-family: var(--kb-display), "Arial Black", sans-serif;
+  font-weight: 900;
+  color: inherit;
+  text-wrap: initial;
+  letter-spacing: 0;
+}
+.column .big {
+  font-size: 1rem;
+  line-height: 0;
+  white-space: nowrap;
+}
+.big span {
+  display: inline;
+  font-size: calc(var(--f) * 1cqi);
+  font-stretch: var(--w);
+  line-height: 0.93;
+}
+.slimBreak {
+  display: none;
+}
+@container kb-column (max-width: 460px) {
+  .big span {
+    font-size: calc(var(--fp) * 1cqi);
+    font-stretch: var(--wp);
+  }
+  .wideBreak {
+    display: none;
+  }
+  .slimBreak {
+    display: inline;
+  }
+}
+.rows {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0;
+  row-gap: 0.4cqi;
+}
+.rows li {
+  font-size: calc(var(--f) * 1cqi);
+  font-stretch: var(--w);
+  line-height: 1;
+  white-space: nowrap;
+  padding-right: 0.26em;
+}
+.rows li[data-last="true"] {
+  padding-right: 0;
+}
+@container kb-column (max-width: 460px) {
+  .rows li {
+    font-size: calc(var(--fp) * 1cqi);
+    font-stretch: var(--wp);
+    padding-right: 0.26em;
+  }
+  .rows li[data-last-slim="true"] {
+    padding-right: 0;
+  }
+}
+/* The canvas shows the heading as one plain text that can be edited. */
+.plain {
+  font-size: calc(var(--f) * 1cqi);
+  font-stretch: var(--w);
+  line-height: 0.98;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.column .plain > * {
+  font-size: 1em !important;
+  font-stretch: inherit !important;
+  line-height: inherit !important;
+}
+@container kb-column (max-width: 460px) {
+  .plain {
+    font-size: calc(var(--fp) * 1cqi);
+    font-stretch: var(--wp);
+  }
+}
+
+/* title in a narrow column */
+.fit {
+  container-type: inline-size;
+  font-size: calc(clamp(1.35rem, 1.05rem + 0.75cqi, 1.9rem) * var(--s-scale, 1));
+}
+.fit > :is(h2, h3, h4, p) {
+  font-size: min(1em, calc(97cqi / var(--longest))) !important;
+  font-stretch: var(--fit-width) !important;
+  hyphens: manual !important;
+}
