@@ -103,7 +103,11 @@
     opacity: calc(1 - var(--at) * 5);
     translate: 0 calc(var(--at) * -90px);
   }
-  .track[data-ride] .opening[inert] {
+  .track[data-ride] .opening[data-gone] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .track[data-ride] .opening > [inert] {
     visibility: hidden;
   }
   .stop {

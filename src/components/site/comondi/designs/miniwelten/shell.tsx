@@ -31,7 +31,7 @@ export function Shell({
   const menu = useMenu(editable, 1001);
   const links = menuLinks(site, page);
   const action = contactAction(site);
-  const footer = footerContent(site, editable);
+  const foot = footerContent(site, editable);
   const here = `/${page.slug}`;
   useReveal(root, motion.scenes && motion.settings.textReveal, page.id);
   const brand = (
@@ -128,45 +128,45 @@ export function Shell({
         <div className={cx(base.in, css.footerTop)}>
           <div>
             {brand}
-            {footer.brandText && <p className={css.footerText}>{footer.brandText}</p>}
+            {foot.brandText && <p className={css.footerText}>{foot.brandText}</p>}
           </div>
           <nav className={css.footerLinks} aria-label="Fußbereich">
-            {footer.links.map((link, index) => (
+            {foot.links.map((link, index) => (
               <ContentLink key={`${link.href}-${index}`} editable={editable} href={link.href}>
                 {link.label}
               </ContentLink>
             ))}
           </nav>
           <div className={css.footerContact} {...derivedFrom(editable, contactSource, { settings: "contact" })}>
-            {footer.showContact && (
+            {foot.showContact && (
               <ContentLink editable={editable} href={`mailto:${site.email}`}>
                 {site.email}
               </ContentLink>
             )}
-            {footer.showAddress && (
+            {foot.showAddress && (
               <address>
                 {site.address}
                 <br />
                 {site.postalCode} {site.city}
               </address>
             )}
-            {footer.note && <p>{footer.note}</p>}
+            {foot.note && <p>{foot.note}</p>}
           </div>
         </div>
         <div className={cx(base.in, css.footerBottom)}>
-          <span>{footer.copyright}</span>
-          {footer.legalLinks.map(link => (
+          <span>{foot.copyright}</span>
+          {foot.legalLinks.map(link => (
             <ContentLink key={link.href} editable={editable} href={link.href}>
               {link.label}
             </ContentLink>
           ))}
-          {footer.showConsent && (
+          {foot.showConsent && (
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(consentEvent))}>
               Datenschutzeinstellungen
             </button>
           )}
           {pause}
-          {footer.showBackToTop && (
+          {foot.showBackToTop && (
             <ContentLink editable={editable} href="#seitenanfang">
               Nach oben
             </ContentLink>

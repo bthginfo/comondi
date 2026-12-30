@@ -61,10 +61,10 @@ export const campPictures = ["lager-1", "lager-2", "lager-3", "lager-4", "lager-
 /** Pictures of the articles that have none of their own (part of the address → picture), then the order for others. */
 export const articlePictures = [
   ["outdoor-agile-survivor", "zelt"],
-  ["abschluss-und-dann", "fernrohr"],
+  ["abschluss-und-dann", "bruecke"],
   ["designkooperation-lis-lito", "magazin"],
 ] as const;
-export const otherPictures = ["bruecke", "huette", "seil"] as const;
+export const otherPictures = ["huette", "seil", "schilder"] as const;
 
 /** The ride through the six camps; the last stop is one step back in the evening light. */
 export const climb = {

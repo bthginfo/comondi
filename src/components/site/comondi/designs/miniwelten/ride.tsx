@@ -98,6 +98,7 @@ export function Hero(props: DesignSectionProps) {
   const hint = k.items.find(entry => entry.id === "planet-interaction-hint");
   const links = k.items.filter(entry => entry !== hint);
   const indexOf = (entry: (typeof k.items)[number]) => k.items.indexOf(entry);
+  const gone = riding && at > 0;
   return (
     <section
       {...frame}
@@ -136,30 +137,33 @@ export function Hero(props: DesignSectionProps) {
         )}
         <div className={css.hill} aria-hidden="true" />
         <div className={css.copy}>
-          <div className={css.opening} inert={riding && at > 0}>
+          {/* Heading and text stay readable for screen readers during the ride; only the controls step aside. */}
+          <div className={css.opening} data-gone={gone || undefined}>
             {k.text("heading", "p", css.title)}
             <div className={cx(base.lead, css.lead)}>
               {k.text("subheading", "p", base.kicker)}
               {k.text("text", "p")}
               {k.text("quote", "p", css.quote)}
             </div>
-            <Actions k={k} />
-            {hint && (
-              <p className={css.hint} data-item-id={hint.id}>
-                {k.itemText(hint, indexOf(hint), "title", "span", css.hintTouch)}
-                {k.itemText(hint, indexOf(hint), "text", "span", css.hintMouse)}
-              </p>
-            )}
-            {links.length > 0 && (
-              <ul className={css.links}>
-                {links.map(entry => (
-                  <li key={entry.id} data-item-id={entry.id}>
-                    {k.itemLink(entry, base.link, k.itemText(entry, indexOf(entry), "title", "span"))}
-                    {k.itemText(entry, indexOf(entry), "text", "span")}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div inert={gone}>
+              <Actions k={k} />
+              {hint && (
+                <p className={css.hint} data-item-id={hint.id}>
+                  {k.itemText(hint, indexOf(hint), "title", "span", css.hintTouch)}
+                  {k.itemText(hint, indexOf(hint), "text", "span", css.hintMouse)}
+                </p>
+              )}
+              {links.length > 0 && (
+                <ul className={css.links}>
+                  {links.map(entry => (
+                    <li key={entry.id} data-item-id={entry.id}>
+                      {k.itemLink(entry, base.link, k.itemText(entry, indexOf(entry), "title", "span"))}
+                      {k.itemText(entry, indexOf(entry), "text", "span")}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
           {riding &&
             worlds.map(

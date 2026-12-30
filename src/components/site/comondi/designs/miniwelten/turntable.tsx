@@ -303,18 +303,10 @@ export function Turntable({
       {...(editable
         ? {}
         : {
-            role: "slider",
-            tabIndex: 0,
-            "aria-label": `${label} drehen`,
-            "aria-valuemin": 0,
-            "aria-valuemax": 359,
-            "aria-valuenow": front,
-            "aria-valuetext": nearest ? `Vorn: ${nearest.label.replaceAll("\u00ad", "")}` : `${front} Grad`,
             onPointerDown: down,
             onPointerMove: move,
             onPointerUp: up,
             onPointerCancel: up,
-            onKeyDown: key,
             onPointerEnter: (event: PointerEvent) => event.pointerType === "mouse" && void load(),
           })}
     >
@@ -331,6 +323,20 @@ export function Turntable({
         draggable={false}
       />
       <canvas ref={canvas} width={720} height={720} aria-hidden="true" />
+      {/* Its own element beside the marks: a slider must not contain other controls. */}
+      {!editable && (
+        <div
+          className={css.hold}
+          role="slider"
+          tabIndex={0}
+          aria-label={`${label} drehen`}
+          aria-valuemin={0}
+          aria-valuemax={359}
+          aria-valuenow={front}
+          aria-valuetext={nearest ? `Vorn: ${nearest.label.replaceAll("\u00ad", "")}` : `${front} Grad`}
+          onKeyDown={key}
+        />
+      )}
       <div ref={marks} className={css.marks}>
         {places.map(place => {
           const at = project(place.spot, 0);

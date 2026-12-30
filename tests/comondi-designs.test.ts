@@ -6,10 +6,11 @@ import { COMONDI_DESIGNS, comondiDesigns, isComondiDesign, isStageDesign } from 
 import { comondiMotionSchema } from "../src/lib/validation";
 import { defaultComondiMotion } from "../src/lib/comondi-motion";
 import { comondiDesigns as designChoices } from "../src/components/admin/design/comondi";
-import type { SiteConfig } from "../src/lib/types";
+import type { SiteConfig, WebsiteContent } from "../src/lib/types";
 import { filmOrder, nearestStop } from "../src/components/site/comondi/designs/film";
 import { restingPosition } from "../src/components/site/comondi/designs/motion";
-import { ownPicture } from "../src/components/site/comondi/designs/kit";
+import { footerContent, ownPicture } from "../src/components/site/comondi/designs/kit";
+import seed from "../src/data/content.json";
 import { withSmallImages } from "../src/components/admin/site-miniature-tree";
 
 const root = new URL("../", import.meta.url).pathname;
@@ -109,4 +110,12 @@ test("every design names its typefaces itself, so that two designs on one screen
     names.filter((name, index) => names.indexOf(name) !== index),
     [],
   );
+});
+
+test("the footer of the designs replaces the tokens of the copyright line", () => {
+  const site = structuredClone((seed as unknown as WebsiteContent).config);
+  site.legalName = "Beispiel GmbH";
+  site.footer = { ...site.footer!, copyright: "© {year} {name}" };
+  assert.equal(footerContent(site, false).copyright, `© ${new Date().getFullYear()} Beispiel GmbH`);
+  assert.equal(footerContent({ ...site, footer: undefined }, false).copyright.includes("{"), false);
 });

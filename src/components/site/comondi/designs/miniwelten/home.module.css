@@ -640,6 +640,8 @@
     padding-bottom: 0;
   }
   .ctaCopy {
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
@@ -650,6 +652,7 @@
     z-index: 1;
     width: 100%;
     margin-top: clamp(-110px, -4cqi, -10px);
+    pointer-events: none;
   }
 
   /* ---------------------------------------------------------------- questions and answers */

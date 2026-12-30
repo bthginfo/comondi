@@ -32,9 +32,15 @@
   .table[data-ready][data-front] > canvas {
     opacity: 0;
   }
+  .hold,
   .marks {
     position: absolute;
     inset: 0;
+  }
+  .hold {
+    border-radius: 50%;
+  }
+  .marks {
     pointer-events: none;
   }
   .mark {

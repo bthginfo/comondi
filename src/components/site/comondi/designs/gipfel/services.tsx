@@ -230,7 +230,7 @@ const closing: Record<string, PictureName> = {
   "leistungen/ki-im-arbeitsalltag": "bruecke",
   "aktuelles/outdoor-agile-survivor": "seil",
   "aktuelles/abschluss-und-dann": "ziege",
-  "aktuelles/designkooperation-lis-lito": "bruecke",
+  "aktuelles/designkooperation-lis-lito": "seil",
 };
 
 export function Next(props: View) {

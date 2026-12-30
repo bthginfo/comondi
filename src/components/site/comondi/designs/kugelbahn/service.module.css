@@ -760,6 +760,19 @@
   }
 }
 
+/* Phones: the part hangs beside the link to the parent page, so heading and action fit on the first screen. */
+@container ws-site (max-width: 600px) {
+  .heroPart {
+    align-self: flex-end;
+    width: min(88cqi, calc(31svh * var(--r)), 620px);
+    margin: -38px 4px 0 0;
+  }
+  .heroText {
+    padding-top: 12px;
+    gap: 12px;
+  }
+}
+
 /* Flat laptop screens: the action stands above the privacy bar. */
 @media (max-height: 780px) {
   @container ws-site (min-width: 901px) {
