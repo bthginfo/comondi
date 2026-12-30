@@ -26,7 +26,7 @@
 .look {
   display: grid;
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
-  min-height: min(66svh, 42rem);
+  min-height: min(58svh, 40rem);
 }
 .lookText {
   position: relative;
@@ -34,11 +34,11 @@
   align-self: center;
   display: grid;
   gap: 1.25rem;
-  padding: 3rem 0 3.5rem max(var(--gutter), calc((100cqi - 78rem) / 2));
+  padding: 2.25rem 0 2.75rem max(var(--gutter), calc((100cqi - 78rem) / 2));
 }
 .lookText h1 {
   margin-right: -5cqi;
-  font-size: calc(clamp(2.8rem, 1.1rem + 4.6cqi, 5.8rem) * var(--s-scale, 1));
+  font-size: calc(clamp(2.8rem, 1.1rem + 4cqi, 5.4rem) * var(--s-scale, 1));
   line-height: 1.03;
 }
 .lookPicture.lookPicture {
@@ -526,5 +526,13 @@ li:hover > .text > .title :is(h2, h3) {
   }
   .topic {
     padding-inline: 0.8rem;
+  }
+}
+
+/* The picture follows the height of the opening, so the topics below stay in sight. */
+@container ws-site (min-width: 901px) {
+  .lookPicture.lookPicture {
+    height: 0;
+    min-height: 100%;
   }
 }
