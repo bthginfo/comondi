@@ -199,6 +199,11 @@ body::-webkit-scrollbar-thumb {
   --ws-button-dark-ink: initial;
 }
 
+/* In the editor a headline breaks as on the website; while somebody types in it, every space and break shows. */
+.comondi-site-root :is(h1, h2, h3):is(.ws-editable-text:not(:focus)) {
+  white-space: normal;
+}
+
 /* The co:mondi footer includes the native privacy-settings action. */
 .comondi-site-root .ws-native-consent-entry {
   display: none;

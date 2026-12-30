@@ -70,12 +70,12 @@
     padding-right: 0;
   }
 }
-/* The canvas shows the heading as one plain text that can be edited. */
+/* The canvas shows the heading as one plain text that can be edited, with the breaks that make its lines. */
 .plain {
   font-size: calc(var(--f) * 1cqi);
   font-stretch: var(--w);
   line-height: 0.98;
-  white-space: pre-line;
+  white-space: pre-line !important;
   overflow-wrap: anywhere;
 }
 .column .plain > * {
