@@ -332,6 +332,15 @@ test("font files are named with their content version and cached for a year; ear
     cacheControl("/cms-fonts/manrope-latin-wght-normal.woff2"),
     "public, max-age=86400, stale-while-revalidate=604800",
   );
+  // The pictures of the co:mondi designs: named with a version for good, all others for a day.
+  assert.equal(
+    cacheControl("/comondi/gipfel/aufstieg/large/012.webp", { v: "1" }),
+    "public, max-age=31536000, immutable",
+  );
+  assert.equal(
+    cacheControl("/comondi/kugelbahn/start-ruhe.webp"),
+    "public, max-age=86400, stale-while-revalidate=604800",
+  );
 });
 
 test("the image optimizer takes pictures only from the website's own store", async () => {

@@ -6,7 +6,9 @@ import type { NextConfig } from "next";
 // Everything else can be replaced in place and is reused for a day, then refreshed in the background.
 // The typefaces in /cms-fonts are requested with ?v=<content version> (src/lib/font-preload.ts) and so cached for good.
 // Paths must end in a file extension, so CMS pages (slugs without dots) never match.
-const publicAssetDirs = "assets|cms-fonts|media|placeholders|social-studio|workspace-app";
+// "comondi" holds the pictures of the designs: a visit loads up to a hundred of them (camera rides, turning planets), and
+// while the designs are compared the same ones come up again and again.
+const publicAssetDirs = "assets|cms-fonts|comondi|media|placeholders|social-studio|workspace-app";
 const publicAsset = `/:dir(${publicAssetDirs})/:file(.+\\.\\w+)`;
 const versionedPublicAsset = `/:dir(${publicAssetDirs})/:file(.*-v\\d+(?:/.+)?\\.\\w+)`;
 const dailyCache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
