@@ -1517,3 +1517,74 @@
     opacity: 0;
   }
 }
+
+/* Readable from the last row: labels, code and the texts of narrow columns. The longest word sets the limit (--c-word). */
+.kn-canvas-look .kn-bars {
+  gap: 34px;
+}
+.kn-canvas-look .kn-bars-label {
+  font-size: calc(30px * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .kn-bars-value {
+  font-size: calc(42px * max(0.8, var(--fit, 1)));
+  line-height: 1;
+}
+.kn-canvas-look .kn-bar {
+  height: 24px;
+  border-radius: 12px;
+}
+.kn-canvas-look .kn-prow-text p {
+  font-size: 24px;
+}
+.kn-canvas-look .kn-prow-bar {
+  height: 20px;
+}
+.kn-canvas-look .L-code .kn-code pre {
+  padding: 36px 42px 42px;
+  font-size: calc(29px * max(0.7, var(--fit, 1)));
+}
+.kn-canvas-look .L-code .kn-code figcaption {
+  padding: 20px 28px;
+}
+.kn-canvas-look .L-code .kn-code figcaption > span {
+  font-size: 22px;
+}
+.kn-canvas-look .kn-stair h3 {
+  font-size: min(38px, calc((1680px / var(--n, 5) - 64px) / (var(--c-word, 10) * 0.55)));
+  letter-spacing: -0.026em;
+}
+.kn-canvas-look .kn-stair p {
+  font-size: 25px;
+  line-height: 1.3;
+}
+.kn-canvas-look .kn-stair-here {
+  font-size: 22px;
+}
+.kn-canvas-look .kn-jr-stage header {
+  font-size: calc(28px * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .kn-jr-card h3 {
+  font-size: calc(min(30px, (1680px / var(--n, 5) - 70px) / (var(--c-word, 10) * 0.55)) * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .kn-jr-card p {
+  font-size: calc(24px * max(0.84, var(--fit, 1)));
+  line-height: 1.32;
+}
+.kn-canvas-look .kn-jr-axis {
+  font-size: 20px;
+}
+/* One colour for all bars, the full one for the bar that counts. */
+.kn-canvas-look:not(.kn-poster-look) .kn-bars > li .kn-bar > i {
+  background: color-mix(in srgb, var(--c-ground) 46%, var(--kn-bg));
+}
+.kn-canvas-look:not(.kn-poster-look) .kn-bars:not(:has(> .is-hi)) > li .kn-bar > i,
+.kn-canvas-look:not(.kn-poster-look) .kn-bars > li.is-hi .kn-bar > i {
+  background: var(--c-ground);
+}
+/* A traffic light as a surface may be brighter than the word beside it. */
+.kn-canvas-look .kn-prow.is-a .kn-prow-bar i {
+  background: #f2a20c;
+}
+.kn-canvas-look .kn-prow.is-r .kn-prow-bar i {
+  background: #e0413a;
+}
