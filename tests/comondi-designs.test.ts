@@ -9,6 +9,8 @@ import { comondiDesigns as designChoices } from "../src/components/admin/design/
 import type { SiteConfig } from "../src/lib/types";
 import { filmOrder, nearestStop } from "../src/components/site/comondi/designs/film";
 import { restingPosition } from "../src/components/site/comondi/designs/motion";
+import { ownPicture } from "../src/components/site/comondi/designs/kit";
+import { withSmallImages } from "../src/components/admin/site-miniature-tree";
 
 const root = new URL("../", import.meta.url).pathname;
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -83,3 +85,13 @@ function readdirDeep(dir: string): string[] {
     entry.isDirectory() ? readdirDeep(path.join(dir, entry.name)) : [path.join(dir, entry.name)],
   );
 }
+
+test("the planet of the older designs gives way to a scene, also as a small picture of the CMS", () => {
+  const picture = (src: string) => ({ src, alt: "", position: "50% 50%" });
+  assert.equal(ownPicture(picture("/comondi/planet-poster.webp")), undefined);
+  const [small] = withSmallImages([picture("/comondi/planet-poster.webp")]);
+  assert.notEqual(small.src, "/comondi/planet-poster.webp");
+  assert.equal(ownPicture(small), undefined);
+  assert.equal(ownPicture(picture("/media/team.webp"))?.src, "/media/team.webp");
+  assert.equal(ownPicture(undefined), undefined);
+});

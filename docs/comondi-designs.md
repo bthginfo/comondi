@@ -14,7 +14,8 @@ Alle 15 Seiten gibt es in fünf Entwürfen. Sie zeigen dieselben Inhalte aus dem
 
 - **Vergleichen:** Solange die Website in der Abstimmung ist (`NEXT_PUBLIC_DESIGN_REVIEW` nicht `false`), liegt unten rechts der Umschalter. Er bleibt beim Wechsel an derselben Stelle der Seite. Ein Entwurf lässt sich mit `?entwurf=gipfel` direkt verschicken.
 - **Festlegen:** CMS → **Design** → Entwurf antippen, speichern, veröffentlichen. Gespeichert wird `comondiMotion.design`; ohne Angabe gilt Kosmos. Nach der Entscheidung `NEXT_PUBLIC_DESIGN_REVIEW=false` setzen, dann verschwindet der Umschalter.
-- **Farben:** Gipfel, Miniwelten, Kugelbahn und Atlas bringen eigenes Papier und eigene Farben mit. Von der Palette der Website zählt dort der Akzent. Farben, die im Editor an einem Abschnitt gewählt sind, gehen immer vor.
+- **Farben:** Atlas bringt eigenes Papier mit, von der Palette der Website zählt dort der Akzent. Gipfel, Miniwelten und Kugelbahn haben feste Farben, passend zu ihren Bildern; der Bereich „Design“ zeigt sie statt des Farbrads. Farben, die im Editor an einem Abschnitt gewählt sind, gehen immer vor.
+- **Schrift und Knöpfe:** Schriftpaar, Schriftgröße und die Knopfform „Kantig“ wirken in allen Entwürfen.
 - **Bewegung:** CMS → Design → Form. Die drei neuen Entwürfe folgen „Bewegung auf der Website“, „Inhalte sanft einblenden“ und „Auf Berührung antworten“. Besucher können die Szenen in der Fußzeile anhalten; „Bewegung reduzieren“ am Gerät zeigt ruhige Standbilder.
 
 ## Aufbau

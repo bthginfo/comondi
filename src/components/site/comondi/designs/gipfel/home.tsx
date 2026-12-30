@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Mail, Phone } from "lucide-react";
 import { entryWorld } from "@/lib/comondi-sections";
 import { useReducedMotion, useTrack } from "../motion";
+import { ownPicture } from "../kit";
 import { Actions, capitals, Contours, cx, Go, Heading, Picture, sectionProps, Seam, type View } from "./parts";
 import { siteWorlds } from "./media";
 import base from "./gipfel.module.css";
@@ -20,7 +21,7 @@ export function Hero(props: View) {
     enabled: motion.scenes && !reduced,
   });
   /* The planet picture belongs to the older designs; any other picture chosen in the CMS replaces the model. */
-  const own = c.image?.src && !c.image.src.includes("planet-poster");
+  const own = ownPicture(c.image);
   return (
     <section {...sectionProps(props, s.hero, "air")}>
       {anchors}

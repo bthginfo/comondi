@@ -31,7 +31,7 @@ export const comondiDesigns: Record<ComondiDesign, ComondiDesignInfo> = {
   gipfel: {
     name: "Gipfel",
     note: "Road2Goat als Bergmodell: Beim Scrollen geht es von Lager zu Lager bis nach oben",
-    colors: ["#dfe9f5", "#ffffff", "#ed62b9", "#12332b"],
+    colors: ["#dfe9f5", "#ffffff", "#e10686", "#12332b"],
   },
   miniwelten: {
     name: "Miniwelten",

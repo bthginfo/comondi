@@ -186,6 +186,19 @@ body::-webkit-scrollbar-thumb {
   font-weight: 700;
 }
 
+/* The designs with a page frame of their own colour their buttons themselves. The pairs the CMS works out for the
+   sections of the starter (buttonPairs in lib/theme.ts) must not reach them, or preview and website would differ. */
+.comondi-site-root [data-cm-design] {
+  --ws-button-light: initial;
+  --ws-button-light-ink: initial;
+  --ws-button-soft: initial;
+  --ws-button-soft-ink: initial;
+  --ws-button-accent: initial;
+  --ws-button-accent-ink: initial;
+  --ws-button-dark: initial;
+  --ws-button-dark-ink: initial;
+}
+
 /* The co:mondi footer includes the native privacy-settings action. */
 .comondi-site-root .ws-native-consent-entry {
   display: none;

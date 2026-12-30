@@ -3,15 +3,12 @@
 import type { ContentItem } from "@/lib/types";
 import { entryWorld } from "@/lib/comondi-sections";
 import type { DesignSectionProps } from "../contract";
-import { useKit, type Kit } from "../kit";
+import { ownPicture, useKit } from "../kit";
 import { Part, Via, stations } from "./part";
 import { Actions, Intro, Wall, worldGround } from "./section";
 import { Big, Heading, WordRows } from "./type";
 import b from "./base.module.css";
 import s from "./home.module.css";
-
-/** Pictures of the older designs show planets; the run has its own opening. Any other picture is shown. */
-const ownPicture = (kit: Kit) => (kit.c.image && !/\/comondi\/planet/.test(kit.c.image.src) ? kit.c.image : undefined);
 
 export function Hero(props: DesignSectionProps) {
   const kit = useKit(props);
@@ -20,7 +17,7 @@ export function Hero(props: DesignSectionProps) {
   const links = items
     .map((entry, index) => ({ entry, index }))
     .filter(({ entry, index }) => index !== hint && entry.href);
-  const picture = ownPicture(kit);
+  const picture = ownPicture(c.image);
   const below = c.caption || c.attribution || c.quote || links.length > 0;
   return (
     <Wall props={props} plain className={s.hero}>
@@ -52,12 +49,6 @@ export function Hero(props: DesignSectionProps) {
               b.link,
               kit.text("attribution", "span"),
             )}
-        </div>
-      )}
-      {props.editable && hint >= 0 && (
-        <div className={`${s.heroHint} ${b.text}`} data-item-id={items[hint].id}>
-          {kit.itemText(items[hint], hint, "title", "span")}
-          {kit.itemText(items[hint], hint, "text", "span")}
         </div>
       )}
     </Wall>

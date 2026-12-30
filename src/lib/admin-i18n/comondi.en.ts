@@ -224,6 +224,10 @@ export const comondiEnglish: Record<string, string> = {
   "Einzelne Abschnitte nehmen Sie im Editor unter „Gestaltung“ davon aus.":
     "You can leave out single sections in the editor under “Design”.",
   "Weltraum im Hintergrund": "Space in the background",
+  "Farben von {p1}": "Colours of {p1}",
+  "{p1} hat eigene Farben, passend zu seinen Bildern. Einzelne Abschnitte färben Sie im Editor unter „Gestaltung“.":
+    "{p1} has colours of its own that match its pictures. You can colour single sections in the editor under “Design”.",
+  "Wie im Entwurf": "As in the design",
   "Sterne, Lichtnebel und ruhige Umlaufbahnen hinter dem Inhalt.": "Stars, nebulae and calm orbits behind the content.",
   Tempo: "Speed",
   Wenige: "Few",

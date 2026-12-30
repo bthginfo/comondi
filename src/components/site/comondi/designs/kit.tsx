@@ -13,6 +13,14 @@ export type ItemKey = "title" | "text" | "label" | "meta" | "email" | "phone";
 export const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
+ * The opening of the older designs shows a planet. A design with a scene of its own shows that scene instead, and any
+ * other picture chosen in the CMS. The small pictures of the CMS ask for it through the image service, so its address
+ * can stand encoded inside another one.
+ */
+export const ownPicture = <Picture extends { src: string }>(picture: Picture | undefined) =>
+  picture?.src && !/(\/|%2F)comondi\1planet/i.test(picture.src) ? picture : undefined;
+
+/**
  * Content of a section as editable parts, without any class of its own: the design decides markup and look. Every text,
  * picture and link goes through these helpers, so it can be changed on the canvas and in the fields of the CMS.
  */

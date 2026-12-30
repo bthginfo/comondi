@@ -1,3 +1,4 @@
+import { isStageDesign } from "@/lib/comondi-designs";
 import { comondiDesignNames, comondiMotion } from "@/lib/comondi-motion";
 import type { ColorPalette, ComondiDesign, ComondiMotionSettings, SiteConfig } from "@/lib/types";
 import type { Choice } from "./choices";
@@ -15,8 +16,10 @@ export const withMotion = (config: SiteConfig, patch: Partial<ComondiMotionSetti
 });
 
 /** Designs that bring paper and ink of their own. Of the colours of the website they take the accent. */
-const ownPaper = new Set<ComondiDesign>(["atlas", "gipfel", "miniwelten", "kugelbahn"]);
+const ownPaper = new Set<ComondiDesign>(["atlas"]);
 export const hasOwnPaper = (config: SiteConfig) => isComondiSite(config) && ownPaper.has(comondiDesignOf(config));
+/** Designs whose colours belong to their pictures: nothing of the palette reaches them. */
+export const hasOwnColours = (config: SiteConfig) => isComondiSite(config) && isStageDesign(comondiDesignOf(config));
 
 export function comondiDesigns(config: SiteConfig): Choice[] {
   const design = comondiDesignOf(config);

@@ -40,15 +40,6 @@
 .place {
   font-weight: 640;
 }
-.heroHint {
-  grid-area: 1 / 1;
-  align-self: end;
-  justify-self: end;
-  padding: 0 var(--edge) 20px 0;
-  display: grid;
-  text-align: right;
-  font-size: 1rem;
-}
 .heroPicture {
   position: relative;
   z-index: 2;
@@ -385,10 +376,6 @@
     margin: 0;
     max-width: none;
     padding: 18px var(--edge) 30px;
-  }
-  .heroHint {
-    padding: 0 var(--edge) 20px;
-    text-align: left;
   }
   .heroPicture {
     width: auto;

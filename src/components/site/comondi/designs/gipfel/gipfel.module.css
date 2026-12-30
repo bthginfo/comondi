@@ -291,6 +291,13 @@
   transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
   transform-origin: left;
 }
+/* "Kantig" in the design area of the CMS: a plain board without its tip */
+:global(.ws-site[data-ws-buttons="square"]) .vars .sign {
+  padding-right: 1.45rem;
+}
+:global(.ws-site[data-ws-buttons="square"]) .vars .sign::before {
+  clip-path: none;
+}
 .section[data-ground="glow"] .sign {
   --ws-paper: var(--s-button-ink, #10302a);
   color: var(--ws-paper);

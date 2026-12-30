@@ -9,6 +9,8 @@ import { useMedia } from "./admin-kit";
 import { prefersReducedMotion } from "./cms-motion";
 import { TryContext, type Wish } from "./design/choices";
 import { ColourTopic } from "./design/colour-topic";
+import { hasOwnColours } from "./design/comondi";
+import { ComondiColours } from "./design/comondi-colours";
 import { coloursIn, coloursOf, designs, homeOf, isGlass, wishBrand, withTheme } from "./design/design-model";
 import { LogoTopic } from "./design/logo-topic";
 import { ShapeTopic } from "./design/shape-topic";
@@ -226,7 +228,9 @@ export function DesignStudio({
   const strip = !creator && <DesignStrip content={content} homeId={home.id} choices={looks} phone={phone} />;
   const parts: Record<Topic, React.ReactNode> = {
     style: strip,
-    colors: (
+    colors: hasOwnColours(config) ? (
+      <ComondiColours config={config} />
+    ) : (
       <ColourTopic
         config={config}
         shown={seen.config}

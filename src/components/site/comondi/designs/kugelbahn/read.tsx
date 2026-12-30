@@ -5,7 +5,7 @@ import { ContentLink, EditableText } from "../../../editable";
 import { derivedFrom } from "../../../derived";
 import { ContactForm } from "../../contact-part";
 import type { DesignSectionProps } from "../contract";
-import { contactSource, useArticle, useFaq, useKit, useMagazine, type Kit } from "../kit";
+import { contactSource, ownPicture, useArticle, useFaq, useKit, useMagazine, type Kit } from "../kit";
 import { Part } from "./part";
 import { Actions, Intro, Lane, Still, Wall, sceneFor } from "./section";
 import { Big, Heading } from "./type";
@@ -387,7 +387,7 @@ export function Inner(props: DesignSectionProps) {
   const kit = useKit(props);
   const { c } = kit;
   const parentLink = Boolean(props.page.parent && c.secondaryHref === props.page.parent.href);
-  const picture = c.image && !/\/comondi\/planet/.test(c.image.src);
+  const picture = ownPicture(c.image);
   return (
     <Wall props={props} plain className={s.inner}>
       <div className={`${s.innerText} ${b.text}`}>

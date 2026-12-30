@@ -8,7 +8,7 @@ import { useAdminLanguage } from "../admin-language";
 import { Toggle } from "../admin-ui";
 import { localeOf } from "../area/words";
 import { Choices, TryContext, type Choice } from "./choices";
-import { isComondiSite } from "./comondi";
+import { hasOwnColours, isComondiSite } from "./comondi";
 import { ComondiMotion } from "./comondi-motion";
 import {
   buttonInk,
@@ -56,7 +56,9 @@ export const ShapeTopic = memo(function ShapeTopic({
         config,
         "buttonShape",
         "pill",
-        BUTTON_SHAPES.filter(shape => shape.id !== "rounded"),
+        BUTTON_SHAPES.filter(shape => shape.id !== "rounded").map(shape =>
+          hasOwnColours(config) && shape.id === "pill" ? { ...shape, name: "Wie im Entwurf" } : shape,
+        ),
       )
     : settingChoices(config, "buttonShape", "rounded", BUTTON_SHAPES);
   const pictures = settingChoices(config, "imageStyle", "natural", IMAGE_STYLES);
