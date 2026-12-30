@@ -255,11 +255,12 @@ if (!flag('--skip-templates')) {
     () =>
       document.body.classList.contains('kn-editing') || Boolean(document.querySelector('.kn-toolbar:not([hidden])')),
   );
-  // D switches the whole presentation between dark and light (edit mode only).
+  // D switches the whole presentation between dark and light (edit mode only). The start deck may begin with either.
+  const isLight = () =>
+    page.evaluate(() => document.querySelector('.kn-slide.is-current')?.classList.contains('kn-mode-light'));
+  const lightAtFirst = await isLight();
   await press('d');
-  const light = await page.evaluate(() =>
-    document.querySelector('.kn-slide.is-current')?.classList.contains('kn-mode-light'),
-  );
+  const switched = (await isLight()) !== lightAtFirst;
   await press('d');
   const before = await page.evaluate(() => window.KeynoteStudio.slides().length);
   await page.click('.kn-toolbar [data-t="add"]');
@@ -274,10 +275,10 @@ if (!flag('--skip-templates')) {
   const changed = await page.evaluate(() => window.KeynoteStudio.data().script.includes('Test'));
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(300);
-  report.steps.interaction = { next: afterNext, overview, light, editing, inserted: after - before, typed: changed };
+  report.steps.interaction = { next: afterNext, overview, switched, editing, inserted: after - before, typed: changed };
   if (afterNext < 2 && total > 1) fail('interaction', 'arrow keys do not advance');
   if (!overview) fail('interaction', 'overview did not open');
-  if (!light) fail('interaction', 'D did not switch to the light mode');
+  if (!switched) fail('interaction', 'D did not switch between light and dark');
   if (after !== before + 1) fail('interaction', 'library did not insert a slide');
   if (!changed) fail('interaction', 'typing on the slide did not change the script');
   if (errors.length) fail('interaction', errors.slice(0, 5).join(' | '));
