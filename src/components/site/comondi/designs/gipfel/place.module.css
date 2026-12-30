@@ -658,3 +658,17 @@
     padding-left: 0.35rem;
   }
 }
+
+/* Flat laptop screens: the action stands above the privacy bar. */
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    .openingText {
+      gap: 0.9rem;
+      align-content: start;
+      padding-block: 1.1rem 7rem;
+    }
+    .openingText h1 {
+      font-size: calc(clamp(2.7rem, 1rem + 3.7cqi, 4.2rem) * var(--s-scale, 1));
+    }
+  }
+}

@@ -516,3 +516,18 @@
     padding-inline: 0.5rem 1.05rem;
   }
 }
+
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    .legend {
+      padding-top: 1.75rem;
+    }
+    .legendHead {
+      align-content: start;
+      gap: 1rem;
+    }
+    .overview .legendHead h1 {
+      font-size: calc(clamp(2.7rem, 1rem + 3.7cqi, 4.2rem) * var(--s-scale, 1));
+    }
+  }
+}

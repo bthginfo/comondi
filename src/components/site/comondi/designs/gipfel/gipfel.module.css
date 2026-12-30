@@ -1,6 +1,37 @@
 /* Gipfel: snow air, fir green, the pink of the trail, alpenglow once per page. Breakpoints follow the ws-site
    container, so the phone preview of the CMS lays out like the device. */
 
+/* Until Instrument Sans has arrived, Arial stands in for it at the width of each setting (measured with the texts of
+   the website). Without it, the narrow headlines first took one line more and the page moved up afterwards. */
+@font-face {
+  font-family: "Gipfel Ersatz";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto");
+  font-weight: 400 560;
+  font-stretch: 75% 100%;
+  size-adjust: 104%;
+}
+@font-face {
+  font-family: "Gipfel Ersatz";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 600 700;
+  font-stretch: 75% 79%;
+  size-adjust: 76%;
+}
+@font-face {
+  font-family: "Gipfel Ersatz";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 600 700;
+  font-stretch: 80% 90%;
+  size-adjust: 86.5%;
+}
+@font-face {
+  font-family: "Gipfel Ersatz";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Roboto Bold");
+  font-weight: 600 700;
+  font-stretch: 91% 100%;
+  size-adjust: 98.7%;
+}
+
 .vars {
   --gp-snow: #f7fafd;
   --gp-air: #e1ebf6;
@@ -12,7 +43,7 @@
   --gp-pink-ink: #c4006f;
   --gp-pink-light: #ff8fcf;
   --gp-orange: #f59401;
-  --gp-font: var(--gp-sans), var(--gp-sans-extended), "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --gp-font: var(--gp-sans), var(--gp-sans-extended), "Gipfel Ersatz", Arial, sans-serif;
   --font-body: var(--gp-font);
   --font-display: var(--gp-font);
   --ws-ink: var(--gp-fir);

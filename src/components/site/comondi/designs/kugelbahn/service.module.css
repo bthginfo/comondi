@@ -759,3 +759,17 @@
     gap: 12px;
   }
 }
+
+/* Flat laptop screens: the action stands above the privacy bar. */
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    .heroText {
+      align-self: start;
+      gap: 12px;
+      padding-top: 8px;
+    }
+    .heroText > div:has(> h1, > h2) {
+      width: 84%;
+    }
+  }
+}

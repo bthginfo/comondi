@@ -61,7 +61,7 @@ export const campPictures = ["lager-1", "lager-2", "lager-3", "lager-4", "lager-
 /** Pictures of the articles that have none of their own (part of the address → picture), then the order for others. */
 export const articlePictures = [
   ["outdoor-agile-survivor", "zelt"],
-  ["abschluss-und-dann", "schilder"],
+  ["abschluss-und-dann", "fernrohr"],
   ["designkooperation-lis-lito", "magazin"],
 ] as const;
 export const otherPictures = ["bruecke", "huette", "seil"] as const;

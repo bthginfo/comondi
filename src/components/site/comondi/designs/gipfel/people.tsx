@@ -203,7 +203,7 @@ export function Contact(props: View) {
           {text("heading")}
           <Lead kit={kit} />
         </div>
-        <Picture name="schilder" className={s.signpost} sizes="(max-width: 900px) 60vw, 34vw" priority={first} />
+        <Picture name="schilder" className={s.signpost} sizes="(max-width: 900px) 100vw, 34vw" priority={first} />
         <div
           className={s.form}
           {...derivedFrom(

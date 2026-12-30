@@ -539,3 +539,16 @@
     padding-right: 1rem;
   }
 }
+
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    .openingText {
+      align-self: start;
+      gap: 1rem;
+      padding-block: 1.75rem 6rem;
+    }
+    .openingText h1 {
+      font-size: calc(clamp(2.8rem, 1.1rem + 4cqi, 4.6rem) * var(--s-scale, 1));
+    }
+  }
+}

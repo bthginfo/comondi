@@ -706,3 +706,15 @@
     }
   }
 }
+
+/* Flat laptop screens: the action stands above the privacy bar. */
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    :global(.miniwelten) .heroCopy {
+      padding-top: 10px;
+    }
+    :global(.miniwelten) .heroCopy :is(h1, h2) {
+      font-size: calc(clamp(2.7rem, 4.7cqi, 4.3rem) * var(--s-scale, 1));
+    }
+  }
+}

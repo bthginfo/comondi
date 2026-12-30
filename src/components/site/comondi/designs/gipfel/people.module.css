@@ -713,3 +713,16 @@
     width: 6rem;
   }
 }
+
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    .topText {
+      align-self: start;
+      gap: 1rem;
+      padding-block: 1.75rem 5rem;
+    }
+    .topText h1 {
+      font-size: calc(clamp(2.8rem, 1.1rem + 3.6cqi, 4.2rem) * var(--s-scale, 1));
+    }
+  }
+}

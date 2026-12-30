@@ -87,7 +87,7 @@ const Colors = ({ design }: { design: ComondiDesign }) => (
 );
 
 export function DesignSwitch({ design, onChange }: { design: ComondiDesign; onChange: (next: ComondiDesign) => void }) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -126,11 +126,10 @@ export function DesignSwitch({ design, onChange }: { design: ComondiDesign; onCh
     onChange(COMONDI_DESIGNS[(at + offset + COMONDI_DESIGNS.length) % COMONDI_DESIGNS.length]);
   };
   return (
-    <div
+    <aside
       ref={root}
       className={css.switch}
       data-small={small && !open ? "" : undefined}
-      role="group"
       aria-label="Website-Entwurf wählen"
       lang="de"
     >
@@ -179,6 +178,6 @@ export function DesignSwitch({ design, onChange }: { design: ComondiDesign; onCh
           <ChevronRight size={19} aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </aside>
   );
 }

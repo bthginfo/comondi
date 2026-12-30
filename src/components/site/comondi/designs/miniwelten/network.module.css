@@ -809,3 +809,11 @@
     }
   }
 }
+
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    :global(.miniwelten) .routeHead {
+      align-items: start;
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 
 /* Instrument Sans (SIL Open Font License, see fonts/LICENSE), width and weight variable: narrow for headings and
-   signs, normal for reading. */
+   signs, normal for reading. The stand-in while it loads is in gipfel.module.css. */
 export const mountainSans = localFont({
   src: "./fonts/instrument-sans-latin-standard-normal.woff2",
   weight: "400 700",
@@ -9,6 +9,7 @@ export const mountainSans = localFont({
   declarations: [{ prop: "font-stretch", value: "75% 100%" }],
   display: "swap",
   preload: false,
+  adjustFontFallback: false,
   variable: "--gp-sans",
 });
 export const mountainSansExtended = localFont({
@@ -21,5 +22,6 @@ export const mountainSansExtended = localFont({
   ],
   display: "swap",
   preload: false,
+  adjustFontFallback: false,
   variable: "--gp-sans-extended",
 });

@@ -360,3 +360,12 @@
     }
   }
 }
+
+/* Flat laptop screens: the action of an opening stands above the privacy bar. */
+@media (max-height: 780px) {
+  @container ws-site (min-width: 901px) {
+    :global(.miniwelten) .h1 {
+      font-size: calc(clamp(2.7rem, 5.2cqi, 4.8rem) * var(--s-scale, 1));
+    }
+  }
+}

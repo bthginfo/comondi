@@ -324,6 +324,20 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
     align-self: end;
   }
 }
+/* Flat laptop screens: one line of text less, so the first action of a page stays free. */
+@media (min-width: 1000px) and (max-height: 780px) {
+  .comondi-site-root .ws-consent-wrap,
+  .comondi-site-root .ws-consent-wrap[data-corner="top"] {
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent {
+    column-gap: 20px;
+    padding: 10px 18px 8px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent > p {
+    font-size: 13px;
+  }
+}
 /* The starter's phone card is a grid of twelve columns with its heading for screen readers only (site.css, container up
    to 600 px). The co:mondi card keeps its own layout: heading, both answers in one row, settings and legal links below.
    These rules put back the values the starter changes; the block for 540 px below still decides the phone layout. */
