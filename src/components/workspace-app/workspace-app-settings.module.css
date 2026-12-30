@@ -353,7 +353,100 @@
     --app-focus: var(--cms-accent-text);
   }
 }
-/* The heading of the dark install card stays light in every scheme. */
-:global(.cms-app--glass) .settings .installCard h2 {
-  color: #fff;
+/* In the workspace the parts lie on the sheet like every other group of its settings: a line between them, no boxes. */
+.settings.settings[data-scope="cms"] {
+  --app-ink: var(--cms-ink);
+  --app-muted: var(--cms-muted);
+  --app-card: var(--cms-surface);
+  --app-line: var(--cms-line);
+  --app-tint: var(--cms-fill);
+  --app-accent: var(--cms-accent-text);
+  --app-focus: var(--cms-ring);
+  --app-feature: var(--cms-ink-solid);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.settings[data-scope="cms"] > section {
+  display: block;
+  padding: 26px 0;
+  border: 0;
+  border-top: 1px solid var(--app-line);
+  border-radius: 0;
+  background: none;
+  color: var(--app-ink);
+  overflow: visible;
+}
+.settings[data-scope="cms"] :is(.installIcon, .panelIcon) {
+  display: none;
+}
+.settings[data-scope="cms"] h2 {
+  color: var(--app-ink);
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.settings[data-scope="cms"] :is(.installContent, .panelHeader, .helpCard) p,
+.settings[data-scope="cms"] .info {
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.settings[data-scope="cms"] .installContent {
+  justify-items: start;
+  gap: 6px;
+}
+.settings[data-scope="cms"] .installContent > :global(.cms-button) {
+  margin-top: 8px;
+}
+.settings[data-scope="cms"] .installed {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-ink);
+  font-size: 14px !important;
+  font-weight: 550 !important;
+}
+.settings[data-scope="cms"] .installed svg {
+  color: var(--cms-online);
+}
+.settings[data-scope="cms"] .info {
+  margin-top: 6px !important;
+}
+.settings[data-scope="cms"] .status {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.settings[data-scope="cms"] .categories {
+  display: grid;
+  margin-top: 12px;
+}
+.settings[data-scope="cms"] .categories > label {
+  min-height: 44px;
+  border-top: 1px solid var(--app-line);
+}
+.settings[data-scope="cms"] .pushActions {
+  gap: 8px;
+  margin-top: 16px;
+}
+.settings[data-scope="cms"] .feedback {
+  padding: 0;
+  background: none;
+  font-size: 14px;
+}
+.settings[data-scope="cms"] .feedback[data-error] {
+  color: var(--cms-danger);
+}
+.settings[data-scope="cms"] > .helpCard {
+  display: flex;
+  gap: 24px;
 }

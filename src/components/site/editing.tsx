@@ -11,6 +11,9 @@ import { ExternalMedia } from "./consent";
 import { BlogFeed } from "./blog-feed";
 import { HeroComposition } from "./variants/hero-compositions";
 import { ProjectIndex, ProjectStage, SceneSequence, ScrollStory, WorkflowDemo } from "./visual-sections";
+import { TopicSearch } from "./topic-search";
+import { FaceRow } from "./face-row";
+import { OpeningStatus } from "./opening-status";
 import { FullContentIcon } from "./content-icon-full";
 
 registerSectionParts({
@@ -25,5 +28,8 @@ registerSectionParts({
   WorkflowDemo,
   ProjectStage,
   ProjectIndex,
+  TopicSearch,
+  FaceRow,
+  OpeningStatus,
   FullContentIcon,
 });

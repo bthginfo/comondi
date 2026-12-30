@@ -8,7 +8,8 @@ import styles from "./workspace-app-settings.module.css";
 
 type Scope = "member" | "cms";
 type Language = "de" | "en";
-type Copy = readonly [string, string];
+/** German, English and, where the workspace addresses its people formally, German with „Sie“. */
+type Copy = readonly [de: string, en: string, formal?: string];
 type PushStatus = {
   publicKey: string;
   enabled: boolean;
@@ -29,10 +30,12 @@ type Feedback = { tone: "success" | "error"; message: Copy };
 const categories: Record<keyof WorkspacePushPreferences, Copy> = {
   messages: ["Nachrichten", "Messages"],
   schedule: ["Training und Spiele", "Training and matches"],
-  news: ["Vereinsnews", "Club news"],
+  news: ["Neuigkeiten", "News"],
   tactics: ["Taktiken", "Tactics"],
   inquiries: ["Website-Anfragen", "Website inquiries"],
   appointments: ["Termine und Umbuchungen", "Appointments and rescheduling"],
+  orders: ["Bestellungen im Shop", "Shop orders"],
+  reservations: ["Reservierungsanfragen", "Reservation requests"],
 };
 
 function deviceState(): Device {
@@ -98,7 +101,12 @@ export function WorkspaceAppSettings({
   language: Language;
   onRestartTour?: () => void;
 }) {
-  const t = (de: string, en: string) => (language === "de" ? de : en);
+  const cms = scope === "cms";
+  const t = (de: string, en: string, formal = de) => (language !== "de" ? en : cms ? formal : de);
+  // The workspace has its own buttons and switches; the member area keeps those of this file.
+  const look = cms
+    ? { primary: "cms-button cms-button--primary", secondary: "cms-button", install: "cms-button cms-button--primary" }
+    : { primary: styles.primary, secondary: styles.secondary, install: styles.installButton };
   const [device, setDevice] = useState<Device>();
   const [status, setStatus] = useState<PushStatus>();
   const [preferences, setPreferences] = useState<WorkspacePushPreferences>();
@@ -166,13 +174,21 @@ export function WorkspaceAppSettings({
       if (await promptWorkspaceInstall()) {
         setInstallFeedback({
           tone: "success",
-          message: ["Du kannst die App über das neue Symbol öffnen.", "Open the app from its new icon."],
+          message: [
+            "Du kannst die App über das neue Symbol öffnen.",
+            "Open the app from its new icon.",
+            "Sie öffnen die App jetzt über das neue Symbol.",
+          ],
         });
       }
     } catch {
       setInstallFeedback({
         tone: "error",
-        message: ["Versuche die Installation über das Browsermenü.", "Try installing from your browser menu."],
+        message: [
+          "Versuche die Installation über das Browsermenü.",
+          "Try installing from your browser menu.",
+          "Versuchen Sie die Installation über das Browsermenü.",
+        ],
       });
     } finally {
       finish();
@@ -200,6 +216,7 @@ export function WorkspaceAppSettings({
           message: [
             "Erlaube Mitteilungen auf diesem Gerät, um sie zu aktivieren.",
             "Allow notifications on this device to turn them on.",
+            "Erlauben Sie Mitteilungen auf diesem Gerät, um sie zu aktivieren.",
           ],
         });
         return;
@@ -231,6 +248,7 @@ export function WorkspaceAppSettings({
         message: [
           "Mitteilungen konnten nicht aktiviert werden. Versuche es erneut.",
           "Notifications could not be enabled. Try again.",
+          "Mitteilungen konnten nicht aktiviert werden. Versuchen Sie es erneut.",
         ],
       });
     } finally {
@@ -277,12 +295,16 @@ export function WorkspaceAppSettings({
       setPreferences(saved.preferences);
       setPushFeedback({
         tone: "success",
-        message: ["Deine Auswahl wurde gespeichert.", "Your preferences were saved."],
+        message: ["Deine Auswahl wurde gespeichert.", "Your preferences were saved.", "Ihre Auswahl ist gespeichert."],
       });
     } catch {
       setPushFeedback({
         tone: "error",
-        message: ["Deine Auswahl konnte nicht gespeichert werden.", "Your preferences could not be saved."],
+        message: [
+          "Deine Auswahl konnte nicht gespeichert werden.",
+          "Your preferences could not be saved.",
+          "Ihre Auswahl konnte nicht gespeichert werden.",
+        ],
       });
     } finally {
       finish();
@@ -330,6 +352,7 @@ export function WorkspaceAppSettings({
             {t(
               "Öffne den Bereich direkt vom Home-Bildschirm oder Startmenü.",
               "Open this workspace from your home screen or Start menu.",
+              "Öffnen Sie die Verwaltung direkt vom Home-Bildschirm oder Startmenü.",
             )}
           </p>
           {device?.standalone ? (
@@ -346,12 +369,7 @@ export function WorkspaceAppSettings({
               )}
             </p>
           ) : device?.canInstall ? (
-            <button
-              className={styles.installButton}
-              type="button"
-              disabled={Boolean(pending)}
-              onClick={() => void install()}
-            >
+            <button className={look.install} type="button" disabled={Boolean(pending)} onClick={() => void install()}>
               <Download size={17} aria-hidden="true" />
               {t("Installieren", "Install")}
             </button>
@@ -361,6 +379,7 @@ export function WorkspaceAppSettings({
                 {t(
                   "Die Installationsoption findest du im Browsermenü, wenn dein Browser sie anbietet.",
                   "Look for the install option in your browser menu, if available.",
+                  "Bietet Ihr Browser die Installation an, steht sie in seinem Menü.",
                 )}
               </p>
             )
@@ -391,7 +410,7 @@ export function WorkspaceAppSettings({
         {loadError ? (
           <div className={styles.emptyState}>
             <p role="alert">{t("Die Einstellungen konnten nicht geladen werden.", "Could not load your settings.")}</p>
-            <button className={styles.secondary} type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)}>
+            <button className={look.secondary} type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)}>
               {t("Erneut laden", "Try again")}
             </button>
           </div>
@@ -405,6 +424,7 @@ export function WorkspaceAppSettings({
             {t(
               "Mitteilungen sind für deinen Zugang nicht verfügbar.",
               "Notifications are unavailable for your account.",
+              "Mitteilungen sind für Ihren Zugang nicht verfügbar.",
             )}
           </p>
         ) : !status.publicKey ? (
@@ -419,6 +439,7 @@ export function WorkspaceAppSettings({
             {t(
               "Für Mitteilungen auf iPhone und iPad öffne zuerst die App vom Home-Bildschirm.",
               "To get notifications on iPhone or iPad, open the app from your Home Screen first.",
+              "Für Mitteilungen auf iPhone und iPad öffnen Sie zuerst die App vom Home-Bildschirm.",
             )}
           </p>
         ) : device && !device.canPush ? (
@@ -426,6 +447,7 @@ export function WorkspaceAppSettings({
             {t(
               "Dein Browser unterstützt hier keine Web-Mitteilungen.",
               "Web notifications are unavailable in this browser.",
+              "Ihr Browser unterstützt hier keine Web-Mitteilungen.",
             )}
           </p>
         ) : (
@@ -435,10 +457,12 @@ export function WorkspaceAppSettings({
                 ? t(
                     "Erlaube Mitteilungen für diese App in den iPhone- oder iPad-Einstellungen.",
                     "Allow this app to send notifications in your iPhone or iPad settings.",
+                    "Erlauben Sie Mitteilungen für diese App in den iPhone- oder iPad-Einstellungen.",
                   )
                 : t(
                     "Erlaube Mitteilungen für diese Website in deinen Browser-Berechtigungen.",
                     "Allow notifications for this site in your browser permissions.",
+                    "Ihr Browser blockiert Mitteilungen dieser Website. Erlauben Sie sie in seinen Berechtigungen.",
                   )}
             </p>
           )
@@ -450,15 +474,15 @@ export function WorkspaceAppSettings({
             aria-label={t("Benachrichtigungskategorien", "Notification categories")}
           >
             {categoryKeys.map(key => (
-              <label className={styles.category} key={key}>
-                <span>{t(...categories[key])}</span>
+              <label className={cms ? "cms-toggle-row" : styles.category} key={key}>
+                <span className={cms ? "cms-label" : undefined}>{t(...categories[key])}</span>
                 <input
                   type="checkbox"
                   role="switch"
                   checked={preferences[key]}
                   onChange={event => setPreferences({ ...preferences, [key]: event.currentTarget.checked })}
                 />
-                <i aria-hidden="true" />
+                {cms ? <span className="cms-toggle" aria-hidden="true" /> : <i aria-hidden="true" />}
               </label>
             ))}
           </fieldset>
@@ -466,12 +490,7 @@ export function WorkspaceAppSettings({
         {(showEnable || status?.enabled) && (
           <div className={styles.pushActions}>
             {showEnable && (
-              <button
-                className={styles.primary}
-                type="button"
-                disabled={Boolean(pending)}
-                onClick={() => void enable()}
-              >
+              <button className={look.primary} type="button" disabled={Boolean(pending)} onClick={() => void enable()}>
                 {pending === "enable"
                   ? t("Wird aktiviert …", "Enabling…")
                   : t("Mitteilungen aktivieren", "Enable notifications")}
@@ -479,7 +498,7 @@ export function WorkspaceAppSettings({
             )}
             {status?.enabled && (
               <button
-                className={styles.secondary}
+                className={look.secondary}
                 type="button"
                 disabled={Boolean(pending)}
                 onClick={() => void disable()}
@@ -489,7 +508,7 @@ export function WorkspaceAppSettings({
             )}
             {status?.enabled && device?.permission === "granted" && (
               <button
-                className={styles.secondary}
+                className={look.secondary}
                 type="button"
                 disabled={Boolean(pending)}
                 onClick={() => void testNotification()}
@@ -501,7 +520,7 @@ export function WorkspaceAppSettings({
             )}
             {status?.enabled && preferenceChanges && (
               <button
-                className={styles.primary}
+                className={look.primary}
                 type="button"
                 disabled={Boolean(pending)}
                 onClick={() => void savePreferences()}
@@ -533,10 +552,11 @@ export function WorkspaceAppSettings({
               {t(
                 "Lerne die Bereiche und App-Einstellungen kennen.",
                 "Get familiar with the workspace and app settings.",
+                "Ein kurzer Rundgang durch die Verwaltung.",
               )}
             </p>
           </div>
-          <button className={styles.secondary} type="button" onClick={onRestartTour}>
+          <button className={look.secondary} type="button" onClick={onRestartTour}>
             {t("Neu starten", "Restart tour")}
           </button>
         </section>

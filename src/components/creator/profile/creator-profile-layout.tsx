@@ -9,13 +9,14 @@ import { ContentLink, SiteInteractionContext } from "@/components/site/editable"
 import { creatorBase, useCreatorCart } from "../shop/cart-state";
 import styles from "./profile.module.css";
 import { useScrollNavigation } from "../motion/creator-motion";
-import { copyrightText } from "@/lib/site-config";
+import { Copyright, useSiteLanguage } from "@/components/site/site-language";
 
 export function CreatorProfileLayout(props: CreatorLayoutProps) {
   return <ProfileShell {...props} />;
 }
 
 function ProfileShell({ cartHref, page, site, editable = false, children }: CreatorLayoutProps) {
+  const { home, say } = useSiteLanguage();
   const [menu, setMenu] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const [resetCount, setResetCount] = useState(0);
@@ -47,7 +48,7 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
           <div className={styles.demoBar} data-creator-demo-topbar="">
             <ContentLink href="/" editable={editable}>
               <ArrowLeft size={14} />
-              {site.footer?.navigationHeading || "Zur Hauptseite"}
+              {site.footer?.navigationHeading || say("Zur Hauptseite", "Back to the main site")}
             </ContentLink>
             <span>{site.legalName}</span>
             <button
@@ -64,22 +65,22 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
                 setResetCount(count => count + 1);
               }}
             >
-              {resetDone ? "Demo zurückgesetzt" : "Demo zurücksetzen"}
+              {resetDone ? say("Demo zurückgesetzt", "Demo reset") : say("Demo zurücksetzen", "Reset demo")}
               <RotateCcw size={13} />
             </button>
           </div>
         )}
         <header className={styles.header} data-creator-profile-header="">
           <ContentLink
-            href={base || "/"}
+            href={base || home}
             editable={editable}
             className={styles.wordmark}
-            label={`${site.name} – Startseite`}
+            label={`${site.name} – ${say("Startseite", "Home")}`}
           >
             {site.name}
             <Zap size={24} fill="currentColor" strokeWidth={1} />
           </ContentLink>
-          <nav className={styles.nav} aria-label="Creator-Navigation">
+          <nav className={styles.nav} aria-label={say("Creator-Navigation", "Creator navigation")}>
             {site.navigation.map(item => (
               <ContentLink
                 key={item.href}
@@ -99,7 +100,7 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
                 href={cartDestination}
                 editable={editable}
                 className={styles.cart}
-                label={`${isolated ? "Demo-Warenkorb" : "Warenkorb"}, ${count} Artikel`}
+                label={`${isolated ? say("Demo-Warenkorb", "Demo cart") : say("Warenkorb", "Cart")}, ${count} ${say("Artikel", count === 1 ? "item" : "items")}`}
               >
                 <ShoppingBag size={20} />
                 <span key={count}>{count}</span>
@@ -110,7 +111,7 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
               className={styles.menuButton}
               data-creator-profile-menu=""
               type="button"
-              aria-label={menu ? "Menü schließen" : "Menü öffnen"}
+              aria-label={menu ? say("Menü schließen", "Close menu") : say("Menü öffnen", "Open menu")}
               aria-expanded={menu}
               aria-controls="mika-menu"
               onClick={() => setMenu(!menu)}
@@ -120,7 +121,11 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
           </div>
         </header>
         {menu && (
-          <nav id="mika-menu" className={styles.mobileNav} aria-label="Mobile Creator-Navigation">
+          <nav
+            id="mika-menu"
+            className={styles.mobileNav}
+            aria-label={say("Mobile Creator-Navigation", "Mobile creator navigation")}
+          >
             {site.navigation.map(item => (
               <div key={item.href} onClick={() => setMenu(false)}>
                 <ContentLink href={item.href} editable={editable}>
@@ -131,7 +136,7 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
             ))}
             {isolated && (
               <ContentLink href={`${base}/cms`} editable={editable}>
-                Diese Website bearbeiten
+                {say("Diese Website bearbeiten", "Edit this website")}
                 <ArrowUpRight size={22} />
               </ContentLink>
             )}
@@ -143,7 +148,7 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
       </Main>
       <footer className={styles.footer}>
         <div className={styles.footerTop}>
-          <ContentLink href={base || "/"} editable={editable} className={styles.footerBrand}>
+          <ContentLink href={base || home} editable={editable} className={styles.footerBrand}>
             {site.footer?.brandText || site.name}
             <Zap fill="currentColor" strokeWidth={1} />
           </ContentLink>
@@ -156,7 +161,9 @@ function ProfileShell({ cartHref, page, site, editable = false, children }: Crea
         </div>
         <p>{site.footerText}</p>
         <div className={styles.footerBottom}>
-          <span>{copyrightText(site)}</span>
+          <span>
+            <Copyright site={site} />
+          </span>
           <div>
             <FooterLegalLinks site={site} editable={editable} />
             <FooterCookieSettings site={site} slug={page.slug} editable={editable} />

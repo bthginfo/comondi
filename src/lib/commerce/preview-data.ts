@@ -1,6 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { canonicalUrl, publishedContent } from "../content";
+import { rateLimit } from "../db";
+import { apiError, ipKey } from "../http";
 import { getBusinessSettings, renderConfiguredPdf } from "../business/service";
 import { productCopy } from "./route-pages";
 import { commerceEmail, type CommerceMailKind } from "./email";
@@ -46,8 +48,14 @@ export async function checkoutExample(language: SiteLanguage, query: DemoQuery) 
   return { site: content.config, product, title, quantity, unitPrice, total, params, method, orderId: "DEMO-1042" };
 }
 
-export async function previewInvoice(language: SiteLanguage, query: DemoQuery) {
+export async function previewInvoice(language: SiteLanguage, query: DemoQuery, request: Request): Promise<Response> {
   const [example, settings] = await Promise.all([checkoutExample(language, query), getBusinessSettings()]);
+  try {
+    // Every call renders a PDF.
+    await rateLimit(ipKey(request, "invoice-preview"), 20, 15 * 60);
+  } catch (error) {
+    return apiError(error, language);
+  }
   const english = language === "en";
   const bytes = await renderConfiguredPdf(
     {
@@ -55,6 +63,7 @@ export async function previewInvoice(language: SiteLanguage, query: DemoQuery) {
       number: "DEMO-1042",
       title: english ? "Example purchase" : "Beispielbestellung",
       issuedAt: "2026-11-22T12:00:00.000Z",
+      serviceDate: english ? "22/11/2026" : "22.11.2026",
       preview: true,
       language,
       priceMode: "gross",

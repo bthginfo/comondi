@@ -82,7 +82,7 @@
       "titleEn": "Three things to remember.",
       "usage": "WANN: Kernbotschaften vor dem Abschluss wiederholen. Höchstens drei, Klick für Klick.",
       "usageEn": "WHEN: Repeat the key messages before closing. Three at most, click by click.",
-      "script": "layout: bullets\neyebrow: Zum Mitnehmen\neyebrow@en: Key takeaways\ntitle: Drei Dinge, die bleiben sollen.\ntitle@en: Three things to remember.\nitems:\n  - icon: speed\n    title: Neun statt 21 Tage\n    title@en: Nine instead of 21 days\n    text: Der Pilot hat es gezeigt.\n    text@en: The pilot has proven it.\n  - icon: euro\n    title: Amortisiert in 18 Monaten\n    title@en: Pays back in 18 months\n    text: Bei vorsichtiger Rechnung.\n    text@en: On a conservative estimate.\n  - icon: flag\n    title: Entscheidung bis Mai\n    title@en: Decision by May\n    text: Damit der Rollout im Herbst startet.\n    text@en: So the rollout starts in autumn."
+      "script": "layout: bullets\neyebrow: Zum Mitnehmen, mit Beispielwerten\neyebrow@en: Key takeaways, with sample values\ntitle: Drei Dinge, die bleiben sollen.\ntitle@en: Three things to remember.\nitems:\n  - icon: speed\n    title: Neun statt 21 Tage\n    title@en: Nine instead of 21 days\n    text: Der Pilot hat es gezeigt.\n    text@en: The pilot has proven it.\n  - icon: euro\n    title: Amortisiert in 18 Monaten\n    title@en: Pays back in 18 months\n    text: Bei vorsichtiger Rechnung.\n    text@en: On a conservative estimate.\n  - icon: flag\n    title: Entscheidung bis Mai\n    title@en: Decision by May\n    text: Damit der Rollout im Herbst startet.\n    text@en: So the rollout starts in autumn."
     },
     {
       "id": "call-to-action",

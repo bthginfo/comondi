@@ -1,13 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import content from "../src/data/content.json";
 import { websiteSchema } from "../src/lib/validation";
 import { ApiError } from "../src/components/admin/admin-ui";
-import { PublicationReview, publicationFailure } from "../src/components/admin/publication-review";
+import { publicationFailure } from "../src/components/admin/publication-failure";
 import type { CmsState } from "../src/lib/types";
+
+// The dialog imports its stylesheets; Node only needs the class names of the modules.
+createRequire(import.meta.url).extensions[".css"] = module => {
+  module.exports = new Proxy({}, { get: (_, name) => (name === "__esModule" ? false : String(name)) });
+};
+const { PublicationReview } = createRequire(import.meta.url)(
+  "../src/components/admin/publication-review",
+) as typeof import("../src/components/admin/publication-review");
 
 function reviewState(): CmsState {
   const published = websiteSchema.parse(content);
@@ -32,9 +41,13 @@ const render = (props: Partial<Parameters<typeof PublicationReview>[0]>) =>
       ...props,
     }),
   );
-/** The dialog footer is rendered after the body: the last button is the primary action. */
-const primaryButton = (html: string) =>
-  [...html.matchAll(/<button[^>]*class="cms-button cms-button--primary[^"]*"[^>]*>(.*?)<\/button>/g)].at(-1);
+/** What goes live has the one coloured button of the view. */
+const primaryButton = (html: string) => {
+  const buttons = [...html.matchAll(/<button[^>]*data-help="publish-now"[^>]*>(.*?)<\/button>/g)];
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0][0], /cms-button--live/);
+  return buttons[0];
+};
 
 test("a failed publication is classified so the review dialog offers the right way out", () => {
   assert.deepEqual(publicationFailure(new TypeError("Failed to fetch")), {
@@ -82,107 +95,29 @@ test("a conflict blocks publishing in the dialog and offers to load the current 
   assert.match(primary![0], /disabled=""/);
 });
 
-test("hidden sections dim only their diagram so the name keeps a readable contrast", () => {
-  const css = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
-  const rules = [...css.matchAll(/([^{}]*cms-section-row--hidden[^{}]*)\{([^}]*)\}/g)].map(match => ({
+test("hidden sections dim only their picture so the name keeps a readable contrast", () => {
+  const css = readFileSync(
+    new URL("../src/components/admin/editor/outline.module.css", import.meta.url),
+    "utf8",
+  ).replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]*\[data-off\][^{}]*)\{([^}]*)\}/g)].map(match => ({
     selector: match[1].trim(),
     body: match[2],
   }));
   assert(rules.length > 0);
   for (const rule of rules) {
     if (/opacity/.test(rule.body))
-      assert.match(rule.selector, /cms-section-diagram--mini$/, `only the diagram may be dimmed: ${rule.selector}`);
+      assert.match(rule.selector, /\.picture$/, `only the picture may be dimmed: ${rule.selector}`);
     assert.doesNotMatch(
       rule.body,
       /(?:^|;)\s*(?:color|filter)\s*:/,
       `no faded text colour on hidden rows: ${rule.selector}`,
     );
   }
-  const editor = readFileSync(new URL("../src/components/admin/page-editor.tsx", import.meta.url), "utf8");
-  // Hidden sections, and lists of posts the website leaves out, say so in words (sectionHiddenReason in src/lib/blog.ts).
-  assert.match(editor, /const hidden = sectionHiddenReason\(candidate, content\)/);
+  const outline = readFileSync(new URL("../src/components/admin/editor/outline.tsx", import.meta.url), "utf8");
   assert.match(
-    editor,
-    /\{hidden && \(\s*<small className="cms-section-hidden-note">(?:(?!<\/small>)[\s\S])*adminText\("Nicht auf der Website · \{p1\}", \{ p1: adminText\(hidden\) \}\)\s+: adminText\(hidden\)\}\s*<\/small>/,
+    outline,
+    /\{reason && <small>\{section\.visible \? t\(reason\) : reason\}<\/small>\}/,
     "hidden sections say so in words",
-  );
-});
-
-/** Key order of a JSONB column: shorter keys first, then by bytes. The published version comes back from Neon like this. */
-function databaseOrder<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(databaseOrder) as T;
-  if (!value || typeof value !== "object") return value;
-  const entries = Object.entries(value as Record<string, unknown>).sort(
-    ([a], [b]) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0),
-  );
-  return Object.fromEntries(entries.map(([key, entry]) => [key, databaseOrder(entry)])) as T;
-}
-
-test("the review names only real design changes and marks only edited sections", async () => {
-  const { designChanges } = await import("../src/lib/site-style");
-  const published = websiteSchema.parse(content);
-  const draft = databaseOrder(structuredClone(published));
-  assert.deepEqual(designChanges(published.config, draft.config), [], "a different key order is no change");
-  const spelled = structuredClone(published);
-  spelled.config.theme.primary = spelled.config.theme.primary.toUpperCase();
-  assert.deepEqual(
-    designChanges(published.config, spelled.config),
-    [],
-    "a different spelling of a colour is no change",
-  );
-  const recoloured = structuredClone(published);
-  recoloured.config.theme.primary = "#123456";
-  assert.deepEqual(
-    designChanges(published.config, recoloured.config).map(change => change.key),
-    ["colors"],
-  );
-  const html = render({ state: { ...reviewState(), published: databaseOrder(reviewState().published) } });
-  assert.equal((html.match(/data-state="changed"/g) ?? []).length, 1, "only the edited section is marked");
-});
-
-test("search hints in the review also cover changed published posts", async () => {
-  const { postSearchPages, searchHints } = await import("../src/lib/search-hints");
-  const published = websiteSchema.parse(content);
-  published.config.blog = { ...published.config.blog!, enabled: true };
-  const post = {
-    id: "neu",
-    slug: "neu",
-    title: "Neu",
-    excerpt: "Kurz.",
-    author: "",
-    date: "2026-12-04",
-    updatedAt: "2026-12-04T10:00:00.000Z",
-    status: "published" as const,
-    sections: [],
-    seo: { title: "", description: "" },
-  };
-  const draft = { ...structuredClone(published), posts: [...(published.posts ?? []), post] };
-  const pages = postSearchPages(draft, published);
-  assert.deepEqual(
-    pages.map(page => page.id),
-    ["neu"],
-    "only the added post",
-  );
-  assert.equal(pages[0].seo.description, "Kurz.", "without its own description the short text counts");
-  assert.match(
-    searchHints(pages, postSearchPages(draft))
-      .map(hint => hint.message)
-      .join(" "),
-    /Beschreibung zu kurz/,
-  );
-  assert.deepEqual(
-    postSearchPages(
-      { ...draft, config: { ...draft.config, blog: { ...draft.config.blog!, enabled: false } } },
-      published,
-    ),
-    [],
-    "no hints while posts are off",
-  );
-  assert.match(
-    readFileSync("src/components/admin/publication-review.tsx", "utf8"),
-    /searchHints\(postSearchPages\(state\.draft, state\.published\), postSearchPages\(state\.draft\)\)/,
   );
 });

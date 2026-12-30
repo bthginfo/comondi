@@ -4,5 +4,27 @@
 import { adminCoreEnglish } from "./core.en";
 import { adminModuleEnglish } from "./modules.en";
 import { adminHelpGuideEnglish } from "./help-guides.en";
+import { adminFrameEnglish } from "./frame.en";
+import { adminAreaEnglish } from "./areas.en";
+import { adminMotifEnglish } from "./motifs.en";
+import { adminPeopleEnglish } from "./people.en";
+import { adminDayEnglish } from "./day.en";
+import { adminShopEnglish } from "./shop.en";
+import { adminEditorEnglish } from "./editor.en";
+import { adminStudioEnglish } from "./studio.en";
+import { comondiEnglish } from "./comondi.en";
 
-export const adminWorkspaceEnglish = [adminCoreEnglish, adminModuleEnglish, adminHelpGuideEnglish] as const;
+export const adminWorkspaceEnglish = [
+  adminCoreEnglish,
+  adminModuleEnglish,
+  adminHelpGuideEnglish,
+  adminFrameEnglish,
+  adminAreaEnglish,
+  adminMotifEnglish,
+  adminPeopleEnglish,
+  adminDayEnglish,
+  adminShopEnglish,
+  adminEditorEnglish,
+  adminStudioEnglish,
+  comondiEnglish,
+] as const;

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import type { SiteConfig } from "@/lib/types";
+import type { SiteConfig, SiteLanguage } from "@/lib/types";
 import { SiteInteractionContext } from "@/components/site/editable";
 
 export interface DemoCartLine {
@@ -88,7 +88,8 @@ export function CreatorCartProvider({ site, children }: { site: SiteConfig; chil
     setState(restored);
     readyRef.current = true;
     setReady(true);
-  }, [key]); // Catalog is a published snapshot for the lifetime of this provider.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalogue is a published snapshot; a new array must not restore the cart again
+  }, [key]);
   const change = (update: (current: CartState) => CartState) => {
     if (!readyRef.current) return;
     const next = update(stateRef.current);
@@ -162,7 +163,9 @@ export function CreatorCartProvider({ site, children }: { site: SiteConfig; chil
 }
 
 export const useCreatorCart = () => useContext(CartContext);
-export const creatorMoney = (cents: number) =>
-  new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100);
+export const creatorMoney = (cents: number, language: SiteLanguage = "de") =>
+  new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", { style: "currency", currency: "EUR" }).format(
+    cents / 100,
+  );
 export const creatorBase = (site: SiteConfig, isolated = true) =>
   isolated ? (site.modules?.creator?.demoBasePath || "/demo/creator").replace(/\/$/, "") : "";

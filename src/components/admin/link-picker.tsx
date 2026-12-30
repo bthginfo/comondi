@@ -6,6 +6,7 @@ import { Check, ChevronDown, FileText, Globe, Hash, Link2, Mail, Phone, Unlink }
 import type { Section } from "@/lib/types";
 import { Button, Field, Input, Modal, Notice, SearchField, Select } from "./admin-ui";
 import { CurrentPageContext, SourcesContext, type LinkPage, type LinkSources } from "./link-sources";
+import styles from "./link-picker.module.css";
 
 type LinkKind = "page" | "section" | "address" | "email" | "phone" | "none";
 const anchorFor = (section: Section) => section.anchor || section.id;
@@ -90,18 +91,19 @@ export function LinkPicker({
   const description = describeLink(value, sources, pageId, adminText);
   const Icon = description.icon;
   return (
-    <div className="cms-link-picker">
+    <div className={styles.picker}>
       <button
         type="button"
-        className="cms-link-picker-trigger"
+        className={styles.trigger}
+        data-empty={value && value !== "#" ? undefined : ""}
         disabled={disabled}
         title={adminText("{p1} auswählen", { p1: adminText(label) })}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <Icon size={18} aria-hidden="true" />
+        <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
         <span>
-          <strong>{description.title}</strong> <small>{description.detail}</small>
+          <strong>{description.title}</strong> {value && value !== "#" && <small>{description.detail}</small>}
         </span>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
@@ -234,7 +236,7 @@ function LinkTargetDialog({
         </>
       }
     >
-      <div className="cms-link-target-modes" role="group" aria-label={adminText("Art des Linkziels")}>
+      <div className={styles.modes} role="group" aria-label={adminText("Art des Linkziels")}>
         {modes
           .filter(mode => allowEmpty || mode.value !== "none")
           .map(mode => (
@@ -244,12 +246,12 @@ function LinkTargetDialog({
               aria-pressed={kind === mode.value}
               onClick={() => changeKind(mode.value)}
             >
-              <mode.icon size={17} aria-hidden="true" />
+              <mode.icon size={17} strokeWidth={1.7} aria-hidden="true" />
               {adminText(mode.label)}
             </button>
           ))}
       </div>
-      <div className="cms-link-target-content">
+      <div className={styles.content}>
         {(kind === "page" || kind === "section") && (
           <>
             {sources.pages.length > 8 && (
@@ -278,7 +280,7 @@ function LinkTargetDialog({
               </Select>
             </Field>
             {!pages.length && (
-              <p className="cms-link-empty">
+              <p className={styles.empty}>
                 {adminText("Keine passende Seite gefunden. Versuchen Sie einen anderen Suchbegriff.")}
               </p>
             )}
@@ -296,14 +298,14 @@ function LinkTargetDialog({
                   </Select>
                 </Field>
               ) : (
-                <p className="cms-link-empty">
+                <p className={styles.empty}>
                   {adminText(
                     "Diese Seite enthält noch keine sichtbaren Abschnitte. Sie können die ganze Seite verlinken.",
                   )}
                 </p>
               ))}
             {kind === "page" && selectedPage && sections.length > 0 && (
-              <Button className="cms-link-choose-section" onClick={() => changeKind("section")}>
+              <Button onClick={() => changeKind("section")}>
                 <Hash size={16} />
                 {adminText("Optional: Abschnitt auf dieser Seite wählen")}
               </Button>
@@ -345,7 +347,7 @@ function LinkTargetDialog({
           </Field>
         )}
         {kind === "none" && (
-          <div className="cms-link-none">
+          <div className={styles.none}>
             <Unlink size={28} aria-hidden="true" />
             <p>
               {adminText(
@@ -356,7 +358,7 @@ function LinkTargetDialog({
         )}
         {(kind === "page" || kind === "section") && selectedPage?.warning && <Notice>{selectedPage.warning}</Notice>}
         {target && (
-          <div className="cms-link-target-preview" aria-live="polite" aria-atomic="true">
+          <div className={styles.target} aria-live="polite" aria-atomic="true">
             <span id={`${id}-preview`}>{adminText("Gewähltes Ziel")}</span>
             <strong>{target}</strong>
           </div>
@@ -367,12 +369,23 @@ function LinkTargetDialog({
   );
 }
 
+/** Where a link leads, in words: the page, the section or the address. Nothing for a link without a target. */
+export function useLinkName(value: string): string | undefined {
+  const { t } = useAdminLanguage();
+  const sources = useContext(SourcesContext);
+  const currentPageId = useContext(CurrentPageContext);
+  return value && value !== "#" ? describeLink(value, sources, currentPageId, t).title : undefined;
+}
+
 export function CanvasLinkDialog({
   value = "",
+  allowEmpty = true,
   onClose,
   onSelect,
 }: {
   value?: string;
+  /** false where an entry without a target makes no sense, for example in the menu. */
+  allowEmpty?: boolean;
   onClose: () => void;
   onSelect: (value: string) => void;
 }) {
@@ -383,7 +396,7 @@ export function CanvasLinkDialog({
       value={value}
       sources={sources}
       currentPageId={currentPageId}
-      allowEmpty
+      allowEmpty={allowEmpty}
       onClose={onClose}
       onSelect={onSelect}
     />

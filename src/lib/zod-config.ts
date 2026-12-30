@@ -3,7 +3,8 @@ import { z } from "zod";
 // wherever a client bundle validates with zod (the CMS, public demos).
 import de from "zod/v4/locales/de.js";
 
-// German default messages for every schema. Explicit messages in a schema still take precedence.
+// German default messages for every schema of the server (validation.ts loads this file). Explicit messages in a schema
+// still take precedence. Without it, limits read like "Too small: expected number to be >=7".
 z.config(de());
 z.config({
   customError: issue => {
@@ -34,67 +35,3 @@ z.config({
     return undefined;
   },
 });
-
-const fieldLabels: Record<string, string> = {
-  heading: "Überschrift",
-  subheading: "Dachzeile",
-  text: "Text",
-  title: "Titel",
-  label: "Beschriftung",
-  meta: "Zusatzangabe",
-  href: "Linkziel",
-  primaryLabel: "Erste Schaltfläche",
-  primaryHref: "Linkziel der ersten Schaltfläche",
-  secondaryLabel: "Zweite Schaltfläche",
-  secondaryHref: "Linkziel der zweiten Schaltfläche",
-  caption: "Bildunterschrift",
-  quote: "Zitat",
-  attribution: "Zusatzzeile",
-  alt: "Bildbeschreibung",
-  src: "Bildadresse",
-  email: "E-Mail-Adresse",
-  phone: "Telefonnummer",
-  description: "Beschreibung",
-  slug: "Seitenadresse",
-  anchor: "Sprungmarke",
-  name: "Name",
-  tagline: "Leitsatz",
-  address: "Adresse",
-  city: "Ort",
-  postalCode: "Postleitzahl",
-  legalName: "Firmenname",
-  footerText: "Fußzeilentext",
-  siteUrl: "Website-Adresse",
-  host: "SMTP-Server",
-  from: "Absenderadresse",
-  to: "Empfängeradresse",
-  user: "SMTP-Benutzername",
-  retentionDays: "Aufbewahrungsfrist",
-  note: "Notiz",
-};
-const counted: Record<string, string> = {
-  pages: "Seite",
-  sections: "Abschnitt",
-  items: "Eintrag",
-  navigation: "Navigationspunkt",
-  columns: "Spalte",
-  links: "Link",
-  posts: "Beitrag",
-};
-
-/** Names the affected CMS field for a validation issue, e.g. "Seite 3 · Abschnitt 2 · Überschrift". */
-export function issueLocation(path: readonly PropertyKey[]): string {
-  const parts: string[] = [];
-  for (let index = 0; index < path.length; index++) {
-    const key = path[index],
-      position = path[index + 1];
-    if (typeof key === "string" && key in counted && typeof position === "number") {
-      parts.push(`${counted[key]} ${position + 1}`);
-      index++;
-    } else if (key === "seo") parts.push("Suchmaschinen");
-    else if (key === "image") parts.push("Bild");
-  }
-  const field = path.at(-1);
-  if (typeof field === "string" && field in fieldLabels) parts.push(fieldLabels[field]);
-  return parts.join(" · ");
-}

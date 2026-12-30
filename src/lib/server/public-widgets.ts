@@ -15,7 +15,7 @@ export const cachedAvailability = unstable_cache(
   ["ws-consultations-public-v1", databaseCacheNamespace],
   { tags: [consultationsTag], revalidate: 60 },
 );
-export const cachedCatalog = unstable_cache(() => publicCatalog(), ["ws-commerce-catalog-v1", databaseCacheNamespace], {
+export const cachedCatalog = unstable_cache(() => publicCatalog(), ["ws-commerce-catalog-v2", databaseCacheNamespace], {
   tags: [catalogTag],
   revalidate: 60,
 });

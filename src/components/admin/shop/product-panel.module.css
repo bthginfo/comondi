@@ -1,0 +1,115 @@
+/* One product in the panel beside the wall (product-panel.tsx). */
+.product {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fields {
+  display: grid;
+  gap: 18px;
+}
+.product :global(.cms-field) {
+  margin: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pair > :only-child {
+  grid-column: 1 / -1;
+}
+.note.note {
+  margin: -10px 0 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.switches {
+  padding-block: 14px;
+  border-block: 1px solid var(--cms-line);
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: -10px;
+  color: var(--cms-accent-text);
+  font-size: 15px;
+  font-weight: 560;
+  list-style: none;
+  cursor: pointer;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 10px;
+  border: solid currentcolor;
+  border-width: 0 1.8px 1.8px 0;
+  rotate: 45deg;
+}
+.more[open] > summary::after {
+  margin-top: 4px;
+  rotate: 225deg;
+}
+.more > summary:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--cms-ring);
+}
+.more > div {
+  display: grid;
+  gap: 18px;
+  padding-top: 8px;
+}
+.file {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--cms-r-md);
+  background: var(--cms-fill);
+}
+.file > :is(h3, p) {
+  margin: 0;
+}
+.file > h3 {
+  display: flex;
+  gap: 9px;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.file > h3 > svg {
+  flex: none;
+  margin-top: 1px;
+}
+.file > p {
+  margin-top: -8px;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+}
+.file > :global(.cms-field) {
+  width: 100%;
+}
+.remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+.remove > :global(.cms-button) {
+  margin-left: -14px;
+  color: var(--cms-danger);
+}
+.remove > small {
+  color: var(--cms-muted);
+  font-size: 13px;
+}

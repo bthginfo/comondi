@@ -21,7 +21,7 @@ Die Vorlage steht in `profiles/creator-journey.json`. `createJourneyContent()` e
 
 Die Vorschautexte sind zusätzlich direkt bearbeitbar. Das CMS zeigt den ruhigen Ergebniszustand, ohne Timer oder Scrollstrecke. Die Tags `journey` und `event`, `shop` oder `kit` bestimmen nur den gewählten Beispielaufbau. Ein Eintrag mit dem Tag `ui` enthält die normalen Bedienungsbeschriftungen und wird nicht als Auswahl angezeigt.
 
-Die neutrale Grafik wurde als native Oberfläche für den Starter entwickelt. Es wurden keine Kundenbilder, Kantiq-Markenbestandteile, Anbieterzugänge oder Geschäftsdatensätze übernommen. Optionale eigene Fotos werden über die bestehende Mediathek gepflegt.
+Die neutrale Grafik wurde als native Oberfläche für den Starter entwickelt. Es wurden keine Kundenbilder, fremden Markenbestandteile, Anbieterzugänge oder Geschäftsdatensätze übernommen. Optionale eigene Fotos werden über die bestehende Mediathek gepflegt.
 
 ## Bewegung und Bedienung
 

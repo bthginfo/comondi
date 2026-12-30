@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "projectName": "NACHTFUNK",
+  "audience": "Menschen in Leipzig, die Live-Elektronik, Klangkunst und kleine Konzertorte entdecken.",
+  "offer": "Ein unabhängiges Konzertprogramm mit drei Abenden im Januar, vollständigen Laufzeiten und Informationen zum Spielort. Reihe, Spielort, Acts und alle Termine sind fiktive Beispieldaten.",
+  "style": "Der Auftakt ist eine schwarzgelbe Plattenhülle mit schmaler Plakatschrift. Das marmorierte Vinyl lässt sich lautlos in drei Rhythmen anschlagen. Der helle Spielplan stellt Datum und Uhrzeit auf dieselbe Achse. Das erste Konzertblatt wechselt zur gelben Fläche und zur Nahaufnahme des Live-Sets.",
+  "hero": {
+    "heading": "Tiefer\nTakt.",
+    "text": "Sela Kern am modularen Synthesizer, Jaro Voss am Schlagzeug. Zwei Live-Sets zwischen Dub und gebrochenen Rhythmen."
+  },
+  "colors": { "primary": "#171814", "accent": "#e8f538", "background": "#f3f1e7" },
+  "pages": ["Programm", "Tiefer Takt", "Rauschwerk", "Feldlinien", "Spielort"],
+  "functions": ["CMS", "Spielplan", "Konzertdetails"],
+  "assets": ["media/signalpressung.webp – eigens erzeugtes Vinylmotiv", "media/schalthalle-set.webp – inszenierte, generierte Bühnenaufnahme", "media/tiefer-takt.webp – eigens generierte Spulengrafik der Reihe"],
+  "voice": "Aus Sicht der Programmredaktion. Künstler, Spielzeiten, Preis und Zugang konkret nennen."
+}

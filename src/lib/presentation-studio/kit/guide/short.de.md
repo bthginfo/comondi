@@ -34,6 +34,7 @@ notes: |
 ```
 
 - Kopfblock ganz oben zwischen zwei Zeilen `---`: `title`, `subtitle`, `lang` (`de` oder `en`).
+- Neue Präsentation: im Kopfblock zusätzlich `design: canvas` (große Schrift, ruhige Flächen, Fotos bis an den Rand) und nach Wunsch `mode: light`. Beim Überarbeiten den Kopfblock lassen, wie er ist.
 - Jede Folie beginnt mit `layout:` und endet vor einer Zeile `---`.
 - Felder: `feld: Wert`, am Zeilenanfang, klein geschrieben, englische Feldnamen wie unten.
 - Listen: `items:` und darunter `  - title: …`; weitere Felder desselben Eintrags mit vier Leerzeichen darunter.

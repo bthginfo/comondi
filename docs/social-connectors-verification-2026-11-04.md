@@ -27,7 +27,7 @@ Die zusätzlichen nativen Clients waren bereits vorhanden. Die Prüfung hat ihre
 
 ## Einrichtung pro Kundenprojekt
 
-Unter **Einstellungen → Allgemein** Social-Studio und Post-Planer ausdrücklich einschalten und den Entwurf speichern. Danach im Planer **Kanäle verbinden** öffnen. App-Daten liegen ausschließlich verschlüsselt im eigenen privaten CMS; jedes Ziel wird vom jeweiligen Inhaber autorisiert und separat ausgewählt. Bluesky verwendet ein eigenes App-Passwort statt einer Developer-App.
+Unter **Einstellungen → Funktionen** Social-Studio und Post-Planer ausdrücklich einschalten und den Entwurf speichern. Danach im Planer **Kanäle verbinden** öffnen. App-Daten liegen ausschließlich verschlüsselt im eigenen privaten CMS; jedes Ziel wird vom jeweiligen Inhaber autorisiert und separat ausgewählt. Bluesky verwendet ein eigenes App-Passwort statt einer Developer-App.
 
 Anbieter-App und nötige Produkte/Rechte, gegebenenfalls App Review und Zielkonto sind getrennte Schritte. Für den Hintergrundversand sind der eigene private Medienspeicher, eine eigene HTTPS-Adresse und der tatsächliche Queue-Trigger nötig. Die Serverfreigabe SOCIAL_PUBLISHING_QUEUE_ENABLED bleibt bis zur eigenen Einrichtung aus. Ein gespeicherter Termin, App-Daten oder eine konstruierte Login-Adresse sind keine bestätigte Verbindung und keine Inhaltsfreigabe.
 

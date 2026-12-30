@@ -1,0 +1,67 @@
+/* The two forms of the visitor statistics (visit-filter.tsx, visit-setup.tsx). */
+.form.form {
+  display: grid;
+  gap: 20px;
+}
+.form.form :global(:is(.cms-field, .cms-toggle-row)) {
+  margin: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.goals {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--cms-line);
+}
+.form .goals > h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 620;
+}
+.form :is(.goals, .erase) > p {
+  max-width: 58ch;
+  margin: -6px 0 4px;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  justify-self: stretch;
+}
+.goal > .address {
+  grid-column: 2;
+}
+.erase {
+  padding-top: 14px;
+  border-top: 1px solid var(--cms-line);
+}
+.erase > p {
+  margin-top: 0 !important;
+}
+.erase > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .goal {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: 10px;
+  }
+  .goal > :nth-child(2) {
+    grid-row: 2;
+  }
+  .goal > .address {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}

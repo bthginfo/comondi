@@ -31,7 +31,7 @@
 .intro > h1,
 .intro > h2,
 .intro > h3 {
-  font-family: var(--kc-headline-font, "Barlow Condensed"), sans-serif;
+  font-family: var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"), sans-serif;
   font-weight: 700;
   font-size: clamp(54px, 7.5vw, 108px);
   line-height: 0.9;
@@ -245,6 +245,7 @@
   padding: 10px 12px 11px;
   font:
     700 clamp(16px, 2.15cqw, 28px)/0.95 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   letter-spacing: -0.01em;
   text-transform: uppercase;

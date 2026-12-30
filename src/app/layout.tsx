@@ -9,9 +9,10 @@ export const metadata: Metadata = {
   referrer: "strict-origin-when-cross-origin",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#060a15" };
-// The root layout reads no request data, so public pages stay static and are served from the CDN.
-// English pages and the private workspaces set their document language on the page (DocumentLanguage, AdminLanguageProvider).
-// Fonts are preloaded by the pages (src/lib/font-preload.ts, comondi.tsx), not here: each page preloads only the faces it shows.
+// The root layout reads no request data (no headers(), no cookies()), so public pages are prerendered and served from
+// the CDN. English pages set their document language on the page (DocumentLanguage), the CMS and the members area
+// through AdminLanguageProvider. tests/static-public-pages.test.ts keeps it that way.
+// Fonts are preloaded by the pages (src/lib/font-preload.ts), not here: each page preloads only the faces it shows.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de" className={creatorDisplayFont.variable}>

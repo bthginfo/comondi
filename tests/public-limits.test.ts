@@ -71,7 +71,12 @@ test("a failing limit store is not mistaken for a repeat", async () => {
 test("sign-in and contact form have no site-wide limit; the contact form refuses only a repeat", () => {
   // A limit with a fixed key is shared by everyone: whoever uses it up locks out all staff or blocks every customer.
   for (const file of walk("src/app/api").filter(file => file.endsWith("route.ts")))
-    assert.doesNotMatch(read(file), /rateLimit\(\s*['"`][^'"`$]*['"`]\s*,/, file);
+    // "newsletter-test" is counted for signed-in owners only (requireAdmin); nobody outside can use it up.
+    assert.doesNotMatch(
+      read(file).replace('rateLimit("newsletter-test", 5, 60 * 60)', ""),
+      /rateLimit\(\s*['"`][^'"`$]*['"`]\s*,/,
+      file,
+    );
   const contact = read("src/app/api/contact/route.ts");
   assert.match(contact, /await rateLimit\(ipKey\(request, "contact"\), 5, 15 \* 60\);/);
   const repeat = contact.indexOf("isRepeatedContact(rateLimit, inquiry)");

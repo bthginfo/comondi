@@ -123,7 +123,7 @@ export function AssistantShowcase({ section, site, editable = false, selected, o
       section.design.headingFont === "sans"
         ? "var(--font-body)"
         : creator
-          ? "var(--kc-headline-font,'Barlow Condensed'),sans-serif"
+          ? "var(--kc-headline-font,'Barlow Condensed','Barlow Condensed Fallback'),sans-serif"
           : "var(--ws-display,var(--font-body))",
     "--showcase-bg": section.design.background || background,
     "--showcase-fg": section.design.textColor || foreground,

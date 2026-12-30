@@ -1,0 +1,491 @@
+/* The library takes the place of the page: a wall of real sections, beside it the chosen one where it would stand. */
+.library {
+  position: absolute;
+  z-index: 12;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 42%, 720px);
+  overflow: clip;
+  border-radius: inherit;
+  background: var(--cms-sheet);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+  outline: none;
+}
+.shelf {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.head {
+  padding: 22px 28px 0;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.library .title > h2 {
+  margin: 0;
+  font: 620 28px/34px var(--cms-title-font);
+  letter-spacing: -0.028em;
+  color: var(--cms-ink);
+  white-space: nowrap;
+}
+.find {
+  position: relative;
+  flex: 0 1 300px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--cms-fill);
+}
+.find > svg {
+  position: absolute;
+  left: 13px;
+  color: var(--cms-muted);
+  pointer-events: none;
+}
+.library .find > input {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0 40px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: none;
+  color: var(--cms-ink);
+  font: 400 15px/20px var(--cms-font);
+  outline: none;
+  appearance: none;
+}
+.find > input::-webkit-search-cancel-button {
+  display: none;
+}
+.find > input::placeholder {
+  color: var(--cms-muted);
+  opacity: 1;
+}
+.find:focus-within {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -1px;
+}
+.find > button {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cms-muted);
+  cursor: pointer;
+}
+.find > button:hover {
+  background: var(--cms-fill-2);
+  color: var(--cms-ink);
+}
+.purposes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 1px;
+  margin: 12px 0 0 -10px;
+  padding-bottom: 12px;
+}
+.purposes > button {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cms-ink-2);
+  font: 500 14px/20px var(--cms-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.purposes > button:hover {
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+}
+.purposes > button[aria-pressed="true"] {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+}
+.purposes > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+/* The own sections are another source, not one more purpose. */
+.purposes > .own {
+  position: relative;
+  margin-right: 17px;
+}
+.purposes > .own::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  right: -9px;
+  width: 1px;
+  background: var(--cms-line-strong);
+}
+.purposes > .own:only-child {
+  margin-right: 0;
+}
+.purposes > .own:only-child::after {
+  display: none;
+}
+.scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px 28px 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cms-line-strong) transparent;
+}
+.wall > section + section {
+  margin-top: 28px;
+}
+/* Only direct children: the pages in the pictures have headings and lists of their own. */
+.library .wall > section > h3 {
+  margin: 0 0 12px;
+  font: 620 15px/20px var(--cms-font);
+  letter-spacing: 0;
+  color: var(--cms-ink);
+}
+.wall > section > ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wall > section > ul > li {
+  position: absolute;
+  margin: 0;
+}
+.card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cms-ink);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+/* A form taller than its place shows its beginning, a shorter one stands in the middle of the page colour. */
+.picture {
+  display: grid;
+  align-items: safe center;
+  height: var(--picture);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--library-page, var(--cms-sunken));
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+/* A name may take two lines; it is never cut off. */
+.caption {
+  display: block;
+  padding: 8px 2px 0;
+  font: 500 14px/19px var(--cms-font);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  hyphens: auto;
+}
+.card:hover .picture {
+  box-shadow: 0 0 0 1px var(--cms-ink-2);
+}
+.card[aria-pressed="true"] .picture {
+  box-shadow:
+    0 0 0 2px var(--cms-sheet),
+    0 0 0 4px var(--cms-ink-solid);
+}
+.card[aria-pressed="true"] .caption {
+  font-weight: 620;
+}
+.card:focus-visible .picture {
+  box-shadow:
+    0 0 0 2px var(--cms-sheet),
+    0 0 0 4px var(--cms-ring);
+}
+.none {
+  padding: 40px 0;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 24px;
+}
+.none > p {
+  margin: 0;
+}
+.none button {
+  margin-right: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink);
+  font: 550 15px/24px var(--cms-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- The chosen section in its place ---------- */
+.library:not([data-phone]) {
+  background: linear-gradient(var(--cms-stage) 0 0) right / clamp(340px, 42%, 720px) 100% no-repeat var(--cms-sheet);
+}
+.preview {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, clamp(230px, 46%, 400px));
+  gap: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px;
+  background: var(--cms-stage);
+}
+/* The phone stands below the computer, with the words beside it. */
+.lower {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 22px;
+  min-height: 0;
+}
+.shot {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.lower > .shot {
+  height: 100%;
+  aspect-ratio: 390 / 800;
+}
+.port {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: var(--library-page, var(--cms-sheet));
+  box-shadow: var(--cms-shadow-page);
+  scrollbar-width: none;
+}
+.lower .port {
+  border-radius: 20px;
+}
+.sheet {
+  position: relative;
+}
+.veil {
+  position: absolute;
+  inset-inline: 0;
+  background: color-mix(in srgb, var(--cms-stage) 58%, transparent);
+}
+.edge {
+  position: absolute;
+  inset-inline: 0;
+  border-block: 2px solid var(--cms-ring);
+}
+.about {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.library .words > h3 {
+  margin: 0;
+  font: 620 21px/27px var(--cms-title-font);
+  letter-spacing: -0.02em;
+  color: var(--cms-ink);
+}
+.words > p {
+  margin: 4px 0 0;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.act {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+.act > :last-child {
+  flex: 1 1 auto;
+}
+
+/* ---------- Narrow windows: the wall with one column of pictures more to see ---------- */
+@container cms-editor (max-width: 1080px) {
+  .head {
+    padding-inline: 20px;
+  }
+  .scroll {
+    padding-inline: 20px;
+  }
+  .title {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+}
+
+/* ---------- Phone: the wall is a view of its own, the chosen section the next one ---------- */
+.library[data-phone] {
+  display: block;
+  border-radius: 0;
+}
+.library[data-phone] .shelf {
+  position: absolute;
+  inset: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.library[data-phone] .head {
+  padding: calc(14px + env(safe-area-inset-top)) 16px 0;
+}
+.library[data-phone] .title > h2 {
+  font-size: 23px;
+  line-height: 30px;
+}
+.place {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0 0;
+  color: var(--cms-ink-2);
+}
+.place > strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: 500 15px/22px var(--cms-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cms-ink);
+}
+.place > button:disabled {
+  opacity: 0.3;
+}
+.library[data-phone] .purposes {
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin: 4px -16px 0;
+  padding: 0 10px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.library[data-phone] .purposes > button {
+  flex: 0 0 auto;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 15px;
+}
+.library[data-phone] .purposes > .own::after {
+  top: 13px;
+  bottom: 13px;
+}
+.library[data-phone] .scroll {
+  padding: 4px 16px 24px;
+}
+.library[data-phone] .caption {
+  font-size: 14px;
+}
+.library[data-phone] .foot {
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cms-line);
+  background: var(--cms-sheet);
+}
+.library[data-phone] .find {
+  height: 48px;
+  border-radius: 15px;
+}
+.library[data-phone] .find > input {
+  font-size: 16px;
+}
+.library[data-phone] .find > button {
+  width: 40px;
+  height: 40px;
+}
+.library[data-phone] .preview {
+  position: absolute;
+  inset: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+}
+.library[data-phone] .lower {
+  display: contents;
+}
+.library[data-phone] .shot {
+  height: auto;
+  aspect-ratio: auto;
+}
+.library[data-phone] .shot[data-device="mobile"] {
+  justify-self: center;
+  width: min(100%, 300px);
+}
+.library[data-phone] .about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+}
+.library[data-phone] .act {
+  grid-column: 1 / -1;
+}
+.library[data-phone] .act > * {
+  min-height: 50px;
+}
+.library[data-phone] .act > :first-child {
+  width: 54px;
+  padding: 0;
+}
+.devices {
+  display: flex;
+  align-self: start;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--cms-fill-2);
+}
+.devices > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cms-ink-2);
+}
+.devices > button[aria-pressed="true"] {
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-1);
+}
+@media (forced-colors: active) {
+  .card[aria-pressed="true"] .picture {
+    outline: 3px solid Highlight;
+  }
+  :is(.purposes, .devices) > button[aria-pressed="true"]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

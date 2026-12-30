@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "projectName": "Tonwerk",
+  "audience": "Sammlerinnen, Architekten und Menschen, die sich für handgedrehtes Steinzeug und seine Oberflächen interessieren.",
+  "offer": "Keramische Einzelstücke und kleine Werkserien. Das Werkverzeichnis zeigt eine Form vom Drehprozess bis zur gebrannten Oberfläche.",
+  "style": "Eine keramische Werkstudie wie ein aufgeschlagener Ausstellungskatalog. Das einzelne Gefäß steht freigestellt auf einer durchgehend eisenroten Bildtafel. Das optische Sichtfenster zeigt Glasur und Fußring anhand der redaktionellen Werkfotos. Kreidiges Papier, feine Indexlinien und große Serifentypografie tragen das Werkblatt.",
+  "voice": "Aus dem Atelier schreiben. Formen, Maße, Ton und Glasur konkret benennen.",
+  "hero": {
+    "heading": "Eisenrand.",
+    "text": "Ein Gefäß, zwei Oberflächen. Unter dem matten Eisenrot bleibt der helle Ton mit jeder Drehspur sichtbar."
+  },
+  "colors": {
+    "primary": "#332a24",
+    "accent": "#8d4535",
+    "background": "#f6f1e7"
+  },
+  "pages": ["Werkverzeichnis", "Werkserie Eisenrand", "Impressum", "Datenschutz"],
+  "functions": ["Gefäß im optischen Sichtfenster untersuchen", "Materialansichten wechseln", "Werkblatt öffnen", "Werkbilder im Detail betrachten"],
+  "contentSources": ["Fiktives Atelier. Serie, Werkangaben, Maße und Texte sind eigens erstellte Beispieldaten."],
+  "assets": ["KI-generierte Objektstudie und Detailausschnitte der fiktiven Serie Eisenrand.", "Lokale Werkstattaufnahme aus der neutralen Starter-Mediathek atelier-v2."],
+  "openQuestions": ["Vor einer öffentlichen Nutzung Werkdaten, Bildrechte, Atelieranschrift und Rechtstexte des tatsächlichen Betriebs eintragen."]
+}

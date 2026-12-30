@@ -2,13 +2,15 @@
 
 import { useSectionHeadingLevel } from "../heading-level";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, MapPin, Phone, Search, X } from "lucide-react";
+import { longestCapitals } from "@/lib/capital-fit";
 import type { ContentItem, SectionContent } from "@/lib/types";
 import { EditableChoice, ContentLink, EditableImage, EditableText } from "../editable";
 import { ContentIcon } from "../content-icon";
 import { textWithBreaks } from "../text-wrap";
 import type { VariantSectionProps } from "./types";
+import { isContactPage, useSiteLanguage } from "../site-language";
 
 function useSceneBindings({ section, onChange, editable }: VariantSectionProps) {
   const c = section.content;
@@ -78,10 +80,12 @@ function useSceneBindings({ section, onChange, editable }: VariantSectionProps) 
 }
 
 export function CinematicScene(props: VariantSectionProps) {
+  const { say } = useSiteLanguage();
   const { section, editable, site, portraits = [] } = props;
   const b = useSceneBindings(props);
   const person = (b.c.items === undefined ? portraits : b.c.items).find(item => item.image);
   const isPortrait = /portr[aä]t|portrait/i.test(b.c.image?.alt ?? "");
+  const longest = longestCapitals(b.c.heading);
   return (
     <div className={`iv-cinema${isPortrait ? " iv-cinema--portrait" : ""}`}>
       <div className="iv-cinema-image-plane">
@@ -94,7 +98,10 @@ export function CinematicScene(props: VariantSectionProps) {
         />
       </div>
       <div className="iv-cinema-vignette" aria-hidden="true" />
-      <div className="iv-cinema-type-plane">
+      <div
+        className="iv-cinema-type-plane"
+        style={{ "--iv-word": longest.width.toFixed(2), "--iv-letters": longest.letters } as CSSProperties}
+      >
         {b.text("heading", "h1", "iv-cinema-heading")}
         <span className="iv-cinema-heading iv-cinema-heading-outline" aria-hidden="true">
           {editable ? b.c.heading : textWithBreaks(b.c.heading)}
@@ -137,7 +144,11 @@ export function CinematicScene(props: VariantSectionProps) {
           </ContentLink>
         </div>
       )}
-      <a href={`#${section.id}-filmende`} className="iv-cinema-down" aria-label="Weiter zum Inhalt">
+      <a
+        href={`#${section.id}-filmende`}
+        className="iv-cinema-down"
+        aria-label={say("Weiter zum Inhalt", "Continue to content")}
+      >
         <ArrowDown size={27} strokeWidth={1.2} />
       </a>
       <div className="iv-cinema-baseline">
@@ -151,7 +162,8 @@ export function CinematicScene(props: VariantSectionProps) {
 }
 
 export function CinematicTopicViewport(props: VariantSectionProps) {
-  const { section, editable, sceneImage } = props;
+  const { contact, say } = useSiteLanguage();
+  const { section, editable } = props;
   const b = useSceneBindings(props);
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState("");
@@ -170,7 +182,7 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
     );
   const current = items.find(({ item }) => item.id === activeId) ?? items[0];
   const currentPosition = current ? items.findIndex(({ item }) => item.id === current.item.id) : 0;
-  const visual = current?.item.image ?? b.c.image ?? sceneImage;
+  const visual = current?.item.image ?? b.c.image;
   function choose(position: number, scroll = false) {
     const target = items[(position + items.length) % items.length];
     if (!target) return;
@@ -197,12 +209,12 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
               id={id}
               value={query}
               onChange={event => setQuery(event.target.value)}
-              placeholder="Ihr Anliegen oder Stichwort"
+              placeholder={b.c.search?.placeholder || say("Ihr Anliegen oder Stichwort", "Your topic or a keyword")}
               type="search"
-              aria-label="Leistungen nach Stichwort durchsuchen"
+              aria-label={say("Leistungen nach Stichwort durchsuchen", "Search services by keyword")}
             />
             {query && (
-              <button type="button" aria-label="Suche löschen" onClick={() => setQuery("")}>
+              <button type="button" aria-label={say("Suche löschen", "Clear search")} onClick={() => setQuery("")}>
                 <X size={17} />
               </button>
             )}
@@ -210,7 +222,7 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
         </div>
       </div>
       <div className="iv-focus-stage">
-        <div className="iv-focus-topics" ref={buttons} aria-label="Leistung auswählen">
+        <div className="iv-focus-topics" ref={buttons} aria-label={say("Leistung auswählen", "Choose a service")}>
           {items.map(({ item, index }, position) => (
             <EditableChoice
               editable={editable}
@@ -240,14 +252,22 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
           {!items.length && (
             <div className="iv-focus-empty">
               <Search size={35} />
-              <h3>Kein passendes Leistung gefunden.</h3>
-              <p>Schildern Sie uns Ihr Anliegen. Wir besprechen mit Ihnen, ob wir Sie dazu beraten können.</p>
-              <ContentLink href="/kontakt" editable={editable}>
-                Kontakt aufnehmen
+              <h3>
+                {b.c.search?.emptyHeading || say("Keine passende Leistung gefunden.", "No matching service found.")}
+              </h3>
+              <p>
+                {b.c.search?.emptyText ||
+                  say(
+                    "Schildern Sie uns Ihr Anliegen. Wir besprechen mit Ihnen, ob wir Sie dazu beraten können.",
+                    "Tell us what you need. We’ll discuss with you whether we can help.",
+                  )}
+              </p>
+              <ContentLink href={contact} editable={editable}>
+                {b.c.search?.contactLabel || say("Kontakt aufnehmen", "Get in touch")}
                 <ArrowUpRight size={20} />
               </ContentLink>
               <button type="button" onClick={() => setQuery("")}>
-                Suche zurücksetzen
+                {b.c.search?.resetLabel || say("Suche zurücksetzen", "Reset search")}
               </button>
             </div>
           )}
@@ -310,16 +330,16 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
                 <div className="iv-focus-scene-actions">
                   {current.item.href && (
                     <ContentLink href={current.item.href} editable={editable} className="iv-button">
-                      {current.item.label || "Zum Leistung"}
+                      {current.item.label || say("Zur Leistung", "View service")}
                       <ArrowUpRight size={20} />
                     </ContentLink>
                   )}
                   <ContentLink
-                    href={`/kontakt?thema=${encodeURIComponent(current.item.title)}`}
+                    href={`${contact}?thema=${encodeURIComponent(current.item.title)}`}
                     editable={editable}
                     className="iv-underline-link"
                   >
-                    Anfrage stellen
+                    {b.c.search?.enquiryLabel || say("Anfrage stellen", "Send an enquiry")}
                     <ArrowUpRight size={18} />
                   </ContentLink>
                 </div>
@@ -331,10 +351,18 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
               <span aria-live="polite">
                 {currentPosition + 1} / {items.length}
               </span>
-              <button type="button" aria-label="Vorheriges Leistung" onClick={() => choose(currentPosition - 1)}>
+              <button
+                type="button"
+                aria-label={say("Vorherige Leistung", "Previous service")}
+                onClick={() => choose(currentPosition - 1)}
+              >
                 <ArrowLeft size={22} />
               </button>
-              <button type="button" aria-label="Nächstes Leistung" onClick={() => choose(currentPosition + 1)}>
+              <button
+                type="button"
+                aria-label={say("Nächste Leistung", "Next service")}
+                onClick={() => choose(currentPosition + 1)}
+              >
                 <ArrowRight size={22} />
               </button>
             </div>
@@ -347,9 +375,10 @@ export function CinematicTopicViewport(props: VariantSectionProps) {
 }
 
 export function CinematicContactDock({ site, editable }: Pick<VariantSectionProps, "site" | "editable">) {
-  const contact = site.navigation.find(item => /kontakt/.test(item.href));
+  const { say } = useSiteLanguage();
+  const contact = site.navigation.find(item => isContactPage(item.href));
   return (
-    <nav className="iv-live-contact-dock" aria-label="Schneller Kontakt">
+    <nav className="iv-live-contact-dock" aria-label={say("Schneller Kontakt", "Quick contact")}>
       {contact && (
         <ContentLink href={contact.href} editable={editable}>
           {contact.label}
@@ -360,7 +389,7 @@ export function CinematicContactDock({ site, editable }: Pick<VariantSectionProp
         <ContentLink
           href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}
           editable={editable}
-          label={`${site.phone} anrufen`}
+          label={say(`${site.phone} anrufen`, `Call ${site.phone}`)}
         >
           <span>{site.phone}</span>
           <Phone size={17} />

@@ -1,94 +1,66 @@
 "use client";
 
 import { useState } from "react";
-import type { MediaAsset, PageContent, SiteConfig } from "@/lib/types";
-import { SHARE_DESCRIPTION_MAX, SHARE_TITLE_MAX, shareTexts, type ShareImageSource } from "@/lib/share-metadata";
+import type { MediaAsset, ShareText } from "@/lib/types";
 import { useAdminLanguage } from "./admin-language";
 import { Button, Field, Input, Textarea, Toggle } from "./admin-ui";
 import { MediaPicker, type MediaActions } from "./media-manager";
-import styles from "./share-fields.module.css";
-import { previewHost } from "@/lib/preview-host";
-
-type Seo = PageContent["seo"];
 
 /**
- * Sharing under the search preview of pages, templates and posts: optional own texts for shared links, the share card
- * with the texts and the image the website uses, and the choice of the preview image. Turning the own texts off
- * removes `seo.share`; what was typed stays in this session in case they are turned on again.
+ * Sharing block under the search preview of pages, posts and page templates (1.52): optional own texts for shared links,
+ * the share card with the texts and picture a shared link shows, and the own share picture. Switching the own texts
+ * off removes `seo.share`; what was typed stays in this session in case they are switched on again.
  */
 export function ShareFields({
-  seo,
-  search,
-  shared,
+  share,
+  onShareChange,
+  searchTitle,
+  searchDescription,
+  address,
   image,
-  onChange,
+  ownImage,
+  fallbackLabel,
+  onImageChange,
   media,
   onUpload,
-  template = false,
-  host,
 }: {
-  seo: Seo;
-  /** The search texts the website uses (also the placeholders of the own texts). */
-  search: { title: string; description: string };
-  /** The texts the website uses for shared links, when they differ from `seo.share` + `search` (e.g. a template). */
-  shared?: { title: string; description: string };
-  /** The preview image the website uses; templates without their own image have none. */
-  image: { src?: string; source: ShareImageSource };
-  onChange: (seo: Seo) => void;
+  share?: ShareText;
+  onShareChange: (share: ShareText | undefined) => void;
+  /** The texts of the search result; shared links use them unless own texts are set. */
+  searchTitle: string;
+  searchDescription: string;
+  address: string;
+  /** The picture a shared link shows: own picture, cover, default share picture or the automatic one. */
+  image?: string;
+  ownImage?: string;
+  /** What a link shows without an own picture, e.g. “Standard-Vorschaubild” or “Titelbild des Beitrags”. */
+  fallbackLabel: string;
+  onImageChange: (url: string | undefined) => void;
   media: MediaAsset[];
   onUpload: MediaActions["onUpload"];
-  template?: boolean;
-  /** Host of the share card (previewHost); without it the host the CMS runs on. */
-  host?: string;
 }) {
   const { t } = useAdminLanguage();
+  const [kept, setKept] = useState<ShareText | undefined>(share);
   const [picker, setPicker] = useState(false);
-  const [remembered, setRemembered] = useState(seo.share);
-  const own = Boolean(seo.share);
-  const texts = shared ?? shareTexts(seo.share, search);
-  function setOwn(on: boolean) {
-    if (on) {
-      onChange({ ...seo, share: remembered ?? {} });
-      return;
+  const own = Boolean(share);
+  const title = share?.title ?? "",
+    description = share?.description ?? "";
+  const shownTitle = title.trim() || searchTitle,
+    shownDescription = description.trim() || searchDescription;
+  function toggle(on: boolean) {
+    if (on) onShareChange(kept ?? {});
+    else {
+      setKept(share);
+      onShareChange(undefined);
     }
-    setRemembered(seo.share);
-    const { share: _share, ...rest } = seo;
-    onChange(rest);
   }
-  function setText(key: "title" | "description", value: string) {
-    onChange({ ...seo, share: { ...seo.share, [key]: value } });
-  }
-  function resetImage() {
-    const { image: _image, ...rest } = seo;
-    onChange(rest);
-  }
-  const title = seo.share?.title ?? "",
-    description = seo.share?.description ?? "";
-  const status =
-    image.source === "page"
-      ? t("Eigenes Bild")
-      : image.source === "cover"
-        ? t("Titelbild des Beitrags")
-        : template
-          ? t("Bild der jeweiligen Seite")
-          : t("Standard-Vorschaubild");
-  const statusHint =
-    image.source === "site"
-      ? t("Festgelegt unter Einstellungen › Allgemein.")
-      : image.source === "automatic" && !template
-        ? t(
-            "Automatisch das erste Bild der Seite. Ein Standard-Vorschaubild für die ganze Website legen Sie unter Einstellungen › Allgemein fest.",
-          )
-        : image.source === "cover"
-          ? t("Ohne eigenes Vorschaubild wird das Titelbild des Beitrags verwendet.")
-          : undefined;
   return (
-    <div className="cms-inspector-group">
-      <h3>{t("Beim Teilen")}</h3>
+    <div className="cms-inspector-group cms-share" data-help="share-fields">
+      <h3>{t("Teilen")}</h3>
       <Toggle
         label={t("Eigene Texte fürs Teilen")}
         checked={own}
-        onChange={setOwn}
+        onChange={toggle}
         hint={
           own
             ? undefined
@@ -101,56 +73,59 @@ export function ShareFields({
             label={t("Titel beim Teilen")}
             hint={
               title.trim()
-                ? t("{p1} Zeichen · ideal sind etwa 60–70 Zeichen.", { p1: String(title.trim().length) })
-                : t("Leer: Es gilt der Titel aus der Suche.")
+                ? t("{p1} Zeichen · ideal sind bis etwa 60–70 Zeichen.", { p1: title.trim().length })
+                : t("Leer: Der Titel aus der Suche wird verwendet.")
             }
           >
             <Input
               value={title}
-              maxLength={SHARE_TITLE_MAX}
-              placeholder={search.title}
-              onChange={event => setText("title", event.target.value)}
+              maxLength={140}
+              placeholder={searchTitle}
+              onChange={event => onShareChange({ ...share, title: event.target.value })}
             />
           </Field>
           <Field
             label={t("Beschreibung beim Teilen")}
             hint={
               description.trim()
-                ? t("{p1} Zeichen · ideal sind etwa 100–200 Zeichen.", { p1: String(description.trim().length) })
-                : t("Leer: Es gilt die Beschreibung aus der Suche.")
+                ? t("{p1} Zeichen · ideal sind etwa 100–200 Zeichen.", { p1: description.trim().length })
+                : t("Leer: Die Beschreibung aus der Suche wird verwendet.")
             }
           >
             <Textarea
               rows={4}
               value={description}
-              maxLength={SHARE_DESCRIPTION_MAX}
-              placeholder={search.description}
-              onChange={event => setText("description", event.target.value)}
+              maxLength={400}
+              placeholder={searchDescription}
+              onChange={event => onShareChange({ ...share, description: event.target.value })}
             />
           </Field>
         </>
       )}
-      <figure className={styles.card}>
+      <figure className="cms-share-card">
         <figcaption>{t("So erscheint ein geteilter Link")}</figcaption>
-        <div className={styles.frame}>
-          {image.src ? <img src={image.src} alt="" /> : <span className={styles.placeholder}>{status}</span>}
-          <div className={styles.text}>
-            <small>{host || previewHost()}</small>
-            <strong>{texts.title}</strong>
-            {texts.description && <p>{texts.description}</p>}
+        <div className="cms-share-frame">
+          {image ? (
+            <img src={image} alt="" loading="lazy" />
+          ) : (
+            <span className="cms-share-placeholder">{fallbackLabel}</span>
+          )}
+          <div>
+            <small>{address}</small>
+            <strong>{shownTitle}</strong>
+            {shownDescription && <p>{shownDescription}</p>}
           </div>
         </div>
       </figure>
-      <div className={styles.image}>
-        <div className={styles.status}>
+      <div className="cms-share-image">
+        <div>
           <span className="cms-label">{t("Vorschaubild beim Teilen")}</span>
-          <strong>{status}</strong>
+          <span className="cms-share-image-state">{ownImage ? t("Eigenes Bild") : fallbackLabel}</span>
         </div>
-        {statusHint && <p className="cms-hint">{statusHint}</p>}
-        <div className={styles.actions}>
+        <div className="cms-share-image-actions">
           <Button onClick={() => setPicker(true)}>{t("Bild ändern")}</Button>
-          {seo.image && (
-            <Button variant="quiet" onClick={resetImage}>
+          {ownImage && (
+            <Button variant="quiet" onClick={() => onImageChange(undefined)}>
               {t("Standard verwenden")}
             </Button>
           )}
@@ -162,7 +137,7 @@ export function ShareFields({
           onUpload={onUpload}
           onClose={() => setPicker(false)}
           onSelect={asset => {
-            onChange({ ...seo, image: asset.url });
+            onImageChange(asset.url);
             setPicker(false);
           }}
         />
@@ -172,78 +147,61 @@ export function ShareFields({
 }
 
 /**
- * Settings › Allgemein: the default preview image of the whole website (`config.seo.shareImage`). "Automatisch" keeps
- * the website's previous choice; "Eigenes Bild" is used by every page and post without its own preview image.
+ * The site-wide default share picture in Settings → General (1.52): “Automatisch” keeps the automatic picture of each
+ * page, “Eigenes Bild” uses the chosen picture for every page and post without a picture of its own. The shared link
+ * above it (setting-parts.tsx) shows the result.
  */
 export function DefaultShareImageSetting({
-  config,
+  value,
   onChange,
   media,
   onUpload,
 }: {
-  config: SiteConfig;
-  onChange: (config: SiteConfig) => void;
+  value?: string;
+  onChange: (url: string | undefined) => void;
   media: MediaAsset[];
   onUpload: MediaActions["onUpload"];
 }) {
   const { t } = useAdminLanguage();
   const [picker, setPicker] = useState(false);
-  const [choosing, setChoosing] = useState(false);
-  const value = config.seo?.shareImage;
-  const custom = Boolean(value) || choosing;
-  function set(shareImage: string | undefined) {
-    const { seo, ...rest } = config;
-    const { shareImage: _previous, ...other } = seo ?? {};
-    const next = shareImage ? { ...other, shareImage } : other;
-    onChange(Object.keys(next).length ? { ...rest, seo: next } : rest);
-  }
-  function automatic() {
-    setChoosing(false);
-    set(undefined);
-  }
   return (
-    <div className="cms-form-section">
-      <h3>{t("Standard-Vorschaubild")}</h3>
-      <p>{t("Erscheint, wenn ein Link zu Ihrer Website geteilt wird und die Seite kein eigenes Vorschaubild hat.")}</p>
-      <div className="cms-segmented" role="radiogroup" aria-label={t("Standard-Vorschaubild")}>
-        <button type="button" role="radio" aria-checked={!custom} onClick={automatic}>
-          {t("Automatisch")}
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={custom}
-          onClick={() => {
-            setChoosing(true);
-            if (!value) setPicker(true);
-          }}
-        >
-          {t("Eigenes Bild")}
-        </button>
-      </div>
-      {!custom && (
-        <p className={`cms-hint ${styles.siteHint}`}>
-          {t("Automatisch: Seiten ohne eigenes Vorschaubild zeigen ihr erstes Bild, Beiträge ihr Titelbild.")}
-        </p>
-      )}
-      {custom && value && <img className={styles.siteImage} src={value} alt={t("Standard-Vorschaubild")} />}
-      {custom && (
-        <div className={styles.actions}>
-          <Button onClick={() => setPicker(true)}>{value ? t("Bild ändern") : t("Bild auswählen")}</Button>
-          {value && (
-            <Button variant="quiet" onClick={automatic}>
-              {t("Entfernen")}
-            </Button>
-          )}
+    <div className="cms-share-default" data-help="default-share-image">
+      <div className="cms-share-default-choice">
+        <div className="cms-segmented" role="radiogroup" aria-label={t("Standard-Vorschaubild")}>
+          <button type="button" role="radio" aria-checked={!value} onClick={() => onChange(undefined)}>
+            {t("Automatisch")}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={Boolean(value)}
+            onClick={() => {
+              if (!value) setPicker(true);
+            }}
+          >
+            {t("Eigenes Bild")}
+          </button>
         </div>
-      )}
+        {value && (
+          <Button variant="quiet" onClick={() => setPicker(true)}>
+            {t("Bild ändern")}
+          </Button>
+        )}
+      </div>
+      <p className="cms-hint">
+        {value
+          ? t(
+              "Dieses Bild erscheint, wenn ein Link zu einer Seite oder einem Beitrag ohne eigenes Vorschaubild geteilt wird. Beiträge zeigen zuerst ihr Titelbild.",
+            )
+          : t("Automatisch: Jede Seite zeigt ihr erstes Bild, sonst einen neutralen Platzhalter.")}
+      </p>
       {picker && (
         <MediaPicker
           media={media}
           onUpload={onUpload}
           onClose={() => setPicker(false)}
           onSelect={asset => {
-            set(asset.url);
+            onChange(asset.url);
             setPicker(false);
           }}
         />

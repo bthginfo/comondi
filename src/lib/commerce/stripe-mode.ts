@@ -18,6 +18,11 @@ export function expectedStripeMode(env: Record<string, string | undefined>, site
   return "live";
 }
 
+/** Stripe refused the key or its permissions, so it did not create anything. */
+export function stripeAccessRejected(status: number, payload: unknown): boolean {
+  return (status === 401 || status === 403) && !!payload && typeof payload === "object" && "error" in payload;
+}
+
 export function stripeValidationRejected(status: number, payload: unknown): boolean {
   if (status !== 400 || !payload || typeof payload !== "object" || !("error" in payload)) return false;
   const error = payload.error;

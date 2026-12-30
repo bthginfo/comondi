@@ -1,0 +1,211 @@
+/* The visitor curve (visit-curve.tsx): one line in the colour of the website, the time before it in grey. */
+.curve {
+  margin: 0;
+  min-width: 0;
+  transition: opacity 180ms;
+}
+.curve[data-faded] {
+  opacity: 0.5;
+}
+.plot {
+  position: relative;
+  height: clamp(250px, 40vh, 380px);
+}
+.surface {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--cms-r-sm);
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+.surface > svg {
+  display: block;
+  overflow: visible;
+}
+.surface text {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--a-ink-3);
+}
+.gridline {
+  fill: none;
+  stroke: var(--a-line);
+}
+.baseline {
+  fill: none;
+  stroke: var(--a-line-strong);
+}
+.fillTop {
+  stop-color: var(--v-line);
+  stop-opacity: 0.16;
+}
+.fillEnd {
+  stop-color: var(--v-line);
+  stop-opacity: 0.02;
+}
+.line {
+  fill: none;
+  stroke: var(--v-line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.line[data-open] {
+  stroke-dasharray: 0.1 6;
+}
+.before {
+  fill: none;
+  stroke: var(--v-before);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stem {
+  fill: none;
+  stroke: var(--v-line);
+  opacity: 0.35;
+}
+.guide {
+  fill: none;
+  stroke: var(--a-ink-3);
+}
+.dot {
+  fill: var(--v-line);
+  stroke: var(--a-sheet);
+  stroke-width: 2;
+}
+.dotBefore {
+  fill: var(--v-before);
+  stroke: var(--a-sheet);
+  stroke-width: 2;
+}
+.part {
+  fill: var(--v-line);
+  opacity: 0.1;
+}
+.surface .peak {
+  fill: var(--a-ink);
+  stroke: var(--a-sheet);
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-size: 15px;
+  font-weight: 620;
+}
+.surface .count {
+  stroke: var(--a-sheet);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+/* What was published stands on the baseline as its own picture. */
+.event {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--v-line);
+  box-shadow: 0 0 0 2.5px var(--a-sheet);
+  color: var(--a-sheet);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 620;
+  cursor: pointer;
+  transition: scale 160ms var(--a-ease);
+}
+/* A finger needs more room than the picture takes. */
+.event::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.event > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.event:is(:hover, :focus-visible) {
+  z-index: 2;
+  scale: 1.22;
+}
+
+.tip {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 1px;
+  max-width: min(260px, 78%);
+  padding: 9px 13px 10px;
+  border-radius: var(--cms-r-sm);
+  background: var(--a-raised);
+  box-shadow: var(--cms-shadow-2);
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
+}
+.tip > strong {
+  color: var(--a-ink);
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 620;
+}
+.tipBefore {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tipBefore > i {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--v-before);
+}
+.curve > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 10px;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (max-width: 640px) {
+  .plot {
+    height: 250px;
+  }
+}
+/* On its side a phone shows the whole curve, not half of it. */
+@media (max-height: 480px) {
+  .plot {
+    height: 220px;
+  }
+}
+@media (forced-colors: active) {
+  .line,
+  .dot {
+    stroke: CanvasText;
+  }
+  .before {
+    stroke: GrayText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curve,
+  .event {
+    transition: none;
+  }
+}

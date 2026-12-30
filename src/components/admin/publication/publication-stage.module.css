@@ -1,0 +1,372 @@
+/* The page on its floor. For the moment it goes online it steps back a little, and a line runs around it. */
+.frame {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.frame[data-moment="running"],
+.frame[data-moment="closing"],
+.frame[data-moment="done"] {
+  transform: scale(0.92);
+}
+/* It did not work: the page comes back, the line stands where it stopped. */
+.frame[data-moment="review"][data-held] {
+  transform: scale(0.965);
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 24px;
+  padding: 24px 24px 0;
+  overflow: clip;
+  border-radius: 22px;
+  background: var(--cms-stage);
+}
+.place {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.place[data-device="mobile"]:not(:only-child) {
+  flex: 0 0 clamp(190px, 24%, 300px);
+}
+.place[data-device="mobile"]:only-child {
+  flex: 0 1 390px;
+  margin-inline: auto;
+}
+.port {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px 12px 0 0;
+  background: var(--cms-sheet);
+  box-shadow: var(--cms-shadow-page);
+  scrollbar-width: none;
+}
+.port[data-device="mobile"] {
+  border-radius: 18px 18px 0 0;
+}
+/* Both versions lie on top of each other from the same upper edge; the page is as long as the one to be seen. */
+.pages {
+  position: relative;
+  overflow: clip;
+  min-height: 100%;
+}
+.sheet {
+  position: relative;
+}
+.sheet[data-hidden],
+.port[data-wipe] .sheet[data-side="before"] {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.sheet[data-hidden] {
+  /* Not `visibility`: parts of a page may set their own. */
+  opacity: 0;
+  pointer-events: none;
+}
+.port[data-wipe] .sheet[data-side="before"] {
+  clip-path: inset(0 calc(100% - var(--wipe)) 0 0);
+}
+
+/* ---------- What is new ---------- */
+/* The tint lies on the paper, not on the words: dark letters stay dark, a dark ground stays dark. */
+.mark,
+.mark::before {
+  position: absolute;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.mark {
+  box-shadow:
+    inset 0 0 0 2px var(--cms-live),
+    0 0 0 1px rgb(12 16 22 / 0.5);
+}
+.mark::before {
+  content: "";
+  inset: 0;
+  background: color-mix(in srgb, var(--cms-live) 42%, #fff);
+  mix-blend-mode: multiply;
+}
+.mark[data-area],
+.mark[data-area]::before {
+  border-radius: 0;
+}
+.mark[data-area]::before {
+  background: color-mix(in srgb, var(--cms-live) 22%, #fff);
+}
+.mark[data-current] {
+  box-shadow:
+    inset 0 0 0 3px var(--cms-live),
+    0 0 0 1.5px rgb(12 16 22 / 0.72);
+}
+/* What visitors see until then is marked in ink, not in the colour of what goes online. */
+.mark[data-side="before"]::before {
+  content: none;
+}
+.mark[data-side="before"] {
+  box-shadow:
+    inset 0 0 0 1.5px rgb(12 16 22 / 0.72),
+    0 0 0 1px rgb(255 255 255 / 0.7);
+}
+.missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  background: var(--cms-sheet);
+  color: var(--cms-ink-2);
+  font: 400 16px/24px var(--cms-font);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- Colours and photos: a slider between both versions ---------- */
+.slider {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: 12px 12px 0 0;
+  pointer-events: none;
+}
+.slider > i {
+  position: absolute;
+  inset-block: 0;
+  left: var(--wipe);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(12 16 22 / 0.35);
+}
+.slider > i > svg {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  box-sizing: content-box;
+  padding: 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: #17191f;
+  box-shadow:
+    0 0 0 1px rgb(12 16 22 / 0.14),
+    0 6px 18px -4px rgb(12 16 22 / 0.42);
+  translate: -50% -50%;
+}
+.slider > b {
+  position: absolute;
+  bottom: 16px;
+  left: calc(var(--wipe) - 14px);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgb(18 21 27 / 0.86);
+  color: #fff;
+  font: 560 13px/18px var(--cms-font);
+  white-space: nowrap;
+  translate: -100% 0;
+}
+.slider > b + b {
+  left: calc(var(--wipe) + 14px);
+  translate: none;
+}
+/* The handle is as wide as a thumb; beside it the page scrolls as usual. */
+.slider > input {
+  position: absolute;
+  top: calc(46% - 30px);
+  left: -30px;
+  width: calc(100% + 60px);
+  height: 60px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+  outline: none;
+}
+.slider > input::-webkit-slider-runnable-track {
+  height: 60px;
+  background: none;
+}
+.slider > input::-webkit-slider-thumb {
+  appearance: none;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+.slider > input::-moz-range-track {
+  background: none;
+}
+.slider > input::-moz-range-thumb {
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+.slider:has(> input:focus-visible) > i > svg {
+  outline: 3px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- The line ---------- */
+.line {
+  position: absolute;
+  inset: -9px;
+  width: calc(100% + 18px);
+  height: calc(100% + 18px);
+  overflow: visible;
+  fill: none;
+  stroke-width: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms linear;
+}
+.line[data-shown] {
+  opacity: 1;
+}
+.line[data-held] {
+  opacity: 0.6;
+}
+.track {
+  stroke: var(--cms-ground-line);
+}
+.run {
+  stroke: var(--cms-ground-live);
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+/* A dash without length and with round ends is a dot at the tip of the line. */
+.dot {
+  stroke: var(--cms-ground-live);
+  stroke-width: 11px;
+  stroke-dasharray: 0.0001 2;
+  stroke-dashoffset: 0;
+  stroke-linecap: round;
+}
+/* It is out: once, the line goes on outwards. */
+.wave {
+  stroke: var(--cms-ground-live);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: outwards 640ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes outwards {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.045);
+  }
+}
+.line[data-done] > .run {
+  stroke-dashoffset: 0;
+}
+.line[data-done] > .dot {
+  opacity: 0;
+}
+
+/* ---------- Narrow windows ---------- */
+@media (max-width: 1180px) {
+  .stage {
+    padding: 18px 18px 0;
+  }
+}
+@media (max-width: 760px) {
+  .frame {
+    transform-origin: 50% 0;
+  }
+  .frame[data-moment="review"][data-held] {
+    transform: none;
+  }
+  .frame[data-moment="running"],
+  .frame[data-moment="closing"],
+  .frame[data-moment="done"] {
+    transform: translateY(14px) scale(0.62);
+  }
+  .stage {
+    padding: 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .frame:not([data-moment="review"]) > .stage {
+    border-radius: 50px;
+  }
+  .place[data-device="mobile"]:only-child {
+    flex: 1 1 auto;
+  }
+  .port,
+  .port[data-device="mobile"] {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .slider {
+    border-radius: 22px 22px 0 0;
+  }
+  .slider > i > svg {
+    top: 22%;
+  }
+  .slider > input {
+    top: calc(22% - 30px);
+  }
+  /* Just above the sheet with the words. */
+  .slider > b {
+    bottom: calc(57dvh + 14px);
+  }
+  .line {
+    inset: -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 28px);
+    stroke-width: 5px;
+  }
+  .line[data-held] {
+    opacity: 0;
+  }
+  .dot {
+    stroke-width: 18px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .frame[data-moment="running"],
+  .frame[data-moment="closing"],
+  .frame[data-moment="done"] {
+    transform: translateY(10px) scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .line {
+    transition: none;
+  }
+  .wave {
+    animation: none;
+  }
+  /* Nothing runs: the whole line is there, faint until the answer. */
+  .frame[data-moment="running"] .run,
+  .frame[data-moment="closing"] .run {
+    stroke-dashoffset: 0;
+    opacity: 0.45;
+  }
+  .frame[data-moment="running"] .dot {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .mark {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .run,
+  .dot {
+    stroke: Highlight;
+  }
+}

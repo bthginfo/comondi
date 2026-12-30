@@ -21,6 +21,8 @@ async function identity(scope: string): Promise<PushIdentity> {
       categories.push("inquiries");
       if (club.enabled) categories.push("messages");
       if (config.modules?.consultations?.enabled) categories.push("appointments");
+      if (config.modules?.commerce?.enabled) categories.push("orders");
+      if (config.modules?.reservations?.enabled) categories.push("reservations");
     }
     return { scope, accountId: session.accountId ?? "cms-owner", categories };
   }

@@ -3,8 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { adminMetadata } from "@/lib/admin-i18n/server";
 import { getSession } from "@/lib/auth";
 import { pickAuthorizationParams } from "@/lib/agents/oauth";
-import { publishedContent } from "@/lib/content";
-import { brandCandidates, cmsAccentVariables, deriveCmsAccent } from "@/lib/cms-accent";
+import { cmsAppearance } from "@/lib/server/cms-appearance";
 import { agentConsentPage } from "@/lib/server/agents/consent";
 import { AgentConsent, AgentConsentNotice } from "@/components/admin/agent-consent";
 
@@ -30,12 +29,7 @@ export default async function AgentAuthorizePage({
   });
   if (page.kind === "not-found") notFound();
   if (page.kind === "login" || page.kind === "redirect") redirect(page.url);
-  const config = await publishedContent()
-    .then(content => content.config)
-    .catch(() => undefined);
-  const accentStyle = cmsAccentVariables(
-    deriveCmsAccent(config ? brandCandidates(config.theme, config.designVariant ?? 1) : []),
-  );
+  const { config, style: accentStyle } = await cmsAppearance();
   if (page.kind === "bounce")
     return (
       <>

@@ -26,7 +26,7 @@
 .intro > h1,
 .intro > h2 {
   font:
-    700 clamp(68px, 7.4vw, 118px)/0.89 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(68px, 7.4vw, 118px)/0.89 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.015em;
   text-transform: uppercase;
@@ -90,7 +90,7 @@
   top: 50%;
   transform: translateY(-50%);
   font:
-    700 clamp(110px, 16.6vw, 260px)/0.81 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(110px, 16.6vw, 260px)/0.81 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.015em;
   text-transform: uppercase;

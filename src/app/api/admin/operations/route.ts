@@ -4,6 +4,7 @@ import { handler, json } from "@/lib/http";
 import { smtpSetupId } from "@/lib/operations/smtp";
 import type { OperationCheck } from "@/lib/operations/model";
 import type { CommerceStore } from "@/lib/commerce/model";
+import { paymentCredentials, paymentProvider } from "@/lib/commerce/paypal";
 import { expectedStripeMode, stripeKeyMode } from "@/lib/commerce/stripe-mode";
 import { nativeAccountViews } from "@/lib/server/social/connectors/runtime";
 import { plannerReadiness, publishingRepository } from "@/lib/server/social/publishing/store";
@@ -45,7 +46,9 @@ export const GET = handler(async () => {
   if (published.config.modules?.commerce || draft.modules?.commerce || orders.length) {
     const mode = expectedStripeMode(process.env, settings.siteUrl);
     const paymentAt = latest(orders.filter(order => order.paymentMode === mode).map(order => order.paidAt));
-    const ready = stripeKeyMode(process.env.STRIPE_SECRET_KEY) === mode && Boolean(process.env.STRIPE_WEBHOOK_SECRET);
+    const viaPayPal = paymentProvider(process.env) === "paypal";
+    const ready =
+      paymentCredentials(process.env, mode) && (viaPayPal || stripeKeyMode(process.env.STRIPE_SECRET_KEY) === mode);
     const failures = orders.filter(
       order => ["paid", "refunded"].includes(order.status) && ["failed", "not-configured"].includes(order.mail.status),
     ).length;
@@ -57,7 +60,9 @@ export const GET = handler(async () => {
       detail: !published.config.modules?.commerce?.enabled
         ? "Neue Verkäufe sind pausiert. Bestehende Bestellungen bleiben erreichbar."
         : !ready
-          ? "Stripe-Zugang und Webhook für diese Umgebung prüfen."
+          ? viaPayPal
+            ? "PayPal-Zugang und Webhook für diese Umgebung prüfen."
+            : "Stripe-Zugang und Webhook für diese Umgebung prüfen."
           : paymentAt
             ? mode === "live"
               ? "Letzte bestätigte Live-Zahlung."

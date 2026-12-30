@@ -305,7 +305,7 @@
 }
 
 .profile {
-  --font-display: "Barlow Condensed", sans-serif;
+  --font-display: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   --font-body: "DM Sans Variable", "DM Sans", sans-serif;
   --font-editorial: "Bodoni Moda Variable", "Bodoni Moda", serif;
 }

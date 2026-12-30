@@ -6,39 +6,47 @@ import { MCP_OAUTH_LIFETIMES, MCP_SCOPE_LABELS, type McpOAuthLifetime, type McpS
 import { createConsentGuard, type ConsentGuard } from "@/lib/agents/consent-guard";
 import type { AgentConsentView } from "@/lib/agents/oauth";
 import { AdminLanguageSwitch, useAdminLanguage } from "./admin-language";
-import { Button, Field, Input, Notice, Select, ShieldCheck, Toggle } from "./admin-ui";
+import { LockKeyhole } from "lucide-react";
+import { Button, Field, Input, Notice, Select, Toggle } from "./admin-ui";
+import { rightNotes } from "./connections/words";
 import styles from "./agent-consent.module.css";
 
+/** The frame of the CMS around one sheet: whose website this is stands on it, everything else belongs to the question. */
 function Frame({
   siteName = "Website",
   accentStyle,
+  narrow,
   children,
 }: {
   siteName?: string;
   accentStyle?: Record<string, string>;
+  narrow?: boolean;
   children: React.ReactNode;
 }) {
   const { t } = useAdminLanguage();
   return (
     <main
-      className="cms-root cms-login cms-app--glass"
+      className={`cms-root cms-app--glass ${styles.page}`}
       data-scheme="auto"
       style={accentStyle as React.CSSProperties | undefined}
     >
-      <span className="cms-login-brand">
-        {siteName} <span>CMS</span>
-        <span className="cms-brand-sub">{t("Verwaltung")}</span>
-      </span>
-      <AdminLanguageSwitch className="cms-login-language" />
-      <section className={`cms-login-panel ${styles.panel}`}>
-        <div className="cms-login-mark">
-          <ShieldCheck size={27} strokeWidth={1.4} />
-        </div>
+      <header className={styles.top}>
+        <span className={styles.sign} aria-hidden="true">
+          {firstLetter(siteName)}
+        </span>
+        <span>
+          <strong>{siteName}</strong>
+          {t("Verwaltung")}
+        </span>
+        <AdminLanguageSwitch className={styles.language} />
+      </header>
+      <section className={styles.sheet} data-narrow={narrow || undefined}>
         {children}
       </section>
     </main>
   );
 }
+const firstLetter = (name: string) => name.trim().slice(0, 1).toLocaleUpperCase("de");
 
 /**
  * A message instead of the consent: a client or redirect address that cannot be trusted, or the hop that brings the
@@ -62,10 +70,10 @@ export function AgentConsentNotice({
 }) {
   const { t } = useAdminLanguage();
   return (
-    <Frame siteName={siteName} accentStyle={accentStyle}>
-      <h1>{t("Eigenes KI-Konto verbinden")}</h1>
-      {message ? (
-        <Notice tone="error">
+    <Frame siteName={siteName} accentStyle={accentStyle} narrow>
+      <h1>{message ? t("Diese Verbindung lässt sich nicht freigeben.") : t("Die Freigabe wird geöffnet …")}</h1>
+      {message && (
+        <p role="alert">
           {t(message)}
           {detail && (
             <>
@@ -73,12 +81,10 @@ export function AgentConsentNotice({
               <small lang="en">{detail}</small>
             </>
           )}
-        </Notice>
-      ) : (
-        <p>{t("Die Freigabe wird geöffnet …")}</p>
+        </p>
       )}
       {back && (
-        <p className={styles.back}>
+        <p>
           {t(
             "Die Anfrage wird nicht automatisch zurückgeleitet. Wenn Sie diese Verbindung selbst gestartet haben, können Sie die Fehlermeldung an {0} übergeben:",
             { 0: back.host },
@@ -89,11 +95,11 @@ export function AgentConsentNotice({
         </p>
       )}
       {continueUrl ? (
-        <a className="cms-text-link" href={continueUrl}>
+        <a className="cms-button cms-button--default" href={continueUrl}>
           {t("Weiter zur Freigabe")}
         </a>
       ) : (
-        <a className="cms-text-link" href="/admin/agents">
+        <a className="cms-button cms-button--default" href="/admin/agents">
           {t("Zu „KI & Agenten“")}
         </a>
       )}
@@ -244,110 +250,118 @@ export function AgentConsent({ view, accentStyle }: { view: AgentConsentView; ac
   }
   const origin =
     client.kind === "manual"
-      ? t("Im CMS angelegte OAuth-App")
+      ? t("Hier in der Verwaltung angelegt")
       : client.metadataHost
         ? t("Name laut {0}, Angaben von dort geladen", { 0: client.metadataHost })
         : t("Selbst registriert, Name und Angaben nicht bestätigt");
+  const locked = !view.canApprove || busy !== null || leaving;
   return (
     <Frame siteName={view.siteName} accentStyle={accentStyle}>
-      <h1>{t("Eigenes KI-Konto verbinden")}</h1>
-      <p className={styles.lead}>
-        <strong className={styles.host}>{client.host}</strong>{" "}
-        {t("möchte mit den unten gewählten Rechten auf das CMS von {site} zugreifen.", { site: view.siteName })}
-      </p>
-      <dl className={styles.facts}>
-        <div>
-          <dt>{t("Weiterleitung an")}</dt>
-          <dd>
-            <strong>{redirect.host}</strong>
-            <code className={styles.uri}>{redirect.uri}</code>
-          </dd>
+      <div className={styles.who}>
+        <div className={styles.pair} aria-hidden="true">
+          <span className={styles.asking}>{firstLetter(client.host)}</span>
+          <i />
+          <span className={styles.sign}>{firstLetter(view.siteName)}</span>
         </div>
-        <div>
-          <dt>{t("Anwendung")}</dt>
+        <h1 style={{ "--letters": client.host.length } as React.CSSProperties}>
+          <strong className={styles.host}>{client.host}</strong>{" "}
+          {t("möchte auf {site} zugreifen.", { site: view.siteName })}
+        </h1>
+        <dl>
+          <dt>{t("Nennt sich")}</dt>
           <dd>
-            <span>
-              {client.name}
-              {client.kind === "dynamic" && <span className={styles.unconfirmed}> · {t("nicht bestätigt")}</span>}
-            </span>
+            {client.name}
+            {client.kind === "dynamic" && <em>{t("nicht bestätigt")}</em>}
             <small>{origin}</small>
           </dd>
-        </div>
-      </dl>
-      <p className={styles.note}>
-        {t(
-          "Hier bestätigen Sie die Verbindung Ihres eigenen Claude-, ChatGPT-, Gemini- oder Copilot-Kontos mit diesem CMS. Erlauben Sie den Zugriff nur, wenn Sie die Verbindung gerade selbst in Ihrem KI-Konto gestartet haben.",
+          <dt>{t("Ihre Antwort geht an")}</dt>
+          <dd>
+            {redirect.host}
+            <small>{redirect.uri}</small>
+          </dd>
+        </dl>
+        {client.claim && (
+          <Notice tone="error">
+            {t(
+              "Der Name nennt {vendor}, die Adresse {host} gehört aber nicht zu {vendor} ({hosts}). Erlauben Sie den Zugriff nur, wenn Sie diese Anwendung sicher kennen.",
+              { vendor: client.claim.vendor, host: client.host, hosts: client.claim.hosts.join(", ") },
+            )}
+          </Notice>
         )}
-      </p>
-      {client.claim && (
-        <Notice tone="error">
-          {t(
-            "Der Name nennt {vendor}, die Adresse {host} gehört aber nicht zu {vendor} ({hosts}). Erlauben Sie den Zugriff nur, wenn Sie diese Anwendung sicher kennen.",
-            { vendor: client.claim.vendor, host: client.host, hosts: client.claim.hosts.join(", ") },
-          )}
-        </Notice>
-      )}
-      {redirect.loopback && (
-        <Notice tone="error">
-          {t(
-            "Die Freigabe geht an ein Programm auf diesem Gerät ({0}). Erlauben Sie sie nur, wenn Sie die Verbindung gerade selbst gestartet haben.",
-            { 0: redirect.host },
-          )}
-        </Notice>
-      )}
-      {differentHosts && (
-        <Notice tone="error">
-          {t(
-            "Kennung ({0}) und Weiterleitung ({1}) gehören zu verschiedenen Adressen. Erlauben Sie die Freigabe nur, wenn Sie beiden vertrauen.",
-            { 0: client.metadataHost!, 1: redirect.host },
-          )}
-        </Notice>
-      )}
+        {redirect.loopback && (
+          <Notice tone="error">
+            {t(
+              "Die Freigabe geht an ein Programm auf diesem Gerät ({0}). Erlauben Sie sie nur, wenn Sie die Verbindung gerade selbst gestartet haben.",
+              { 0: redirect.host },
+            )}
+          </Notice>
+        )}
+        {differentHosts && (
+          <Notice tone="error">
+            {t(
+              "Kennung ({0}) und Weiterleitung ({1}) gehören zu verschiedenen Adressen. Erlauben Sie die Freigabe nur, wenn Sie beiden vertrauen.",
+              { 0: client.metadataHost!, 1: redirect.host },
+            )}
+          </Notice>
+        )}
+      </div>
       <form
-        className={styles.form}
+        className={styles.answer}
+        method="post"
         onSubmit={event => {
           event.preventDefault();
           void decide("approve");
         }}
       >
-        <fieldset className={styles.scopes}>
-          <legend>{t("Erlaubte Rechte")}</legend>
+        <fieldset>
+          <legend>{t("Das erlauben Sie")}</legend>
           {view.scopes.map(entry => (
             <Toggle
               key={entry.scope}
               label={t(MCP_SCOPE_LABELS[entry.scope])}
-              hint={entry.requested && !entry.locked ? t("Vom Client angefragt") : undefined}
+              hint={
+                [
+                  entry.locked ? "Gehört immer dazu." : entry.requested ? "Darum bittet das Programm." : undefined,
+                  rightNotes[entry.scope],
+                ]
+                  .flatMap(note => (note ? [t(note)] : []))
+                  .join(" ") || undefined
+              }
               checked={scopes.has(entry.scope)}
-              disabled={entry.locked || !view.canApprove || busy !== null}
+              disabled={entry.locked || locked}
               onChange={on => toggle(entry.scope, on)}
             />
           ))}
         </fieldset>
-        <Field label={t("Name unter „KI & Agenten“")}>
-          <Input
-            value={label}
-            maxLength={80}
-            required
-            disabled={!view.canApprove}
-            onChange={event => setLabel(event.target.value)}
-          />
-        </Field>
-        <Field label={t("Gültigkeit")}>
-          <Select
-            value={lifetime}
-            disabled={!view.canApprove}
-            onChange={event => setLifetime(event.target.value as McpOAuthLifetime)}
-          >
-            {MCP_OAUTH_LIFETIMES.map(value => (
-              <option key={value} value={value}>{`${value} ${value === "1" ? t("Tag") : t("Tage")}`}</option>
-            ))}
-          </Select>
-        </Field>
-        <p className={styles.note}>
-          {t(
-            "Die Verbindung erscheint unter „KI & Agenten“ und lässt sich dort jederzeit widerrufen. Der Agent arbeitet in Entwürfen; veröffentlicht wird weiterhin im CMS.",
-          )}
-        </p>
+        <div className={styles.never}>
+          <h2>{t("Das bleibt immer bei Ihnen")}</h2>
+          <p>
+            <LockKeyhole size={16} aria-hidden="true" />
+            {t("Veröffentlichen, Versand, Zahlungen und Erstattungen, Zugangsdaten und weitere Freigaben.")}
+          </p>
+        </div>
+        <div className={styles.terms}>
+          <Field label={t("Gilt")}>
+            <Select
+              value={lifetime}
+              disabled={locked}
+              onChange={event => setLifetime(event.target.value as McpOAuthLifetime)}
+            >
+              {MCP_OAUTH_LIFETIMES.map(value => (
+                <option key={value} value={value}>{`${value} ${value === "1" ? t("Tag") : t("Tage")}`}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("Name in Ihrer Liste")}>
+            <Input
+              value={label}
+              maxLength={80}
+              required
+              disabled={locked}
+              onChange={event => setLabel(event.target.value)}
+            />
+          </Field>
+        </div>
         {view.confirm && view.canApprove && (
           <label className={styles.confirm}>
             <input
@@ -365,26 +379,11 @@ export function AgentConsent({ view, accentStyle }: { view: AgentConsentView; ac
         )}
         {!view.canApprove && (
           <Notice tone="error">
-            {t(
-              "Nur die Inhaberin oder der Inhaber kann eine KI verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.",
-            )}
+            {t("Nur der Inhaber kann Agenten verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.")}
           </Notice>
         )}
         {error && <Notice tone="error">{t(error)}</Notice>}
         {leaving && <Notice tone="success">{t("Weiter zu {0} …", { 0: redirect.host })}</Notice>}
-        {/* Hidden, not removed, once armed: the panel is centred, so removing it would move the control under a pressed pointer. */}
-        {view.canApprove && !leaving && (
-          <p
-            className={`${styles.note} ${styles.arming}`}
-            id="agent-consent-arming"
-            data-armed={armed}
-            aria-hidden={armed}
-          >
-            {t(
-              "Schutz vor untergeschobenen Klicks: „Zugriff erlauben“ wird aktiv, sobald Sie diese Seite kurz benutzt haben (Maus bewegen, tippen oder eine Taste drücken).",
-            )}
-          </p>
-        )}
         <div className={styles.actions}>
           <Button
             data-consent-approve=""
@@ -405,6 +404,15 @@ export function AgentConsent({ view, accentStyle }: { view: AgentConsentView; ac
             {t("Ablehnen")}
           </Button>
         </div>
+        {/* Hidden, not removed, once armed: nothing on the page may move while a pointer is pressed. */}
+        {view.canApprove && !leaving && (
+          <p className={styles.arming} id="agent-consent-arming" data-armed={armed} aria-hidden={armed}>
+            {t(
+              "„Zugriff erlauben“ wird aktiv, sobald Sie diese Seite kurz benutzt haben. Das schützt vor untergeschobenen Klicks.",
+            )}
+          </p>
+        )}
+        <p>{t("Sie können den Zugriff jederzeit unter „KI & Agenten“ beenden.")}</p>
       </form>
     </Frame>
   );

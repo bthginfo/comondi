@@ -1,7 +1,11 @@
 "use client";
 
-import { Check, Copy, CornerDownRight, Link2, RotateCcw, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from "react";
+import { Check, Copy, RotateCcw, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { useConfirmed } from "../admin-kit";
+import { Segments } from "../area/area";
+import { useQuestion } from "../studio/question";
+import { FloorSheet } from "../studio/workroom";
 import { Button, Field, Input, Modal, Notice, Select, Textarea, Toggle, api, errorMessage } from "../admin-ui";
 import type { MediaAsset } from "@/lib/types";
 import type {
@@ -12,7 +16,7 @@ import type {
   ShareLink,
   VersionSummary,
 } from "@/lib/presentations/model";
-import type { Conflict } from "@/components/presentations/studio-bridge";
+import { safeChoice, type Conflict } from "@/components/presentations/studio-bridge";
 import { usePresentationText } from "./i18n";
 import styles from "./presentations.module.css";
 
@@ -27,28 +31,28 @@ export const initials = (name: string) =>
     .join("") || "?";
 const base = "/api/admin/presentations";
 
+/** A sheet beside the slide; on phones it comes up from below. */
 function PanelFrame({
   title,
   onClose,
   children,
   help,
+  question,
 }: {
   title: string;
   onClose: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
   help?: string;
+  /** The dialog that asks before something is lost. */
+  question?: ReactNode;
 }) {
-  const { t } = usePresentationText();
   return (
-    <aside className={styles.panel} aria-label={title} data-help={help}>
-      <div className={styles.panelHead}>
-        <h2>{title}</h2>
-        <button type="button" className={styles.tool} aria-label={t("Schließen")} onClick={onClose}>
-          <X size={18} />
-        </button>
-      </div>
-      <div className={styles.panelBody}>{children}</div>
-    </aside>
+    <>
+      <FloorSheet side="right" title={title} onClose={onClose} data-help={help}>
+        <div className={styles.panelBody}>{children}</div>
+      </FloorSheet>
+      {question}
+    </>
   );
 }
 
@@ -72,6 +76,7 @@ export function CommentsPanel({
   onClose: () => void;
 }) {
   const { t, when } = usePresentationText();
+  const [ask, question] = useQuestion();
   const [comments, setComments] = useState<PresentationComment[] | null>(null);
   const [scope, setScope] = useState<"slide" | "open" | "all">("slide");
   const [text, setText] = useState("");
@@ -140,6 +145,17 @@ export function CommentsPanel({
       setError(errorMessage(problem, t));
     }
   }
+  async function remove(comment: PresentationComment) {
+    const yes = await ask({
+      title: t("Kommentar löschen?"),
+      description: replies(comment.id).length
+        ? t("Er wird mit allen Antworten gelöscht und lässt sich nicht zurückholen.")
+        : t("Er lässt sich nicht zurückholen."),
+      action: t("Endgültig löschen"),
+      danger: true,
+    });
+    if (yes) await change(comment, {}, "DELETE");
+  }
   const view = (comment: PresentationComment, reply = false) => (
     <article
       key={comment.id}
@@ -147,7 +163,8 @@ export function CommentsPanel({
       data-resolved={comment.resolvedAt ? "" : undefined}
     >
       <header>
-        <strong>{comment.author.name}</strong>
+        {/* The owner without a name of their own is stored under this German word. */}
+        <strong>{comment.author.name === "Inhaber" ? t("Inhaber") : comment.author.name}</strong>
         <span>{when(comment.createdAt)}</span>
       </header>
       <p>
@@ -170,23 +187,14 @@ export function CommentsPanel({
               setText("");
             }}
           >
-            <CornerDownRight size={14} aria-hidden="true" />
             {t("Antworten")}
           </Button>
           <Button variant="quiet" onClick={() => void change(comment, { resolved: !comment.resolvedAt })}>
-            <Check size={14} aria-hidden="true" />
             {comment.resolvedAt ? t("Wieder öffnen") : t("Erledigt")}
           </Button>
           {(comment.author.id === me.id || presentation.role === "owner") && (
-            <Button
-              variant="quiet"
-              aria-label={t("Kommentar löschen")}
-              onClick={() => {
-                if (window.confirm(t("Diesen Kommentar mit allen Antworten löschen?")))
-                  void change(comment, {}, "DELETE");
-              }}
-            >
-              <Trash2 size={14} aria-hidden="true" />
+            <Button variant="quiet" aria-label={t("Kommentar löschen")} onClick={() => void remove(comment)}>
+              <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
             </Button>
           )}
         </footer>
@@ -194,26 +202,17 @@ export function CommentsPanel({
     </article>
   );
   return (
-    <PanelFrame title={t("Kommentare")} onClose={onClose} help="presentation-comments-panel">
-      <div className={styles.chips} role="group" aria-label={t("Kommentare zeigen")}>
-        {(
-          [
-            ["slide", t("Diese Folie")],
-            ["open", t("Offen")],
-            ["all", t("Alle")],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={styles.chip}
-            aria-pressed={scope === key}
-            onClick={() => setScope(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <PanelFrame title={t("Kommentare")} onClose={onClose} help="presentation-comments-panel" question={question}>
+      <Segments
+        label={t("Kommentare zeigen")}
+        value={scope}
+        onChange={setScope}
+        options={[
+          { value: "slide", label: t("Diese Folie") },
+          { value: "open", label: t("Offen") },
+          { value: "all", label: t("Alle") },
+        ]}
+      />
       {error && <Notice tone="error">{error}</Notice>}
       {comments && !threads.length && (
         <p className={styles.hint}>
@@ -272,7 +271,7 @@ export function CommentsPanel({
             </Button>
           )}
         </div>
-        <p className={styles.hint} style={{ margin: 0 }}>
+        <p className={styles.hint}>
           {t("Erwähnte Personen sehen den Kommentar in der Übersicht unter „Erwähnungen“.")}
         </p>
       </form>
@@ -312,7 +311,8 @@ export function VersionsPanel({
   onRestored: () => void;
   onClose: () => void;
 }) {
-  const { t, when } = usePresentationText();
+  const { t, when, locale } = usePresentationText();
+  const [ask, question] = useQuestion();
   const [versions, setVersions] = useState<VersionSummary[] | null>(null);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState("");
@@ -344,14 +344,20 @@ export function VersionsPanel({
     }
   }
   async function restore(version: VersionSummary) {
-    if (
-      !window.confirm(
-        t("Den Stand vom {date} wiederherstellen? Der aktuelle Stand bleibt als Version erhalten.", {
-          date: when(version.at),
-        }),
-      )
-    )
-      return;
+    const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" }).format(
+      new Date(version.at),
+    );
+    const yes = await ask({
+      title: t("Diese Version wiederherstellen?"),
+      description: t(
+        "Die Präsentation geht zurück auf den Stand vom {date}. Der jetzige Stand bleibt als Version erhalten.",
+        {
+          date,
+        },
+      ),
+      action: t("Wiederherstellen"),
+    });
+    if (!yes) return;
     setBusy(version.id);
     try {
       await flush();
@@ -366,8 +372,8 @@ export function VersionsPanel({
     }
   }
   return (
-    <PanelFrame title={t("Versionen")} onClose={onClose} help="presentation-versions-panel">
-      <p className={styles.hint} style={{ margin: 0 }}>
+    <PanelFrame title={t("Versionen")} onClose={onClose} help="presentation-versions-panel" question={question}>
+      <p className={styles.hint}>
         {t(
           "Das Studio sichert automatisch nach Pausen von 15 Minuten, wenn jemand anderes speichert und vor jeder KI-Änderung. Bis zu 50 Versionen bleiben erhalten.",
         )}
@@ -397,11 +403,10 @@ export function VersionsPanel({
         <div key={version.id} className={styles.version}>
           <strong>{version.kind === "manual" ? version.label : t(kindLabel[version.kind] ?? version.kind)}</strong>
           <small>
-            {t("{date} · {name} · {n} Folien · Revision {rev}", {
+            {t("{date} von {name}, {n} Folien", {
               date: when(version.at),
               name: version.by.name,
               n: version.slides,
-              rev: version.revision,
             })}
           </small>
           {!readonly && (
@@ -412,7 +417,7 @@ export function VersionsPanel({
               aria-label={t("Wiederherstellen")}
               title={t("Wiederherstellen")}
             >
-              <RotateCcw size={15} aria-hidden="true" />
+              <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
             </Button>
           )}
         </div>
@@ -428,17 +433,18 @@ export function SharePanel({
   people,
   me,
   onBrandChanged,
-  onTitle,
   onClose,
 }: {
   presentation: PresentationView;
   people: Person[];
   me: Person;
   onBrandChanged: () => void;
-  onTitle: (title: string) => void;
   onClose: () => void;
 }) {
   const { t, locale } = usePresentationText();
+  const [ask, question] = useQuestion();
+  const address = useRef<HTMLInputElement>(null);
+  const [copied, confirmCopied] = useConfirmed();
   // An expiry lies ahead, and "Fixiert am …" needs a date: both are shown as date and time, not as time that has passed.
   const dateTime = (value: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -462,7 +468,6 @@ export function SharePanel({
   useEffect(() => {
     void load();
   }, [load]);
-  void onTitle;
   async function create() {
     setBusy("link");
     try {
@@ -479,13 +484,23 @@ export function SharePanel({
       setBusy("");
     }
   }
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(created);
+      confirmCopied(t("Kopiert"));
+    } catch {
+      // The clipboard is out of reach: the marked address is one shortcut away.
+      address.current?.select();
+    }
+  }
   async function revoke(link: ShareLink) {
-    if (
-      !window.confirm(
-        t("Den Link „{name}“ jetzt widerrufen? Wer ihn hat, kommt nicht mehr hinein.", { name: link.name }),
-      )
-    )
-      return;
+    const yes = await ask({
+      title: t("Link widerrufen?"),
+      description: t("Wer den Link „{name}“ hat, kommt ab sofort nicht mehr hinein.", { name: link.name }),
+      action: t("Widerrufen"),
+      danger: true,
+    });
+    if (!yes) return;
     try {
       await api(`${base}/links`, { method: "DELETE", body: JSON.stringify({ id: presentation.id, link: link.id }) });
       await load();
@@ -520,10 +535,10 @@ export function SharePanel({
   const active = (links ?? []).filter(link => !link.revokedAt && Date.parse(link.expiresAt) > Date.now());
   const editors = people.filter(person => person.id !== "owner" && person.id !== me.id);
   return (
-    <PanelFrame title={t("Teilen und Zugriff")} onClose={onClose} help="presentation-share-panel">
+    <PanelFrame title={t("Teilen und Zugriff")} onClose={onClose} help="presentation-share-panel" question={question}>
       {error && <Notice tone="error">{error}</Notice>}
       <h3>{t("Teilen-Links")}</h3>
-      <p className={styles.hint} style={{ margin: 0 }}>
+      <p className={styles.hint}>
         {t(
           "Für Menschen ohne CMS-Zugang. Links laufen ab, sind für Suchmaschinen gesperrt und lassen sich jederzeit widerrufen. Die Adresse erscheint nur einmal.",
         )}
@@ -546,7 +561,7 @@ export function SharePanel({
         <div className={styles.row}>
           <Field label={t("Recht")}>
             <Select value={role} onChange={event => setRole(event.target.value as "view" | "edit")}>
-              <option value="view">{t("Ansehen und präsentieren")}</option>
+              <option value="view">{t("Ansehen und vorführen")}</option>
               <option value="edit">{t("Mitbearbeiten")}</option>
             </Select>
           </Field>
@@ -561,23 +576,27 @@ export function SharePanel({
           </Field>
         </div>
         <Button type="submit" busy={busy === "link"}>
-          <Link2 size={15} aria-hidden="true" />
           {t("Link erstellen")}
         </Button>
       </form>
       {created && (
         <div className={styles.linkRow} data-share-url={created}>
-          <strong>{t("Neuer Link – jetzt kopieren")}</strong>
+          <strong>{t("Neuer Link, jetzt kopieren")}</strong>
           <div className={styles.copyRow}>
             <input
+              ref={address}
               className="cms-input"
               readOnly
               value={created}
               onFocus={event => event.currentTarget.select()}
               aria-label={t("Teilen-Link")}
             />
-            <Button onClick={() => void navigator.clipboard?.writeText(created)} aria-label={t("Kopieren")}>
-              <Copy size={15} aria-hidden="true" />
+            <Button onClick={() => void copyAddress()} aria-label={copied ? t("Kopiert") : t("Kopieren")}>
+              {copied ? (
+                <Check size={16} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+              )}
             </Button>
           </div>
         </div>
@@ -586,8 +605,8 @@ export function SharePanel({
         <div key={link.id} className={styles.linkRow}>
           <strong>{link.name}</strong>
           <small>
-            {link.role === "edit" ? t("Mitbearbeiten") : t("Ansehen und präsentieren")} ·{" "}
-            {t("bis {date}", { date: dateTime(link.expiresAt) })} · {t("von {name}", { name: link.createdBy })}
+            {link.role === "edit" ? t("Mitbearbeiten") : t("Ansehen und vorführen")}{" "}
+            {t("bis {date}", { date: dateTime(link.expiresAt) })}, {t("von {name}", { name: link.createdBy })}
           </small>
           <div>
             <Button variant="quiet" onClick={() => void revoke(link)}>
@@ -625,23 +644,19 @@ export function SharePanel({
           </Select>
         </div>
       ))}
-      {!editors.length && (
-        <p className={styles.hint} style={{ margin: 0 }}>
-          {t("Weitere Personen legen Sie unter „Team & Zugänge“ an.")}
-        </p>
-      )}
+      {!editors.length && <p className={styles.hint}>{t("Weitere Personen legen Sie unter „Team & Zugänge“ an.")}</p>}
       <div className={styles.inline}>
         <Button onClick={() => void saveAccess()} busy={busy === "access"}>
           {t("Zugriff speichern")}
         </Button>
         {saved && <span className={styles.meta}>{saved}</span>}
       </div>
-      <h3>{t("Markenlook")}</h3>
+      <h3>{t("Aussehen")}</h3>
       {presentation.brand === "pinned" ? (
         <>
-          <p className={styles.hint} style={{ margin: 0 }}>
+          <p className={styles.hint}>
             {t(
-              "Fixiert am {date}: Farben, Schrift und Logo bleiben auf diesem Stand, auch wenn sich das Design der Website ändert.",
+              "Festgehalten am {date}: Farben, Schrift und Logo bleiben so, auch wenn sich das Design der Website ändert.",
               { date: presentation.pinnedAt ? dateTime(presentation.pinnedAt) : "" },
             )}
           </p>
@@ -651,13 +666,11 @@ export function SharePanel({
         </>
       ) : (
         <>
-          <p className={styles.hint} style={{ margin: 0 }}>
-            {t(
-              "Folgt dem Design der Website: Ändern sich Farben, Schrift oder Logo, ändert sich diese Präsentation mit.",
-            )}
+          <p className={styles.hint}>
+            {t("Ändern sich Farben, Schrift oder Logo der Website, ändert sich diese Präsentation mit.")}
           </p>
           <Button busy={busy === "brand"} onClick={() => void brand("pinned")}>
-            {t("Auf aktuellem Stand fixieren")}
+            {t("So festhalten, wie es jetzt aussieht")}
           </Button>
         </>
       )}
@@ -687,10 +700,11 @@ export function ConflictDialog({
       ),
     );
   }, [conflict]);
-  async function apply() {
+  async function apply(decided = choices) {
     setBusy(true);
+    setError("");
     try {
-      await onResolve(choices);
+      await onResolve(decided);
     } catch (problem) {
       setError(errorMessage(problem, t));
     } finally {
@@ -711,16 +725,7 @@ export function ConflictDialog({
       description={t(
         "Alle anderen Änderungen wurden zusammengeführt. Entscheiden Sie für diese Folien, welche Fassung gilt. „Beide behalten“ und Schließen verlieren nichts: Ihre Fassung steht dann als neue Folie direkt dahinter.",
       )}
-      onClose={() =>
-        void onResolve(
-          Object.fromEntries(
-            conflict.conflicts.map(entry => [
-              entry.id,
-              entry.kind === "head" ? "theirs" : entry.kind === "both" ? "both" : "mine",
-            ]),
-          ),
-        )
-      }
+      onClose={() => void apply(Object.fromEntries(conflict.conflicts.map(entry => [entry.id, safeChoice(entry)])))}
       wide
       busy={busy}
       help="presentation-conflict"
@@ -734,7 +739,8 @@ export function ConflictDialog({
         {conflict.conflicts.map(entry => (
           <div key={entry.id} className={styles.conflict}>
             <p>
-              <strong>{entry.kind === "head" ? t("Kopfblock") : t("Folie {n}", { n: entry.index + 1 })}</strong> ·{" "}
+              <strong>{entry.kind === "head" ? t("Angaben") : t("Folie {n}", { n: entry.index + 1 })}</strong>
+              <br />
               {describe(entry)}
             </p>
             <div className={styles.choice} role="radiogroup" aria-label={t("Fassung wählen")}>

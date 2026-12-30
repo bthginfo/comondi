@@ -8,7 +8,7 @@ Im Stammordner der Website, mit sauberem Git-Stand:
 
 ```sh
 node ../website-starter/scripts/apply-starter-release.mjs ../website-starter
-node ../website-starter/scripts/apply-starter-release.mjs https://github.com/<konto>/website-starter.git --to 1.59.2
+node ../website-starter/scripts/apply-starter-release.mjs https://github.com/<konto>/website-starter.git --to 1.62.0
 ```
 
 Das Argument ist der Ordner eines Starter-Checkouts oder dessen Git-Adresse. Eine Adresse wird in einen temporären Ordner geholt und danach gelöscht. Das Skript läuft aus dem Starter und wird nicht in die Website kopiert. Liegt dort eine ältere Kopie von `scripts/apply-starter-release.mjs` oder `tests/apply-starter-release.test.ts`, bleibt sie bei einem Lauf unverändert. `--remove-old-copy` löscht beide und merkt die Löschung vor.
@@ -26,6 +26,7 @@ Das Argument ist der Ordner eines Starter-Checkouts oder dessen Git-Adresse. Ein
 | `--diff <Datei>` | zeigt nur diese Datei, ungekürzt |
 | `--json` | gibt das Ergebnis als JSON aus (Schritte, Konflikte, `noise`, `formatted`, `dependents`, `missingImports`, `splits`, `starterTests`, `origin`, `versionPending`) |
 | `--allow-dirty` | arbeitet auch mit ungespeicherten Änderungen |
+| `--project <Ordner>` | Repository der Website, Standard ist der aktuelle Ordner |
 
 Nach einem Lauf, ohne Starter-Angabe:
 
@@ -38,7 +39,7 @@ Nach einem Lauf, ohne Starter-Angabe:
 | `--abort` | nimmt den letzten Lauf zurück |
 | `--remove-old-copy` | löscht eine alte Kopie des Skripts und seines Tests in der Website (vorgemerkt wie `git rm`) |
 
-Eine Version ist der Commit, der sie in `template.manifest.json` einträgt. Commits danach gehören zur nächsten Version und werden erst mit ihr übernommen.
+Eine Version ist der Commit, der sie in `template.manifest.json` einträgt. Commits danach gehören zur nächsten Version und werden erst mit ihr übernommen. Wurde die Website zwischen zwei Versionen angelegt, enthält sie solche Commits schon. Dann beginnt der Lauf beim Commit aus `sourceCommit` in `project/origin.json`, damit diese Änderungen nicht als eigene gelten. Fehlt er dort, den Commit mit `--from` angeben.
 
 ## Was geschieht
 
@@ -49,7 +50,7 @@ Jede im Starter geänderte Datei wird dreifach zusammengeführt: Starter vorher,
 - `project/origin.json` bekommt mit der Version auch `version` und `sourceCommit` des Zielstands, sofern die Datei vorhanden ist. Das ist die einzige Ausnahme vom Schutz für `project/`: `npm run upgrade:site` liest dort den Ausgangspunkt. Die Ausgabe nennt alten und neuen Wert. Stand dort eine ältere Version als der Ausgangsstand des Laufs (frühere Übernahmen haben die Datei nicht nachgeführt), sagt die Zeile das dazu.
 - `.env.example` ist eine Vorlage ohne Werte und wird wie Quelltext zusammengeführt. Neue Variablen danach in `.env.local` und beim Hoster nachtragen.
 - Dateien mit Windows-Zeilenenden (CRLF) werden für den Vergleich in LF gelesen und im Zeilenende der Website zurückgeschrieben. Eine kleine Ergänzung bleibt damit eine kleine Ergänzung.
-- Nie angefasst werden `src/data/content.json`, `project/` (bis auf die zwei Felder in `project/origin.json`), `public/media/`, `.env`-Dateien (außer `.env.example`), `.data/`, `.git`, `.vercel` und `node_modules`. Sie stehen in der Ausgabe unter „Geschützt“.
+- Nie angefasst werden `src/data/content.json`, `src/data/media.json`, `project/` (bis auf die zwei Felder in `project/origin.json`), `public/media/`, `.env`-Dateien (außer `.env.example`), `.data/`, `.git`, `.vercel` und `node_modules`. Sie stehen in der Ausgabe unter „Geschützt“.
 
 ## Ausgabe und Konflikte
 
@@ -105,7 +106,7 @@ node ../website-starter/scripts/apply-starter-release.mjs --take starter src/app
 node ../website-starter/scripts/apply-starter-release.mjs --check                               # nichts mehr offen?
 node ../website-starter/scripts/apply-starter-release.mjs --continue                            # Version eintragen
 npm install && npm run typecheck && npm test && npm run build
-git commit -m "Starter 1.59.2"
+git commit -m "Starter 1.62.0"
 ```
 
 Solange Konfliktmarken oder ungelöste Dateien vorhanden sind, verweigert das Skript einen weiteren Lauf. Mit `--mode commits` hält der Lauf nach dem ersten Commit mit Konflikten an; nach dem Lösen und Committen geht es mit dem genannten `--from <Commit>` weiter, die Version wird am Ende eingetragen.
@@ -116,6 +117,6 @@ Solange Konfliktmarken oder ungelöste Dateien vorhanden sind, verweigert das Sk
 
 ## Danach
 
-`npm install`, `npm run typecheck`, `npm test`, `npm run build`, dann committen. Datenbankschritte einer Version stehen in [Funktionen](features.md) und werden gesondert ausgeführt.
+`npm install`, `npm run typecheck`, `npm test`, `npm run build`, dann committen. Was eine Version darüber hinaus verlangt (Datenschutzerklärung, neue Namen im CMS, entfallene Dateien, Rückweg), steht unter [Hinweise beim Aktualisieren](features.md#hinweise-beim-aktualisieren); vor dem Lauf lesen. Datenbankschritte werden gesondert ausgeführt, 1.61.0 und 1.61.1 haben keine.
 
 `npm run upgrade:site` ([Wartung](maintenance.md)) bleibt der Weg für eine getrennte Vorschau aus dem Basis-Commit in `project/origin.json`.

@@ -1,25 +1,15 @@
 "use client";
 
-import {
-  ClipboardCopy,
-  Copy,
-  Download,
-  FileText,
-  FileUp,
-  LayoutTemplate,
-  Link2,
-  MessagesSquare,
-  Presentation,
-  Sparkles,
-  Square,
-} from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, Field, Input, Modal, Notice, Textarea, api, errorMessage } from "../admin-ui";
 import { validateDeck } from "@/lib/presentations/validate";
 import { pptxTitle } from "@/lib/presentations/pptx-title";
+import { startDeckOf, type StartDeckId } from "@/lib/presentations/start-decks";
 import type { AiConnection, PresentationView } from "@/lib/presentations/model";
-import { AgentProviderLinks, OfflineStudioLink } from "./ai-guide";
+import { OfflineStudioLink } from "./ai-guide";
 import { usePresentationText } from "./i18n";
+import { DeckChoice } from "./start-slides";
+import type { SlideLook } from "./slide-look";
 import styles from "./presentations.module.css";
 
 export type CreateSource = "start" | "blank" | "script" | "pptx" | "ai";
@@ -70,9 +60,13 @@ export function readOfflineFile(html: string): { script: string; assets: Record<
   return { script, assets };
 }
 
+/** Date in the name of a presentation without a title of its own. */
+const today = (locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date());
+
 export function CreateDialog({
   request,
   websiteLanguage,
+  look,
   ai,
   onOpenAgents,
   onClose,
@@ -80,13 +74,16 @@ export function CreateDialog({
 }: {
   request: CreateRequest;
   websiteLanguage: "de" | "en";
+  /** Colours, typeface and name of the website, for the slides to choose from. */
+  look: SlideLook;
   ai?: AiConnection;
-  onOpenAgents?: (anchor?: string) => void;
+  onOpenAgents?: () => void;
   onClose: () => void;
   onCreated: (id: string, options: { importFile?: File }) => void;
 }) {
   const { t, locale, language } = usePresentationText();
   const [source, setSource] = useState<CreateSource>(request.source);
+  const [deck, setDeck] = useState<StartDeckId>("project");
   const [title, setTitle] = useState("");
   const [touched, setTouched] = useState(false);
   const [lang, setLang] = useState<"de" | "en">(websiteLanguage);
@@ -113,9 +110,9 @@ export function CreateDialog({
     if ((source === "script" || source === "ai") && checked?.title) setTitle(checked.title);
     else if (source === "pptx" && file) setTitle(fileTitle || file.name.replace(/\.pptx$/i, ""));
     else if (source === "ai" && topic.trim()) setTitle(topic.trim().split("\n")[0].slice(0, 120));
-    else if (!title)
-      setTitle(`${t("Präsentation")} ${new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date())}`);
-  }, [source, checked?.title, file, fileTitle, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
+    else if (source === "start") setTitle(startDeckOf(deck, lang, look.site).title);
+    else setTitle(`${t("Präsentation")} ${today(locale)}`);
+  }, [source, deck, lang, checked?.title, file, fileTitle, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (source !== "ai" || guide) return;
     api<GuideParts>(`/api/admin/presentations/guide?lang=${promptLang}`)
@@ -132,13 +129,14 @@ export function CreateDialog({
       site,
     }),
   ];
-  async function copyExample(index: number) {
+  async function copyExample(index: number, words: Element | null) {
     try {
       await navigator.clipboard.writeText(examples[index]);
       setCopiedExample(index);
       window.setTimeout(() => setCopiedExample(-1), 2500);
     } catch {
-      window.prompt(t("Kopieren"), examples[index]);
+      // The clipboard is out of reach: the marked text is one shortcut away.
+      if (words) window.getSelection()?.selectAllChildren(words);
     }
   }
   async function copyPrompt() {
@@ -195,11 +193,12 @@ export function CreateDialog({
     setBusy(true);
     setError("");
     try {
+      const example = source === "start" && deck !== "project" ? startDeckOf(deck, lang, look.site).script : "";
       const body = {
         title: title.trim(),
-        source: source === "pptx" ? "blank" : source,
+        source: example ? "script" : source === "pptx" ? "blank" : source,
         lang,
-        ...(source === "script" || source === "ai" ? { script } : {}),
+        ...(example ? { script: example } : source === "script" || source === "ai" ? { script } : {}),
       };
       const { presentation } = await api<{ presentation: PresentationView }>("/api/admin/presentations", {
         method: "POST",
@@ -221,22 +220,17 @@ export function CreateDialog({
     }
   }
 
-  const sources: [CreateSource, typeof Presentation, string, string][] = [
-    ["start", LayoutTemplate, t("Startfolge"), t("Fertige Folien im Markenlook, zum Anpassen und Ergänzen.")],
-    ["blank", Square, t("Leer"), t("Nur eine Titelfolie; Vorlagen kommen aus der Bibliothek.")],
-    [
-      "script",
-      FileText,
-      t("Folienskript"),
-      t("Einfügen, als .md/.txt hochladen oder eine Offline-Datei (.html) zurückholen."),
-    ],
-    ["pptx", FileUp, t("PowerPoint"), t("Eine .pptx-Datei übernehmen, so weit das Studio es kann.")],
-    ["ai", Sparkles, t("Mit KI"), t("Verbundene KI, Anleitung kopieren oder Offline-Datei.")],
+  const sources: [CreateSource, string, string][] = [
+    ["start", t("Fertige Folien"), t("Vier Vorträge mit Beispielsätzen")],
+    ["blank", t("Leer"), t("Nur die erste Folie")],
+    ["pptx", t("PowerPoint"), t("Eine vorhandene Datei übernehmen")],
+    ["script", t("Text oder Datei"), t("Folienskript oder Datei für unterwegs")],
+    ["ai", t("Mit KI"), t("Beschreiben, worum es geht")],
   ];
+  const named = source !== "script" && source !== "ai";
   return (
     <Modal
       title={t("Neue Präsentation")}
-      description={t("Im Look Ihrer Website: Farben, Schriften und Logo kommen aus dem Design.")}
       onClose={onClose}
       wide
       busy={busy}
@@ -254,290 +248,293 @@ export function CreateDialog({
             data-help="presentation-create"
             onClick={() => void create()}
           >
-            {source === "pptx" ? t("Anlegen und importieren") : t("Anlegen und öffnen")}
+            {source === "pptx" ? t("Übernehmen und öffnen") : t("Anlegen und öffnen")}
           </Button>
         </>
       }
     >
-      <div className={styles.sources} role="radiogroup" aria-label={t("Ausgangspunkt")}>
-        {sources.map(([key, Icon, label, text]) => (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={source === key}
-            className={styles.source}
-            data-source={key}
-            onClick={() => {
-              setSource(key);
-              setError("");
-            }}
-          >
-            <strong>
-              <Icon size={16} aria-hidden="true" />
-              {label}
-            </strong>
-            <span>{text}</span>
-          </button>
-        ))}
-      </div>
-      {source === "script" && (
-        <>
-          <p className={styles.hint}>
-            {t(
-              "Das Format steht in der Hilfe und in jeder Offline-Datei. Codeblöcke, Text um das Skript und deutsche Feldnamen werden automatisch bereinigt. Eine Offline-Datei bringt ihre Bilder mit.",
-            )}
-          </p>
-          <Field label={t("Folienskript")}>
-            <Textarea
-              className={styles.code}
-              value={script}
-              onChange={event => setScript(event.target.value)}
-              placeholder={"---\ntitle: …\nlang: de\n---\nlayout: title\ntitle: …"}
-              spellCheck={false}
-            />
-          </Field>
-          <label className="cms-button" style={{ display: "inline-flex", gap: 8, cursor: "pointer" }}>
-            <FileUp size={16} aria-hidden="true" />
-            {t("Datei wählen (.md, .txt, .html)")}
-            <input
-              type="file"
-              accept=".md,.txt,.markdown,.html,.htm,text/plain,text/markdown,text/html"
-              hidden
-              onChange={event => void readFile(event.target.files?.[0])}
-            />
-          </label>
-        </>
-      )}
-      {source === "pptx" && (
-        <>
-          <p className={styles.hint}>
-            {t(
-              "Texte, Listen, Tabellen, Bilder und Notizen werden in passende Layouts übernommen und erscheinen im Markenlook. Animationen und frei gezeichnete Formen werden vereinfacht. Sie prüfen das Ergebnis im Studio, bevor es gespeichert wird.",
-            )}
-          </p>
-          <label
-            className="cms-button"
-            style={{ display: "inline-flex", gap: 8, cursor: "pointer" }}
-            data-help="presentation-pptx"
-          >
-            <FileUp size={16} aria-hidden="true" />
-            {file ? file.name : t("PowerPoint-Datei wählen")}
-            <input
-              type="file"
-              accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-              hidden
-              onChange={event => void readFile(event.target.files?.[0])}
-            />
-          </label>
-        </>
-      )}
-      {source === "ai" && (
-        <div className={styles.aiWays}>
-          {/* The same three ways, names and order as the studio's dialog "Mit KI erstellen oder überarbeiten". */}
-          <section className={styles.aiWay} data-way="connected">
-            <h3>
-              <MessagesSquare size={17} aria-hidden="true" />
-              {t("Verbundene KI")}
-            </h3>
-            {ai?.connected ? (
-              <>
-                <p>
-                  {t(
-                    "Schreiben Sie Ihrer KI (Claude, ChatGPT, Gemini …) einfach im Chat, was Sie brauchen – die Präsentation erscheint hier in der Übersicht.",
-                  )}
-                </p>
-                <p className={styles.wayLabel}>{t("Zum Beispiel:")}</p>
-                <ul className={styles.examples}>
-                  {examples.map((text, index) => (
-                    <li key={index}>
-                      <q>{text}</q>
-                      <Button onClick={() => void copyExample(index)} aria-label={t("Beispiel kopieren")}>
-                        <Copy size={15} aria-hidden="true" />
-                        {copiedExample === index ? t("Kopiert") : t("Kopieren")}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <>
-                <p>
-                  {t(
-                    "Mit einer verbundenen KI (Claude, ChatGPT, Gemini …) ist hier nichts auszufüllen: Sie schreiben im Chat, was Sie brauchen, und die Präsentation erscheint in der Übersicht.",
-                  )}
-                </p>
-                <p>
-                  {t(
-                    "Verbinden Sie dazu einmal Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto unter „KI & Agenten“ – ohne Schlüssel. Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt die Verbindung im CMS.",
-                  )}
-                </p>
-                {ai?.manage && onOpenAgents ? (
-                  <div className={styles.inline}>
-                    <Button variant="primary" onClick={() => onOpenAgents()} data-help="presentation-ai-connect">
-                      <Link2 size={16} aria-hidden="true" />
-                      {t("KI verbinden")}
-                    </Button>
-                    <AgentProviderLinks
-                      onOpenAgents={onOpenAgents}
-                      className={`${styles.wayNote} ${styles.wayLabel}`}
-                    />
-                  </div>
-                ) : (
-                  <p className={styles.wayLabel}>
-                    {t("Eine KI verbinden kann die Inhaberin oder der Inhaber der Website.")}
-                  </p>
-                )}
-              </>
-            )}
-          </section>
-          <details className={styles.aiWay} data-way="studio" open={!ai?.connected}>
-            <summary>
-              <h3>
-                <ClipboardCopy size={17} aria-hidden="true" />
-                {t("Im Studio")}
-              </h3>
-              <span>
+      <div className={styles.create}>
+        <div
+          className={styles.sources}
+          role="radiogroup"
+          aria-label={t("Womit möchten Sie beginnen?")}
+          onKeyDown={event => {
+            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            const at = sources.findIndex(([key]) => key === source);
+            const next = (at + step + sources.length) % sources.length;
+            setSource(sources[next][0]);
+            setError("");
+            event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+          }}
+        >
+          {sources.map(([key, label, note]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={source === key}
+              tabIndex={source === key ? 0 : -1}
+              data-source={key}
+              onClick={() => {
+                setSource(key);
+                setError("");
+              }}
+            >
+              <strong>{label}</strong>
+              <span>{note}</span>
+            </button>
+          ))}
+        </div>
+        <div className={styles.createBody}>
+          {source === "start" && <DeckChoice look={look} lang={lang} value={deck} onChange={setDeck} />}
+          {source === "blank" && (
+            <p className={styles.hint}>
+              {t(
+                "Sie beginnen mit der ersten Folie im Aussehen Ihrer Website. Weitere Folien holen Sie im Studio aus der Vorlagenauswahl.",
+              )}
+            </p>
+          )}
+          {source === "script" && (
+            <>
+              <p className={styles.hint}>
                 {t(
-                  "Anleitung kopieren, in Ihre KI einfügen, Antwort einfügen – mit jeder KI, auch einem internen Modell, ohne Datei-Upload.",
+                  "Fügen Sie das Folienskript ein oder wählen Sie die Datei, die Sie heruntergeladen und unterwegs bearbeitet haben. Ihre Bilder kommen mit.",
                 )}
-              </span>
-            </summary>
-            <ol className={styles.steps}>
-              <li>
-                <strong>{t("Worum geht es?")}</strong>
-                <Textarea
-                  value={topic}
-                  rows={3}
-                  onChange={event => setTopic(event.target.value)}
-                  aria-label={t("Worum geht es?")}
-                  placeholder={t(
-                    "Thema, Publikum, Anlass, Länge – z. B. neues Serviceangebot für Bestandskunden, Kundentermin, etwa 15 Minuten.",
-                  )}
-                />
-              </li>
-              <li>
-                <strong>{t("Anleitung kopieren und in Ihre KI einfügen")}</strong>
-                <p className={styles.hint} style={{ margin: 0 }}>
-                  {t(
-                    "Zum Beispiel Claude, ChatGPT, Gemini oder ein internes Modell. Die Anleitung enthält Format, Layouts und Symbole des Studios, aber keine Daten aus dem CMS.",
-                  )}
-                </p>
-                <div className={styles.inline}>
-                  <Button onClick={() => void copyPrompt()} disabled={!guide} data-help="presentation-ai-copy">
-                    <ClipboardCopy size={16} aria-hidden="true" />
-                    {copied ? t("Kopiert – jetzt in die KI einfügen") : t("Anleitung kopieren")}
-                  </Button>
-                </div>
-                <details>
-                  <summary>{t("Anleitung ansehen")}</summary>
-                  <textarea
-                    ref={promptRef}
-                    className={`cms-input ${styles.code}`}
-                    readOnly
-                    value={prompt}
-                    aria-label={t("Anleitung")}
-                  />
-                </details>
-              </li>
-              <li>
-                <strong>{t("Antwort einfügen")}</strong>
+              </p>
+              <Field label={t("Folienskript")}>
                 <Textarea
                   className={styles.code}
                   value={script}
                   onChange={event => setScript(event.target.value)}
-                  aria-label={t("Antwort der KI")}
-                  placeholder={t(
-                    "Die ganze Antwort der KI hier einfügen – der Codeblock wird erkannt. Titel und Sprache kommen aus der Antwort.",
-                  )}
+                  placeholder={"---\ntitle: …\nlang: de\n---\nlayout: title\ntitle: …"}
                   spellCheck={false}
                 />
+              </Field>
+              <FilePick
+                accept=".md,.txt,.markdown,.html,.htm,text/plain,text/markdown,text/html"
+                onFile={input => void readFile(input)}
+              >
+                {t("Datei wählen (.md, .txt, .html)")}
+              </FilePick>
+            </>
+          )}
+          {source === "pptx" && (
+            <>
+              <p className={styles.hint}>
+                {t(
+                  "Texte, Listen, Tabellen, Bilder und Notizen kommen mit und erhalten das Aussehen Ihrer Website. Animationen und frei gezeichnete Formen werden einfacher. Sie prüfen das Ergebnis, bevor es gespeichert wird.",
+                )}
+              </p>
+              <FilePick
+                accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                onFile={input => void readFile(input)}
+                help="presentation-pptx"
+              >
+                {file ? file.name : t("PowerPoint-Datei wählen")}
+              </FilePick>
+            </>
+          )}
+          {source === "ai" && (
+            <div className={styles.aiWays}>
+              {/* The same three ways, names and order as the studio's dialog "Mit KI erstellen oder überarbeiten". */}
+              <section data-way="connected">
+                <h3>{t("Verbundene KI")}</h3>
+                {ai?.connected ? (
+                  <>
+                    <p>
+                      {t(
+                        "Schreiben Sie Ihrer KI im Chat, was Sie brauchen. Die Präsentation liegt danach hier in der Übersicht. Zum Beispiel:",
+                      )}
+                    </p>
+                    <ul className={styles.examples}>
+                      {examples.map((text, index) => (
+                        <li key={index}>
+                          <q>{text}</q>
+                          <Button
+                            onClick={event => void copyExample(index, event.currentTarget.previousElementSibling)}
+                            aria-label={t("Beispiel kopieren")}
+                          >
+                            {copiedExample === index ? t("Kopiert") : t("Kopieren")}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {t(
+                        "Ist Ihre KI mit dem CMS verbunden, füllen Sie hier nichts aus: Sie schreiben im Chat, was Sie brauchen, und die Präsentation liegt in der Übersicht.",
+                      )}
+                    </p>
+                    {ai?.manage && onOpenAgents ? (
+                      <div className={styles.inline}>
+                        <Button onClick={onOpenAgents} data-help="presentation-ai-connect">
+                          {t("KI verbinden")}
+                        </Button>
+                      </div>
+                    ) : (
+                      <p>{t("Eine KI verbinden kann die Inhaberin oder der Inhaber der Website.")}</p>
+                    )}
+                  </>
+                )}
+              </section>
+              <details data-way="studio" open={!ai?.connected}>
+                <summary>
+                  <h3>{t("Kopieren und einfügen")}</h3>
+                  <p>{t("Geht mit jeder KI, auch mit einer internen.")}</p>
+                </summary>
+                <ol className={styles.steps}>
+                  <li>
+                    <strong>{t("Worum geht es?")}</strong>
+                    <Textarea
+                      value={topic}
+                      rows={3}
+                      onChange={event => setTopic(event.target.value)}
+                      aria-label={t("Worum geht es?")}
+                      placeholder={t(
+                        "Thema, Publikum, Anlass und Länge, zum Beispiel: neues Serviceangebot für Bestandskunden, Kundentermin, etwa 15 Minuten.",
+                      )}
+                    />
+                  </li>
+                  <li>
+                    <strong>{t("Anleitung kopieren und in Ihre KI einfügen")}</strong>
+                    <p>
+                      {t("Sie erklärt der KI, wie die Folien aufgebaut sind. Daten aus dem CMS stehen nicht darin.")}
+                    </p>
+                    <div className={styles.inline}>
+                      <Button onClick={() => void copyPrompt()} disabled={!guide} data-help="presentation-ai-copy">
+                        {copied ? t("Kopiert, jetzt in die KI einfügen") : t("Anleitung kopieren")}
+                      </Button>
+                    </div>
+                    <details className={styles.prompt}>
+                      <summary>{t("Anleitung ansehen")}</summary>
+                      <textarea
+                        ref={promptRef}
+                        className={`cms-input ${styles.code}`}
+                        readOnly
+                        value={prompt}
+                        aria-label={t("Anleitung")}
+                      />
+                    </details>
+                  </li>
+                  <li>
+                    <strong>{t("Antwort einfügen")}</strong>
+                    <Textarea
+                      className={styles.code}
+                      value={script}
+                      onChange={event => setScript(event.target.value)}
+                      aria-label={t("Antwort der KI")}
+                      placeholder={t(
+                        "Die ganze Antwort der KI hier einfügen. Titel und Sprache stehen darin, Text drumherum stört nicht.",
+                      )}
+                      spellCheck={false}
+                    />
+                  </li>
+                </ol>
+              </details>
+              <section data-way="offline">
+                <h3>{t("Mit einer Datei")}</h3>
+                <p>
+                  {t(
+                    "Für KIs, die Dateien lesen: herunterladen, im Chat anhängen, gern zusammen mit einer alten PowerPoint, und beschreiben, was Sie brauchen. Das Ergebnis kommt über „Text oder Datei“ zurück.",
+                  )}
+                </p>
+                {/* The same download as the overview and the guide below it. */}
+                <div className={styles.inline}>
+                  <OfflineStudioLink>{t("Datei herunterladen")}</OfflineStudioLink>
+                </div>
+              </section>
+            </div>
+          )}
+          {checked && (
+            <ul className={styles.issues} aria-live="polite">
+              <li>
+                {checked.slides === 1 ? t("Eine Folie erkannt.") : t("{n} Folien erkannt.", { n: checked.slides })}
+                {checked.tidied ? ` ${t("Das Skript wurde bereinigt.")}` : ""}
               </li>
-            </ol>
-          </details>
-          <section className={styles.aiWay} data-way="offline">
-            <h3>
-              <Download size={17} aria-hidden="true" />
-              {t("Offline-Datei")}
-            </h3>
-            <p>
-              {t(
-                "Für KIs, die Dateien lesen: das Offline-Studio herunterladen, im Chat anhängen (gern zusammen mit einer alten PowerPoint) und beschreiben, was Sie brauchen. Das Ergebnis kommt über „Folienskript“ zurück.",
+              {Object.keys(assets).length > 0 && (
+                <li>{t("{n} Bilder aus der Offline-Datei werden übernommen.", { n: Object.keys(assets).length })}</li>
               )}
-            </p>
-            {/* The same download as the overview and the guide card. */}
-            <div className={styles.inline}>
-              <OfflineStudioLink>
-                <Download size={16} aria-hidden="true" />
-                {t("Offline-Studio herunterladen")}
-              </OfflineStudioLink>
-            </div>
-          </section>
-        </div>
-      )}
-      {checked && (
-        <ul className={styles.issues} aria-live="polite">
-          <li>
-            {t("{n} Folien erkannt.", { n: checked.slides })}
-            {checked.tidied ? ` ${t("Das Skript wurde bereinigt.")}` : ""}
-          </li>
-          {Object.keys(assets).length > 0 && (
-            <li>{t("{n} Bilder aus der Offline-Datei werden übernommen.", { n: Object.keys(assets).length })}</li>
+              {checked.issues
+                .filter(issue => issue.severity !== "hint")
+                .slice(0, 8)
+                .map((issue, index) => (
+                  <li key={index} data-severity={issue.severity}>
+                    {issue.message}
+                  </li>
+                ))}
+            </ul>
           )}
-          {checked.issues
-            .filter(issue => issue.severity !== "hint")
-            .slice(0, 8)
-            .map((issue, index) => (
-              <li key={index} data-severity={issue.severity}>
-                {issue.message}
-              </li>
-            ))}
-        </ul>
-      )}
-      {/* With an AI's answer, title and language come from its head block: the title shows (changeable) once the answer is in. */}
-      {(source !== "ai" || script.trim()) && (
-        <div className={styles.row} style={{ marginTop: 16 }}>
-          <Field label={t("Titel")}>
-            <Input
-              value={title}
-              maxLength={140}
-              onChange={event => {
-                setTouched(true);
-                setTitle(event.target.value);
-              }}
-            />
-          </Field>
-          {source !== "script" && source !== "ai" && (
-            <div>
-              <span className="cms-label" id="presentation-language">
-                {t("Sprache")}
-              </span>
-              <br />
-              <div className={styles.segmented} role="radiogroup" aria-labelledby="presentation-language">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={lang === "de"}
-                  data-lang="de"
-                  onClick={() => setLang("de")}
-                >
-                  {t("Deutsch")}
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={lang === "en"}
-                  data-lang="en"
-                  onClick={() => setLang("en")}
-                >
-                  {t("Englisch")}
-                </button>
-              </div>
+          {/* With an AI's answer, title and language come from its head block: the title shows (changeable) once the answer is in. */}
+          {(source !== "ai" || script.trim()) && (
+            <div className={styles.row}>
+              <Field label={t("Titel")}>
+                <Input
+                  value={title}
+                  maxLength={140}
+                  onChange={event => {
+                    setTouched(true);
+                    setTitle(event.target.value);
+                  }}
+                />
+              </Field>
+              {named && (
+                <div>
+                  <span className="cms-label" id="presentation-language">
+                    {t("Sprache der Folien")}
+                  </span>
+                  <div className="cms-segmented" role="radiogroup" aria-labelledby="presentation-language">
+                    {(["de", "en"] as const).map(value => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={lang === value}
+                        data-lang={value}
+                        onClick={() => setLang(value)}
+                      >
+                        {value === "de" ? t("Deutsch") : t("Englisch")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
+          {error && <Notice tone="error">{error}</Notice>}
         </div>
-      )}
-      {error && <Notice tone="error">{error}</Notice>}
+      </div>
     </Modal>
+  );
+}
+
+/** A file field that looks like the other buttons and can be reached with the keyboard. */
+function FilePick({
+  accept,
+  onFile,
+  help,
+  children,
+}: {
+  accept: string;
+  onFile: (file: File | undefined) => void;
+  help?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={`cms-button cms-button--default ${styles.file}`} data-help={help}>
+      {children}
+      <input
+        type="file"
+        className={styles.srOnly}
+        accept={accept}
+        onChange={event => {
+          onFile(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+    </label>
   );
 }

@@ -41,6 +41,8 @@ export interface AgentAccessRepository {
   lastUsage: () => Promise<Record<string, string>>;
   /** OAuth: expiry and audience of `token` when it is a current access token of the connection `keyId` (see oauth.ts). */
   oauthAccess?: (keyId: string, token: string, at: string) => Promise<{ expiresAt: string; resource: string } | null>;
+  /** OAuth: withdraws the authorization codes of an account that no client has redeemed yet (see oauth.ts). */
+  endCodes?: (owner: string) => Promise<void>;
 }
 export const keyHash = (key: string) =>
   createHash("sha256")
@@ -304,9 +306,11 @@ export function createAgentAccess(repo: AgentAccessRepository, now = () => new D
   }
   /**
    * After a password change: every active API key and OAuth connection of that account ends (revoked, kept in the history).
-   * The switch stays as it was; the account connects its AI again. Returns how many were active.
+   * Approvals waiting for their client go first, so none becomes a connection afterwards. The switch stays as it was; the
+   * account connects its AI again. Returns how many were active.
    */
   async function revokeAll(owner: string) {
+    await repo.endCodes?.(owner);
     const activeOf = (control: McpControl, at: string) =>
       control.keys.filter(k => k.createdBy === owner && !k.revokedAt && !expired(k, at));
     if (!activeOf(await read(), now()).length) return 0;

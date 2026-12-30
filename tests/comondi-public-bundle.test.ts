@@ -91,15 +91,12 @@ test("co:mondi pages never download editor code, the consent dialog up front, th
     /registerSiteEditing\(\{ Text: EditableTextEditor, Image: EditableImageEditor, Link: ContentLinkEditor \}\);/,
   );
   assert.match(fields, /standIn \? \(\s*fallback\s*\) :/);
-  assert.match(fields, /data-content-link="" \{\.\.\.source\}/);
+  assert.match(fields, /data-content-link=""\s+\{\.\.\.source\}/);
 });
 
 test("the CMS has the editing fields and every on-demand part in its own bundle, so the preview renders at once", () => {
-  for (const editor of [
-    "src/components/admin/page-editor.tsx",
-    "src/components/admin/blog-manager.tsx",
-    "src/components/admin/design-studio.tsx",
-  ])
+  // The canvas and the miniatures (page overview, library, Design area, posts) are the two places that draw a page.
+  for (const editor of ["src/components/admin/page-editor.tsx", "src/components/admin/site-miniature-source.tsx"])
     assert(staticImports(read(editor)).includes("@/components/site/editing"), `${editor} imports the editing module`);
   const registered = read("src/components/site/editing.tsx")
     .match(/registerSectionParts\(\{([^}]+)\}\)/)![1]

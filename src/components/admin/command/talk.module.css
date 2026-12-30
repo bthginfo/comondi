@@ -1,0 +1,636 @@
+/* The command panel as a conversation (talk.tsx). It keeps the frame of the search: what is said on the left, what it
+   rests on or what it has prepared on the right, on the ground of the frame. */
+.talk {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+.talk[data-side] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+}
+.turns {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 6px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tasks {
+  flex: none;
+  margin: 0 0 14px -4px;
+}
+
+.turn {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 22px;
+}
+.turn > h2,
+.welcome > h2 {
+  margin: 0;
+  color: var(--cms-ink);
+  font: var(--cms-title-weight, 600) calc(24px * var(--cms-title-scale, 1)) / 1.2 var(--cms-title-font, var(--cms-font));
+  letter-spacing: var(--cms-title-tracking, -0.02em);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.answer {
+  display: grid;
+  gap: 12px;
+  color: var(--cms-ink-2);
+  font: 400 16px / 25px var(--cms-font);
+  animation: arrive 160ms linear;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.answer > :is(p, ul) {
+  margin: 0;
+  max-width: 62ch;
+  text-wrap: pretty;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.answer > ul {
+  display: grid;
+  gap: 6px;
+  padding: 0 0 0 20px;
+}
+.answer > ul > li::marker {
+  color: var(--cms-muted);
+}
+.answer strong {
+  color: var(--cms-ink);
+  font-weight: 600;
+}
+.answer > .newText {
+  color: var(--cms-ink);
+  font: 400 18px / 28px var(--cms-font);
+}
+.answer > .note {
+  color: var(--cms-muted);
+  font: 400 14px / 20px var(--cms-font);
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--cms-ink-2);
+  font: 400 16px / 24px var(--cms-font);
+  animation: arrive 160ms linear 300ms backwards;
+}
+.setup {
+  margin: 0;
+  color: var(--cms-ink-2);
+  font: 400 15px / 23px var(--cms-font);
+  text-wrap: pretty;
+}
+.setup > button,
+.problem > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--cms-line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.setup > button:hover,
+.problem > button:hover {
+  text-decoration-color: currentColor;
+}
+.problem {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  color: var(--cms-ink);
+  font: 400 16px / 25px var(--cms-font);
+}
+.problem > p {
+  margin: 0;
+}
+
+/* Where it goes on: the same rows as in the search, here as buttons. */
+.places {
+  display: grid;
+  margin: 0 -12px;
+}
+.places > button {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  letter-spacing: normal;
+}
+.places > button > svg {
+  color: var(--cms-muted);
+}
+.places strong {
+  color: var(--cms-ink);
+}
+.examples {
+  display: grid;
+  justify-items: start;
+  margin-top: 10px;
+}
+.examples > button {
+  min-height: 44px;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink-2);
+  font: 500 17px / 24px var(--cms-font);
+  letter-spacing: -0.01em;
+  text-align: start;
+  text-wrap: balance;
+  cursor: pointer;
+}
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.areas > button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 500 14px / 20px var(--cms-font);
+  cursor: pointer;
+}
+.areas > button:hover {
+  background: var(--cms-fill-2);
+}
+
+.earlier {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  margin: 0 -12px;
+  padding: 12px;
+  border: 0;
+  border-top: 1px solid var(--cms-line);
+  background: none;
+  color: var(--cms-muted);
+  font: 400 14px / 20px var(--cms-font);
+  text-align: start;
+  cursor: pointer;
+}
+.earlier > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.earlier > strong {
+  color: var(--cms-ink-2);
+  font: 600 15px / 21px var(--cms-font);
+}
+.earlier:hover > strong {
+  color: var(--cms-ink);
+}
+.clear {
+  align-self: start;
+  min-height: 32px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-muted);
+  font: 500 14px / 20px var(--cms-font);
+  cursor: pointer;
+}
+.clear:hover {
+  color: var(--cms-ink);
+}
+.welcome {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+.welcome > p:not(.setup) {
+  margin: 0;
+  color: var(--cms-ink-2);
+  font: 400 16px / 25px var(--cms-font);
+}
+
+/* A proposal that can still be changed. */
+.entry {
+  display: grid;
+  gap: 5px;
+  font: 500 14px / 20px var(--cms-font);
+}
+.answer .entry {
+  color: var(--cms-ink-2);
+}
+.answer .entry > :is(input, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--cms-line-strong);
+  border-radius: 12px;
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  font: 400 16px / 22px var(--cms-font);
+  resize: vertical;
+}
+.answer .entry > :is(input, textarea):focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 1px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 6px;
+}
+.main {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  font: 600 15px / 20px var(--cms-font);
+  cursor: pointer;
+}
+.quiet {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink-2);
+  font: 600 15px / 20px var(--cms-font);
+  cursor: pointer;
+}
+.quiet:hover {
+  color: var(--cms-ink);
+}
+
+/* ---------- The right half, on the ground of the frame ---------- */
+
+.evidence,
+.index,
+.paper {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 24px 26px 26px;
+  color: var(--cms-on-ground);
+  font: 400 15px / 23px var(--cms-font);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cms-on-ground-2) transparent;
+}
+.evidence {
+  gap: 22px;
+}
+/* Before the first question: the areas it can look into, large, to walk straight in. */
+.index {
+  gap: 2px;
+}
+.index > button {
+  flex: none;
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--cms-on-ground);
+  font: var(--cms-title-weight, 600) calc(24px * var(--cms-title-scale, 1)) / 1.2 var(--cms-title-font, var(--cms-font));
+  letter-spacing: var(--cms-title-tracking, -0.02em);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.evidence > section {
+  flex: none;
+  display: grid;
+}
+.evidence p {
+  margin: 8px 0 0;
+  color: var(--cms-on-ground-2);
+  font: 400 14px / 20px var(--cms-font);
+}
+.area {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-on-ground-2);
+  font: 500 15px / 22px var(--cms-font);
+  text-align: start;
+  cursor: pointer;
+}
+.area > strong {
+  color: var(--cms-on-ground);
+  font: var(--cms-title-weight, 600) calc(20px * var(--cms-title-scale, 1)) / 1.25
+    var(--cms-title-font, var(--cms-font));
+  letter-spacing: var(--cms-title-tracking, -0.02em);
+}
+.area > svg {
+  align-self: center;
+  margin-inline-start: auto;
+}
+.fact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 12px;
+  margin: 0 -12px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cms-on-ground-2);
+  font: 400 14px / 20px var(--cms-font);
+  text-align: start;
+  cursor: pointer;
+}
+.fact > :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fact > strong {
+  color: var(--cms-on-ground);
+  font: 600 15px / 20px var(--cms-font);
+}
+.fact > small {
+  grid-column: 1 / -1;
+  font: 400 14px / 20px var(--cms-font);
+}
+.fact[disabled] {
+  cursor: progress;
+}
+
+.paper {
+  gap: 10px;
+}
+.paper :is(h3, p) {
+  margin: 0;
+}
+/* Headings of the workspace are dark; these stand on the ground of the frame. */
+:is(.evidence, .paper) .title.title {
+  margin: 0;
+  color: var(--cms-on-ground);
+  font: var(--cms-title-weight, 600) calc(22px * var(--cms-title-scale, 1)) / 1.2 var(--cms-title-font, var(--cms-font));
+  letter-spacing: var(--cms-title-tracking, -0.02em);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.paper p {
+  color: var(--cms-on-ground-2);
+  text-wrap: pretty;
+}
+.paper > svg {
+  color: var(--cms-ground-live);
+}
+.paper > .title ~ button {
+  margin-top: 14px;
+}
+:is(.evidence, .paper) .title.poster {
+  font-size: calc(30px * var(--cms-title-scale, 1));
+  line-height: 1.12;
+}
+.paper > .oldText {
+  color: var(--cms-on-ground);
+  white-space: pre-line;
+}
+/* The button stands right below the details; only a long list keeps it at the lower edge. */
+.sheet {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 0 -10px;
+  padding: 0 10px 18px;
+  overflow-y: auto;
+  mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--cms-on-ground-2) transparent;
+  outline: none;
+}
+.sheet:focus-visible {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px var(--cms-on-ground);
+}
+.confirm {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.confirm > button:last-child {
+  justify-self: center;
+  min-height: 40px;
+}
+.lines {
+  display: grid;
+  gap: 12px;
+  margin: 6px 0 0;
+}
+.lines dt {
+  color: var(--cms-on-ground-2);
+  font: 400 14px / 20px var(--cms-font);
+}
+.lines dd {
+  margin: 0;
+  color: var(--cms-on-ground);
+  font: 500 16px / 23px var(--cms-font);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.lines > [data-figure] {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.lines > [data-figure] dd {
+  font: var(--cms-title-weight, 600) calc(34px * var(--cms-title-scale, 1)) / 1.15
+    var(--cms-title-font, var(--cms-font));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--cms-title-tracking, -0.02em);
+}
+/* Under an answer, on a phone: the figures stand beside each other as long as they fit. */
+.below .lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+.below .lines > :not([data-figure]) {
+  flex-basis: 100%;
+}
+.evidence .alarm,
+.paper > .alarm {
+  color: var(--cms-on-ground);
+  font: 500 15px / 22px var(--cms-font);
+}
+.up {
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 32px;
+  margin: -4px 0 -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-on-ground-2);
+  font: 500 14px / 20px var(--cms-font);
+  cursor: pointer;
+}
+.up > svg {
+  flex: none;
+}
+.up:hover {
+  color: var(--cms-on-ground);
+}
+.recordActions,
+.recordForm {
+  display: grid;
+  gap: 8px;
+}
+.recordForm {
+  gap: 16px;
+}
+.recordActions > button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+  font: 600 15px / 20px var(--cms-font);
+  text-align: start;
+  cursor: pointer;
+}
+.recordForm .entry {
+  color: var(--cms-on-ground-2);
+}
+.recordForm .entry > :is(input, select, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--cms-on-ground) 48%, transparent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cms-on-ground);
+  font: 400 16px / 22px var(--cms-font);
+}
+.recordForm .entry > select > option {
+  background: Canvas;
+  color: CanvasText;
+}
+:is(.setup, .problem, .areas, .examples, .places, .actions) > button:focus-visible,
+:is(.earlier, .clear):focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+:is(.area, .fact, .up, .index > button):focus-visible,
+.recordActions > button:focus-visible,
+.recordForm .entry > :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .places > button:hover {
+    background: var(--cms-fill);
+  }
+  .examples > button:hover {
+    color: var(--cms-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--cms-line-strong);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+  .index:hover > button:not(:hover) {
+    color: var(--cms-on-ground-2);
+  }
+  .area:hover {
+    color: var(--cms-on-ground);
+  }
+  .fact:hover {
+    background: var(--cms-ground-active);
+  }
+}
+/* Without room for two columns the right half stands below the answer, as a card on the same ground. */
+.below {
+  position: relative;
+  margin-top: 6px;
+  border-radius: 18px;
+  background: var(--cms-ground);
+  overflow: clip;
+}
+.below .sheet {
+  mask-image: none;
+}
+.below > :is(.evidence, .index, .paper) {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+.below > div[aria-hidden] {
+  position: relative;
+  height: 380px;
+}
+@media (max-width: 760px) {
+  .turns {
+    padding: 16px 20px calc(28px + env(safe-area-inset-bottom));
+  }
+  .below {
+    margin-inline: -8px;
+  }
+  .below > :is(.evidence, .index, .paper) {
+    padding: 22px 20px;
+  }
+  .areas > button,
+  .problem > button,
+  .clear,
+  .up {
+    min-height: 44px;
+  }
+  /* In the middle of a sentence: room for a finger without pushing the lines apart. */
+  .setup > button {
+    margin-block: -11px;
+    padding-block: 11px;
+  }
+  .confirm > button:last-child {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .below,
+  .main,
+  .areas > button,
+  .recordActions > button {
+    border: 1px solid CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer,
+  .waiting {
+    animation: none;
+  }
+}

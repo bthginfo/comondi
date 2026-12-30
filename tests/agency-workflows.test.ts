@@ -106,7 +106,7 @@ test("encrypted recovery retains business records and excludes live access capab
   const restored = openArchive(sealed, pass);
   const raw = JSON.stringify(restored.snapshot.records);
   assert(!raw.includes("private"));
-  assert(!raw.includes("staff-accounts"));
+  assert.equal((restored.snapshot.records["staff-accounts:editor"] as { hash: string }).hash, "");
   assert(!raw.includes("social-publications"));
   assert(raw.includes("revoked"));
   assert(raw.includes("1000"));

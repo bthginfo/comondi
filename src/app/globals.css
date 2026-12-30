@@ -1,7 +1,15 @@
-@import "@fontsource-variable/manrope";
-@import "../styles/site.css";
-@import "../styles/site-motion.css";
 @import "../styles/cms-typefaces.css";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/bodoni-moda";
+@import "../styles/site.css";
+@import "../styles/visual-sections.css";
+@import "../styles/people-topics.css";
+@import "../styles/site-motion.css";
+@import "../styles/design-shells.css";
+@import "../styles/gallery-lightbox.css";
+@import "../styles/blog-feed.css";
+@import "../styles/review-controls.css";
+@import "../styles/project.css";
 @import "../styles/site-style-presets.css";
 
 /* Body and heading faces from public/cms-fonts, the addresses the pages preload (src/lib/font-preload.ts).
@@ -14,7 +22,7 @@
   font-style: normal;
   font-display: optional;
   font-weight: 100 1000;
-  src: url(/cms-fonts/dm-sans-latin-ext-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  src: url(/cms-fonts/dm-sans-latin-ext-wght-normal.woff2?v=b7e9b21a) format("woff2-variations");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -24,7 +32,7 @@
   font-style: normal;
   font-display: optional;
   font-weight: 100 1000;
-  src: url(/cms-fonts/dm-sans-latin-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  src: url(/cms-fonts/dm-sans-latin-wght-normal.woff2?v=b7e9b21a) format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -34,7 +42,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 200 800;
-  src: url(/cms-fonts/manrope-latin-ext-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  src: url(/cms-fonts/manrope-latin-ext-wght-normal.woff2?v=b7e9b21a) format("woff2-variations");
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
     U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
@@ -44,16 +52,26 @@
   font-style: normal;
   font-display: swap;
   font-weight: 200 800;
-  src: url(/cms-fonts/manrope-latin-wght-normal.woff2?v=a4566175) format("woff2-variations");
+  src: url(/cms-fonts/manrope-latin-wght-normal.woff2?v=b7e9b21a) format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Size-adjusted stand-in while Barlow Condensed loads (not preloaded, font-display: swap; see fonts.ts).
+   Metrics of next/font adjustFontFallback:'Arial' for barlow-condensed-latin-400. */
+@font-face {
+  font-family: "Barlow Condensed Fallback";
+  src: local("Arial");
+  ascent-override: 129.59%;
+  descent-override: 25.92%;
+  line-gap-override: 0%;
+  size-adjust: 77.17%;
 }
 :root {
   --font-display: "Manrope Variable", "Manrope", sans-serif;
   --font-body: "DM Sans Variable", "DM Sans", sans-serif;
   --font-editorial: "Bodoni Moda Variable", serif;
-  --font-cinematic: "Barlow Condensed", sans-serif;
+  --font-cinematic: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   color-scheme: light;
   font-family: var(--font-body);
   background: #f4f5f0;
@@ -64,8 +82,9 @@
 }
 html {
   scroll-behavior: smooth;
-  /* Starter 1.59 adds text-size-adjust: 100% here, which stops iOS from enlarging text in landscape. co:mondi keeps
-     the previous rendering until that change has been looked at on an iPhone. */
+  /* iOS enlarges text in landscape on its own; the layouts set every size themselves. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body {
   margin: 0;
@@ -182,6 +201,9 @@ body::-webkit-scrollbar-thumb {
 /* Keep the first mobile screen useful while both consent choices stay equally prominent. */
 html:has(.comondi-site-root:not(.ws-site-editable)) {
   background: #060a15;
+  /* The public pages keep the text size iOS chooses in landscape until 100 % has been looked at on an iPhone. */
+  -webkit-text-size-adjust: auto;
+  text-size-adjust: auto;
 }
 .comondi-site-root .ws-consent-wrap {
   left: 16px;
@@ -243,15 +265,26 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
   outline: 2px solid #cbdafe;
   outline-offset: 3px;
 }
-/* Starter 1.59 turns its own phone card into a two-column grid (site.css, container up to 600 px). The co:mondi card
-   keeps its layout from before: both answers in one row, settings and legal links below. These rules put back the
-   values the starter changed; the block for 540 px below still decides the phone layout. */
+/* The starter's phone card is a grid of twelve columns with its heading for screen readers only (site.css, container up
+   to 600 px). The co:mondi card keeps its own layout: heading, both answers in one row, settings and legal links below.
+   These rules put back the values the starter changes; the block for 540 px below still decides the phone layout. */
 @container ws-site (max-width: 600px) {
   .comondi-site-root .ws-consent-actions .ws-button {
     flex: 1;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent {
     display: block;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-heading {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent > p + p {
+    margin-top: 8px;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent-actions {
     display: flex;
@@ -261,11 +294,14 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
     font-size: 11px;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent-actions .ws-text-button {
+    gap: 13px;
     margin: 0 0 0 5px;
     font-size: 11px;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent-links {
+    grid-column: auto;
     justify-content: flex-start;
+    gap: 18px;
     min-height: 0;
   }
 }

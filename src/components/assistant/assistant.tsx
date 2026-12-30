@@ -191,6 +191,7 @@ export function Assistant({
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- close() reads only refs and `inline`
   }, [open, inline]);
   function choose(next: AssistantKind) {
     if (next === kind) return;

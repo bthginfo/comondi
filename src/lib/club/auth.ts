@@ -4,7 +4,15 @@ import { cookies } from "next/headers";
 import { AppError, deleteRecord, getRecord, setRecord } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { digest, hashPassword, verifyPassword } from "@/lib/security";
-import { accessDenied, accountActor, assertTeam, clubDirectory, updateDirectory, type ClubAccount } from "./data";
+import {
+  accessDenied,
+  accountActor,
+  assertTeam,
+  clubDirectory,
+  revisionConflict,
+  updateDirectory,
+  type ClubAccount,
+} from "./data";
 import type { ClubActor, ClubInvite } from "./model";
 import type { z } from "zod";
 import type { invitationInput } from "./validation";
@@ -150,6 +158,35 @@ export async function issueClubInvite(actor: ClubActor, input: z.infer<typeof in
   });
   const person = directory.people.find(item => item.email === input.email)!;
   return { invite: clubInviteSummary(person)!, token: person.id + "." + secret };
+}
+
+/**
+ * Forgotten password: the account goes back to "invited" with a fresh link. Password, sessions and earlier links end at
+ * once; profile, role and teams stay. Club admins cannot reset themselves, so one active admin always remains; the CMS
+ * owner may reset anyone and keeps full access to the club.
+ */
+export async function resetClubAccess(actor: ClubActor, id: string, revision: number) {
+  const secret = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 5 * 86400_000).toISOString();
+  const sessionVersion = randomUUID();
+  const directory = await updateDirectory(value => {
+    assertAdmin(actor, value.people);
+    const person = value.people.find(item => item.id === id);
+    if (!person) throw new AppError("This entry is unavailable.", 404);
+    if (person.revision !== revision) revisionConflict();
+    if (person.id === actor.id) throw new AppError("You cannot reset your own access.", 409);
+    if (person.status !== "active") throw new AppError("Only active accounts can be reset.", 409);
+    const next: ClubAccount = {
+      ...person,
+      status: "invited",
+      hash: undefined,
+      sessionVersion,
+      invitation: { hash: digest(secret), expiresAt },
+      revision: person.revision + 1,
+    };
+    return { ...value, people: value.people.map(item => (item.id === id ? next : item)) };
+  });
+  return { invite: clubInviteSummary(directory.people.find(item => item.id === id)!)!, token: id + "." + secret };
 }
 
 export async function revokeClubInvite(actor: ClubActor, id: string) {

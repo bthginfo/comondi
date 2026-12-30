@@ -1,50 +1,70 @@
 /**
- * Adaptive CMS accent: the workspace takes its accent from the website's brand colour.
+ * The CMS wears the website's colours.
  *
- * The brand colour is converted to OKLCH, its hue is kept and lightness/chroma are moved into a range
- * that guarantees readable text on the accent (≥ 4.5:1) and visible focus rings (≥ 3:1) in light and dark
- * mode. Greys, near-white and near-black brand colours have no usable hue; they fall back to a calm blue.
- * Pure functions without DOM access, shared by the admin shell, the design studio and the tests.
+ * Two brand colours are enough: the frame around the sheet is the website's own dark colour (`primary`), and the one
+ * button that puts something online carries its accent, unchanged. Everything else is ink on paper, tinted just enough
+ * by the brand hue to belong to it. So every customer's workspace looks like theirs without a line of its own CSS.
+ *
+ * Contrast is computed, not hoped for: text on every fill ≥ 4.5:1, accent-coloured text ≥ 4.6:1 on the sheet and on
+ * sunken fields, secondary text on the frame ≥ 4.5:1. An accent that is too light for text (lime, yellow, sky blue)
+ * would turn to mud when darkened; there the ink of the brand colour takes over for text, selection and focus.
+ * Pure functions without DOM access, shared by the admin shell, the sign-in page, the design area and the tests.
  */
+
+import { paletteFor } from "./theme";
+import type { SiteConfig } from "./types";
 
 export type Oklch = { l: number; c: number; h: number };
 export type CmsAccentTokens = {
-  /** Filled buttons, selected switches, progress. */
+  /** Frame around the sheet, its raised parts and the two inks on it. */
+  ground: string;
+  groundActive: string;
+  onGround: string;
+  onGround2: string;
+  /** The website's accent, unchanged. It means one thing: this goes live. */
+  live: string;
+  onLive: string;
+  liveEdge: string;
+  liveHover: string;
+  /** The same on the frame. A dark accent would vanish there, so the button turns paper-white. */
+  groundLive: string;
+  onGroundLive: string;
+  /** Readable form of the accent for selection, focus, links and marks on the sheet. */
   accent: string;
   accentHover: string;
   accentPressed: string;
-  /** Text and icons placed on the accent fill. */
   onAccent: string;
-  /** Accent-coloured text, links and icons on the workspace surfaces. */
   accentText: string;
-  /** Selected rows, active navigation, soft chips. */
+  /** Focus ring (≥ 3:1 against every surface of the sheet). */
+  ring: string;
+  /** Selected rows and soft chips. */
   tint: string;
   tintStrong: string;
-  /** Focus ring (≥ 3:1 against the workspace background). */
-  ring: string;
-  /** Translucent accent for shadows and background washes. */
+  /** Translucent accent around a focused field. */
   glow: string;
-  wash: string;
-  /** Neutral glass surfaces, very slightly tinted by the accent hue. */
-  canvas: string;
-  surface: string;
+  /** The sheet, fields sunk into it, layers raised above it, and the neutral floor around a page being edited. */
+  sheet: string;
+  sunken: string;
+  raised: string;
+  stage: string;
+  ink: string;
+  ink2: string;
+  ink3: string;
 };
 export type CmsAccentPalette = {
   source: "brand" | "fallback";
-  /** The colour the accent was derived from (normalized hex) or the fallback. */
+  /** The accent the palette was derived from (normalized hex). */
   from: string;
   hue: number;
   light: CmsAccentTokens;
   dark: CmsAccentTokens;
 };
+/** The two colours of a website the workspace is dressed in. */
+export type CmsBrand = { primary?: string; accent?: string };
 
 const HEX = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
-export const CMS_FALLBACK_ACCENT = "#2563c9";
-/** Light workspace and dark workspace backgrounds the contrast guarantees are measured against. */
-export const CMS_LIGHT_CANVAS = "#f4f5f7";
-export const CMS_DARK_CANVAS = "#16171a";
-const LIGHT_SURFACE = "#ffffff";
-const DARK_SURFACE = "#232428";
+/** Without a website colour the workspace is ink on paper; it never borrows a colour that is not the customer's. */
+export const CMS_FALLBACK_ACCENT = "#1b1e24";
 
 export function isHexColor(value: unknown): value is string {
   return typeof value === "string" && HEX.test(value.trim());
@@ -130,17 +150,6 @@ export function contrast(first: string, second: string): number {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Moves lightness in small steps until `test` passes (or the limit is reached). */
-function nudge(color: Oklch, direction: -1 | 1, test: (hex: string) => boolean, limit: number): Oklch {
-  let next = { ...color };
-  for (let step = 0; step < 80 && !test(oklchToHex(next)); step++) {
-    const l = next.l + direction * 0.01;
-    if (direction < 0 ? l < limit : l > limit) break;
-    next = { ...next, l };
-  }
-  return next;
-}
-
 /** Whether a brand colour carries a usable hue (not grey, near-white or near-black). */
 export function usableBrandColor(hex: string): boolean {
   if (!isHexColor(hex)) return false;
@@ -154,100 +163,162 @@ function alpha(hex: string, opacity: number) {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
-function tokensFor(seed: Oklch, scheme: "light" | "dark"): CmsAccentTokens {
-  const { h } = seed;
-  const chroma = clamp(seed.c, 0.085, 0.16);
-  if (scheme === "light") {
-    // White text on the fill needs 4.5:1; darker lightness is the only safe direction.
-    let fill = { l: clamp(seed.l, 0.42, 0.56), c: chroma, h };
-    fill = nudge(fill, -1, hex => contrast(hex, "#ffffff") >= 4.6 && contrast(hex, CMS_LIGHT_CANVAS) >= 3.2, 0.2);
-    const accent = oklchToHex(fill);
-    // Accent text also sits on the tint (current tab, badges, selected rows), so it must read there as well.
-    const tint = oklchToHex({ l: 0.955, c: Math.min(chroma * 0.28, 0.035), h });
-    const text = oklchToHex(
-      nudge(
-        fill,
-        -1,
-        hex =>
-          contrast(hex, LIGHT_SURFACE) >= 4.8 && contrast(hex, CMS_LIGHT_CANVAS) >= 4.6 && contrast(hex, tint) >= 4.6,
-        0.2,
-      ),
-    );
-    return {
-      accent,
-      accentHover: oklchToHex({ ...fill, l: fill.l - 0.05 }),
-      accentPressed: oklchToHex({ ...fill, l: fill.l - 0.09 }),
-      onAccent: "#ffffff",
-      accentText: text,
-      tint,
-      tintStrong: oklchToHex({ l: 0.915, c: Math.min(chroma * 0.45, 0.06), h }),
-      ring: accent,
-      glow: alpha(accent, 0.22),
-      wash: alpha(oklchToHex({ l: 0.8, c: Math.min(chroma, 0.12), h }), 0.32),
-      canvas: oklchToHex({ l: 0.968, c: 0.0045, h }),
-      surface: oklchToHex({ l: 0.992, c: 0.0018, h }),
-    };
+const INK = 0.215;
+
+/**
+ * Moves lightness until `test` passes. Hue and chroma stay (chroma only shrinks where sRGB ends), so a corrected
+ * colour is still recognisably the same colour.
+ */
+function shift(from: string, step: number, test: (hex: string) => boolean): string {
+  let { l } = hexToOklch(from);
+  const { c, h } = hexToOklch(from);
+  let next = from;
+  for (let count = 0; count < 180 && !test(next) && l > 0.02 && l < 0.99; count++) {
+    l += step;
+    next = oklchToHex({ l, c, h });
   }
-  // Dark mode: a light accent with dark text on it; the accent text must stay readable on dark glass.
-  let fill = { l: clamp(seed.l, 0.7, 0.8), c: Math.min(chroma, 0.14), h };
-  const on = oklchToHex({ l: 0.2, c: Math.min(chroma * 0.4, 0.04), h });
-  fill = nudge(fill, 1, hex => contrast(hex, on) >= 4.8 && contrast(hex, CMS_DARK_CANVAS) >= 3.2, 0.95);
-  const accent = oklchToHex(fill);
-  const tint = oklchToHex({ l: 0.3, c: Math.min(chroma * 0.35, 0.045), h });
-  const text = oklchToHex(
-    nudge(
-      fill,
-      1,
-      hex => contrast(hex, DARK_SURFACE) >= 4.8 && contrast(hex, CMS_DARK_CANVAS) >= 4.6 && contrast(hex, tint) >= 4.6,
-      0.97,
-    ),
-  );
+  return next;
+}
+
+function tokensFor(primary: string, accent: string, scheme: "light" | "dark"): CmsAccentTokens {
+  const dark = scheme === "dark";
+  const p = hexToOklch(primary),
+    a = hexToOklch(accent),
+    // A grey or black brand has no hue worth spreading; its surfaces stay close to neutral.
+    calm = p.c < 0.012 ? 0.3 : 1,
+    h = p.h;
+  const tone = (l: number, c: number, hue = h) => oklchToHex({ l, c: c * calm, h: hue });
+
+  const depth = clamp(p.l, 0.22, 0.29);
+  const ground = dark ? tone(0.145, clamp(p.c, 0.006, 0.02)) : tone(depth, clamp(p.c, 0.012, 0.06));
+  const groundActive = dark ? tone(0.225, clamp(p.c, 0.006, 0.024)) : tone(depth + 0.075, clamp(p.c, 0.012, 0.06));
+  const onGround = tone(0.965, 0.006);
+  const onGround2 = tone(0.8, 0.016);
+
+  const sheet = dark ? tone(0.19, 0.009) : tone(0.995, 0.0015);
+  const sunken = dark ? tone(0.16, 0.009) : tone(0.966, 0.005);
+  const raised = dark ? tone(0.24, 0.011) : "#ffffff";
+  const ink = dark ? tone(0.955, 0.005) : tone(INK, 0.012);
+  const ink2 = dark ? tone(0.8, 0.01) : tone(0.4, 0.014);
+  const ink3 = dark ? tone(0.68, 0.012) : tone(0.52, 0.014);
+
+  const inkOnAccent = tone(INK, 0.02);
+  const textOn = (fill: string) => (contrast(fill, "#ffffff") >= 4.5 ? "#ffffff" : inkOnAccent);
+
+  // The fill is the accent as the website shows it. Only a colour that would disappear on the sheet is moved: a very
+  // dark accent in the dark scheme, and white or pale grey in the light one, which become ink.
+  let live = accent;
+  if (dark && contrast(live, sheet) < 3)
+    live =
+      a.c < 0.03 ? ink : shift(accent, 0.005, hex => contrast(hex, sheet) >= 3 && contrast(hex, textOn(hex)) >= 4.5);
+  if (!dark && a.c < 0.03 && contrast(live, sheet) < 1.2) live = ink;
+  let onLive = live === ink ? (dark ? sheet : "#ffffff") : textOn(live);
+  if (contrast(live, onLive) < 4.5) {
+    live = shift(live, -0.005, hex => contrast(hex, "#ffffff") >= 4.5);
+    onLive = "#ffffff";
+  }
+  const liveTone = hexToOklch(live);
+  const liveShade = (step: number) => oklchToHex({ ...liveTone, l: clamp(liveTone.l + step, 0.1, 1) });
+  // Pressing down is darker, unless the text on it would become harder to read.
+  const liveHover = contrast(liveShade(-0.04), onLive) >= 4.5 ? liveShade(-0.04) : liveShade(0.04);
+
+  // On the frame a dark accent disappears: below 3:1 the button is paper-white with frame-coloured text.
+  const visible = contrast(live, ground) >= 3;
+
+  // Accent as text and line. If darkening costs more than .22 lightness it turns muddy; then the brand's ink is used.
+  const readable = (hex: string) =>
+    [sheet, sunken, raised].every(surface => contrast(hex, surface) >= 4.6) &&
+    (!dark || contrast(hex, inkOnAccent) >= 4.5);
+  let mark = shift(accent, dark ? 0.005 : -0.005, readable);
+  if (!dark && a.l - hexToOklch(mark).l > 0.22)
+    mark = shift(tone(clamp(p.l, 0.28, 0.42), clamp(p.c, 0.03, 0.09)), -0.005, readable);
+  if (dark && a.c < 0.03) mark = ink;
+  if (!readable(mark)) mark = ink;
+  const markTone = hexToOklch(mark);
+  const markShade = (step: number) => oklchToHex({ ...markTone, l: clamp(markTone.l + step, 0.1, 0.97) });
+
   return {
-    accent,
-    accentHover: oklchToHex({ ...fill, l: Math.min(0.92, fill.l + 0.05) }),
-    accentPressed: oklchToHex({ ...fill, l: fill.l - 0.04 }),
-    onAccent: on,
-    accentText: text,
-    tint,
-    tintStrong: oklchToHex({ l: 0.36, c: Math.min(chroma * 0.5, 0.07), h }),
-    ring: accent,
-    glow: alpha(accent, 0.26),
-    wash: alpha(oklchToHex({ l: 0.45, c: Math.min(chroma, 0.12), h }), 0.34),
-    canvas: oklchToHex({ l: 0.19, c: 0.006, h }),
-    surface: oklchToHex({ l: 0.245, c: 0.007, h }),
+    ground,
+    groundActive,
+    onGround,
+    onGround2,
+    live,
+    onLive,
+    liveEdge: liveShade(-0.11),
+    liveHover,
+    groundLive: visible ? live : onGround,
+    onGroundLive: visible ? onLive : ground,
+    accent: mark,
+    accentHover: markShade(dark ? 0.04 : -0.05),
+    accentPressed: markShade(dark ? -0.04 : -0.09),
+    onAccent: textOn(mark),
+    accentText: mark,
+    ring: mark,
+    tint: dark ? tone(0.27, 0.03) : tone(0.955, clamp(p.c * 0.4, 0.008, 0.02)),
+    tintStrong: dark ? tone(0.33, 0.04) : tone(0.915, clamp(p.c * 0.6, 0.014, 0.035)),
+    glow: alpha(mark, dark ? 0.3 : 0.18),
+    sheet,
+    sunken,
+    raised,
+    // Around a page being edited nothing may colour the eye: chroma stays below .004.
+    stage: dark ? tone(0.12, 0.002) : tone(0.925, 0.003),
+    ink,
+    ink2,
+    ink3,
   };
 }
 
 /**
- * Derives the CMS accent from the website's colours. The first usable colour wins (brand colour first,
- * then the accent colour); otherwise the calm fallback blue is used.
+ * Dresses the workspace in the website's colours. One colour given: it serves as both. None: ink on paper.
+ * A list is read as "the first usable one is the brand" (one colour for frame and accent).
  */
-export function deriveCmsAccent(candidates: readonly (string | undefined)[]): CmsAccentPalette {
-  const brand = candidates.find((value): value is string => typeof value === "string" && usableBrandColor(value));
-  const from = brand ? normalizeHex(brand) : CMS_FALLBACK_ACCENT;
-  const seed = hexToOklch(from);
+export function deriveCmsAccent(brand: CmsBrand | readonly (string | undefined)[]): CmsAccentPalette {
+  const single = Array.isArray(brand)
+    ? ((brand as readonly (string | undefined)[]).find(value => value !== undefined && usableBrandColor(value)) ??
+      (brand as readonly (string | undefined)[]).find(isHexColor))
+    : undefined;
+  const given = Array.isArray(brand) ? { primary: single, accent: single } : (brand as CmsBrand);
+  const primary = isHexColor(given.primary) ? given.primary : given.accent;
+  const accent = isHexColor(given.accent) ? given.accent : given.primary;
+  const usable = isHexColor(primary) && isHexColor(accent);
+  const from = normalizeHex(usable ? accent : CMS_FALLBACK_ACCENT);
+  const frame = normalizeHex(usable ? primary : CMS_FALLBACK_ACCENT);
   return {
-    source: brand ? "brand" : "fallback",
+    source: usable ? "brand" : "fallback",
     from,
-    hue: Math.round(seed.h),
-    light: tokensFor(seed, "light"),
-    dark: tokensFor(seed, "dark"),
+    hue: Math.round(hexToOklch(frame).h),
+    light: tokensFor(frame, from, "light"),
+    dark: tokensFor(frame, from, "dark"),
   };
 }
 
 const tokenNames: Record<keyof CmsAccentTokens, string> = {
+  ground: "ground",
+  groundActive: "ground-active",
+  onGround: "on-ground",
+  onGround2: "on-ground-2",
+  live: "live",
+  onLive: "on-live",
+  liveEdge: "live-edge",
+  liveHover: "live-hover",
+  groundLive: "ground-live",
+  onGroundLive: "on-ground-live",
   accent: "accent",
   accentHover: "accent-hover",
   accentPressed: "accent-pressed",
   onAccent: "on-accent",
   accentText: "accent-text",
+  ring: "ring",
   tint: "accent-tint",
   tintStrong: "accent-tint-strong",
-  ring: "ring",
   glow: "accent-glow",
-  wash: "accent-wash",
-  canvas: "canvas",
-  surface: "surface-tint",
+  sheet: "sheet",
+  sunken: "sunken",
+  raised: "raised",
+  stage: "stage",
+  ink: "ink",
+  ink2: "ink-2",
+  ink3: "ink-3",
 };
 
 /** CSS custom properties for the admin root: `--cms-l-*` (light) and `--cms-d-*` (dark). */
@@ -260,23 +331,25 @@ export function cmsAccentVariables(palette: CmsAccentPalette): Record<string, st
   return result;
 }
 
-type BrandColors = { primary?: string; accent?: string; background?: string };
-
-/** A "primary" colour that is practically the page background (dark sites) is a surface, not what the brand is recognised by. */
-function surfaceColor(color: string | undefined, background: string | undefined): boolean {
-  return isHexColor(color) && isHexColor(background) && contrast(color, background) < 1.3;
+/** Frame and accent of the workspace: the colours visitors see in the design this website uses. */
+export function cmsBrand(config: SiteConfig | undefined): CmsBrand {
+  if (!config) return {};
+  const palette = paletteFor(config, config.designVariant ?? 1);
+  return { primary: palette.primary ?? config.theme.primary, accent: palette.accent ?? config.theme.accent };
 }
 
 /** The colours of a site that represent its brand, most important first. */
 export function brandCandidates(
-  theme: { brandColor?: string; palettes?: Partial<Record<number, BrandColors>> } & BrandColors,
+  theme: {
+    brandColor?: string;
+    primary?: string;
+    accent?: string;
+    palettes?: Partial<Record<number, { primary?: string; accent?: string }>>;
+  },
   variant = 1,
 ): string[] {
   const palette = theme.palettes?.[variant];
-  const primary = [palette?.primary, theme.primary].filter(
-    color => !surfaceColor(color, palette?.background ?? theme.background),
-  );
-  return [theme.brandColor, ...primary, palette?.accent, theme.accent].filter((value): value is string =>
-    isHexColor(value),
+  return [theme.brandColor, palette?.primary, theme.primary, palette?.accent, theme.accent].filter(
+    (value): value is string => isHexColor(value),
   );
 }

@@ -1,18 +1,28 @@
+import { publicBlobHost } from "./src/lib/blob-host";
 import type { NextConfig } from "next";
 
-// The image optimizer only accepts this website's own Blob store, so it cannot be used to process images from other stores.
-const blobStore =
-  /^vercel_blob_rw_([a-z\d]+)_/i.exec(process.env.BLOB_READ_WRITE_TOKEN || "")?.[1]?.toLowerCase() ||
-  "lzivon9se7zrnxwu";
-// The typefaces in /cms-fonts are requested with ?v=<content version> (src/lib/font-preload.ts) and cached for good under
-// that address. The plain address (documents of earlier versions) is reused for a day, then refreshed in the background.
-// This website caches only this folder that way; the starter's list also names assets, media and placeholders.
-const publicAssetDirs = "cms-fonts";
+// Files from /public keep their names across deployments, so only versioned names may be cached
+// for good: a "-v2" in the file or folder name (aperture-v1.mp4, atelier-v2/film.mp4) or a ?v= query.
+// Everything else can be replaced in place and is reused for a day, then refreshed in the background.
+// The typefaces in /cms-fonts are requested with ?v=<content version> (src/lib/font-preload.ts) and so cached for good.
+// Paths must end in a file extension, so CMS pages (slugs without dots) never match.
+const publicAssetDirs = "assets|cms-fonts|media|placeholders|social-studio|workspace-app";
 const publicAsset = `/:dir(${publicAssetDirs})/:file(.+\\.\\w+)`;
+const versionedPublicAsset = `/:dir(${publicAssetDirs})/:file(.*-v\\d+(?:/.+)?\\.\\w+)`;
 const dailyCache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
 const immutableCache = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
 
+// What a new presentation starts with (DECK_SOURCES in src/lib/presentations/deck-pictures.ts): files in public/ are not
+// part of a function on their own. Only the large versions, the smaller copies are for phones.
+const deckMotifs =
+  "./public/media/motifs/{hero-wide,stage,share,quarter,relief,terrain,detail-2,band-1,band-2,band-3}.{webp,jpg}";
+
+// Where co:mondi keeps its uploads. Stands in where a build knows no store token, so its pictures are converted there too.
+const comondiBlobHost = "lzivon9se7zrnxwu.public.blob.vercel-storage.com";
+
 const config: NextConfig = {
+  poweredByHeader: false,
+  // Addresses of the former co:mondi website.
   async redirects() {
     return [
       { source: "/home.html", destination: "/", permanent: true },
@@ -22,10 +32,11 @@ const config: NextConfig = {
       { source: "/news/:slug.html", destination: "/aktuelles/:slug", permanent: true },
     ];
   },
-  poweredByHeader: false,
+  // The Flyer Studio's fonts live outside public/ and reach only the module's own private route (and its server trace).
   // The Presentation Studio composes its document from the kit sources at runtime (engine, styles, library, guide) and
-  // embeds the website's fonts (TrueType files of the CMS typefaces in src/assets/flyer-fonts).
+  // embeds the website's fonts from the same folder.
   outputFileTracingIncludes: {
+    "/api/admin/flyers/\\[\\[\\.\\.\\.operation\\]\\]": ["./src/assets/flyer-fonts/**/*"],
     "/api/presentations/studio/\\[id\\]": [
       "./src/lib/presentation-studio/kit/**/*",
       "./src/lib/presentation-studio/*.mjs",
@@ -37,16 +48,19 @@ const config: NextConfig = {
       "./src/lib/presentation-studio/*.mjs",
       "./src/lib/presentation-studio/brands/site/**/*",
       "./src/assets/flyer-fonts/**/*",
+      deckMotifs,
     ],
     "/api/mcp": [
       "./src/lib/presentation-studio/kit/**/*",
       "./src/lib/presentation-studio/*.mjs",
       "./src/lib/presentation-studio/brands/site/**/*",
       "./src/assets/flyer-fonts/**/*",
+      deckMotifs,
     ],
   },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: `${blobStore}.public.blob.vercel-storage.com`, pathname: "/**" }],
+    // Only this website's own Blob store: with the wildcard, anybody could have images of other stores converted here.
+    remotePatterns: [{ protocol: "https", hostname: publicBlobHost() ?? comondiBlobHost }],
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400,
   },
@@ -61,7 +75,7 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      // OAuth return documents and the CMS (src/proxy.ts) generate a stricter per-request nonce policy.
+      // OAuth return documents generate a stricter per-request nonce policy.
       // A matching static Next header would overwrite that response policy.
       // The studio document of the Presentation Studio sends its own policy (script hash, sandbox, frame-ancestors 'self').
       // The CMS and the members area get theirs with a script nonce per request from src/proxy.ts.
@@ -105,9 +119,11 @@ const config: NextConfig = {
         ],
       },
       { source: "/workspace-sw.js", headers: [{ key: "Cache-Control", value: "no-store" }] },
-      // Later rules win for the same header: the versioned address overrides the daily default.
+      // Later rules win for the same header: versioned names override the daily default.
       { source: publicAsset, headers: dailyCache },
+      { source: "/icon.svg", headers: dailyCache },
       { source: publicAsset, has: [{ type: "query", key: "v" }], headers: immutableCache },
+      { source: versionedPublicAsset, headers: immutableCache },
       {
         source: "/api/:path*",
         headers: [
@@ -115,6 +131,11 @@ const config: NextConfig = {
           { key: "Cache-Control", value: "no-store" },
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
+      },
+      // Font files of the Flyer Studio: private to signed-in CMS users, reused by their browser for a day.
+      {
+        source: "/api/admin/flyers/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "private, max-age=86400" }],
       },
       // Preview pictures of the Presentation Studio: private, the address names the picture's revision (v=…).
       {

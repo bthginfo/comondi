@@ -200,6 +200,7 @@ function slideElementFor(slide, index, opt = {}) {
   el.dataset.uid = slide._uid;
   el.dataset.layout = slide.layout;
   el.setAttribute('aria-roledescription', 'slide');
+  if (canvasDeck()) canvasSlide(el, slide, light);
   if (opt.fit && opt.fit !== 1) el.style.setProperty('--fit', String(opt.fit));
   el.innerHTML = out.html + (out.css ? `<style>${out.css}</style>` : '');
   enhance(el);

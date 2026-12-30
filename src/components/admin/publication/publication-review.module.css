@@ -1,0 +1,671 @@
+/*
+ * Before something goes online: the changes as sentences on the dark frame, the real page beside them. The button
+ * stands where "Veröffentlichen" stood in the editor, so the second press needs no way.
+ */
+.review {
+  --words-ink: var(--cms-on-ground);
+  --words-ink-2: var(--cms-on-ground-2);
+  --words-fill: var(--cms-ground-active);
+  --words-line: var(--cms-ground-line);
+  --words-live: var(--cms-ground-live);
+  --cms-ring: var(--cms-on-ground);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 52px minmax(0, 1fr) / clamp(290px, 26vw, 372px) minmax(0, 1fr);
+  grid-template-areas: "head head" "words scene";
+  padding: 0 var(--cms-frame, 8px) var(--cms-frame, 8px);
+  color: var(--words-ink);
+}
+.head {
+  grid-area: head;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-inline: 0 4px;
+}
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--cms-on-ground);
+  font: 560 14px/20px var(--cms-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.back:hover,
+.compare > button:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+.compare {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+  font: 500 14px/20px var(--cms-font);
+  white-space: nowrap;
+}
+.compare > span {
+  padding: 0 12px;
+}
+.compare > i {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgb(255 255 255 / 0.2);
+}
+.compare > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.compare > button[aria-pressed="true"],
+.compare > button[aria-checked="true"] {
+  background: rgb(255 255 255 / 0.2);
+}
+/* Held down to compare: a finger that rests here opens no menu and selects no text. */
+.hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.head > :last-child:not(:first-child) {
+  justify-self: end;
+}
+.scene {
+  grid-area: scene;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- The changes in words ---------- */
+.words {
+  grid-area: words;
+  position: relative;
+  min-height: 0;
+  transition: opacity 140ms linear;
+}
+.words[data-away] {
+  opacity: 0;
+  pointer-events: none;
+}
+.head > [data-away] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms linear;
+}
+.list {
+  height: 100%;
+  padding: 22px 16px 40px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--words-line) transparent;
+}
+.review .list > .title,
+.review .failure > .title {
+  margin: 0 12px 20px;
+  color: var(--words-ink);
+  font: 620 30px/35px var(--cms-title-font);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+  outline: none;
+}
+.sentence {
+  margin: -8px 12px 20px;
+  color: var(--words-ink-2);
+  font: 400 15px/22px var(--cms-font);
+}
+.group {
+  margin-top: 18px;
+}
+.review .list > .group > h3 {
+  margin: 0 12px 4px;
+  color: var(--words-ink-2);
+  font: 560 14px/20px var(--cms-font);
+}
+.group > ul,
+.notes > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.group > ul > li {
+  position: relative;
+  border-radius: 13px;
+}
+.group > ul > li::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--words-live);
+}
+.group > ul > li[data-current] {
+  background: var(--words-fill);
+}
+.entry {
+  display: block;
+  width: 100%;
+  padding: 10px 12px 10px 30px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--words-ink);
+  text-align: start;
+  cursor: pointer;
+}
+.group > ul > li:not([data-current]) > .entry:hover {
+  background: color-mix(in srgb, var(--words-fill) 55%, transparent);
+}
+.entry > strong,
+.entry > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.entry > strong {
+  font: 560 15px/21px var(--cms-font);
+}
+.entry > span,
+.more > p {
+  margin: 1px 0 0;
+  color: var(--words-ink-2);
+  font: 400 14px/20px var(--cms-font);
+}
+.more {
+  padding: 0 12px 10px 30px;
+}
+.more > p {
+  margin: -5px 0 0;
+  overflow-wrap: anywhere;
+}
+.more > button,
+.notes > ul > li > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: 2px 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--words-ink);
+  font: 560 14px/20px var(--cms-font);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.more > button:hover,
+.notes > ul > li > button:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- What is still missing ---------- */
+.notes {
+  margin: 0 0 6px;
+  padding: 0 14px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--words-line);
+}
+.group + .notes {
+  margin-top: 24px;
+}
+.review .list > .notes > h3,
+.review .list > .notes > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  margin: 0;
+  color: var(--words-ink);
+  font: 560 14px/20px var(--cms-font);
+  list-style: none;
+}
+.review .list > .notes > h3 {
+  min-height: 0;
+  padding: 13px 0 4px;
+}
+.notes > summary {
+  cursor: pointer;
+}
+.notes > summary::-webkit-details-marker {
+  display: none;
+}
+.notes > summary > svg {
+  flex: none;
+  color: var(--words-ink-2);
+}
+.notes[open] > summary > svg {
+  rotate: 180deg;
+}
+.notes > p {
+  margin: -6px 0 6px;
+  color: var(--words-ink-2);
+  font: 400 14px/20px var(--cms-font);
+}
+.notes > p:last-child {
+  margin: 0;
+  padding: 6px 0 14px;
+}
+.notes > ul {
+  padding-bottom: 10px;
+}
+.notes > ul > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 0;
+  color: var(--words-ink-2);
+  font: 400 14px/20px var(--cms-font);
+}
+.notes > ul > li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notes > ul > li > span > strong {
+  font-weight: 560;
+  color: var(--words-ink);
+}
+.notes > ul > li > button {
+  flex: none;
+  min-height: 24px;
+  margin: 0;
+}
+/* Nothing goes online before this is put right. */
+.notes[data-stops] {
+  background: var(--words-fill);
+  box-shadow: none;
+}
+.failure {
+  margin-bottom: 26px;
+}
+.review .failure > .title {
+  margin-bottom: 10px;
+}
+.failure > p {
+  margin: 0 12px 8px;
+  color: var(--words-ink-2);
+  font: 400 15px/22px var(--cms-font);
+}
+.failure > p:first-of-type {
+  color: var(--words-ink);
+}
+.review .failure > .solid {
+  margin: 10px 12px 0;
+}
+
+/* ---------- The moment ---------- */
+.moment {
+  grid-area: words;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: safe center;
+  min-width: 0;
+  padding: 0 28px 52px 20px;
+  overflow-y: auto;
+}
+.moment > * {
+  animation: arrive 320ms cubic-bezier(0.16, 1, 0.3, 1) 90ms backwards;
+}
+.review .moment > .headline {
+  margin: 0;
+  color: var(--cms-on-ground);
+  font: 640 clamp(34px, 3.4vw, 50px) / 1.04 var(--cms-title-font);
+  letter-spacing: -0.034em;
+  text-wrap: balance;
+}
+.moment > p {
+  margin: 12px 0 0;
+  color: var(--cms-on-ground-2);
+  font: 400 16px/24px var(--cms-font);
+  text-wrap: pretty;
+}
+.review .address {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  min-height: 40px;
+  margin-top: 22px;
+  padding: 4px 14px;
+  border-radius: 12px;
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+  font: 560 15px/20px var(--cms-font);
+  text-decoration: none;
+}
+.address > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #35c27a;
+}
+.address > span {
+  overflow-wrap: anywhere;
+}
+.address > svg {
+  flex: none;
+  color: var(--cms-on-ground-2);
+}
+.actions {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  width: min(100%, 268px);
+  margin-top: 14px;
+}
+.review .solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--words-ink);
+  color: var(--words-on-ink, var(--cms-ground));
+  font: 600 16px/22px var(--cms-font);
+  text-decoration: none;
+  cursor: pointer;
+}
+.review .solid:hover {
+  background: color-mix(in srgb, var(--words-ink) 88%, transparent);
+}
+/* On the dark frame a button that waits is still to be read. */
+.review .online:disabled {
+  background: var(--words-fill);
+  color: var(--words-ink-2);
+  box-shadow: none;
+  opacity: 1;
+}
+.review .actions > .solid {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.actions > .plain,
+.actions > .plain:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: -12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--cms-on-ground);
+  font: 560 15px/20px var(--cms-font);
+  cursor: pointer;
+}
+.actions > .plain:hover:not(:disabled) {
+  background: var(--cms-ground-active);
+}
+.code {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 104px;
+  margin: 22px 0 0;
+  color: var(--cms-on-ground-2);
+  font: 400 14px/20px var(--cms-font);
+}
+.code > svg {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 14px;
+  background: #fff;
+  fill: #111318;
+}
+.code:not([data-shown]) > figcaption {
+  opacity: 0;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* ---------- Narrower windows ---------- */
+@media (max-width: 1239px) {
+  .review .list > .title,
+  .review .failure > .title {
+    font-size: 26px;
+    line-height: 31px;
+  }
+}
+@media (max-width: 1040px) {
+  .compare > .caption {
+    display: none;
+  }
+}
+
+/* A phone on its side */
+@media (max-height: 520px) and (min-width: 761px) {
+  .list {
+    padding-top: 10px;
+  }
+  .moment {
+    padding-bottom: 14px;
+  }
+  .review .moment > .headline {
+    font-size: 30px;
+  }
+  .moment > p {
+    margin-top: 4px;
+  }
+  .review .address {
+    margin-top: 10px;
+  }
+  .actions {
+    gap: 0;
+    margin-top: 10px;
+  }
+  .code {
+    display: none;
+  }
+}
+
+/* ---------- Phone: the page above, the changes on a sheet, the button under the thumb ---------- */
+@media (max-width: 760px) {
+  .review {
+    grid-template: calc(52px + env(safe-area-inset-top)) minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template-areas: "head" "scene";
+    padding: 0;
+  }
+  .head {
+    display: flex;
+    padding: env(safe-area-inset-top) 6px 0;
+  }
+  .back {
+    height: 44px;
+    font-size: 16px;
+  }
+  .words {
+    --words-ink: var(--cms-ink);
+    --words-ink-2: var(--cms-ink-2);
+    --words-on-ink: var(--cms-on-ink);
+    --words-fill: var(--cms-fill);
+    --words-line: var(--cms-line-strong);
+    --words-live: var(--cms-live);
+    grid-area: auto;
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    height: 57%;
+    border-radius: 26px 26px 0 0;
+    background: var(--cms-sheet);
+    box-shadow: 0 -10px 30px -12px rgb(12 16 22 / 0.28);
+    overflow: clip;
+    transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .words {
+    --cms-ring: var(--cms-ink);
+  }
+  .words[data-away] {
+    opacity: 1;
+    transform: translateY(104%);
+  }
+  .list {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    padding: 20px 8px 20px;
+  }
+  .review .list > .title,
+  .review .failure > .title {
+    margin: 0 12px 14px;
+    font-size: 24px;
+    line-height: 29px;
+  }
+  .group > ul > li::before {
+    top: 18px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cms-ink) 34%, transparent);
+  }
+  .entry {
+    min-height: 44px;
+  }
+  .entry > strong {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .entry > span,
+  .more > p,
+  .notes > ul > li,
+  .notes > p {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .more > button,
+  .notes > ul > li > button {
+    min-height: 40px;
+    font-size: 15px;
+  }
+  .notes {
+    margin-inline: 8px;
+  }
+  .foot {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px max(14px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--cms-line);
+  }
+  .foot > .hold {
+    min-height: 52px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--cms-fill);
+    color: var(--cms-ink);
+    font: 560 16px/22px var(--cms-font);
+  }
+  .foot > .hold[aria-pressed="true"] {
+    background: var(--cms-ink-solid);
+    color: var(--cms-on-ink);
+  }
+  .foot > .online {
+    flex: 1;
+    min-height: 52px;
+    border-radius: 15px;
+    font-size: 16px;
+  }
+  .moment {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    align-items: center;
+    justify-content: flex-start;
+    /* What the page leaves free, which has stepped back to 62 % of its height. */
+    height: calc((100dvh - 52px - env(safe-area-inset-top)) * 0.38 - 14px);
+    padding: 24px 24px max(14px, env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .review .moment > .headline {
+    font-size: 36px;
+  }
+  .moment > p {
+    margin-top: 6px;
+  }
+  .review .address {
+    margin-top: 14px;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+    width: 100%;
+    margin-top: 12px;
+  }
+  .review .actions > .solid {
+    min-height: 52px;
+    margin-bottom: 0;
+  }
+  .actions > .plain,
+  .actions > .plain:hover:not(:disabled) {
+    min-height: 44px;
+    margin-left: 0;
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .words {
+    height: 60%;
+  }
+  .moment {
+    height: calc((100dvh - 52px) * 0.5 - 10px);
+    padding-top: 16px;
+  }
+  .review .moment > .headline {
+    font-size: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .words,
+  .head > [data-away] {
+    transition: none;
+  }
+  .moment > * {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .group > ul > li[data-current] {
+    outline: 2px solid Highlight;
+  }
+}

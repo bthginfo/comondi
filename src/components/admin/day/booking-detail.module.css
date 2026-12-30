@@ -1,0 +1,85 @@
+/* One appointment and the person behind it (booking-detail.tsx). */
+.detail {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.detail p {
+  margin: 0;
+}
+.detail.detail h2 {
+  margin: 0 0 -8px;
+  font-size: calc(26px * var(--cms-title-scale, 1));
+  line-height: 32px;
+  overflow-wrap: anywhere;
+}
+.when {
+  font-size: 16px;
+  font-weight: 600;
+}
+.off {
+  color: var(--cms-danger);
+  font-weight: 550;
+}
+.mail > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  color: var(--cms-accent-text);
+  font-weight: 550;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mail > a > svg {
+  flex: none;
+}
+.mail > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.detail dl {
+  display: grid;
+  margin: 4px 0;
+}
+.detail dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--cms-line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.detail dl > div:last-child {
+  border-bottom: 1px solid var(--cms-line);
+}
+.detail dt {
+  color: var(--cms-ink-2);
+  overflow-wrap: anywhere;
+}
+.detail dd {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.problem {
+  color: var(--cms-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .mail > a {
+    min-height: 44px;
+  }
+  .actions > :global(.cms-button) {
+    flex: 1 1 0;
+    min-height: 48px;
+    font-size: 16px;
+  }
+}

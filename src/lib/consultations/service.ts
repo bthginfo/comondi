@@ -84,19 +84,21 @@ function selectSlot(store: AppointmentStore, slotId: string) {
   return slot;
 }
 
+/** Without `secret` the host cancelled in the CMS: only the guest gets a message, and it has no personal link. */
 async function notify(
   item: Appointment,
-  secret: string,
+  secret: string | undefined,
   kind: "booked" | "changed" | "cancelled",
   settings: SiteSettings,
 ) {
-  after(() => notifyWorkspaceAccounts("cms", ["cms-owner"], "appointments"));
-  const guestLink =
-    settings.siteUrl.replace(/\/$/u, "") + appointmentManagePath(item.language) + "#" + item.id + "." + secret;
+  if (secret) after(() => notifyWorkspaceAccounts("cms", ["cms-owner"], "appointments"));
+  const guestLink = secret
+    ? settings.siteUrl.replace(/\/$/u, "") + appointmentManagePath(item.language) + "#" + item.id + "." + secret
+    : "";
   const available = settings.smtp.enabled && process.env.SMTP_ENABLED !== "false";
   const outcomes: { guest: AppointmentDelivery; host: AppointmentDelivery } = {
     guest: "unconfigured",
-    host: "unconfigured",
+    host: secret ? "unconfigured" : item.delivery.host,
   };
   if (available) {
     try {
@@ -144,7 +146,7 @@ async function notify(
         to: string,
         heading: string,
         body: string,
-        actionLabel: string,
+        actionLabel: string | undefined,
         actionUrl: string,
         language: "de" | "en",
       ): Promise<AppointmentDelivery> {
@@ -154,8 +156,16 @@ async function notify(
           await sendReservationMail({
             to,
             subject,
-            text: body + "\n\n" + actionUrl,
-            html: brandedEmail({ subject, heading, body, actionLabel, actionUrl, design: business.design, language }),
+            text: actionUrl ? body + "\n\n" + actionUrl : body,
+            html: brandedEmail({
+              subject,
+              heading,
+              body,
+              actionLabel,
+              actionUrl: actionUrl || undefined,
+              design: business.design,
+              language,
+            }),
           });
           return "sent";
         } catch {
@@ -167,23 +177,26 @@ async function notify(
           item.email,
           guestHeading,
           guestBody,
-          english ? "Manage your appointment" : "Termin verwalten",
+          secret && (english ? "Manage your appointment" : "Termin verwalten"),
           guestLink,
           item.language,
         ),
-        send(
-          settings.smtp.to,
-          hostHeading,
-          hostBody,
-          "Termine im CMS öffnen",
-          settings.siteUrl.replace(/\/$/u, "") + "/admin/termine",
-          "de",
-        ),
+        secret
+          ? send(
+              settings.smtp.to,
+              hostHeading,
+              hostBody,
+              "Termine im CMS öffnen",
+              settings.siteUrl.replace(/\/$/u, "") + "/admin/termine",
+              "de",
+            )
+          : outcomes.host,
       ]);
       outcomes.guest = guest;
       outcomes.host = host;
     } catch {
-      outcomes.guest = outcomes.host = "failed";
+      outcomes.guest = "failed";
+      if (secret) outcomes.host = "failed";
     }
   }
   await update(store => ({
@@ -277,4 +290,37 @@ export async function manageAppointment(input: z.infer<typeof manageBooking>) {
   const item = updated.bookings.find(entry => entry.id === bookingId)!;
   await notify(item, secret, input.action === "cancel" ? "cancelled" : "changed", settings);
   return visible(item, enabled ? futureSlots(updated).slice(0, 180) : []);
+}
+/** The host cancels a booking. The time slot is withdrawn too, because the host is not available then. */
+export async function cancelAppointment(bookingId: string, version: number) {
+  const settings = await getSettings();
+  const changedAt = new Date().toISOString();
+  const updated = await update(store => {
+    const item = store.bookings.find(entry => entry.id === bookingId);
+    if (!item) throw new AppError("Diese Buchung wurde nicht gefunden.", 404);
+    if (item.version !== version || item.status !== "confirmed" || Date.parse(item.slot.start) <= Date.now())
+      throw new AppError(
+        "Diese Buchung hat sich geändert oder liegt in der Vergangenheit. Laden Sie die Liste neu.",
+        409,
+      );
+    const next: Appointment = {
+      ...item,
+      status: "cancelled",
+      updatedAt: changedAt,
+      version: item.version + 1,
+      unread: false,
+      delivery: { ...item.delivery, guest: "pending" },
+    };
+    return {
+      ...store,
+      slots: store.slots.filter(slot => slot.id !== item.slot.id),
+      bookings: store.bookings.map(entry => (entry.id === bookingId ? next : entry)),
+    };
+  });
+  await notify(
+    updated.bookings.find(entry => entry.id === bookingId)!,
+    undefined,
+    "cancelled",
+    settings,
+  );
 }

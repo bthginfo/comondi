@@ -1,0 +1,190 @@
+/*
+ * Design 8 "Ausgabe": typefaces and the measures of the shared section types. Header, cover, stories, article and footer
+ * are in components/site/variants/issue; the foundation of all newer designs is in variant-modern.css.
+ * Fonts: public/assets/site-fonts-v1 (README there). The folder carries the version, so the files are cached for good.
+ */
+@font-face {
+  font-family: "Savate";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600 900;
+  src: url(/assets/site-fonts-v1/savate-latin-ext.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Savate";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600 900;
+  src: url(/assets/site-fonts-v1/savate-latin.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url(/assets/site-fonts-v1/schibsted-grotesk-latin-ext.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url(/assets/site-fonts-v1/schibsted-grotesk-latin.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Stand-ins with the same widths until the files are there, so that no line breaks anew. */
+@font-face {
+  font-family: "Savate Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  size-adjust: 105.16%;
+  ascent-override: 96.52%;
+  descent-override: 27.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Schibsted Grotesk Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 105.53%;
+  ascent-override: 92.54%;
+  descent-override: 24.43%;
+  line-gap-override: 0%;
+}
+
+.ws-modern.ws-design-8 {
+  --gutter: clamp(20px, 2.8cqi, 56px);
+  --page: 100cqi;
+  --t-title: clamp(2.6rem, 1.5rem + 3.9cqi, 5.4rem);
+  --t-item: clamp(1.5rem, 1.2rem + 1cqi, 2.15rem);
+  --w-title: 800;
+  --w-item: 800;
+  --lh-title: 0.96;
+  --ls-title: -0.015em;
+  --rule: color-mix(in srgb, currentColor 34%, transparent);
+}
+/* The filled button is always the sheet turned round. */
+.ws-modern.ws-design-8 .ws-section {
+  --button: var(--section-fg);
+  --button-ink: var(--section-bg);
+}
+.ws-modern.ws-design-8 [data-section-type] {
+  --gutter-page: var(--gutter);
+}
+.ws-modern.ws-design-8 .ws-section h3 {
+  line-height: 1;
+}
+.ws-modern.ws-design-8 .ws-section .ws-faq-item h3 {
+  font-family: var(--font-body);
+  font-size: clamp(1.25rem, 1.1rem + 0.6cqi, 1.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+/* A statement fills its sheet. */
+.ws-modern.ws-design-8 .ws-statement-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 3.4cqi, 56px);
+}
+.ws-modern.ws-design-8 .ws-section .ws-statement-heading {
+  max-width: 17ch;
+  font-size: calc(clamp(3rem, 1.2rem + 7cqi, 8.4rem) * var(--section-scale, 1));
+  line-height: 0.9;
+}
+.ws-modern.ws-design-8 .ws-statement-text {
+  margin-left: auto;
+  font-size: var(--t-lead);
+}
+/* A picture beside text runs to the edges of its sheet. */
+.ws-modern.ws-design-8 .ws-section-split .ws-section-inner {
+  padding: 0;
+}
+.ws-modern.ws-design-8 :is(.ws-split-layout, .ws-split-layout.ws-image-right) {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 0;
+}
+.ws-modern.ws-design-8 .ws-split-layout.ws-image-right {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.ws-modern.ws-design-8 .ws-split-image {
+  min-height: min(88svh, 56cqi);
+  border-radius: 0;
+}
+.ws-modern.ws-design-8 .ws-split-copy {
+  align-self: end;
+  padding: clamp(48px, 5cqi, 88px) var(--gutter);
+}
+/* Pictures of a gallery lie edge to edge. */
+.ws-modern.ws-design-8 .ws-section-gallery .ws-section-inner {
+  padding-inline: 0;
+  padding-bottom: 0;
+}
+.ws-modern.ws-design-8 .ws-section-gallery .ws-section-intro {
+  padding-inline: var(--gutter);
+}
+.ws-modern.ws-design-8 .ws-gallery {
+  gap: 0;
+}
+.ws-modern.ws-design-8 .ws-gallery .ws-image {
+  border-radius: 0;
+}
+/* A single picture is a page of its own. */
+.ws-modern.ws-design-8 .ws-gallery:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ws-modern.ws-design-8 .ws-gallery > :only-child {
+  height: min(92svh, 60cqi);
+  aspect-ratio: auto;
+}
+.ws-modern.ws-design-8 :is(.ws-faq-list, .ws-editorial-card) {
+  border-top-width: 3px;
+}
+.ws-modern.ws-design-8 .ws-comparison {
+  gap: 0;
+}
+.ws-modern.ws-design-8 .ws-comparison > article,
+.ws-modern.ws-design-8 .ws-comparison > article + article {
+  border-radius: 0;
+  background: var(--paper-2);
+  box-shadow: none;
+  color: var(--ink-2);
+}
+.ws-modern.ws-design-8 .ws-comparison > article:nth-child(3n + 2) {
+  background: var(--paper-3);
+  color: var(--ink-3);
+}
+.ws-modern.ws-design-8 .ws-comparison > article:nth-child(3n) {
+  background: var(--paper-4);
+  color: var(--ink-4);
+}
+.ws-modern.ws-design-8 .ws-steps li {
+  border-top: 3px solid currentColor;
+}
+.ws-modern.ws-design-8 form.ws-contact-form :is(input:not([type="checkbox"]), textarea) {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.ws-modern.ws-design-8 form.ws-contact-form :is(input:not([type="checkbox"]), textarea):focus {
+  box-shadow: inset 0 0 0 4px currentColor;
+}
+
+@container ws-site (max-width: 1000px) {
+  .ws-modern.ws-design-8 :is(.ws-split-layout, .ws-split-layout.ws-image-right) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-modern.ws-design-8 .ws-split-image {
+    min-height: 0;
+  }
+  .ws-modern.ws-design-8 .ws-statement-text {
+    margin-left: 0;
+  }
+}

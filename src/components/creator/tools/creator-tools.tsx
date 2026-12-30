@@ -17,9 +17,10 @@ import {
   X,
 } from "lucide-react";
 import type { CreatorSectionProps } from "@/lib/creator/types";
-import type { ContentItem } from "@/lib/types";
+import type { ContentItem, SiteLanguage } from "@/lib/types";
 import { ContentLink, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { CreatorBrowserFrame } from "../marketing/creator-browser-frame";
 import { creatorCopy, itemCopy, updateCreatorItem } from "../marketing/creator-copy";
 import { useActionMotion, useEditorialMotion, useFlipMotion } from "../motion/creator-motion";
@@ -40,10 +41,12 @@ type Campaign = {
   stage: number;
 };
 type Drop = { price: number; cost: number; stock: number; date: string; reserved: number };
-const euros = (value: number) =>
-  new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(
-    Number.isFinite(value) ? value : 0,
-  );
+const euroFormat = (language: SiteLanguage) => (value: number) =>
+  new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0);
 
 function parseSeed<T>(value: string, fallback: T): T {
   try {
@@ -116,6 +119,7 @@ function ToolHeading({
 }
 
 function ContentPlanner({ item, ui, disabled = false }: { item: ContentItem; ui: Copy; disabled?: boolean }) {
+  const { language } = useSiteLanguage();
   const copy = itemCopy(item);
   const seed = parseSeed<PlanItem[]>(copy("seed"), []);
   const [plans, setPlans, reset] = useSessionState<PlanItem[]>(`creator-tool-v1-planner-${item.id}`, seed);
@@ -325,7 +329,7 @@ function ContentPlanner({ item, ui, disabled = false }: { item: ContentItem; ui:
                     <span className={styles.channel}>{plan.channel}</span>
                     <h4>{plan.title}</h4>
                     <time dateTime={plan.date}>
-                      {new Date(`${plan.date}T12:00:00`).toLocaleDateString("de-DE", {
+                      {new Date(`${plan.date}T12:00:00`).toLocaleDateString(language === "en" ? "en-GB" : "de-DE", {
                         day: "2-digit",
                         month: "short",
                       })}
@@ -384,6 +388,8 @@ function ContentPlanner({ item, ui, disabled = false }: { item: ContentItem; ui:
 }
 
 function CampaignDesk({ item, ui }: { item: ContentItem; ui: Copy }) {
+  const { language, say } = useSiteLanguage();
+  const euros = euroFormat(language);
   const copy = itemCopy(item);
   const initial = parseSeed<Campaign>(copy("seed"), {
     brand: "",
@@ -425,7 +431,7 @@ function CampaignDesk({ item, ui }: { item: ContentItem; ui: Copy }) {
     const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "creator-beispielangebot.txt";
+    link.download = say("creator-beispielangebot.txt", "creator-sample-offer.txt");
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -622,6 +628,7 @@ function CampaignDesk({ item, ui }: { item: ContentItem; ui: Copy }) {
 }
 
 function MerchPlanner({ item, ui }: { item: ContentItem; ui: Copy }) {
+  const euros = euroFormat(useSiteLanguage().language);
   const copy = itemCopy(item);
   const initial = parseSeed<Drop>(copy("seed"), { price: 45, cost: 22, stock: 100, date: "2026-11-20", reserved: 0 });
   const [drop, setDrop, reset] = useSessionState<Drop>(`creator-tool-v1-merch-${item.id}`, initial);

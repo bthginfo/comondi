@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ManageAppointment } from "@/components/site/appointment-booking";
+import { DocumentLanguage } from "@/components/site/document-language";
 import { preloadWorkspaceFont } from "@/lib/font-preload";
 export const metadata: Metadata = {
   title: "Manage your appointment",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 export default function Manage() {
   preloadWorkspaceFont();
-  return <ManageAppointment language="en" />;
+  return (
+    <>
+      <DocumentLanguage lang="en" />
+      <ManageAppointment language="en" />
+    </>
+  );
 }

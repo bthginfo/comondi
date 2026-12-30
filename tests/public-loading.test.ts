@@ -85,25 +85,29 @@ test("the stylesheet names the preloaded files, and the root layout preloads not
   assert.doesNotMatch(fonts, /preload:\s*true/);
   assert.doesNotMatch(layout.replace(/\/\/.*$/gm, ""), /preload|bodyFont/);
   assert.match(read("src/components/site/published-page.tsx"), /preloadSiteFonts\(content\.config\);/);
-  // co:mondi: its own pages preload Manrope themselves (not for Atlas), under the address globals.css names.
-  assert.match(
-    read("src/components/site/published-page.tsx"),
-    /if\s+\(\s*!sections\.some\(\s*section\s+=>\s+section\.type\.startsWith\(\s*["']comondi-["'],?\s*\),?\s*\),?\s*\)\s+preloadSiteFonts\(\s*content\.config,?\s*\);\s*/,
-  );
-  assert.match(
-    read("src/components/site/comondi/comondi.tsx"),
-    new RegExp(`const manropeLatin = "/cms-fonts/manrope-latin-wght-normal\\.woff2\\?v=${CMS_FONT_VERSION}";`),
-  );
   for (const file of [
-    "src/app/admin/layout.tsx",
-    "src/app/(cms-login)/admin/login/layout.tsx",
-    "src/app/members/layout.tsx",
-    "src/app/coach/layout.tsx",
     "src/app/praesentation/layout.tsx",
     "src/app/checkout/ergebnis/page.tsx",
     "src/app/termin/verwalten/page.tsx",
   ])
     assert.match(read(file), /preloadWorkspaceFont\(\);/, file);
+  // The CMS, its sign-in page and the Coach Studio (also for members and guests) set their controls in Inter with
+  // optical sizes and load that face instead.
+  for (const file of [
+    "src/app/admin/layout.tsx",
+    "src/app/(cms-login)/admin/login/layout.tsx",
+    "src/app/members/coach/layout.tsx",
+    "src/app/members/plays/layout.tsx",
+    "src/app/coach/layout.tsx",
+  ]) {
+    assert.match(read(file), /^import "(?:\.\.\/)+cms-font";$/m, file);
+    assert.doesNotMatch(read(file), /preloadWorkspaceFont/, file);
+  }
+  assert.match(read("src/app/cms-font.ts"), /inter-latin-opsz-normal\.woff2[\s\S]*preload: true/);
+  // The member area is set in Archivo. Its components bring the face along, so only their pages load it.
+  assert.doesNotMatch(read("src/app/members/layout.tsx"), /preloadWorkspaceFont/);
+  assert.match(read("src/components/club/member/member-shared.tsx"), /^import "\.\.\/club-font";$/m);
+  assert.match(read("src/components/club/club-font.ts"), /archivo-latin-wdth-normal\.woff2[\s\S]*preload: true/);
   // Next.js renders the root not-found page into every page's payload, so a preload there would reach every page.
   assert.doesNotMatch(read("src/app/not-found.tsx"), /preload/);
 });
@@ -211,7 +215,7 @@ test("a picture marked as original and a slot switched off by the renderer keep 
     /checked=\{value\.original === true\}\s+onChange=\{original => onChange\(\{ \.\.\.value, original: original \|\| undefined \}\)\}/,
   );
   for (const file of ["src/components/site/editable.tsx", "src/components/site/editing-fields.tsx"]) {
-    assert.match(read(file), /srcSet=\{responsive \? displayImage\?\.srcSet : undefined\}/, file);
+    assert.match(read(file), /srcSet=\{responsive \? (?:displayImage\?|shown)\.srcSet : undefined\}/, file);
     assert.match(read(file), /sizes=\{responsive \? sizes \|\| image\?\.sizes : undefined\}/, file);
   }
 });
@@ -225,9 +229,9 @@ test("slots of design 1 tell the browser their width; phones keep the full width
   assert.equal(slotSizes({ sizes: "50vw" }, SIZES_HALF), undefined, "authored sizes stay in charge");
   assert.equal(slotSizes(undefined, SIZES_HALF), SIZES_HALF);
   const view = read("src/components/site/site-view.tsx");
-  // This website's stats section has no picture tile (the starter's "ws-stats-photo" slot is not part of it).
   for (const slot of [
     'image("ws-split-image", false, SIZES_HALF)',
+    'image("ws-stats-photo", false, SIZES_HALF)',
     "sizes={slotSizes(entry, index === 0 ? SIZES_WIDE : SIZES_HALF)}",
     "sizes = gridSizes(collectionColumns(d.columns, c.items?.length ?? 0))",
   ])
@@ -328,4 +332,10 @@ test("font files are named with their content version and cached for a year; ear
     cacheControl("/cms-fonts/manrope-latin-wght-normal.woff2"),
     "public, max-age=86400, stale-while-revalidate=604800",
   );
+});
+
+test("the image optimizer takes pictures only from the website's own store", async () => {
+  const { publicBlobHost } = await import("../src/lib/blob-host");
+  assert.equal(publicBlobHost("vercel_blob_rw_AbC123_secret"), "abc123.public.blob.vercel-storage.com");
+  assert.equal(publicBlobHost(""), undefined);
 });

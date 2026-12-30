@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { withdrawalInput } from "../src/lib/commerce/withdrawal-input";
-import { withdrawalReceipt, WITHDRAWAL_DECLARATION } from "../src/lib/commerce/withdrawal";
+import { withdrawalReceipt, WITHDRAWAL_DECLARATION, WITHDRAWAL_DECLARATION_EN } from "../src/lib/commerce/withdrawal";
 
 const input = {
   requestId: "24d72df6-11b0-4f04-a22e-bc5a3dd3534c",
@@ -35,4 +35,19 @@ test("the durable confirmation includes the exact declaration, contract and rece
   ]) {
     assert(receipt.includes(expected));
   }
+});
+
+test("a withdrawal sent from the English page is confirmed in English", () => {
+  assert.equal(withdrawalInput.parse({ ...input, language: "en" }).language, "en");
+  const receipt = withdrawalReceipt({
+    id: "widerruf-" + input.requestId,
+    name: input.name,
+    email: input.email,
+    message: input.contract,
+    createdAt: "2026-11-05T08:23:42.000Z",
+    language: "en",
+  });
+  for (const expected of [WITHDRAWAL_DECLARATION_EN, "5 November 2026", "09:23:42", input.contract])
+    assert(receipt.includes(expected));
+  assert.doesNotMatch(receipt, /Widerruf für|Eingang|Vorgang/);
 });

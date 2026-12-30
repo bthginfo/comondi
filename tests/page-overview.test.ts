@@ -1,9 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { comondiPreviewGroups } from "../src/lib/comondi-sections";
-import { sectionLibrary } from "../src/lib/section-library";
-import content from "../src/data/content.json";
+// Starter features are tested against the frozen neutral starter content, so the cases also hold in a website with its own.
+import content from "./fixtures/starter-content.json";
 import { websiteSchema } from "../src/lib/validation";
 import {
   groupPageOverview,
@@ -18,19 +17,18 @@ import {
 import { SEARCH_SNIPPET_LIMITS, searchSnippetCheck } from "../src/lib/search-readiness.mjs";
 import { canOpenWorkspace, workspaceHome } from "../src/lib/team/permissions";
 import type { PageContent, WebsiteContent } from "../src/lib/types";
+import { queryViews } from "../src/lib/workspace-views";
 
 const seed = () => websiteSchema.parse(content) as WebsiteContent;
 const goodSeo = {
-  title: "Teamworkshops für hybride Zusammenarbeit | co:mondi",
+  title: "Leistungen für Ihr Projekt | Musterstudio",
   description:
-    "Zwei Tage, die euer Team in der hybriden Zusammenarbeit voranbringen: Abstimmungen klären, Werkzeuge wählen, Regeln vereinbaren.",
+    "Beratung, Planung und Umsetzung aus einer Hand: so begleitet das Studio Ihr Vorhaben vom ersten Gespräch bis zur Übergabe.",
 };
 function page(id: string, slug: string, extra: Partial<PageContent> = {}): PageContent {
   const base = seed().pages[1];
-  // co:mondi pages carry a translation key; a copy starts without one unless the test sets it.
   return {
     ...structuredClone(base),
-    translationKey: undefined,
     id,
     slug,
     title: id,
@@ -50,7 +48,7 @@ test("status comes from the saved draft and the published version", () => {
   saved.pages.find(page => page.id === "leistungen")!.sections[0].content.heading = "Neu formuliert";
   saved.pages.push(page("neu", "neu"));
   const browser = structuredClone(saved);
-  browser.pages.find(page => page.id === "zusammenarbeit")!.title = "So arbeiten wir";
+  browser.pages.find(page => page.id === "team")!.title = "Unser Team";
   // Key order does not matter: a page loaded from a different JSON order is still unchanged.
   const reordered = browser.pages.find(page => page.id === "kontakt")!;
   browser.pages[browser.pages.indexOf(reordered)] = Object.fromEntries(
@@ -63,8 +61,8 @@ test("status comes from the saved draft and the published version", () => {
   assert.equal(byId(list, "leistungen").publication, "changed");
   assert.equal(byId(list, "leistungen").unsaved, false);
   assert.equal(byId(list, "neu").publication, "new");
-  assert.equal(byId(list, "zusammenarbeit").publication, "changed");
-  assert.equal(byId(list, "zusammenarbeit").unsaved, true);
+  assert.equal(byId(list, "team").publication, "changed");
+  assert.equal(byId(list, "team").unsaved, true);
   assert.equal(byId(list, "neu").publicPath, undefined, "a never published page has no public address");
   assert.equal(byId(list, "leistungen").publicPath, "/leistungen");
   assert.deepEqual(
@@ -72,7 +70,7 @@ test("status comes from the saved draft and the published version", () => {
       .filter(hasPageChanges)
       .map(entry => entry.page.id)
       .sort(),
-    ["leistungen", "neu", "zusammenarbeit"],
+    ["leistungen", "neu", "team"],
   );
   assert.deepEqual(
     list.filter(isPageHidden).map(entry => entry.page.id),
@@ -168,7 +166,7 @@ test("navigation links count with anchors, queries and the language's own menu",
   draft.pages.find(page => page.id === "leistungen")!.translationKey = "leistungen";
   draft.config.navigation = [
     { label: "Leistungen", href: "/leistungen#angebot" },
-    { label: "Zusammenarbeit", href: "/zusammenarbeit/?ref=menu" },
+    { label: "Team", href: "/team/?ref=menu" },
     { label: "Extern", href: "https://example.com/kontakt" },
   ];
   draft.config.locales = {
@@ -182,7 +180,7 @@ test("navigation links count with anchors, queries and the language's own menu",
   };
   const list = entries(draft);
   assert.equal(byId(list, "leistungen").inNavigation, true);
-  assert.equal(byId(list, "zusammenarbeit").inNavigation, true);
+  assert.equal(byId(list, "team").inNavigation, true);
   assert.equal(byId(list, "kontakt").inNavigation, false);
   assert.equal(byId(list, "services").inNavigation, true);
   assert.equal(byId(list, "about").inNavigation, false);
@@ -197,14 +195,15 @@ test("bilingual sites show the linked language version of each page", () => {
   assert.equal(byId(list, "home").translation?.page?.id, "home-en");
   assert.equal(byId(list, "home-en").translation?.page?.id, "home");
   assert.equal(byId(list, "leistungen").translation?.page?.id, "services");
-  assert.deepEqual(byId(list, "zusammenarbeit").translation, { language: "en", page: undefined });
+  assert.deepEqual(byId(list, "team").translation, { language: "en", page: undefined });
   assert.equal(entries(seed())[0].translation, undefined, "single-language sites show no language line");
 });
 
 test("pages are grouped: homepages, top-level pages, then areas with their subpages", () => {
   const draft = seed();
   draft.pages.push(
-    page("teamworkshops", "leistungen/teamworkshops"),
+    page("beratung", "leistungen/beratung"),
+    page("planung", "leistungen/planung"),
     page("archiv-2024", "archiv/2024"),
     page("home-en", "en"),
     page("services", "en/services"),
@@ -216,17 +215,6 @@ test("pages are grouped: homepages, top-level pages, then areas with their subpa
     home.map(entry => entry.page.id),
     ["home", "home-en"],
   );
-  const services = [
-    "service-projektmanagement",
-    "service-agile-transformation",
-    "service-hybride-zusammenarbeit",
-    "service-ki-im-arbeitsalltag",
-  ];
-  const articles = [
-    "article-outdoor-agile-survivor",
-    "article-abschluss-und-dann",
-    "article-designkooperation-lis-lito",
-  ];
   assert.deepEqual(
     groups.map(group => [
       group.id,
@@ -234,72 +222,26 @@ test("pages are grouped: homepages, top-level pages, then areas with their subpa
       group.entries.map(entry => entry.page.id),
     ]),
     [
-      ["de:", "", ["zusammenarbeit", "ueber-uns", "kontakt", "impressum", "datenschutz"]],
-      ["de:leistungen", "leistungen", [...services, "teamworkshops"]],
-      ["de:aktuelles", "aktuelles", articles],
+      ["de:", "", ["ueber-uns", "team", "projekte", "ablauf", "kontakt", "impressum", "datenschutz"]],
+      ["de:leistungen", "leistungen", ["beratung", "planung"]],
       ["de:archiv", "archiv", ["archiv-2024"]],
       ["en:", "", ["imprint"]],
       ["en:services", "services", ["consulting"]],
     ],
   );
-  assert.equal(groups[3].parent, undefined, "an area without its own page keeps its address segment");
-});
-
-test("co:mondi: the homepage, the service worlds and the articles each get their place", () => {
-  const list = entries(seed());
-  const { home, groups } = groupPageOverview(list);
-  assert.deepEqual(
-    home.map(entry => [entry.page.id, entry.path]),
-    [["home", "/"]],
-  );
-  const leistungen = groups.find(group => group.id === "de:leistungen")!;
-  assert.equal(leistungen.parent?.path, "/leistungen", "the area keeps its address next to its long headline");
-  assert.equal(leistungen.entries.length, 4);
-  assert.deepEqual(
-    groups.find(group => group.id === "de:aktuelles")!.entries.map(entry => entry.path),
-    ["/aktuelles/outdoor-agile-survivor", "/aktuelles/abschluss-und-dann", "/aktuelles/designkooperation-lis-lito"],
-  );
-  // Every page counts its own sections, hidden ones included (the intro of the homepage is hidden in the seed).
-  for (const entry of list) assert.equal(entry.sections, entry.page.sections.length, entry.page.id);
-  assert.equal(
-    byId(list, "home").hiddenSections,
-    byId(list, "home").page.sections.filter(section => !section.visible).length,
-  );
-  // Main menu: Leistungen, Zusammenarbeit, Über uns, Perspektiven (/aktuelles).
-  assert.deepEqual(
-    list.filter(entry => entry.inNavigation).map(entry => entry.page.id),
-    ["leistungen", "zusammenarbeit", "ueber-uns", "aktuelles"],
-  );
+  assert.equal(groups[2].parent, undefined, "an area without its own page keeps its address segment");
 });
 
 test("search matches title and address, with or without umlauts", () => {
   const list = entries(seed());
   const find = (query: string) =>
     list.filter(entry => pageMatchesQuery(entry, searchTerms(query))).map(entry => entry.page.id);
-  // "über" also finds the contact page: its title reads "lasst uns über euer Vorhaben sprechen".
-  assert.deepEqual(find("über"), ["ueber-uns", "kontakt"]);
-  assert.deepEqual(find("Augenhöhe"), ["ueber-uns"]);
-  assert.deepEqual(find("augenhoehe"), ["ueber-uns"]);
-  assert.deepEqual(find("KI"), ["service-ki-im-arbeitsalltag"]);
-  assert.deepEqual(find("/leistungen/agile"), ["service-agile-transformation"]);
+  assert.deepEqual(find("über"), ["ueber-uns"]);
+  assert.deepEqual(find("/ueber-uns"), ["ueber-uns"]);
+  assert.deepEqual(find("UEBER uns"), ["ueber-uns"]);
   assert.deepEqual(find("daten"), ["datenschutz"]);
   assert.equal(find("").length, list.length);
   assert.deepEqual(find("gibt es nicht"), []);
-});
-
-test("co:mondi sections have their own sketch in the overview and the library", () => {
-  const css = readFileSync("src/styles/admin.css", "utf8");
-  const types: string[] = sectionLibrary.filter(item => item.type.startsWith("comondi-")).map(item => item.type);
-  assert.ok(types.length >= 30, `${types.length} co:mondi sections`);
-  // Only the two reading layouts keep the plain text diagram.
-  assert.deepEqual(types.filter(type => !comondiPreviewGroups[type]).sort(), ["comondi-article", "comondi-legal"]);
-  for (const [type, group] of Object.entries(comondiPreviewGroups)) {
-    assert.ok(types.includes(type), `${type} is a library section`);
-    assert.match(css, new RegExp(`\\.cms-section-diagram--${group}\\b`), `${type}: diagram ${group} has styles`);
-  }
-  // Since starter 1.59 the sketches of the overview and the library come from one file.
-  const preview = readFileSync("src/components/admin/section-preview.tsx", "utf8");
-  assert.match(preview, /\.\.\.comondiPreviewGroups/);
 });
 
 test("editors start on the page overview; the shop team cannot open it", () => {
@@ -311,24 +253,43 @@ test("editors start on the page overview; the shop team cannot open it", () => {
 
 test("the navigation opens the overview while direct jumps keep opening the editor", () => {
   const app = readFileSync("src/components/admin/admin-app.tsx", "utf8");
-  assert.match(app, /\{ id: "pages", label: "Seiten bearbeiten", icon: Pencil \}/);
+  assert.match(app, /\{ id: "pages", label: "Website", icon: AppWindow \}/);
   assert.doesNotMatch(app, /\{\s*id: "editor",\s*label:/, "the editor is not a navigation entry of its own");
   // Search results, the publication review and new pages open one page in the editor.
-  assert.match(app, /id: "page:" \+ page\.id,[^{}]*run: \(\) => openPage\(page\.id\)/);
   assert.match(
     app,
-    /onPreview=\{\(pageId, device\) => \{\s*setPublicationReview\(false\);\s*if \(pageId\) openPage\(pageId, \{ device \}\)/,
+    /id: "page:" \+ page\.id,(?:(?!\bid:)[\s\S]){0,400}?picture: \{ pageId: page\.id \},\s*run: \(\) => openPage\(page\.id\)/,
+  );
+  assert.match(
+    app,
+    /onPreview=\{\(pageId, device, sectionId\) => \{\s*setPublicationReview\(false\);\s*if \(pageId\) openPage\(pageId, \{ device, sectionId \}\)/,
   );
   assert.match(app, /onShowAllPages=\{showAllPages\}/);
   assert.match(app, /window\.addEventListener\("popstate", onPopState\)/);
   const route = readFileSync("src/app/admin/page.tsx", "utf8");
-  assert.match(route, /"pages",\s*"editor"/);
-  assert.match(route, /initialPageId=\{initialPageId\}/);
-  const dashboard = readFileSync("src/components/admin/dashboard-help.tsx", "utf8");
-  assert.match(dashboard, /onNavigate\(dirty \? "editor" : "pages"\)/);
+  assert.deepEqual(queryViews.slice(0, 2), ["pages", "editor"]);
+  assert.match(route, /views\.includes\(view\) && canOpenWorkspace\(role, view\)/);
+  assert.match(route, /initialPageId=\{editing \? text\(query\.page\) : undefined\}/);
+  assert.match(route, /initialSectionId=\{editing \? text\(query\.section\) : undefined\}/);
+  // With changes that are not saved the start leads back to where somebody was working.
+  const start = readFileSync("src/components/admin/start/start-view.tsx", "utf8");
+  assert.match(start, /onNavigate\(unsaved > 0 \? "editor" : "pages"\)/);
 });
 
-test("collapsed sidebar groups keep compact rows on tall windows", () => {
+test("the entries of the rail keep compact rows on tall windows", () => {
   const css = readFileSync("src/components/admin/workspace-navigation.module.css", "utf8");
-  assert.match(css, /:global\(\.cms-sidebar\) nav\.navigation \{\s*align-content: start;\s*\}/);
+  assert.match(css, /:global\(\.cms-rail\) nav\.navigation \{\s*align-content: start;\s*\}/);
+});
+
+test("the name of a page is never cut off, and its picture stays in line with the ones beside it", () => {
+  const css = readFileSync("src/components/admin/page-overview.module.css", "utf8");
+  const title = css.match(/\.overview \.caption \.title \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(title, /overflow-wrap: anywhere;/);
+  assert.doesNotMatch(title, /ellipsis|nowrap|overflow: hidden/);
+  // Picture and name have a row each that every card of the line shares.
+  assert.match(css, /\.wall > li,\s*\.wall > li > article \{[^}]*grid-row: span 2;[^}]*grid-template-rows: subgrid;/);
+  const names = readFileSync("src/components/admin/editor/page-menu.module.css", "utf8");
+  assert.match(names, /\.words > span \{\s*overflow-wrap: anywhere;\s*\}/);
+  // The same goes for the sections in the outline of the editor.
+  assert.doesNotMatch(readFileSync("src/components/admin/editor/outline.module.css", "utf8"), /line-clamp/);
 });

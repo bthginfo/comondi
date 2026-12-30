@@ -116,7 +116,7 @@ export const APP_OWNERSHIP_HELP = {
   customer:
     "Jedes Kundenkonto braucht seine eigene Zustimmung. Niemand erhält dadurch Zugriff auf andere Konten. Die Verbindung lässt sich später wieder trennen.",
   installation:
-    "Ein getrenntes Kunden-CMS hat eine eigene Einrichtung. Ein gemeinsamer Kantiq-Zugang für alle Kunden-CMS wäre eine zusätzliche zentrale Anbindung; diese ist hier noch nicht enthalten.",
+    "Jede Website hat ihre eigene Einrichtung. Ein gemeinsamer Zugang für mehrere Websites wäre eine zusätzliche zentrale Anbindung; diese ist hier nicht enthalten.",
   external:
     "Die erste Vorbereitung und mögliche Prüfungen erledigen Sie beim Anbieter. Die Daten tragen Sie danach hier ein. Anschließend starten Sie die Anmeldung, wählen das Konto und verwalten die Verbindung direkt im CMS.",
 };

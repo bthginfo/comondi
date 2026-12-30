@@ -1,0 +1,222 @@
+/* How safe the CMS is (safety-view.tsx): the heading is the result, four checks lie below it as lines. */
+.safety.safety {
+  max-width: none;
+  /* The frame has 22px above this page: the heading stands where it stands in the areas beside it. */
+  margin-top: calc(var(--a-pad) * 0.8 - 22px);
+  padding: 0;
+}
+.checks {
+  display: grid;
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--a-line);
+  list-style: none;
+}
+.check {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 20px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--a-line);
+}
+.safety .words h2 {
+  margin: 0;
+  font-family: var(--cms-font);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.words > p {
+  margin: 3px 0 0;
+  max-width: 58ch;
+  color: var(--a-ink-2);
+  text-wrap: pretty;
+}
+.action {
+  align-self: center;
+}
+.check[data-hidden] :is(.words, .action) {
+  visibility: hidden;
+}
+
+/* ---------- The ring ---------- */
+.mark {
+  width: 36px;
+  height: 36px;
+  margin-top: 4px;
+  overflow: visible;
+  color: var(--a-ink);
+}
+.mark > * {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mark > circle:first-child {
+  stroke: var(--a-line-strong);
+}
+.mark > circle:nth-child(2) {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 620ms var(--cms-ease);
+}
+.mark[data-state="open"] > circle:nth-child(2),
+.mark[data-state="problem"] > circle:first-child {
+  opacity: 0;
+}
+.mark[data-state="open"] > circle:first-child {
+  stroke: var(--a-ink-3);
+  stroke-width: 2;
+  stroke-dasharray: 2.6 5.25;
+}
+.mark[data-state="half"] > circle:nth-child(2) {
+  stroke-dashoffset: 50;
+}
+.mark[data-state="whole"] {
+  color: var(--cms-success);
+}
+.mark[data-state="problem"] {
+  color: var(--cms-danger);
+}
+.mark:is([data-state="whole"], [data-state="problem"]) > circle:nth-child(2) {
+  stroke-dashoffset: 0;
+}
+.mark > path {
+  animation: mark-in 260ms 320ms var(--cms-ease-out) backwards;
+}
+.mark[data-state="busy"] > circle:nth-child(2) {
+  stroke-dashoffset: 72;
+  transform-origin: 50% 50%;
+  animation: mark-turn 1s linear infinite;
+}
+@keyframes mark-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mark-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+/* ---------- For the person who looks after the website ---------- */
+.more {
+  grid-column: 2 / -1;
+  min-width: 0;
+  margin-top: 6px;
+}
+/* The fold begins at the edge, without the frame other lists give it. */
+.safety .more > details {
+  margin: 0;
+  overflow: visible;
+  border: 0;
+}
+.safety .more > details > summary {
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+}
+.more p {
+  margin: 8px 0 0;
+  max-width: 68ch;
+  color: var(--a-ink-2);
+}
+.more p + p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.safety .more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  color: var(--a-link);
+  font-weight: 550;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.safety .more a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.parts {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.parts > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--a-line);
+}
+.parts > li > strong {
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.parts > li > span:nth-child(2) {
+  grid-row: 2;
+  color: var(--a-ink-2);
+}
+.parts [data-severity] {
+  grid-area: 1 / 2;
+  color: var(--cms-warning);
+  font-weight: 600;
+}
+.parts :is([data-severity="high"], [data-severity="critical"]) {
+  color: var(--cms-danger);
+}
+.notes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+@media (max-width: 640px) {
+  .check {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 0 14px;
+    padding: 20px 0;
+  }
+  .mark {
+    width: 32px;
+    height: 32px;
+  }
+  .action {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 12px;
+  }
+  .action > :global(.cms-button--quiet) {
+    margin-left: -12px;
+  }
+}
+@media (pointer: coarse) {
+  .safety .more a {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark > circle:nth-child(2) {
+    transition: none;
+  }
+  .mark > path {
+    animation: none;
+  }
+  .mark[data-state="busy"] > circle:nth-child(2) {
+    animation-duration: 3s;
+  }
+}

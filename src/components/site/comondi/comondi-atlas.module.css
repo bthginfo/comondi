@@ -287,7 +287,7 @@
   border-color: var(--at-line);
   background: #fff;
 }
-.site[data-cm-design="atlas"] .proofInner :is(h1, h2) {
+.site[data-cm-design="atlas"] .section .proofInner :is(h1, h2) {
   color: var(--at-ink-3);
   font-family: var(--cm-atlas-text);
   font-weight: 600;

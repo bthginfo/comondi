@@ -1,6 +1,9 @@
 import { z } from "zod";
+import type { SiteLanguage } from "../types";
 
 export const PROPOSAL_PATH = "/projektfreigabe";
+export const PROPOSAL_PATH_EN = "/en/project-approval";
+export const proposalPath = (language: SiteLanguage) => (language === "en" ? PROPOSAL_PATH_EN : PROPOSAL_PATH);
 export const proposalZone = "Europe/Berlin";
 const common = { inquiryId: z.uuid(), revision: z.number().int().nonnegative() };
 const details = {

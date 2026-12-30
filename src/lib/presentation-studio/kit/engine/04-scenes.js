@@ -96,7 +96,7 @@ function renderSlide(slide, opt) {
   const mode = slide.build === 'all' || slide.build === 'step' ? slide.build : def.mode;
   const r = makeRenderer(slide, opt);
   r.step = mode === 'step';
-  let html = def.render(slide, r, opt.ctx);
+  let html = layoutRender(slide.layout)(slide, r, opt.ctx);
   if (slide.layer) html += `<div class="kn-layer">${sceneHTML(slide.layer, r, 'L')}</div>`;
   let builds = 1;
   for (const match of html.matchAll(/data-at="(\d+)"/g)) builds = Math.max(builds, Number(match[1]) + 1);

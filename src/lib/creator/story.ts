@@ -1,4 +1,6 @@
+import { placeholderImage } from "../motif/images.mjs";
 import type { SectionContent } from "../types";
+
 export function createScrollStoryContent(): SectionContent {
   return {
     heading: "Deine Geschichte in Bildern.",
@@ -7,19 +9,19 @@ export function createScrollStoryContent(): SectionContent {
         id: crypto.randomUUID(),
         title: "Dein erster Moment.",
         text: "Erzähle, was Menschen hier entdecken können.",
-        image: { src: "/media/placeholder-landscape.svg", alt: "Eigenes Story-Bild ergänzen", position: "50% 50%" },
+        image: placeholderImage("landscape", "Eigenes Story-Bild ergänzen"),
       },
       {
         id: crypto.randomUUID(),
         title: "Dein nächster Schritt.",
         text: "Zeige einen weiteren Blick auf deine Arbeit.",
-        image: { src: "/media/placeholder-landscape.svg", alt: "Eigenes Story-Bild ergänzen", position: "50% 50%" },
+        image: placeholderImage("sand", "Eigenes Story-Bild ergänzen"),
       },
       {
         id: crypto.randomUUID(),
         title: "Deine Einladung.",
         text: "Mach den nächsten sinnvollen Schritt leicht.",
-        image: { src: "/media/placeholder-landscape.svg", alt: "Eigenes Story-Bild ergänzen", position: "50% 50%" },
+        image: placeholderImage("thread", "Eigenes Story-Bild ergänzen"),
       },
     ],
   };

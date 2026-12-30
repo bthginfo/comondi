@@ -6,22 +6,27 @@ import { parseArgs } from "node:util";
 import {
   archiveLimit,
   backedUpCollections,
+  contentLimit,
   openArchive,
   rebindMedia,
+  renewAccess,
+  renewUnsubscribeKeys,
   safeBackupSnapshot,
   sealArchive,
   sha256,
+  skippedCollections,
 } from "./lib/backup-format";
-import { backupFiles, bundledBytes } from "./lib/backup-media";
+import { backupFiles, backupStudioFiles, bundledBytes, restoreStudioFile } from "./lib/backup-media";
+import { localDataDirectory } from "../src/lib/database-policy";
 import { cleanSourceCommit } from "./lib/starter-upgrade.mjs";
 
 const inside = (root: string, file: string) => {
   const relative = path.relative(root, file);
   return !relative || (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative));
 };
-async function readBounded(file: string) {
+async function readBounded(file: string, limit = archiveLimit) {
   const info = await stat(file);
-  if (!info.isFile() || info.size > archiveLimit + 64)
+  if (!info.isFile() || info.size > limit + 64)
     throw new Error("Diese Datei ist größer als das unterstützte Archivlimit.");
   return readFile(file);
 }
@@ -31,7 +36,17 @@ function git(cwd: string, args: string[]) {
   return process.stdout;
 }
 
-async function remoteSnapshot() {
+// Visits and database files are read in portions: one answer of the database is limited in size.
+/** Collections that keep growing, read in pages next to the consistent snapshot. Their entries do not refer to later
+ * changes: visits stand alone, stored order documents never change. */
+const paged: Record<string, number> = { "analytics-sessions": 1000, "commerce-documents": 50, "commerce-archive": 500 };
+async function remoteSnapshot(attempt = 1): Promise<Awaited<ReturnType<typeof readRemote>>> {
+  const result = await readRemote();
+  if (result.complete) return result;
+  if (attempt === 3) throw new Error("Während der Sicherung wurden Bestellungen archiviert. Bitte erneut starten.");
+  return remoteSnapshot(attempt + 1);
+}
+async function readRemote() {
   if (!process.env.DATABASE_URL) throw new Error("Für die gezielte Neon-Sicherung fehlt DATABASE_URL.");
   const sql = neon(process.env.DATABASE_URL);
   const rows = await sql.query(
@@ -46,10 +61,53 @@ async function remoteSnapshot() {
       'records',COALESCE((SELECT jsonb_object_agg(collection||':'||id,data) FROM ws_records
         WHERE collection=ANY($1::text[])),'{}'::jsonb)
     ) AS snapshot FROM ws_site s WHERE s.id='main'`,
-    [backedUpCollections],
+    [backedUpCollections.filter(collection => !(collection in paged))],
   );
   if (!rows[0]?.snapshot) throw new Error("Die Website ist in der ausgewählten Datenbank noch nicht eingerichtet.");
-  return rows[0].snapshot;
+  const snapshot = rows[0].snapshot;
+  for (const [collection, size] of Object.entries(paged))
+    for (let after = ""; ;) {
+      const page = await sql.query(
+        `SELECT id,data FROM ws_records WHERE collection=$1 AND id>$2 ORDER BY id LIMIT ${size}`,
+        [collection, after],
+      );
+      for (const row of page) snapshot.records[`${collection}:${row.id}`] = row.data;
+      if (page.length < size) break;
+      after = String(page.at(-1)!.id);
+    }
+  // An order that moved between the current stock and the archive meanwhile could be missing: then read again.
+  const [moves] = await sql.query(
+    `SELECT data#>>'{archived,moves}' AS n FROM ws_records WHERE collection='commerce' AND id='state'`,
+  );
+  const complete = String(moves?.n ?? 0) === String(snapshot.records["commerce:state"]?.archived?.moves ?? 0);
+  const collections = await sql.query(`SELECT collection,count(*)::int AS n FROM ws_records GROUP BY collection`);
+  return {
+    complete,
+    snapshot,
+    storedFile: async (hash: string) =>
+      (
+        await sql.query(
+          `SELECT data->>'data' AS data FROM ws_records WHERE collection='presentation-asset-data' AND id=$1`,
+          [hash],
+        )
+      )[0]?.data as string | undefined,
+    counts: Object.fromEntries(collections.map(row => [String(row.collection), Number(row.n)])),
+  };
+}
+async function localSnapshot(root: string) {
+  const file = path.join(localDataDirectory(process.env, root), "cms.json");
+  const snapshot = JSON.parse((await readBounded(file, contentLimit)).toString("utf8"));
+  const counts: Record<string, number> = {};
+  for (const key of Object.keys(snapshot.records ?? {})) {
+    const collection = key.slice(0, key.indexOf(":"));
+    counts[collection] = (counts[collection] ?? 0) + 1;
+  }
+  return {
+    snapshot,
+    storedFile: async (hash: string): Promise<string | undefined> =>
+      snapshot.records?.["presentation-asset-data:" + hash]?.data,
+    counts,
+  };
 }
 
 async function restore(root: string, archivePath: string, output: string, passphrase: string) {
@@ -92,6 +150,7 @@ async function restore(root: string, archivePath: string, output: string, passph
   const written = new Set<string>();
   const privateFiles: Array<{ originalUrl: string; filename: string; sha256: string }> = [];
   for (const file of archive.files) {
+    if (await restoreStudioFile(snapshot.records, file, path.join(destination, ".data"))) continue;
     const filename = file.sha + "." + file.extension;
     if (file.extension === "svg") {
       if (file.visibility !== "public" || sha256(await bundledBytes(destination, file.url)) !== file.sha)
@@ -116,6 +175,8 @@ async function restore(root: string, archivePath: string, output: string, passph
     content.config.analytics = { googleId: "", matomoUrl: "", matomoSiteId: "" };
     delete content.config.consent.scripts;
   }
+  renewUnsubscribeKeys(restored.records);
+  renewAccess(restored.records);
   if (restored.records["settings:site"]) restored.records["settings:site"].siteUrl = "http://127.0.0.1:4424";
   await writeFile(path.join(destination, ".data", "cms.json"), JSON.stringify(restored), { flag: "wx", mode: 0o600 });
   await writeFile(
@@ -149,7 +210,7 @@ async function restore(root: string, archivePath: string, output: string, passph
     mode: 0o600,
   });
   console.log(
-    "Wiederherstellung erstellt. Im neuen Ordner npm ci und npm run recovery:preview ausführen. Der lokale Zugang steht in .data/admin-access.json.",
+    "Wiederherstellung erstellt. Im neuen Ordner npm ci und npm run recovery:preview ausführen. Der lokale Zugang steht in .data/admin-access.json. Teamzugänge erhalten dort unter Team ein neues Passwort, Social-Konten werden neu verbunden.",
   );
 }
 
@@ -185,12 +246,16 @@ async function main() {
   );
   if (inside(root, output) && !inside(path.join(root, ".local"), output))
     throw new Error("Speichern Sie das Archiv außerhalb des Projekts oder im privaten .local-Ordner.");
-  const snapshot = safeBackupSnapshot(
-    values.remote
-      ? await remoteSnapshot()
-      : JSON.parse((await readBounded(path.join(root, ".data", "cms.json"))).toString("utf8")),
-  );
+  const source = values.remote ? await remoteSnapshot() : await localSnapshot(root);
+  const snapshot = safeBackupSnapshot(source.snapshot);
   const files = await backupFiles(snapshot, root, Boolean(values["cloud-media"]));
+  const studio = await backupStudioFiles(snapshot, root, {
+    cloud: Boolean(values["cloud-media"]),
+    used: files.reduce((sum, file) => sum + Buffer.byteLength(file.bytes, "base64"), 0),
+    databaseBytes: async hash =>
+      source.snapshot.records["presentation-assets:" + hash]?.data ?? (await source.storedFile(hash)) ?? null,
+  });
+  files.push(...studio.files);
   const project = JSON.parse(git(root, ["show", commit + ":package.json"])).name;
   const encrypted = sealArchive(
     { version: 1, createdAt: new Date().toISOString(), commit, project, snapshot, files },
@@ -200,6 +265,14 @@ async function main() {
   console.log(
     `Verschlüsselte Sicherung erstellt. ${files.length} Dateien und ${Object.keys(snapshot.records).length} Datensätze.`,
   );
+  if (studio.missing.length)
+    console.log("Diese Dateien der Studios fehlen im Archiv:\n" + studio.missing.map(name => "- " + name).join("\n"));
+  const skipped = skippedCollections(source.counts);
+  if (skipped.length)
+    console.log(
+      "Nicht im Archiv enthalten (Zugangsdaten, Sitzungen, Protokolle und Verbindungen):\n" +
+        skipped.map(([name, count]) => `- ${name}: ${count}`).join("\n"),
+    );
 }
 main().catch(error => {
   if (error?.name === "ZodError") console.error("Die Sicherungsdaten passen nicht zum erwarteten Projektformat.");

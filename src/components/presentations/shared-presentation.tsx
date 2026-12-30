@@ -3,6 +3,7 @@
 import { Download, KeyRound, Maximize2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Person, PresentationView } from "@/lib/presentations/model";
+import { SharedConflict } from "./shared-conflict";
 import { useStudioBridge, type SaveAnswer, type StudioApi } from "./studio-bridge";
 import styles from "./shared.module.css";
 
@@ -12,6 +13,25 @@ function useLocale() {
   useEffect(() => setDe(navigator.language.toLowerCase().startsWith("de")), []);
   return (german: string, english: string) => (de ? german : english);
 }
+
+/** Messages of the server and the studio bridge that guests can meet. */
+const guestMessages: Record<string, string> = {
+  "Dieser Link ist abgelaufen oder wurde widerrufen.": "This link has expired or was withdrawn.",
+  "Dieser Link ist abgelaufen, wurde widerrufen oder ist unvollständig.":
+    "This link has expired, was withdrawn or is incomplete.",
+  "Diese Präsentation ist nicht mehr vorhanden oder nicht freigegeben.":
+    "This presentation no longer exists or is not shared.",
+  "Die Präsentation wurde gerade gleichzeitig gespeichert. Bitte erneut versuchen.":
+    "The presentation was saved by someone else at the same moment. Please try again.",
+  "Einige Bilder oder Videos konnten nicht übertragen werden. Bitte die Bilder neu einsetzen und erneut speichern.":
+    "Some images or videos could not be uploaded. Please insert them again and save once more.",
+  "Das Bild ist zu groß.": "The image is too large.",
+  "Dieses Bild konnte nicht gelesen werden.": "This image could not be read.",
+  "Die Präsentation enthält keine Folie.": "The presentation has no slide.",
+  "Speichern fehlgeschlagen": "Saving failed",
+};
+const englishMessage = (message: string) =>
+  guestMessages[message] ?? "This did not work. Please try again or ask the person who shared the link.";
 
 async function call<T>(url: string, init?: RequestInit & { keepalive?: boolean }): Promise<T> {
   const response = await fetch(url, {
@@ -53,7 +73,7 @@ export function PresentationAccess() {
     } catch (problem) {
       setError(
         problem instanceof Error && problem.message !== "invalid"
-          ? problem.message
+          ? t(problem.message, englishMessage(problem.message))
           : t("Der Link ist ungültig.", "The link is not valid."),
       );
       setBusy(false);
@@ -123,7 +143,12 @@ export function SharedPresentation({
     }),
     [presentation.id],
   );
-  const bridge = useStudioBridge({ presentation, api, readonly });
+  const bridge = useStudioBridge({
+    presentation,
+    api,
+    readonly,
+    translate: message => t(message, englishMessage(message)),
+  });
   const [busy, setBusy] = useState(false);
   async function exportPdf() {
     setBusy(true);
@@ -153,7 +178,9 @@ export function SharedPresentation({
       : bridge.state === "pending"
         ? t("Ungespeicherte Änderungen", "Unsaved changes")
         : bridge.state === "conflict"
-          ? t("Gleichzeitig geändert – bitte neu laden", "Changed at the same time – please reload")
+          ? bridge.conflict
+            ? t("Gleichzeitig geändert – bitte Fassung wählen", "Changed at the same time – please choose a version")
+            : t("Gleichzeitig geändert – bitte neu laden", "Changed at the same time – please reload")
           : bridge.state === "error"
             ? t("Speichern fehlgeschlagen", "Saving failed")
             : t("Gespeichert", "Saved");
@@ -206,10 +233,18 @@ export function SharedPresentation({
           ref={bridge.frame}
           className={styles.frame}
           title={presentation.title}
-          src={`/api/presentations/studio/${presentation.id}?k=${bridge.key}${readonly ? "" : "&edit=1"}`}
+          src={`/api/presentations/studio/${presentation.id}?k=${bridge.key}&as=link${readonly ? "" : "&edit=1"}`}
           sandbox="allow-scripts allow-popups allow-modals allow-downloads"
           allow="fullscreen; clipboard-write"
           allowFullScreen
+        />
+      )}
+      {bridge.conflict && (
+        <SharedConflict
+          conflict={bridge.conflict}
+          onResolve={bridge.resolve}
+          t={t}
+          message={text => t(text, englishMessage(text))}
         />
       )}
     </main>

@@ -58,3 +58,23 @@ export function dialogReturn<T extends { isConnected: boolean; matches(selector:
   if (opener?.isConnected && !opener.matches("body, :disabled, [inert], [inert] *")) return opener;
   return fallback?.isConnected ? fallback : null;
 }
+
+/** What a control is called: enough to find it again once its list was drawn anew. */
+export const controlName = (element: Element | null) =>
+  element?.matches("button, a") ? (element.getAttribute("aria-label") ?? element.textContent ?? "").trim() : "";
+
+/**
+ * Another view or another level of an area (a form, an issue, a product) takes the place of the one before, and what was
+ * pressed goes with it. The focus would be left on the page body and the next Tab start at the top of the window. So it
+ * goes on where the new content begins, and on the way back to the control that led in, by its name (`opener`). Whatever
+ * holds the focus already keeps it.
+ */
+export function focusAfterStep(opener = "") {
+  const { activeElement, body } = document;
+  if (activeElement && activeElement !== body) return;
+  const main = document.getElementById("cms-main");
+  if (!main) return;
+  const back = opener && [...main.querySelectorAll("button, a")].find(entry => controlName(entry) === opener);
+  if (back) (back as HTMLElement).focus();
+  else main.focus({ preventScroll: true });
+}

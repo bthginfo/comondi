@@ -1,0 +1,332 @@
+/* "Alle Einstellungen" of a section, a page and an entry (fields.tsx, section-inspector*.tsx). */
+.tabs {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  padding: 2px var(--inspector-side, 0px) 12px;
+  background: var(--inspector-ground, var(--cms-surface));
+}
+.tabs > div {
+  display: flex;
+  width: 100%;
+}
+.tabs > div > button {
+  flex: 1 1 0;
+}
+.body {
+  display: grid;
+  padding: 0 var(--inspector-side, 0px) 20px;
+  color: var(--cms-ink);
+}
+.body > .block {
+  padding-block: 20px;
+}
+.body > .block:first-child {
+  padding-top: 6px;
+}
+.body > .block + .block {
+  border-top: 1px solid var(--cms-line);
+}
+.block,
+.inside {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.block > h3 {
+  margin: 0;
+  font: 620 15px/20px var(--cms-font);
+  color: var(--cms-ink);
+}
+/* Parts from elsewhere bring their own distances; here the grid keeps them. */
+.body :global(:is(.cms-field, .cms-toggle-row, .cms-hint, .cms-image-editor)) {
+  margin: 0;
+}
+.body :global(.cms-inspector-group) {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.body :global(.cms-inspector-group) > h3 {
+  margin: 0;
+  font: 620 15px/20px var(--cms-font);
+}
+.body :global(.cms-label) {
+  font: 550 13px/18px var(--cms-font);
+  color: var(--cms-ink);
+}
+.body :global(.cms-hint) {
+  font: 400 13px/18px var(--cms-font);
+  color: var(--cms-muted);
+}
+.body :global(.cms-details) {
+  margin: 0;
+}
+.body :global(.cms-details) > :not(summary) + :not(summary) {
+  margin-top: 14px;
+}
+.body :global(.cms-details) + :global(.cms-details) {
+  margin-top: -16px;
+}
+.body.body :global(.cms-section-colors) {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.body.body :global(.cms-section-colors) :global(.cms-toggle-row) {
+  padding-block: 0;
+}
+.body.body :global(.cms-section-color-preview) {
+  margin: 0;
+  border-color: var(--cms-line-strong);
+  border-radius: 10px;
+}
+/* Whatever opens in place has its arrow on the right, like "Mehr". */
+.body.body :global(.cms-details) > summary {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  font: 620 15px/20px var(--cms-font);
+}
+.body.body :global(.cms-details) > summary::before {
+  margin: -4px 5px 0 2px;
+  transform: rotate(45deg);
+}
+.body.body :global(.cms-details)[open] > summary::before {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+/* A picture is a block of its own: its word is the heading, and what opens last ends with the rule of the block. */
+.body.body > .block > :global(.cms-image-editor) > :global(.cms-label) {
+  margin-bottom: 0;
+  font: 620 15px/20px var(--cms-font);
+}
+.body.body > .block > :global(.cms-image-editor):last-child > :global(.cms-details):last-of-type {
+  margin-bottom: -20px;
+  border-bottom: 0;
+}
+.body.body .lines {
+  min-height: 40px;
+}
+.body :global(.cms-text-link) {
+  justify-self: start;
+}
+
+/* ---------- Everything rare ---------- */
+.more {
+  border-top: 1px solid var(--cms-line);
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0;
+  list-style: none;
+  font: 620 15px/20px var(--cms-font);
+  cursor: pointer;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more > summary > span {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.more > summary small {
+  font: 400 13px/18px var(--cms-font);
+  color: var(--cms-muted);
+}
+.more > summary > svg {
+  flex: none;
+  color: var(--cms-ink-2);
+  transition: rotate var(--cms-fast) var(--cms-ease);
+}
+.more[open] > summary > svg {
+  rotate: 180deg;
+}
+.more > summary:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.more > .inside {
+  padding: 6px 0 20px;
+}
+
+/* ---------- A button of the page ---------- */
+.pair {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 550 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.add:hover {
+  background: var(--cms-fill-2);
+}
+.add:focus-visible,
+.write:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Looks as drawings ---------- */
+.looks {
+  display: grid;
+  gap: 9px;
+}
+.looks > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 12px 10px;
+}
+.looks button {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink);
+  text-align: center;
+  cursor: pointer;
+}
+.looks button > span {
+  font: 500 13px/17px var(--cms-font);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.sketch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+  background: var(--cms-surface);
+  box-shadow: inset 0 0 0 1px var(--cms-line-strong);
+}
+.looks button:hover > .sketch {
+  background: var(--cms-surface-2);
+}
+.looks button[aria-pressed="true"] > .sketch {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cms-ink) 18%, transparent),
+    0 0 0 2px var(--inspector-ground, var(--cms-surface)),
+    0 0 0 4px var(--cms-accent);
+}
+.looks button:focus-visible {
+  outline: none;
+}
+.looks button:focus-visible > .sketch {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 5px;
+}
+.sketch rect {
+  fill: color-mix(in srgb, var(--cms-ink) 62%, transparent);
+}
+.sketch [data-tone="picture"] {
+  fill: color-mix(in srgb, var(--cms-ink) 24%, transparent);
+}
+.sketch [data-tone="frame"] {
+  fill: color-mix(in srgb, var(--cms-ink) 9%, transparent);
+}
+.sketch [data-tone="button"] {
+  fill: var(--cms-accent);
+}
+.sketch [data-tone="open"] {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cms-ink) 45%, transparent);
+  stroke-dasharray: 3 2.4;
+}
+.sketch [data-tone="over"] {
+  fill: var(--cms-surface);
+}
+
+/* ---------- The end ---------- */
+.write {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-accent-text);
+  font: 550 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.write:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.foot {
+  display: flex;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cms-line);
+}
+.foot > :first-child {
+  flex: 1;
+}
+.found {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  border-radius: var(--cms-r-md);
+  background: var(--cms-fill);
+  overflow-wrap: anywhere;
+}
+.found > span {
+  font: 400 13px/18px var(--cms-font);
+  color: var(--cms-ink-2);
+}
+.found > strong {
+  font: 550 17px/22px var(--cms-font);
+  color: var(--cms-accent-text);
+}
+.found > p {
+  margin: 0;
+  font: 400 13px/19px var(--cms-font);
+  color: var(--cms-ink-2);
+}
+@media (pointer: coarse) {
+  .add,
+  .write {
+    min-height: 46px;
+  }
+  .looks > div {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .more > summary > svg {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .looks button[aria-pressed="true"] > .sketch {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

@@ -5,13 +5,16 @@ import { spawnSync } from 'node:child_process';
 import { createSite } from './lib/scaffold.mjs';
 import { parseFeatures, scaffoldFeatureModules } from './lib/starter-features.mjs';
 import { frontendExamples } from './lib/frontend-examples.mjs';
+import { startDesigns } from './lib/starter-layouts.mjs';
 
 const switches = new Set([...Object.keys(scaffoldFeatureModules).map(feature => '--' + feature), '--git', '--help']);
 const allowed = new Set([
   '--name',
   '--out',
   '--profile',
+  '--design',
   '--aesthetic',
+  '--cms-language',
   '--example',
   '--brief',
   '--features',
@@ -30,9 +33,14 @@ for (let index = 2; index < process.argv.length; index++) {
 }
 if (args['--help']) {
   console.log(
-    'node scripts/create-site.mjs --name "Beispiel GmbH" --out "../beispiel" [--profile services|portfolio|consulting|editorial|creator] [--aesthetic standard|liquid-glass|photo-atlas] [--brief briefing.json] [--features ' +
+    'node scripts/create-site.mjs --name "Beispiel GmbH" --out "../beispiel" [--profile services|portfolio|consulting|editorial|creator] [--design 1-8] [--aesthetic standard|liquid-glass|photo-atlas] [--cms-language de|en] [--brief briefing.json] [--features ' +
       Object.keys(scaffoldFeatureModules).join(',') +
       '] [--git]',
+  );
+  console.log(
+    'Designs: ' +
+      startDesigns.map((name, index) => index + 1 + ' ' + name).join(', ') +
+      '. Ohne Angabe wählt das Profil.',
   );
   console.log(
     'node scripts/create-site.mjs --example ' + Object.keys(frontendExamples).join('|') + ' --out "../beispiel"',
@@ -42,7 +50,9 @@ if (args['--help']) {
 if (!args['--out']) throw new Error('--out muss ein neues Projektverzeichnis angeben.');
 const brief = args['--brief'] ? JSON.parse(await readFile(path.resolve(args['--brief']), 'utf8')) : {};
 if (args['--name']) brief.projectName = args['--name'];
+if (args['--design']) brief.design = args['--design'];
 if (args['--aesthetic']) brief.aesthetic = args['--aesthetic'];
+if (args['--cms-language']) brief.cmsLanguage = args['--cms-language'];
 const features = args['--features'] ? parseFeatures(args['--features']) : [];
 for (const [feature, name] of Object.entries(scaffoldFeatureModules)) {
   if (!args['--' + feature] && !features.includes(feature)) continue;

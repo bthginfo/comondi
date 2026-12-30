@@ -25,10 +25,16 @@ export function englishCatalogue(load: () => Promise<readonly AdminDictionary[]>
       return loaded;
     },
     load() {
-      return (pending ??= load().then(
-        dictionaries => (loaded = dictionaries),
-        () => null,
-      ));
+      if (!pending) {
+        const request: Promise<readonly AdminDictionary[] | null> = load().then(
+          dictionaries => (loaded = dictionaries),
+          () => null,
+        );
+        // React reads these fields: once settled, use(request) returns the value at once instead of suspending.
+        void request.then(value => Object.assign(request, { status: "fulfilled", value }));
+        pending = request;
+      }
+      return pending;
     },
     retry() {
       if (!loaded) pending = undefined;
@@ -43,7 +49,10 @@ export function englishCatalogue(load: () => Promise<readonly AdminDictionary[]>
  */
 export function useEnglishCatalogue(catalogue: EnglishCatalogue, language: AdminLanguage) {
   if (language !== "en") return undefined;
-  return catalogue.loaded ?? use(catalogue.load()) ?? undefined;
+  // Always through use(), also when the dictionary is already there: React replays a render that suspended here as
+  // soon as the request settles, and the replay must meet use() at the same point, or the hooks after it fail
+  // ("Update hook called on initial render"). A settled request returns at once (see load).
+  return use(catalogue.load()) ?? undefined;
 }
 
 /** The English text for a German source text, or undefined when these dictionaries do not hold it. */

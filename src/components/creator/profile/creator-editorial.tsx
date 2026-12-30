@@ -21,13 +21,16 @@ import type { ContentItem, SectionContent } from "@/lib/types";
 import type { CreatorSectionProps } from "@/lib/creator/types";
 import { ContentLink, EditableChoice, EditableImage, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { useActionMotion, useEditorialMotion, useFlipMotion } from "../motion/creator-motion";
 import styles from "./editorial.module.css";
 
 function useContent(props: CreatorSectionProps) {
   const { section, onChange, editable = false } = props;
   const content = section.content;
+  const { say } = useSiteLanguage();
   return {
+    say,
     c: content,
     editable,
     heading: useSectionHeadingLevel(section.id),
@@ -126,7 +129,7 @@ function Statement(props: CreatorSectionProps) {
 }
 
 function Program(props: CreatorSectionProps) {
-  const { c, heading, editable, set, update } = useContent(props);
+  const { c, heading, editable, say, set, update } = useContent(props);
   const items = c.items ?? [];
   const [selected, setSelected] = useState(0);
   const [saved, setSaved] = useState<string[]>([]);
@@ -159,7 +162,10 @@ function Program(props: CreatorSectionProps) {
         <EditableText value={c.text} editable={editable} onChange={value => set("text", value)} />
       </div>
       <div className={styles.programLayout}>
-        <div className={styles.programDays} aria-label="Fiktiven Programmpunkt auswählen">
+        <div
+          className={styles.programDays}
+          aria-label={say("Fiktiven Programmpunkt auswählen", "Choose a fictional program item")}
+        >
           {items.map((item, index) => {
             const [day, date, time] = (item.meta || "").split("|");
             return (
@@ -204,7 +210,7 @@ function Program(props: CreatorSectionProps) {
                 />
                 <span>
                   <Radio size={14} />
-                  Fiktives Programm
+                  {say("Fiktives Programm", "Fictional program")}
                 </span>
               </div>
               <div className={styles.programDetails}>
@@ -243,8 +249,8 @@ function Program(props: CreatorSectionProps) {
                   >
                     {saved.includes(active.id) ? <Check size={18} /> : <Bookmark size={18} />}
                     {saved.includes(active.id)
-                      ? c.secondaryLabel || "In diesem Tab gemerkt"
-                      : c.primaryLabel || "Im Demo-Plan merken"}
+                      ? c.secondaryLabel || say("In diesem Tab gemerkt", "Saved in this tab")
+                      : c.primaryLabel || say("Im Demo-Plan merken", "Save to demo plan")}
                   </button>
                   <ContentLink href={active.href} editable={editable}>
                     {active.label}
@@ -254,7 +260,7 @@ function Program(props: CreatorSectionProps) {
               </div>
             </div>
           ) : (
-            <p>Lege einen Programmpunkt im CMS an.</p>
+            <p>{say("Lege einen Programmpunkt im CMS an.", "Add a program item in the CMS.")}</p>
           )}
         </div>
       </div>
@@ -269,7 +275,7 @@ function Program(props: CreatorSectionProps) {
 }
 
 function CommunityVote(props: CreatorSectionProps) {
-  const { c, heading, editable, set, update } = useContent(props);
+  const { c, heading, editable, say, set, update } = useContent(props);
   const items = c.items ?? [];
   const [vote, setVote] = useState("");
   const [idea, setIdea] = useState("");
@@ -300,11 +306,11 @@ function CommunityVote(props: CreatorSectionProps) {
         <EditableText value={c.text} editable={editable} onChange={value => set("text", value)} />
         <div className={styles.communityQuestion}>
           <EditableText as="h3" value={c.quote} editable={editable} onChange={value => set("quote", value)} />
-          <span>Lokale Demo-Abstimmung · Beispielwerte</span>
+          <span>{say("Lokale Demo-Abstimmung · Beispielwerte", "Local demo poll · sample figures")}</span>
         </div>
       </div>
       <div className={styles.communityWork}>
-        <div className={styles.poll} role="group" aria-label={c.quote || "Demo-Abstimmung"}>
+        <div className={styles.poll} role="group" aria-label={c.quote || say("Demo-Abstimmung", "Demo poll")}>
           {items.map((item, index) => {
             const percent = total
               ? Math.round((((Number(item.meta) || 0) + (vote === item.id ? 1 : 0)) / total) * 100)
@@ -362,17 +368,21 @@ function CommunityVote(props: CreatorSectionProps) {
               id={`idea-${props.section.id}`}
               value={idea}
               maxLength={140}
-              placeholder={c.attribution || "Deine Idee …"}
+              placeholder={c.attribution || say("Deine Idee …", "Your idea …")}
               onChange={event => setIdea(event.target.value)}
             />
-            <button type="submit" aria-label="Idee nur lokal vormerken" disabled={!idea.trim()}>
+            <button
+              type="submit"
+              aria-label={say("Idee nur lokal vormerken", "Save idea locally only")}
+              disabled={!idea.trim()}
+            >
               <Send size={19} />
             </button>
           </div>
           {submitted && (
             <p role="status">
               <Check size={15} />
-              Lokal vorgemerkt: „{submitted}“
+              {say(`Lokal vorgemerkt: „${submitted}“`, `Saved locally: “${submitted}”`)}
             </p>
           )}
         </form>
@@ -427,7 +437,7 @@ function Chapters(props: CreatorSectionProps) {
 }
 
 function Partnership(props: CreatorSectionProps) {
-  const { c, heading, editable, set, update } = useContent(props);
+  const { c, heading, editable, say, set, update } = useContent(props);
   const [selected, setSelected] = useState(0);
   const active = c.items?.[selected];
   return (
@@ -471,7 +481,7 @@ function Partnership(props: CreatorSectionProps) {
           <div className={styles.briefPreview} key={active.id}>
             <div>
               <span>{c.quote}</span>
-              <span>Fiktives Beispiel</span>
+              <span>{say("Fiktives Beispiel", "Fictional example")}</span>
             </div>
             <EditableText
               as="h3"

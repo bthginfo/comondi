@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { CoachLibrary } from "@/components/coach/coach-library";
+import { configuredCoachSport } from "@/lib/coach/enabled";
 import { listClubCoachEntries } from "@/lib/coach/store";
 import { clubSession } from "@/lib/club/auth";
 import { clubCoach } from "@/lib/club/data";
@@ -11,8 +12,7 @@ export default async function Page() {
   const actor = await clubSession();
   if (!actor) redirect("/members/login");
   if (!clubCoach(actor)) notFound();
-  const initial = (await listClubCoachEntries()).flatMap(entry =>
-    managesClubPlay(actor, entry.ownerId) ? [entry.record] : [],
-  );
-  return <CoachLibrary initial={initial} club />;
+  const [entries, sport] = await Promise.all([listClubCoachEntries(), configuredCoachSport()]);
+  const initial = entries.flatMap(entry => (managesClubPlay(actor, entry.ownerId) ? [entry.record] : []));
+  return <CoachLibrary key={sport} initial={initial} sport={sport} club />;
 }

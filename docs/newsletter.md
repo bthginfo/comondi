@@ -2,19 +2,26 @@
 
 ## Auf einer neuen Website einrichten
 
-1. Prüfen Sie die Anbieteranschrift, die veröffentlichte Domain und das Impressum. Richten Sie unter **Einstellungen → E-Mail** den Mailversand der Website ein. Verwenden Sie ein Postfach des Kunden und testen Sie den Versand an die eigene Empfängeradresse.
-2. Öffnen Sie **Newsletter → Einrichtung**. Tragen Sie den tatsächlichen Anbieter des Mailversands für den Datenschutzhinweis ein und aktivieren Sie das Modul. Die Datenschutzerklärung ergänzt ihren Newsletter-Abschnitt aus dieser Einstellung.
-3. Fügen Sie in der gewünschten Seite den Abschnitt **Newsletter-Anmeldung** ein und veröffentlichen Sie die Seite. Wenn das Formular zu einer öffentlichen Gruppe gehören soll, kopieren Sie ihre Kennung unter **Empfänger & Gruppen** in den Abschnitt. Ein leeres Gruppenfeld ist die allgemeine Anmeldung.
-4. Testen Sie mit einer eigenen Testadresse. Die Adresse erscheint zunächst als offen. Sie wird nach der Bestätigung über die E-Mail für den Versand freigeschaltet. Offene Anmeldungen laufen nach 48 Stunden ab.
-5. Entwerfen Sie eine Ausgabe unter **Ausgaben**. Verwenden Sie Bilder aus den eigenen öffentlichen Medien und prüfen Sie Desktop- und Mobilvorschau. Speichern Sie die Ausgabe, wählen Sie bei Bedarf Empfängergruppen und bestätigen Sie die angezeigte Anzahl, um den Versand freizugeben.
-6. Prüfen Sie den Versandstatus und den Abmeldelink mit Ihrer eigenen bestätigten Testadresse. Richten Sie den vom Mailanbieter empfohlenen SPF-, DKIM- und DMARC-Schutz für die Absenderdomain ein und prüfen Sie die signierten Abmelde-Header beim produktiven Anbieter.
+1. Anbieteranschrift, veröffentlichte Domain und Impressum prüfen. Unter **Einstellungen → E-Mail-Versand** den Mailversand der Website einrichten, mit einem Postfach des Kunden, und eine Testnachricht an die eigene Adresse senden.
+2. **Newsletter → Einrichtung** führt durch fünf Punkte: Absender, E-Mail-Versand, Name des Mailanbieters, „Newsletter eingeschaltet“ und den Anmeldeabschnitt. Der Name des Anbieters steht danach in der Datenschutzerklärung.
+3. Auf der gewünschten Seite den Abschnitt **Newsletter-Anmeldung** einfügen und die Seite veröffentlichen. Soll das Formular zu einer Gruppe gehören, die Kennung der Gruppe in den Abschnitt übernehmen: **Leser → Gruppen → Mehr → Bearbeiten**, sobald dort „Anmeldung auf der Website möglich“ eingeschaltet ist. Ein leeres Gruppenfeld ist die allgemeine Anmeldung.
+4. Mit einer eigenen Testadresse anmelden. Sie steht unter **Leser** zunächst unter „Warten“ und liest erst mit, wenn der Link in der E-Mail bestätigt ist. Offene Anmeldungen laufen nach 48 Stunden ab.
+5. Unter **Ausgaben** eine Ausgabe schreiben. Der Brief wird direkt beschrieben, daneben steht die Mail am Handy. Bilder brauchen eine Beschreibung, sonst fehlen sie in der Mail. Ziele von Knöpfen kommen aus den eigenen Seiten oder sind eine Adresse mit `https://`.
+6. Unten auf der Ausgabe steht der Weg zum Versand: **Test an mich**, **Empfänger ansehen**, **Senden**. Gesendet wird erst, wenn die Adressliste bestätigt ist.
+7. Versandstand und Abmeldelink mit der eigenen bestätigten Testadresse prüfen. SPF, DKIM und DMARC der Absenderdomain nach den Angaben des Mailanbieters einrichten und die signierten Abmelde-Header beim produktiven Anbieter prüfen.
+
+## Test an mich
+
+Der Test schickt die gesicherte Ausgabe einmal an die eigene E-Mail-Adresse aus den Einstellungen, mit „Test:“ vor dem Betreff. Eine andere Adresse nimmt der Server nicht an. Leser, Zahlen und der Stand der Ausgabe ändern sich nicht. Höchstens fünf Tests in der Stunde (`src/app/api/admin/newsletter/route.ts`, `sendTest` in `src/lib/newsletter/service.ts`).
 
 ## Versand und Messung
 
-Der Hintergrundversand nutzt die Vercel Queue dieser Website und deren bestehenden Cleanup-Cron als Rückfallebene. Die Produktion benötigt ein eigenes `AUTH_SECRET` und `CRON_SECRET`. Die Queue erhält eine signierte Wecknachricht ohne Empfängeradresse. Bestätigte Adressen werden vor jeder Zustellung geprüft. Bei einem unklaren SMTP-Ergebnis wird die Nachricht zur Vermeidung von Dubletten als unklar angezeigt.
+Der Hintergrundversand nutzt die Vercel Queue dieser Website und deren bestehenden Cleanup-Cron als Rückfallebene. Die Produktion benötigt ein eigenes `AUTH_SECRET` und `CRON_SECRET`. Die Queue erhält eine signierte Wecknachricht ohne Empfängeradresse. Kommt sie nicht an, beginnt der Versand erst mit dem Cron um 03:00 UTC (`vercel.json`) oder sofort mit **Jetzt weitersenden**. Bestätigte Adressen werden vor jeder Zustellung geprüft. Bei einem unklaren SMTP-Ergebnis wird die Nachricht zur Vermeidung von Dubletten als unklar angezeigt. Ist der Mailserver nicht erreichbar oder lehnt er vorübergehend ab, wartet der Versand 5, 15, 60 und 240 Minuten und gilt nach dem fünften Versuch als fehlgeschlagen; **Jetzt weitersenden** versucht es sofort. **Anhalten** stoppt eine laufende Sendung. Bestätigte Empfänger können weitere Gruppen abonnieren und bestätigen jede Gruppe per E-Mail; Einwilligung und Abmeldelink bleiben bestehen.
 
-Die Webanalyse zeigt zusammengefasste Newsletter-Anmeldungen, Bestätigungen, Abmeldungen und vom Mailserver angenommene Nachrichten im gewählten Zeitraum. Ausgaben haben einen Abmeldelink. Das Modul speichert keine personalisierte Lese- oder Klickstatistik. Kampagnenparameter sind optional und werden ausschließlich für Links zur eigenen Website ergänzt. Website-Besuche zählen in der Webanalyse nach Zustimmung zu Statistik.
+**Besuche** zeigt zusammengefasste Anmeldungen, Bestätigungen, Abmeldungen und vom Mailserver angenommene Nachrichten im gewählten Zeitraum. Das Modul speichert keine personalisierte Lese- oder Klickstatistik. „Besuche dieser Ausgabe zählen“ ist freiwillig und ergänzt Kampagnenparameter ausschließlich an Links zur eigenen Website; gezählt wird nach Zustimmung zur Statistik.
 
-Im Editor einer Ausgabe bleiben Meldungen beim Speichern im Blick. Ein entfernter Inhaltsblock lässt sich über **Entfernten Block wiederherstellen** zurückholen, solange die Ausgabe geöffnet ist. Adressen in Bild- und Button-Blöcken beginnen mit `https://` oder, für eine eigene Seite, mit `/`.
+## Schreiben ohne Verlust
 
-Der Baustein **Newsletter und Webanalyse · Vorschau** verwendet Beispieldaten. Er zeigt weder Kundendaten noch schaltet er die Statistik oder den Versand ein.
+Entfernte Absätze und gelöschte Entwürfe holt **Rückgängig** zurück. Ungesichertes bleibt erhalten, solange das Fenster offen ist. Wurde dieselbe Ausgabe woanders geändert, bietet das CMS an, die eigene Fassung als neue Ausgabe zu behalten. „Mit der letzten Ausgabe beginnen“ und „Als neue Ausgabe kopieren“ übernehmen Aufbau und Aussehen.
+
+Der Abschnitt **Newsletter und Webanalyse zum Ausprobieren** verwendet Beispieldaten. Er zeigt weder Kundendaten, noch schaltet er Statistik oder Versand ein.

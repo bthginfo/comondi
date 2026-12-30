@@ -1,87 +1,38 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { ClubAppearance, ClubHomeBlock, ClubLayout, ClubTheme } from "@/lib/club/appearance-model";
+import {
+  CLUB_THEMES,
+  type ClubAppearance,
+  type ClubHomeBlock,
+  type ClubLayout,
+  type ClubTheme,
+} from "@/lib/club/appearance-model";
+import { firstName } from "@/lib/club/names";
+import { clubPalette, clubPaletteVariables } from "@/lib/club/palette";
+import "../club-tokens.css";
 import "./member.css";
 
-export const memberThemes = {
-  pitch: {
-    paper: "#f3f4ef",
-    surface: "#ffffff",
-    line: "#dce3d8",
-    ink: "#0c1620",
-    muted: "#52606a",
-    accent: "#d8f871",
-    accentHover: "#c9ed59",
-    tint: "#e7efdb",
-    link: "#304f37",
-    feature: "#132a32",
-  },
-  coast: {
-    paper: "#edf3f7",
-    surface: "#ffffff",
-    line: "#d4e0e9",
-    ink: "#132b3d",
-    muted: "#4a6173",
-    accent: "#aee5ff",
-    accentHover: "#93d8f8",
-    tint: "#dfeef7",
-    link: "#215678",
-    feature: "#153653",
-  },
-  dusk: {
-    paper: "#f1eef6",
-    surface: "#fefcff",
-    line: "#e0d8eb",
-    ink: "#261b35",
-    muted: "#61556d",
-    accent: "#e2caf8",
-    accentHover: "#d9bbf4",
-    tint: "#eae1f2",
-    link: "#614285",
-    feature: "#342344",
-  },
-  sand: {
-    paper: "#f8f2e7",
-    surface: "#fffdf8",
-    line: "#e9ddcb",
-    ink: "#31251d",
-    muted: "#675a4b",
-    accent: "#ffd68c",
-    accentHover: "#ffca6c",
-    tint: "#f3e5ce",
-    link: "#784b27",
-    feature: "#3c2a21",
-  },
-} satisfies Record<ClubTheme, Record<string, string>>;
+/** The colours of each theme, calculated in src/lib/club/palette.ts. */
+export const memberThemes = Object.fromEntries(CLUB_THEMES.map(theme => [theme, clubPalette(theme)])) as Record<
+  ClubTheme,
+  ReturnType<typeof clubPalette>
+>;
 
-export const defaultMemberCover = "/placeholders/visual-starter/editorial.webp";
-
+/** Goes on an element with the class `club-tokens`, which picks the row for light or dark. */
 export function memberThemeStyle(theme: ClubTheme) {
-  const palette = memberThemes[theme] ?? memberThemes.pitch;
-  return {
-    "--club-paper": palette.paper,
-    "--club-card": palette.surface,
-    "--club-rule": palette.line,
-    "--club-ink": palette.ink,
-    "--club-muted": palette.muted,
-    "--club-accent": palette.accent,
-    "--club-accent-hover": palette.accentHover,
-    "--club-accent-muted": palette.tint,
-    "--club-link": palette.link,
-    "--club-feature": palette.feature,
-  } as CSSProperties;
+  return clubPaletteVariables(memberThemes[theme] ?? memberThemes.pitch) as CSSProperties;
 }
 
+/** An own photo is printed into the stage colour. Without one the stage carries field markings or stays plain. */
 export function memberCoverSource(appearance: Pick<ClubAppearance, "imageMode" | "imageVersion">, owner = false) {
-  if (appearance.imageMode === "default") return defaultMemberCover;
   if (appearance.imageMode !== "upload" || !appearance.imageVersion) return undefined;
   return "/api/club/appearance-image/" + encodeURIComponent(appearance.imageVersion) + (owner ? "?scope=cms" : "");
 }
 
 export function memberWelcomeTitle(title: string, name: string, language: "de" | "en") {
-  const firstName = name.trim().split(/\s+/u)[0] || "";
-  if (title.trim()) return title.replaceAll("{name}", () => firstName);
-  if (!firstName) return language === "de" ? "Willkommen." : "Welcome.";
-  return language === "de" ? `Hallo, ${firstName}.` : `Hi, ${firstName}.`;
+  const first = firstName(name);
+  if (title.trim()) return title.replaceAll("{name}", () => first);
+  if (!first) return language === "de" ? "Willkommen." : "Welcome.";
+  return language === "de" ? `Hallo, ${first}.` : `Hi, ${first}.`;
 }
 
 export function MemberHomeGrid({

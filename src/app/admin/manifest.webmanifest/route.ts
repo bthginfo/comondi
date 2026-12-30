@@ -1,7 +1,11 @@
-import { publishedContent } from "@/lib/content";
+import { cmsAppearance } from "@/lib/server/cms-appearance";
+import { studioLanguage } from "@/lib/site-languages";
 import { manifestResponse } from "@/lib/workspace-push/manifest";
 
 export async function GET() {
-  const { config } = await publishedContent();
-  return manifestResponse("cms", config.name, config.defaultWebsiteLanguage === "de" ? "de" : "en");
+  const { config, ground, sheet } = await cmsAppearance();
+  return manifestResponse("cms", config?.name ?? "Website", config ? studioLanguage(config) : "en", {
+    theme: ground.light,
+    background: sheet.light,
+  });
 }

@@ -1,481 +1,711 @@
 "use client";
 
+import { ArrowDown, Mail, Megaphone, SendHorizontal, X } from "lucide-react";
 import {
-  ArrowLeft,
-  Check,
-  CircleAlert,
-  Inbox,
-  LoaderCircle,
-  Mail,
-  MailOpen,
-  RefreshCw,
-  Reply,
-  Send,
-  SquarePen,
-  UsersRound,
-} from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { ClubMessage, ClubMessageChoices, ClubMessagePage } from "@/lib/club/messages-model";
-import { ClubMessageCompose } from "./club-message-compose";
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
-  initials,
+  clockTime,
+  clubFormat,
+  dayNoon,
+  daysUntil,
+  dayTitle,
+  spokenCount,
+  upperFirst,
+  dayIndex,
+} from "@/lib/club/clock";
+import {
+  CLUB_OFFICE,
+  firstWords,
+  spokenSubject,
+  threadDays,
+  type ClubConversation,
+  type ThreadEntry,
+} from "@/lib/club/conversations";
+import type { ClubMessage } from "@/lib/club/messages-model";
+import { firstName } from "@/lib/club/names";
+import type { ClubMailbox, OutgoingMessage } from "./club-mailbox";
+import {
+  bodyLimit,
+  messageGroups,
   messageName,
-  messageRequest,
+  replySubject,
   requestProblem,
-  type MailboxTab,
+  type MessageGroup,
   type MessageLanguage,
   type MessageText,
 } from "./club-messages-data";
+import { ClubMessageCompose, ClubNotice } from "./club-message-compose";
 import styles from "./club-messages.module.css";
 
-type Props = { owner: boolean; actorId: string; language: MessageLanguage };
-type MailboxState = {
-  messages: ClubMessage[];
-  nextBefore?: string;
-  status: "idle" | "loading" | "ready" | "failed";
-  loadingMore: boolean;
-  error?: unknown;
+export { messageName };
+
+/** Picture of a person, shirt of a team, crest of the club. Member area and administration bring their own. */
+export type FaceRenderer = (face: { personId?: string; name: string; group?: boolean }, size: number) => ReactNode;
+
+export type TalkPartner = {
+  key: string;
+  kind: "person" | "group";
+  name: string;
+  /** Missing if this person cannot be written to (any more). */
+  personId?: string;
+  conversation?: ClubConversation;
 };
-type ReadChange = { version: number; read: boolean };
+type Known = readonly { id: string; name: string }[];
 
-const emptyMailbox: MailboxState = { messages: [], status: "idle", loadingMore: false };
+const textFor =
+  (language: MessageLanguage): MessageText =>
+  (de, en) =>
+    language === "de" ? de : en;
+const personIn = (key: string) => (key.startsWith("person:") ? key.slice(7) : undefined);
 
-function timestamp(value: string, language: MessageLanguage, full = false) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const sameDay = new Date().toDateString() === date.toDateString();
-  const options: Intl.DateTimeFormatOptions = full
-    ? { dateStyle: "long", timeStyle: "short" }
-    : sameDay
-      ? { timeStyle: "short" }
-      : { day: "numeric", month: "short" };
-  return new Intl.DateTimeFormat(language, options).format(date);
+/** Who a conversation is with, also before the first message. `people` helps with names nobody has written to yet. */
+export function talkPartner(
+  mailbox: ClubMailbox,
+  key: string | undefined,
+  language: MessageLanguage,
+  people: Known = [],
+): TalkPartner | undefined {
+  if (!key) return undefined;
+  const t = textFor(language);
+  // Whoever sent an announcement may be answered, also by somebody who could not write to them first.
+  const answered = mailbox.answer?.talk === key ? mailbox.answer.message : undefined;
+  const conversation = mailbox.conversations.find(entry => entry.key === key);
+  const id = personIn(key);
+  const allowed = mailbox.choices?.people.find(entry => entry.id === id);
+  const personId = conversation?.personId ?? allowed?.id ?? answered?.replyToPerson?.id;
+  if (conversation) {
+    const { kind, name } = conversation;
+    return { key, kind, conversation, name: messageName(id, name, t), personId };
+  }
+  if (id) {
+    const name = allowed?.name ?? answered?.senderName ?? people.find(entry => entry.id === id)?.name ?? "";
+    return name || id === CLUB_OFFICE ? { key, kind: "person", name: messageName(id, name, t), personId } : undefined;
+  }
+  return key.startsWith("group:") ? { key, kind: "group", name: key.slice(6) } : undefined;
 }
 
-function hasRecipients(choices: ClubMessageChoices | undefined) {
-  return Boolean(choices && (choices.people.length || choices.teams.length || choices.roles.length || choices.club));
+/** The state of the mailbox is its title. */
+export function mailboxTitle(mailbox: ClubMailbox, language: MessageLanguage) {
+  const { unread, status, conversations } = mailbox;
+  if (unread)
+    return language === "en"
+      ? upperFirst(spokenCount(unread, "en")) + (unread === 1 ? " new message" : " new messages")
+      : upperFirst(spokenCount(unread, "de", "eine")) + (unread === 1 ? " neue Nachricht" : " neue Nachrichten");
+  if (status === "ready" && conversations.length) return language === "en" ? "All caught up" : "Alles gelesen";
+  return language === "en" ? "Messages" : "Nachrichten";
 }
 
-export function ClubMessages(props: Props) {
-  return <Mailbox key={(props.owner ? "cms/" : "member/") + props.actorId} {...props} />;
+/** Today the time, then the day: "18:04", "Gestern", "Montag", "3. Dez." */
+function listTime(value: string, now: number, language: MessageLanguage, zone: string) {
+  const days = -daysUntil(value, now, zone);
+  if (days <= 0) return clockTime(value, language, zone);
+  if (days === 1) return language === "en" ? "Yesterday" : "Gestern";
+  return clubFormat(value, language, days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" }, zone);
 }
 
-function Mailbox({ owner, language }: Props) {
-  const t: MessageText = (de, en) => (language === "de" ? de : en);
-  const [tab, setTab] = useState<MailboxTab>("inbox");
-  const [boxes, setBoxes] = useState<Record<MailboxTab, MailboxState>>({ inbox: emptyMailbox, sent: emptyMailbox });
-  const [choices, setChoices] = useState<ClubMessageChoices>();
-  const [selectedId, setSelectedId] = useState<string>();
-  const [compose, setCompose] = useState<{ reply?: ClubMessage } | null>(null);
-  const [notice, setNotice] = useState<"sent" | "read-error">();
-  const [marking, setMarking] = useState<string[]>([]);
-  const requests = useRef<Partial<Record<MailboxTab, AbortController>>>({});
-  const readRequests = useRef(new Map<string, AbortController>());
-  const readChanges = useRef(new Map<string, ReadChange>());
-  const version = useRef(0);
-  const readingHeading = useRef<HTMLHeadingElement>(null);
-  const rowPrefix = useId();
-  const box = boxes[tab];
-  const selected = box.messages.find(message => message.id === selectedId);
-  const unread = boxes.inbox.messages.filter(message => !message.read).length;
-  const canCompose = hasRecipients(choices);
-  const loading = box.status === "loading" || box.status === "idle";
-  const busy = loading || box.loadingMore;
+type Shared = {
+  mailbox: ClubMailbox;
+  language: MessageLanguage;
+  timeZone: string;
+  now: number;
+  face: FaceRenderer;
+  people: Known;
+};
 
-  const loadPage = useCallback(
-    async (mailbox: MailboxTab, before?: string) => {
-      requests.current[mailbox]?.abort();
-      const controller = new AbortController();
-      requests.current[mailbox] = controller;
-      const startedAt = version.current;
-      setBoxes(current => ({
-        ...current,
-        [mailbox]: {
-          ...current[mailbox],
-          status: before ? "ready" : "loading",
-          loadingMore: !!before,
-          error: undefined,
-        },
-      }));
-      const search = new URLSearchParams({ tab: mailbox });
-      if (before) search.set("before", before);
-      try {
-        const page = await messageRequest<ClubMessagePage>("?" + search, owner, language, {
-          signal: controller.signal,
-        });
-        if (controller.signal.aborted) return;
-        setChoices(page.choices);
-        setBoxes(current => {
-          const entries = page.messages.map(message => {
-            const changed = readChanges.current.get(message.id);
-            return mailbox === "inbox" && changed && changed.version > startedAt
-              ? { ...message, read: changed.read }
-              : message;
-          });
-          const prior = before ? current[mailbox].messages : [];
-          const ids = new Set(prior.map(message => message.id));
-          return {
-            ...current,
-            [mailbox]: {
-              messages: [...prior, ...entries.filter(message => !ids.has(message.id))],
-              nextBefore: page.nextBefore,
-              status: "ready",
-              loadingMore: false,
-            },
-          };
-        });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        setBoxes(current => ({
-          ...current,
-          [mailbox]: { ...current[mailbox], status: "failed", loadingMore: false, error },
-        }));
-      } finally {
-        if (requests.current[mailbox] === controller) delete requests.current[mailbox];
-      }
-    },
-    [owner, language],
+function ConversationList({
+  talk,
+  onTalk,
+  onCompose,
+  ...shared
+}: Shared & { talk?: string; onTalk: (talk: string) => void; onCompose: () => void }) {
+  const { mailbox, language, timeZone, now, face, people } = shared;
+  const t = textFor(language);
+  if (mailbox.status === "failed")
+    return (
+      <div className={styles.empty} role="alert">
+        <strong>
+          {requestProblem(
+            mailbox.error,
+            t,
+            t("Deine Nachrichten sind gerade nicht erreichbar.", "Your messages can’t be reached right now."),
+          )}
+        </strong>
+        <button type="button" className={styles.button} onClick={() => void mailbox.refresh()}>
+          {t("Noch einmal laden", "Load again")}
+        </button>
+      </div>
+    );
+  if (mailbox.status === "loading")
+    return (
+      <div className={styles.waiting} role="status">
+        <span className={styles.sr}>{t("Nachrichten werden geladen", "Loading messages")}</span>
+        {[0, 1, 2].map(row => (
+          <i key={row} aria-hidden="true" />
+        ))}
+      </div>
+    );
+  // A conversation that so far only has a message on its way stands in the list as well.
+  const keys = [
+    ...new Set([
+      ...mailbox.outbox.map(entry => entry.talk).filter(key => !mailbox.conversations.some(row => row.key === key)),
+      ...mailbox.conversations.map(entry => entry.key),
+    ]),
+  ];
+  if (!keys.length)
+    return (
+      <div className={styles.empty}>
+        <strong>{t("Noch keine Nachrichten", "No messages yet")}</strong>
+        <p>
+          {t(
+            "Hier landet, was dir dein Verein schreibt. Du kannst auch selbst anfangen.",
+            "Everything your club writes to you arrives here. You can also start yourself.",
+          )}
+        </p>
+        <button type="button" className={styles.primary} onClick={onCompose}>
+          {t("Neue Nachricht", "New message")}
+        </button>
+      </div>
+    );
+  const you = t("Du: ", "You: ");
+  return (
+    <>
+      <ul className={styles.list} role="list" aria-label={t("Gespräche", "Conversations")}>
+        {keys.map(key => {
+          const partner = talkPartner(mailbox, key, language, people);
+          if (!partner) return null;
+          const { conversation, name, kind } = partner;
+          const last = conversation?.last;
+          const unread = conversation?.unread ?? 0;
+          const waiting = mailbox.outbox.findLast(entry => entry.talk === key);
+          const sender = last && messageName(last.senderId, firstName(last.senderName), t) + ": ";
+          const text = waiting
+            ? (waiting.error ? t("Nicht gesendet: ", "Not sent: ") : you) + waiting.body
+            : last &&
+              (last.sent ? you : kind === "group" ? sender : "") + (kind === "group" ? last.subject : last.body);
+          return (
+            <li key={key}>
+              <button
+                type="button"
+                className={styles.row}
+                aria-current={talk === key || undefined}
+                data-unread={unread > 0 || undefined}
+                onClick={() => onTalk(key)}
+              >
+                {face({ personId: personIn(key), name, group: kind === "group" }, 48)}
+                <span className={styles.rowText}>
+                  <span>
+                    <strong>{name}</strong>
+                    {kind === "group" && (
+                      <Megaphone size={16} strokeWidth={1.75} role="img" aria-label={t("Ansagen", "Announcements")} />
+                    )}
+                    {last && <time dateTime={last.createdAt}>{listTime(last.createdAt, now, language, timeZone)}</time>}
+                  </span>
+                  <span data-problem={Boolean(waiting?.error) || undefined}>
+                    <span>{text}</span>
+                    {unread > 0 && (
+                      <b>
+                        <span className={styles.sr}>{t("Ungelesen: ", "Unread: ")}</span>
+                        {unread}
+                      </b>
+                    )}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {mailbox.loadOlder && (
+        <button
+          type="button"
+          className={styles.button + " " + styles.older}
+          disabled={mailbox.loadingOlder}
+          onClick={() => void mailbox.loadOlder?.()}
+        >
+          {mailbox.loadingOlder
+            ? t("Wird geladen …", "Loading…")
+            : t("Ältere Nachrichten laden", "Load older messages")}
+        </button>
+      )}
+    </>
   );
+}
+
+function Bubble({
+  entry,
+  previous,
+  language,
+  timeZone,
+  known,
+}: {
+  entry: ThreadEntry;
+  previous?: ClubMessage;
+  language: MessageLanguage;
+  timeZone: string;
+  known: ReadonlySet<string>;
+}) {
+  const t = textFor(language);
+  const { message, first, last } = entry;
+  // An answer to an announcement says which one; answers inside the conversation speak for themselves.
+  const context =
+    message.replyTo && !known.has(message.replyTo) ? message.subject.replace(/^(?:(?:re|aw):\s*)+/iu, "") : "";
+  const subject = spokenSubject(message, previous);
+  return (
+    <li className={styles.bubble} data-own={message.sent || undefined} data-first={first || undefined}>
+      <div>
+        {context && <small>{t("Zu: ", "About: ") + context}</small>}
+        {subject && <strong>{subject}</strong>}
+        <p>{message.body}</p>
+      </div>
+      <time className={last ? undefined : styles.sr} dateTime={message.createdAt}>
+        {clockTime(message.createdAt, language, timeZone)}
+      </time>
+    </li>
+  );
+}
+
+function OnItsWay({
+  entry,
+  mailbox,
+  language,
+}: {
+  entry: OutgoingMessage;
+  mailbox: ClubMailbox;
+  language: MessageLanguage;
+}) {
+  const t = textFor(language);
+  return (
+    <li className={styles.bubble} data-own data-first data-failed={Boolean(entry.error) || undefined}>
+      <div>
+        <p>{entry.body}</p>
+      </div>
+      {entry.error ? (
+        <div className={styles.failed} role="alert">
+          <p>
+            {requestProblem(
+              entry.error,
+              t,
+              t("Nicht gesendet. Prüfe deine Verbindung.", "Not sent. Check your connection."),
+            )}
+          </p>
+          <button type="button" onClick={() => mailbox.resend(entry.id)}>
+            {t("Noch einmal senden", "Send again")}
+          </button>
+          <button type="button" onClick={() => mailbox.discard(entry.id)}>
+            {t("Verwerfen", "Discard")}
+          </button>
+        </div>
+      ) : (
+        <span className={styles.sending}>{t("Wird gesendet …", "Sending…")}</span>
+      )}
+    </li>
+  );
+}
+
+const finePointer = () => matchMedia("(pointer: fine)").matches;
+
+/** The line at the bottom. It grows with the text, and what was typed is still there after a look at another screen. */
+function Writer({
+  partner,
+  mailbox,
+  language,
+}: {
+  partner: TalkPartner;
+  mailbox: ClubMailbox;
+  language: MessageLanguage;
+}) {
+  const t = textFor(language);
+  const [body, setBody] = useState(() => mailbox.drafts.get(partner.key) ?? "");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const answer = mailbox.answer?.talk === partner.key ? mailbox.answer.message : undefined;
+  const text = body.trim();
+  const left = bodyLimit - body.length;
 
   useEffect(() => {
-    void loadPage(tab);
-    return () => requests.current[tab]?.abort();
-  }, [loadPage, tab]);
-
-  useEffect(() => {
-    const active = readRequests.current;
-    return () => {
-      for (const request of active.values()) request.abort();
-      active.clear();
-    };
+    if (finePointer()) field.current?.focus({ preventScroll: true });
   }, []);
 
-  useEffect(() => {
-    if (selected?.id) readingHeading.current?.focus({ preventScroll: true });
-  }, [selected?.id]);
-
-  async function mark(message: ClubMessage, read: boolean) {
-    if (message.sent || message.read === read || readRequests.current.has(message.id)) return;
-    const controller = new AbortController();
-    readRequests.current.set(message.id, controller);
-    setMarking(current => [...current, message.id]);
-    setNotice(current => (current === "read-error" ? undefined : current));
-    try {
-      await messageRequest<{ ok: true }>("/" + encodeURIComponent(message.id), owner, language, {
-        method: "PATCH",
-        body: JSON.stringify({ read }),
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      readChanges.current.set(message.id, { version: ++version.current, read });
-      setBoxes(current => ({
-        ...current,
-        inbox: {
-          ...current.inbox,
-          messages: current.inbox.messages.map(entry => (entry.id === message.id ? { ...entry, read } : entry)),
-        },
-      }));
-    } catch {
-      if (!controller.signal.aborted) setNotice("read-error");
-    } finally {
-      if (readRequests.current.get(message.id) === controller) {
-        readRequests.current.delete(message.id);
-        setMarking(current => current.filter(id => id !== message.id));
-      }
-    }
+  function change(value: string) {
+    setBody(value);
+    if (value.trim()) mailbox.drafts.set(partner.key, value);
+    else mailbox.drafts.delete(partner.key);
   }
-
-  function select(message: ClubMessage) {
-    if (selectedId === message.id) return;
-    setSelectedId(message.id);
-    if (tab === "inbox") void mark(message, true);
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    if (!text || !partner.personId) return;
+    const parent = answer ?? partner.conversation?.messages.findLast(entry => entry.replyToPerson);
+    mailbox.send(partner.key, {
+      subject: parent ? replySubject(parent.subject) : firstWords(text),
+      body: text,
+      audience: { kind: "person", id: partner.personId },
+      replyTo: parent?.id,
+    });
+    change("");
+    if (answer) mailbox.setAnswer(undefined);
+    field.current?.focus({ preventScroll: true });
   }
-
-  function backToList() {
-    const rowId = rowPrefix + selectedId;
-    setSelectedId(undefined);
-    requestAnimationFrame(() => document.getElementById(rowId)?.focus());
+  function keys(event: KeyboardEvent<HTMLTextAreaElement>) {
+    // With a real keyboard Enter sends, as everywhere. On a phone the key makes a new line.
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || !finePointer()) return;
+    event.preventDefault();
+    submit();
   }
-
-  function switchTab(mailbox: MailboxTab) {
-    if (mailbox === tab) return;
-    setTab(mailbox);
-    setSelectedId(undefined);
-    setNotice(undefined);
-  }
-
-  function sent(message: ClubMessage) {
-    setBoxes(current => ({
-      ...current,
-      sent: {
-        ...current.sent,
-        status: "ready",
-        messages: [message, ...current.sent.messages.filter(entry => entry.id !== message.id)],
-      },
-    }));
-    setCompose(null);
-    setTab("sent");
-    setSelectedId(message.id);
-    setNotice("sent");
-    if (tab === "sent") void loadPage("sent");
-  }
-
-  const selectedName = selected && messageName(selected.senderId, selected.senderName, t);
-  const unreadLabel = t(
-    unread === 1 ? "1 ungelesene Nachricht in der Liste" : unread + " ungelesene Nachrichten in der Liste",
-    unread === 1 ? "1 unread message in the list" : unread + " unread messages in the list",
-  );
-  const loadError = t("Das Postfach konnte nicht geladen werden.", "The mailbox couldn’t be loaded.");
-  const markLabel = selected?.read
-    ? t("Als ungelesen markieren", "Mark unread")
-    : t("Als gelesen markieren", "Mark read");
-  const empty = !box.messages.length;
-  const Folder = tab === "inbox" ? Inbox : Send;
-
+  const label = t("Nachricht an ", "Message to ");
   return (
-    <section className={styles.messages} aria-label={t("Vereinspostfach", "Club mailbox")} lang={language}>
-      <div className={styles.toolbar}>
-        <div className={styles.folders} role="group" aria-label={t("Ordner", "Folders")}>
-          <button type="button" aria-pressed={tab === "inbox"} onClick={() => switchTab("inbox")}>
-            <Inbox size={17} aria-hidden="true" />
-            {t("Eingang", "Inbox")}
-            {unread > 0 && (
-              <span className={styles.unreadBadge} aria-label={unreadLabel} title={unreadLabel}>
-                {unread}
-              </span>
-            )}
-          </button>
-          <button type="button" aria-pressed={tab === "sent"} onClick={() => switchTab("sent")}>
-            <Send size={15} aria-hidden="true" />
-            {t("Gesendet", "Sent")}
-          </button>
-        </div>
-        <div className={styles.toolbarActions}>
+    <form className={styles.writer} onSubmit={submit}>
+      {answer && (
+        <p className={styles.answering}>
+          <span>{t("Antwort auf: ", "Reply to: ") + answer.subject}</span>
           <button
             type="button"
-            className={styles.refresh}
-            aria-label={t("Postfach aktualisieren", "Refresh mailbox")}
-            title={t("Postfach aktualisieren", "Refresh mailbox")}
-            disabled={busy}
-            onClick={() => void loadPage(tab)}
+            aria-label={t("Bezug entfernen", "Remove the reference")}
+            onClick={() => mailbox.setAnswer(undefined)}
           >
-            <RefreshCw size={17} className={loading ? styles.spin : undefined} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </button>
-          <button type="button" className={styles.primary} disabled={!canCompose} onClick={() => setCompose({})}>
-            <SquarePen size={17} aria-hidden="true" />
-            <span>{t("Schreiben", "Compose")}</span>
-          </button>
-        </div>
-      </div>
-
-      {notice && (
-        <div
-          className={notice === "sent" ? styles.success : styles.error}
-          role={notice === "sent" ? "status" : "alert"}
-        >
-          {notice === "sent" ? <Check size={18} aria-hidden="true" /> : <CircleAlert size={18} aria-hidden="true" />}
-          <span>
-            {notice === "sent"
-              ? t("Nachricht gesendet.", "Message sent.")
-              : t("Der Lesestatus konnte nicht gespeichert werden.", "The read status couldn’t be saved.")}
-          </span>
-        </div>
-      )}
-      {!empty && box.status === "failed" && (
-        <p className={styles.error} role="alert">
-          <CircleAlert size={18} aria-hidden="true" />
-          <span>{requestProblem(box.error, t, loadError)}</span>
         </p>
       )}
+      <div>
+        <textarea
+          ref={field}
+          rows={1}
+          value={body}
+          maxLength={bodyLimit}
+          aria-label={label + partner.name}
+          placeholder={label + messageName(personIn(partner.key), firstName(partner.name), t)}
+          onChange={event => change(event.target.value)}
+          onKeyDown={keys}
+        />
+        <button type="submit" disabled={!text} aria-label={t("Senden", "Send")}>
+          <SendHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
+      {left < 300 && <small role="status">{t(`Noch ${left} Zeichen`, `${left} characters left`)}</small>}
+    </form>
+  );
+}
 
-      <div className={styles.split} data-empty={empty || undefined} data-reading={!!selected || undefined}>
-        <section
-          className={styles.listPane}
-          aria-label={
-            tab === "inbox" ? t("Posteingang", "Inbox messages") : t("Gesendete Nachrichten", "Sent messages")
-          }
-        >
-          {empty ? (
+const nothing: ClubMessage[] = [];
+
+function Conversation({
+  partner,
+  onTalk,
+  onAnnounce,
+  ...shared
+}: Shared & {
+  partner: TalkPartner;
+  onTalk: (talk: string) => void;
+  onAnnounce: (group: MessageGroup) => void;
+}) {
+  const { mailbox, language, timeZone, now } = shared;
+  const t = textFor(language);
+  const { conversation, key, name } = partner;
+  const board = partner.kind === "group";
+  const messages = conversation?.messages ?? nothing;
+  const waiting = mailbox.outbox.filter(entry => entry.talk === key);
+  const known = new Set(messages.map(message => message.id));
+  const scroller = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  // What was new when the conversation was opened keeps its mark while it stays open.
+  const [fresh] = useState(() => messages.filter(message => !message.sent && !message.read).map(entry => entry.id));
+  const group = board ? messageGroups(mailbox.choices, t).find(entry => entry.name === name) : undefined;
+
+  // Reading is done by looking. Each message is reported once; without a connection the next visit tries again.
+  const reported = useRef(new Set<string>());
+  const { mark } = mailbox;
+  useEffect(() => {
+    const unread = messages.filter(message => !message.sent && !message.read && !reported.current.has(message.id));
+    if (!unread.length) return;
+    for (const { id } of unread) reported.current.add(id);
+    mark(unread, true);
+  }, [messages, mark]);
+
+  // Opens at the first new message or at the end; afterwards it follows as long as the end is in view.
+  const count = messages.length + waiting.length;
+  const opened = useRef(false);
+  const atEnd = useRef(true);
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element || !count) return;
+    const start = opened.current ? null : element.querySelector<HTMLElement>("[data-new]");
+    if (start) element.scrollTop = start.offsetTop - 16;
+    else if (!opened.current || atEnd.current) element.scrollTop = element.scrollHeight;
+    opened.current = true;
+  }, [count]);
+
+  let previous: ClubMessage | undefined;
+  return (
+    <div className={styles.conversation}>
+      <div
+        ref={scroller}
+        className={styles.scroller}
+        tabIndex={0}
+        role="log"
+        aria-label={(board ? t("Ansagen: ", "Announcements: ") : t("Gespräch mit ", "Conversation with ")) + name}
+        onScroll={event => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          atEnd.current = scrollHeight - scrollTop - clientHeight < 90;
+          setAway(!atEnd.current);
+        }}
+      >
+        <div className={styles.thread} data-board={board || undefined}>
+          {mailbox.loadOlder && messages.length > 0 && (
+            <button
+              type="button"
+              className={styles.button + " " + styles.older}
+              disabled={mailbox.loadingOlder}
+              onClick={() => {
+                atEnd.current = false;
+                void mailbox.loadOlder?.();
+              }}
+            >
+              {mailbox.loadingOlder ? t("Wird geladen …", "Loading…") : t("Ältere laden", "Load older ones")}
+            </button>
+          )}
+          {!count && mailbox.status === "ready" && (
             <div className={styles.empty}>
-              <span className={styles.emptyIcon}>
-                <Folder size={28} strokeWidth={1.6} aria-hidden="true" />
-              </span>
-              {loading ? (
-                <div role="status">
-                  <strong>{t("Postfach wird geladen …", "Loading mailbox…")}</strong>
-                </div>
-              ) : box.status === "failed" ? (
-                <>
-                  <div role="alert">
-                    <strong>{requestProblem(box.error, t, loadError)}</strong>
-                  </div>
-                  <button type="button" className={styles.button} onClick={() => void loadPage(tab)}>
-                    {t("Erneut versuchen", "Try again")}
-                  </button>
-                </>
-              ) : (
-                <div>
-                  <strong>
-                    {tab === "inbox"
-                      ? t("Dein Posteingang ist leer", "Your inbox is empty")
-                      : t("Noch keine gesendeten Nachrichten", "No sent messages yet")}
-                  </strong>
-                  <p>
-                    {tab === "inbox"
-                      ? t("Nachrichten aus deinem Verein erscheinen hier.", "Messages from your club appear here.")
-                      : t("Hier findest du die Nachrichten, die du verschickt hast.", "Messages you send appear here.")}
-                  </p>
-                </div>
-              )}
+              <strong>
+                {board
+                  ? t("Noch keine Ansage", "No announcement yet")
+                  : t("Noch nichts geschrieben", "Nothing written yet")}
+              </strong>
+              <p>
+                {board
+                  ? t(`Ansagen an „${name}“ stehen hier.`, `Announcements to “${name}” appear here.`)
+                  : t("Nur ihr beide lest hier mit.", "Only the two of you can read this.")}
+              </p>
             </div>
-          ) : (
-            <>
-              <ul className={styles.list}>
-                {box.messages.map(message => {
-                  const name =
-                    tab === "inbox" ? messageName(message.senderId, message.senderName, t) : message.audienceLabel;
-                  const isUnread = tab === "inbox" && !message.read;
+          )}
+          {threadDays(messages, timeZone).map(({ day, entries }) => (
+            <section key={day}>
+              <h3 className={styles.day}>
+                {day === dayIndex(now, timeZone) - 1
+                  ? t("Gestern", "Yesterday")
+                  : dayTitle(dayNoon(day), now, language, timeZone)}
+              </h3>
+              <ol role="list">
+                {entries.map(entry => {
+                  const { message } = entry;
+                  const before = previous;
+                  previous = message;
+                  const start = message.id === fresh[0] || undefined;
+                  const time = clockTime(message.createdAt, language, timeZone);
+                  if (!board)
+                    return (
+                      <Fragment key={message.id}>
+                        {start && (
+                          <li className={styles.new} data-new>
+                            {t("Neu", "New")}
+                          </li>
+                        )}
+                        <Bubble entry={entry} previous={before} language={language} timeZone={timeZone} known={known} />
+                      </Fragment>
+                    );
+                  const sender = message.sent ? t("Du", "You") : messageName(message.senderId, message.senderName, t);
                   return (
-                    <li key={message.id}>
-                      <button
-                        type="button"
-                        id={rowPrefix + message.id}
-                        className={styles.row}
-                        aria-current={selectedId === message.id || undefined}
-                        data-unread={isUnread || undefined}
-                        onClick={() => select(message)}
-                      >
-                        <span className={styles.avatar} aria-hidden="true">
-                          {initials(name)}
-                        </span>
-                        <span className={styles.rowText}>
-                          <span className={styles.rowMeta}>
-                            <strong>{name}</strong>
-                            <time dateTime={message.createdAt}>{timestamp(message.createdAt, language)}</time>
-                          </span>
-                          <span className={styles.rowSubject}>
-                            {isUnread && <span className={styles.sr}>{t("Ungelesen. ", "Unread. ")}</span>}
-                            {message.subject}
-                          </span>
-                          <span className={styles.preview}>{message.body}</span>
-                        </span>
-                        {isUnread && <span className={styles.unreadDot} aria-hidden="true" />}
-                      </button>
+                    <li key={message.id} data-new={start}>
+                      <ClubNotice
+                        subject={message.subject}
+                        body={message.body}
+                        meta={sender + ", " + time}
+                        fresh={fresh.includes(message.id) ? t("Neu", "New") : undefined}
+                        action={
+                          message.sent
+                            ? message.recipientCount !== undefined && (
+                                <span>
+                                  {message.recipientCount === 1
+                                    ? t("An eine Person gesendet", "Sent to one person")
+                                    : t(
+                                        `An ${message.recipientCount} Personen gesendet`,
+                                        `Sent to ${message.recipientCount} people`,
+                                      )}
+                                </span>
+                              )
+                            : message.replyToPerson && (
+                                <button
+                                  type="button"
+                                  className={styles.button}
+                                  onClick={() => {
+                                    const talk = "person:" + message.replyToPerson!.id;
+                                    mailbox.setAnswer({ talk, message });
+                                    onTalk(talk);
+                                  }}
+                                >
+                                  {t("Privat antworten", "Reply privately")}
+                                </button>
+                              )
+                        }
+                      />
                     </li>
                   );
                 })}
-              </ul>
-              {box.nextBefore && (
-                <div className={styles.listFooter}>
-                  <button
-                    type="button"
-                    className={styles.button}
-                    disabled={busy}
-                    onClick={() => void loadPage(tab, box.nextBefore)}
-                  >
-                    {box.loadingMore && <LoaderCircle size={16} className={styles.spin} aria-hidden="true" />}
-                    {t("Ältere Nachrichten laden", "Load older messages")}
-                  </button>
-                </div>
-              )}
-            </>
+              </ol>
+            </section>
+          ))}
+          {waiting.length > 0 && (
+            <ol role="list">
+              {waiting.map(entry => (
+                <OnItsWay key={entry.id} entry={entry} mailbox={mailbox} language={language} />
+              ))}
+            </ol>
           )}
-        </section>
-
-        {!empty && (
-          <div className={styles.readPane}>
-            {selected ? (
-              <article className={styles.reader}>
-                <div className={styles.readerTools}>
-                  <button
-                    type="button"
-                    className={styles.mobileBack}
-                    onClick={backToList}
-                    aria-label={
-                      tab === "inbox"
-                        ? t("Zurück zum Posteingang", "Back to Inbox")
-                        : t("Zurück zu Gesendet", "Back to Sent")
-                    }
-                  >
-                    <ArrowLeft size={17} aria-hidden="true" />
-                    {tab === "inbox" ? t("Eingang", "Inbox") : t("Gesendet", "Sent")}
-                  </button>
-                  <span className={styles.readerFolder}>
-                    <Folder size={16} aria-hidden="true" />
-                    {tab === "inbox" ? t("Eingang", "Inbox") : t("Gesendet", "Sent")}
-                  </span>
-                  {tab === "inbox" && (
-                    <button
-                      type="button"
-                      className={styles.iconButton}
-                      disabled={marking.includes(selected.id)}
-                      aria-label={markLabel}
-                      title={markLabel}
-                      onClick={() => void mark(selected, !selected.read)}
-                    >
-                      {selected.read ? (
-                        <Mail size={18} aria-hidden="true" />
-                      ) : (
-                        <MailOpen size={18} aria-hidden="true" />
-                      )}
-                    </button>
-                  )}
-                </div>
-                <div className={styles.readerContent}>
-                  <h2 ref={readingHeading} tabIndex={-1}>
-                    {selected.subject}
-                  </h2>
-                  <div className={styles.from}>
-                    <span className={styles.avatar} aria-hidden="true">
-                      {initials(tab === "inbox" ? (selectedName ?? "") : selected.audienceLabel)}
-                    </span>
-                    <div>
-                      <strong>{tab === "inbox" ? selectedName : t("An ", "To ") + selected.audienceLabel}</strong>
-                      <div className={styles.readerMeta}>
-                        <time dateTime={selected.createdAt}>{timestamp(selected.createdAt, language, true)}</time>
-                        {tab === "inbox" && <span>{t("An ", "To ") + selected.audienceLabel}</span>}
-                      </div>
-                    </div>
-                    {tab === "sent" && selected.recipientCount !== undefined && (
-                      <span className={styles.recipientCount}>
-                        <UsersRound size={15} aria-hidden="true" />
-                        {selected.recipientCount === 1
-                          ? t("1 Empfänger", "1 recipient")
-                          : selected.recipientCount + t(" Empfänger", " recipients")}
-                      </span>
-                    )}
-                  </div>
-                  <p className={styles.messageBody}>{selected.body}</p>
-                  {selected.replyToPerson && (
-                    <button type="button" className={styles.button} onClick={() => setCompose({ reply: selected })}>
-                      <Reply size={17} aria-hidden="true" />
-                      {tab === "inbox" ? t("Antworten", "Reply") : t("Nachfassen", "Follow up")}
-                    </button>
-                  )}
-                </div>
-              </article>
+        </div>
+      </div>
+      {away && (
+        <button
+          type="button"
+          className={styles.toEnd}
+          aria-label={t("Zur neuesten Nachricht", "To the latest message")}
+          onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight })}
+        >
+          <ArrowDown size={20} aria-hidden="true" />
+        </button>
+      )}
+      {!board && partner.personId ? (
+        <Writer partner={partner} mailbox={mailbox} language={language} />
+      ) : (
+        mailbox.status === "ready" && (
+          <div className={styles.foot}>
+            {group ? (
+              <button type="button" className={styles.primary} onClick={() => onAnnounce(group)}>
+                {t("Neue Ansage", "New announcement")}
+              </button>
             ) : (
-              <div className={styles.empty}>
-                <span className={styles.emptyIcon}>
-                  <MailOpen size={28} strokeWidth={1.6} aria-hidden="true" />
-                </span>
-                <strong>{t("Wähle eine Nachricht", "Choose a message")}</strong>
-              </div>
+              <p>
+                {board
+                  ? t(
+                      "Ansagen schreibt, wer das Team oder den Verein leitet.",
+                      "Announcements are written by the people who run the team or the club.",
+                    )
+                  : conversation
+                    ? t(`${name} hat keinen Zugang mehr.`, `${name} no longer has an account.`)
+                    : t(
+                        `${name} kannst du hier nicht direkt schreiben.`,
+                        `You can’t write to ${name} directly from here.`,
+                      )}
+              </p>
             )}
           </div>
-        )}
-      </div>
+        )
+      )}
+    </div>
+  );
+}
 
-      {compose && (
+/** Keeps the last received message as a reminder. */
+export function keepUnread(mailbox: ClubMailbox, partner: TalkPartner | undefined) {
+  const last = partner?.conversation?.messages.findLast(message => !message.sent);
+  if (last) mailbox.mark([last], false);
+}
+export const canKeepUnread = (partner: TalkPartner | undefined) =>
+  Boolean(partner?.conversation?.messages.some(message => !message.sent));
+
+/**
+ * Conversations, and one conversation. On wide screens both stand next to each other; on phones each is a screen of
+ * its own, and the page around provides the title and the way back.
+ */
+export function ClubMessages({
+  talk,
+  onTalk,
+  wide,
+  composing,
+  onComposing,
+  ownName,
+  people = [],
+  ...rest
+}: Omit<Shared, "people"> & {
+  talk?: string;
+  onTalk: (talk: string | undefined) => void;
+  wide: boolean;
+  /** The dialog for a new message; its button stands in the title of the page. */
+  composing: boolean;
+  onComposing: (open: boolean) => void;
+  ownName: string;
+  people?: Known;
+}) {
+  const shared: Shared = { ...rest, people };
+  const { mailbox, language, face } = shared;
+  const t = textFor(language);
+  const [group, setGroup] = useState<MessageGroup>();
+  const heading = useId();
+  const partner = talkPartner(mailbox, talk, language, people);
+  const open = (next: string) => {
+    if (mailbox.answer && mailbox.answer.talk !== next) mailbox.setAnswer(undefined);
+    onTalk(next);
+  };
+  const conversation = partner ? (
+    <Conversation
+      key={partner.key + mailbox.status}
+      partner={partner}
+      onTalk={onTalk}
+      onAnnounce={setGroup}
+      {...shared}
+    />
+  ) : (
+    <div className={styles.empty} data-center>
+      <p>
+        {talk && mailbox.status === "ready"
+          ? t("Dieses Gespräch gibt es nicht mehr.", "This conversation no longer exists.")
+          : !talk && mailbox.conversations.length > 0 && t("Wähle links ein Gespräch.", "Pick a conversation.")}
+      </p>
+    </div>
+  );
+  return (
+    <div className={styles.messages} data-wide={wide || undefined} data-talk={Boolean(talk) || undefined}>
+      {(wide || !talk) && (
+        <div className={styles.listPane} data-member-tour-list>
+          <ConversationList talk={talk} onTalk={open} onCompose={() => onComposing(true)} {...shared} />
+        </div>
+      )}
+      {wide ? (
+        <section className={styles.pane} aria-labelledby={partner && heading}>
+          {partner && (
+            <header>
+              {face({ personId: personIn(partner.key), name: partner.name, group: partner.kind === "group" }, 36)}
+              <h2 id={heading}>{partner.name}</h2>
+              {canKeepUnread(partner) && (
+                <button
+                  type="button"
+                  className={styles.quiet}
+                  onClick={() => {
+                    onTalk(undefined);
+                    keepUnread(mailbox, partner);
+                  }}
+                >
+                  <Mail size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {t("Als ungelesen merken", "Keep as unread")}
+                </button>
+              )}
+            </header>
+          )}
+          {conversation}
+        </section>
+      ) : (
+        talk && conversation
+      )}
+      {(composing || group) && (
         <ClubMessageCompose
-          choices={choices}
-          owner={owner}
+          mailbox={mailbox}
+          group={group}
           language={language}
-          reply={compose.reply}
-          onClose={() => setCompose(null)}
-          onSent={sent}
+          face={face}
+          ownName={ownName}
+          onTalk={open}
+          onClose={() => {
+            setGroup(undefined);
+            onComposing(false);
+          }}
         />
       )}
-    </section>
+    </div>
   );
 }

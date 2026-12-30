@@ -1,0 +1,21 @@
+/* The orders of the shop (orders.tsx, order-list.tsx). */
+.orders {
+  display: grid;
+  gap: 40px;
+}
+.orders h2 {
+  margin: 0 0 14px;
+}
+.orders > :global(.cms-button) {
+  justify-self: start;
+}
+.archive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.archive > p {
+  margin: 0;
+  color: var(--a-ink-2);
+}

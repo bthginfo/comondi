@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import type { ImageValue, SiteLanguage } from "@/lib/types";
+import { useSiteLanguage } from "./site-language";
+import type { ImageValue } from "@/lib/types";
 
 /** Shared controls for the five gallery layouts; their composition stays intact. */
-export function useGalleryLightbox(images: ImageValue[], language: SiteLanguage = "de") {
-  const english = language === "en";
+export function useGalleryLightbox(images: ImageValue[]) {
+  const english = useSiteLanguage().language === "en";
   const [active, setActive] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);

@@ -359,16 +359,29 @@ export function createPublishingScheduler(deps: SchedulerDependencies) {
   async function recover() {
     const ready = await deps.readiness();
     if (!ready.enabled) return { checked: 0, enqueued: 0 };
-    if (ready.queue) await deps.nativeMaintenance?.();
+    // One account or entry that fails must not keep the others from being queued again; the next run retries it.
+    const isolated = async (step: string, work: () => Promise<void>) => {
+      try {
+        await work();
+      } catch (error) {
+        console.error("[social-publishing] recover", step, error instanceof Error ? error.name : "error");
+      }
+    };
+    if (ready.queue)
+      await isolated("maintenance", async () => {
+        await deps.nativeMaintenance?.();
+      });
     const rows = await repo.publications();
     let enqueued = 0;
     for (const row of rows) {
       if (!active(row.entry) || !row.wake) continue;
       if (Date.parse(row.wake.at) > Date.parse(deps.now()) + QUEUE_HORIZON_SECONDS * 1000) continue;
       const before = row.wake.queuedAt;
-      await dispatch(row.entry.id);
-      const next = await repo.publication(row.entry.id);
-      if (next?.wake?.queuedAt && next.wake.queuedAt !== before) enqueued++;
+      await isolated("publication " + row.entry.id, async () => {
+        await dispatch(row.entry.id);
+        const next = await repo.publication(row.entry.id);
+        if (next?.wake?.queuedAt && next.wake.queuedAt !== before) enqueued++;
+      });
     }
     return { checked: rows.length, enqueued };
   }

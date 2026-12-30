@@ -1,0 +1,139 @@
+/* The products as pictures on a shelf (product-wall.tsx). */
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 34px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wall > li {
+  min-width: 0;
+}
+.tile {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tile:focus-visible {
+  border-radius: var(--cms-r-md);
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 6px;
+}
+.picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--cms-r-md) var(--cms-r-md) 0 0;
+  background: var(--cms-fill);
+  object-fit: cover;
+  transition: opacity 160ms ease-out;
+}
+span.picture {
+  display: grid;
+  align-items: end;
+  padding: 16px;
+  color: var(--a-ink-2);
+  font-family: var(--cms-title-font);
+  font-size: 22px;
+  line-height: 1.12;
+  font-weight: var(--cms-title-weight, 600);
+  letter-spacing: var(--cms-title-tracking, -0.03em);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+/* The board: its dark part is what is left. */
+.board {
+  position: relative;
+  display: block;
+  height: 4px;
+  background: var(--cms-fill-2);
+}
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(var(--left) * 100%);
+  background: var(--a-ink);
+}
+.board[data-endless]::before {
+  background: var(--cms-line-strong);
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 11px;
+  font-size: 15px;
+  line-height: 21px;
+}
+.line > strong {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.line > span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.tile > small {
+  margin-top: 2px;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.tile > small[data-tone="low"] {
+  color: var(--cms-warning);
+}
+.tile > small:is([data-tone="out"], [data-tone="wrong"]) {
+  color: var(--cms-danger);
+  font-weight: 560;
+}
+.wall > li[data-off] img.picture {
+  opacity: 0.42;
+}
+.wall > li[data-off] span.picture {
+  color: var(--a-ink-3);
+}
+.wall > li[data-off] .board::before {
+  background: var(--cms-line-strong);
+}
+.wall > li[data-off] .line {
+  color: var(--a-ink-2);
+}
+.wall > li[data-open] .picture {
+  outline: 2px solid var(--a-ink);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .tile:hover .line > strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (max-width: 860px) {
+  .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 14px;
+  }
+  .line {
+    display: grid;
+    gap: 0;
+  }
+  span.picture {
+    padding: 12px;
+    font-size: 19px;
+  }
+}
+@media (min-width: 560px) and (max-width: 860px) {
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

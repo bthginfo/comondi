@@ -61,7 +61,10 @@ export function newCommerceProductSlug(products: Pick<CommerceProduct, "slug">[]
 }
 
 export function commerceProductIssues(products: CommerceProduct[]) {
-  const issues: Record<string, Partial<Record<"title" | "slug" | "priceCents" | "variants" | "stock", string>>> = {};
+  const issues: Record<
+    string,
+    Partial<Record<"title" | "slug" | "priceCents" | "variants" | "stock" | "measure", string>>
+  > = {};
   for (const product of products) {
     const fields: NonNullable<(typeof issues)[string]> = {};
     if (!product.title.trim()) fields.title = "Bitte einen Produktnamen eingeben.";
@@ -87,11 +90,20 @@ export function commerceProductIssues(products: CommerceProduct[]) {
       (!Number.isInteger(product.stock) || product.stock < 0 || product.stock > 1000000)
     )
       fields.stock = "Bitte eine ganze Stückzahl von 0 bis 1.000.000 eingeben oder das Feld leer lassen.";
+    if (product.measure && !(product.measure.amount > 0 && product.measure.amount <= 1000000))
+      fields.measure = "Bitte eine Menge über 0 eingeben oder das Feld leer lassen.";
     if (Object.keys(fields).length) issues[product.id] = fields;
   }
   return issues;
 }
 
+/** The name on a parcel. Stripe writes it as text, PayPal as an object. */
+export function shippingName(value: unknown): string {
+  const name = (value as { name?: unknown } | null | undefined)?.name;
+  const text = name && typeof name === "object" ? (name as { full_name?: unknown }).full_name : name;
+  return typeof text === "string" ? text.trim() : "";
+}
+/** The address on a parcel, from the fields of Stripe or of PayPal. */
 export function shippingAddressLines(value: unknown): string[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) return [];
   const details = value as Record<string, unknown>;
@@ -101,12 +113,12 @@ export function shippingAddressLines(value: unknown): string[] {
       : {};
   const text = (item: unknown) => (typeof item === "string" ? item.trim() : "");
   return [
-    text(details.name),
-    text(address.line1),
-    text(address.line2),
-    [text(address.postal_code), text(address.city)].filter(Boolean).join(" "),
-    text(address.state),
-    text(address.country),
+    shippingName(details),
+    text(address.line1) || text(address.address_line_1),
+    text(address.line2) || text(address.address_line_2),
+    [text(address.postal_code), text(address.city) || text(address.admin_area_2)].filter(Boolean).join(" "),
+    text(address.state) || text(address.admin_area_1),
+    text(address.country) || text(address.country_code),
   ].filter(Boolean);
 }
 

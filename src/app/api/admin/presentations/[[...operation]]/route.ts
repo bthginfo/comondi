@@ -19,8 +19,8 @@ import {
 import { studioLanguage } from "@/lib/site-languages";
 import { pickedMedia } from "@/lib/presentations/media";
 import { aiPromptParts } from "@/lib/presentations/agent";
-import { offlineStudio } from "@/lib/presentations/offline";
 import { aiConnection } from "@/lib/presentations/connection";
+import { offlineStudio } from "@/lib/presentations/offline";
 import {
   addComment,
   changeComment,
@@ -94,7 +94,6 @@ const route = handler(async (request: Request) => {
         people: await peopleOf(),
         me: who.person,
         siteRole: who.siteRole,
-        siteName: config.name || "",
         ai: await aiConnection(who.siteRole),
         // What a new presentation starts in: the website's language, not the order of two languages.
         language: studioLanguage(config),

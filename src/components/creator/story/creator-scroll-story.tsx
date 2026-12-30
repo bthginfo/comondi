@@ -5,12 +5,14 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import type { CreatorSectionProps } from "@/lib/creator/types";
 import { ContentLink, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { advanceMotionProgress } from "@/lib/motion-progress";
 import { updateCreatorItem } from "../marketing/creator-copy";
 import { CreatorPhoto } from "../marketing/creator-photo";
 import styles from "./story.module.css";
 
 export function CreatorScrollStory({ section, editable = false, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const root = useRef<HTMLDivElement>(null),
     items = section.content.items ?? [];
   const heading = useSectionHeadingLevel(section.id);
@@ -122,7 +124,7 @@ export function CreatorScrollStory({ section, editable = false, onChange }: Crea
                 onChange={text => onChange?.(updateCreatorItem(section, index, { text }))}
               />
               {Boolean(item.details?.length) && (
-                <ol className={styles.flow} aria-label="Beispielablauf">
+                <ol className={styles.flow} aria-label={say("Beispielablauf", "Example steps")}>
                   {item.details?.map((step, n) => (
                     <li key={n}>
                       <EditableText

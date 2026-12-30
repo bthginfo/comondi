@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { formatBusinessNumber, parseBusinessNumber } from "@/lib/business/number-input";
+import { useAdminLanguage } from "./admin-language";
 import { Input } from "./admin-ui";
 /** Preserve commas and incomplete input; never silently clamp a financial value. */
 export function BusinessNumberInput({
@@ -24,13 +25,15 @@ export function BusinessNumberInput({
   disabled?: boolean;
   label?: string;
 }) {
-  const [draft, setDraft] = useState(() => formatBusinessNumber(value, money)),
+  const { language } = useAdminLanguage();
+  const [draft, setDraft] = useState(() => formatBusinessNumber(value, money, language)),
     [touched, setTouched] = useState(false),
     focused = useRef(false);
   useEffect(() => {
-    if (!focused.current && Number.isFinite(value)) setDraft(formatBusinessNumber(value, money));
-  }, [value, money]);
-  const parse = (raw: string) => parseBusinessNumber(raw, { money, optional, min, max, decimals });
+    // An amount that was emptied elsewhere is empty here too; only one that cannot be read leaves the text alone.
+    if (!focused.current && !Number.isNaN(value)) setDraft(formatBusinessNumber(value, money, language));
+  }, [value, money, language]);
+  const parse = (raw: string) => parseBusinessNumber(raw, { money, optional, min, max, decimals, language });
   // An untouched empty required field is not an error yet; a typed value that cannot be used is.
   const invalid = Number.isNaN(parse(draft)) && (touched || Boolean(draft.trim()));
   return (
@@ -51,7 +54,7 @@ export function BusinessNumberInput({
         focused.current = false;
         setTouched(true);
         const n = parse(draft);
-        if (n === undefined || Number.isFinite(n)) setDraft(formatBusinessNumber(n, money));
+        if (n === undefined || Number.isFinite(n)) setDraft(formatBusinessNumber(n, money, language));
       }}
     />
   );

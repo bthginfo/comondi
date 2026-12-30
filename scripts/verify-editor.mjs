@@ -77,7 +77,11 @@ try {
 
     const marker = `Editorprüfung ${device.name} ${Date.now().toString(36)}.`;
     await step('Überschrift auf der Arbeitsfläche ändern', async () => {
-      await page.goto(new URL('/admin?view=editor&page=home', base).href, { waitUntil: 'networkidle' });
+      // The start page is the one without a slug; a website may have given it another id than "home".
+      const home = original.draft.pages.find(entry => entry.slug === '')?.id ?? 'home';
+      await page.goto(new URL(`/admin?view=editor&page=${encodeURIComponent(home)}`, base).href, {
+        waitUntil: 'networkidle',
+      });
       // The first heading that is edited in place; a website with its own opening may keep the text in a child of
       // the heading, or offer only other texts of the page there.
       await page.locator('.ws-site [contenteditable="true"]').first().waitFor({ state: 'attached', timeout: 30000 });
@@ -89,28 +93,35 @@ try {
       ).first();
       await headline.waitFor({ state: 'visible', timeout: 30000 });
       await headline.scrollIntoViewIfNeeded();
-      await headline.click();
+      await (device.hasTouch ? headline.tap() : headline.click());
       await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.type(marker);
       assert.equal((await headline.textContent()).trim(), marker);
     });
 
     await step('Entwurf speichern', async () => {
-      const save = page.getByRole('button', { name: 'Entwurf speichern' }).first();
+      // A page may carry buttons with the same word ("Bild sichern"), so only the button of the workspace counts.
+      const save = page.getByRole('button', { name: 'Sichern' }).and(page.locator('[data-help="editor-save"]')).first();
       await save.click();
       changed = true;
       await page.getByText('Der Entwurf wurde gespeichert.').first().waitFor({ timeout: 30000 });
+      // Nothing is unsaved any more, so there is nothing left to save.
+      await save.waitFor({ state: 'hidden', timeout: 10000 });
       const state = (await api('bootstrap')).data.state;
       assert.match(JSON.stringify(state.draft.pages.find(entry => entry.slug === '')), new RegExp(marker));
       assert.equal(await publicShows(marker), false, 'Ein gespeicherter Entwurf ist noch nicht öffentlich.');
     });
 
     await step('Prüfen und veröffentlichen', async () => {
-      await page.getByRole('button', { name: 'Veröffentlichen' }).first().click();
+      const publish = page.locator('[data-help="publish-state"]').getByRole('button', { name: 'Veröffentlichen' });
+      await publish.first().click();
       const review = page.getByRole('dialog').filter({ hasText: 'Veröffentlichung prüfen' });
       await review.waitFor({ timeout: 30000 });
-      await review.getByText(marker).first().waitFor({ timeout: 10000 });
+      await review.getByText(marker).first().waitFor({ timeout: 30000 });
       await review.getByRole('button', { name: 'Jetzt veröffentlichen' }).click();
+      // The dialog says that it worked and leads back to the editor.
+      await review.getByText('Jetzt online.').first().waitFor({ timeout: 30000 });
+      await review.getByRole('button', { name: 'Weiter bearbeiten' }).last().click();
       await review.waitFor({ state: 'hidden', timeout: 30000 });
     });
 

@@ -1,19 +1,35 @@
 import { initialBusinessSettings, storedBusinessSettings, type BusinessSettings } from "../business/settings";
 import { defaultDocumentDesign, type DocumentDesign } from "../business/design";
-import { orderBusinessDocument } from "./document";
-import { catalogRuleIssues } from "./pricing";
+import { orderBusinessDocument, orderCancellationDocument } from "./document";
+import { canShip, catalogRuleIssues, pickupIssues, type DeliveryMethod } from "./pricing";
+import {
+  payPalId,
+  paypalAccess,
+  paypalAmountCents,
+  paypalApprovalUrl,
+  paypalOrderPayload,
+  paypalRefundCaptureId,
+  verifiedPayPalUnit,
+  type PayPalRequest,
+  paymentProvider,
+} from "./paypal";
 import { expectedStripeMode, stripeKeyMode } from "./stripe-mode";
 import { outcomeProof } from "../server/analytics/outcome-proof";
 import { createHash, randomUUID } from "node:crypto";
 import type { SiteConfig, SiteSettings, WebsiteContent } from "../types";
+import { languageForSlug } from "../site-languages";
+import { productCopy } from "./route-pages";
 import {
+  abandonedOrder,
   allocatedStock,
   applyPaymentEvent,
+  archiveOrders,
   CommerceError,
   emptyCommerceStore,
   normalizeCart,
   priceCart,
   reserveOrder,
+  restoreOrder,
   signAccess,
   validAccess,
   type CartLine,
@@ -23,12 +39,16 @@ import {
 } from "./model";
 import { assetPath, privateCommerceUrl, validateDigitalBytes, type CommerceAsset } from "./assets";
 import {
+  allowedCheckoutUrl,
   checkoutCartKey,
   commerceSiteOrigin,
   commerceStatusLabel,
   COMMERCE_LIMITS,
+  ORDER_ARCHIVE,
+  type ArchivedOrdersQuery,
   type CheckoutResult,
   type CommerceAdminSnapshot,
+  type CommerceBillingAddress,
   type CommerceConnectionStatus,
   type CommerceInventory,
   type PublicCommerceOrder,
@@ -45,7 +65,17 @@ export interface CommerceDependencies {
   getRecord: <T>(collection: string, id: string) => Promise<T | null>;
   setRecord: (collection: string, id: string, data: unknown) => Promise<void>;
   mutate: (update: (state: CommerceStore) => CommerceStore) => Promise<CommerceStore>;
+  /** Moves orders between the current stock and the archive in one step. */
+  moveOrders: (
+    update: (
+      state: CommerceStore,
+      read: (id: string) => Promise<CommerceOrder | null>,
+    ) => Promise<{ next: CommerceStore; put?: Record<string, CommerceOrder>; remove?: string[] } | null>,
+  ) => Promise<unknown>;
+  findArchived: (requestKey: string) => Promise<CommerceOrder | null>;
+  searchArchived: (query: ArchivedOrdersQuery) => Promise<CommerceOrder[]>;
   stripe: (path: string, body?: URLSearchParams, idempotencyKey?: string) => Promise<ProviderObject>;
+  paypal?: PayPalRequest;
   putAsset: (pathname: string, bytes: Uint8Array, contentType: string, token: string) => Promise<{ url: string }>;
   getAsset: (
     url: string,
@@ -68,11 +98,19 @@ export interface CommerceDependencies {
     tax?: string;
     shipping?: string;
     receiptUrl: string;
+    language?: "en";
+    pickup?: CommerceOrder["pickup"];
+    /** The message that a collected order is ready, instead of the one about the payment. */
+    ready?: { at: string; note?: string };
   }) => Promise<void>;
+  /** Tells the shop owner once about a newly paid order. */
+  notifyOwner?: (order: CommerceOrder) => void;
 }
 function activeInvoiceRulesMissing(config: NonNullable<NonNullable<SiteConfig["modules"]>["commerce"]> | undefined) {
   return !config?.taxRules?.length || config.products.some(p => p.active && !p.taxRuleId);
 }
+/** How long a customer can pay an order; Stripe accepts 30 minutes to 24 hours, PayPal keeps an order for 6. */
+const CHECKOUT_LIFETIME = 3 * 3600000;
 export function createCommerceService(d: CommerceDependencies) {
   const now = d.now ?? Date.now,
     uuid = d.uuid ?? randomUUID;
@@ -86,12 +124,17 @@ export function createCommerceService(d: CommerceDependencies) {
     return value;
   };
   const requestHash = (key: string) => createHash("sha256").update(key).digest("hex");
-  const digest = (cart: CartLine[], country?: string) =>
+  const chosenProvider = () => paymentProvider(env());
+  const digest = (cart: CartLine[], country?: string, method?: DeliveryMethod) =>
     createHash("sha256")
-      .update(checkoutCartKey(normalizeCart(cart), country))
+      .update(checkoutCartKey(normalizeCart(cart), country, method))
       .digest("hex");
-  const statusUrl = (order: CommerceOrder) =>
-    "/checkout/ergebnis?order=" + encodeURIComponent(order.id) + "&key=" + signAccess("order:" + order.id, secret());
+  const statusUrl = (order: Pick<CommerceOrder, "id" | "language">) =>
+    (order.language === "en" ? "/en/checkout/result" : "/checkout/ergebnis") +
+    "?order=" +
+    encodeURIComponent(order.id) +
+    "&key=" +
+    signAccess("order:" + order.id, secret());
   const stateOf = (order: CommerceOrder) =>
     order.status === "pending"
       ? ("open" as const)
@@ -108,10 +151,53 @@ export function createCommerceService(d: CommerceDependencies) {
     canRestart: ["expired", "failed"].includes(order.status),
     ...(url ? { url } : {}),
   });
+  const liveOrder = async (id: string) => (await store()).orders.find(o => o.id === id);
+  // The last look covers an order that came back from the archive between the first two.
+  const findOrder = async (id: string) =>
+    (await liveOrder(id)) ?? (await d.getRecord<CommerceOrder>("commerce-archive", id)) ?? (await liveOrder(id));
+  const missing = () => new CommerceError("Die Bestellung wurde nicht gefunden.", 404, "ORDER_MISSING");
   async function getOrder(id: string) {
-    const order = (await store()).orders.find(o => o.id === id);
-    if (!order) throw new CommerceError("Die Bestellung wurde nicht gefunden.", 404, "ORDER_MISSING");
+    const order = await findOrder(id);
+    if (!order) throw missing();
     return order;
+  }
+  async function findByKey(requestKey: string) {
+    const s = await store();
+    return (
+      s.orders.find(o => o.requestKey === requestKey) ??
+      (s.archived?.count ? ((await d.findArchived(requestKey)) ?? undefined) : undefined)
+    );
+  }
+  /** Changes one order. An archived one returns to the current stock first; the next clean-up archives it again. */
+  async function changeOrder(id: string, update: (state: CommerceStore) => CommerceStore) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!(await liveOrder(id)))
+        await d.moveOrders(async (s, read) => {
+          if (s.orders.some(o => o.id === id)) return null;
+          const order = await read(id);
+          if (!order) throw missing();
+          return { next: restoreOrder(s, order), remove: [id] };
+        });
+      let found = false;
+      const state = await mutate(s => {
+        found = s.orders.some(o => o.id === id);
+        return found ? update(s) : s;
+      });
+      if (found) return state;
+    }
+    throw new CommerceError("Die Bestellung wird gerade geändert. Bitte versuche es erneut.", 409, "ORDER_BUSY");
+  }
+  /** Moves older orders to the archive in portions. */
+  async function archiveOldOrders() {
+    for (let portion = 0; portion < 20; portion++) {
+      let moved = false;
+      await d.moveOrders(async s => {
+        const result = archiveOrders(s, now());
+        moved = !!result;
+        return result;
+      });
+      if (!moved) return;
+    }
   }
   async function commerceConfig() {
     const content = await d.getPublished();
@@ -166,10 +252,9 @@ export function createCommerceService(d: CommerceDependencies) {
         502,
         "PROVIDER_UNAVAILABLE",
       );
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.username || url.password || url.port)
-      throw new CommerceError("Die Checkout-Adresse ist ungültig.", 502, "PROVIDER_UNAVAILABLE");
-    return url.href;
+    const url = allowedCheckoutUrl(value);
+    if (!url) throw new CommerceError("Die Checkout-Adresse ist ungültig.", 502, "PROVIDER_UNAVAILABLE");
+    return url;
   }
   async function recordSession(order: CommerceOrder, session: ProviderObject) {
     checkSession(order, session);
@@ -191,6 +276,7 @@ export function createCommerceService(d: CommerceDependencies) {
     }));
   }
   async function reconcile(order: CommerceOrder) {
+    if (order.paymentProvider === "paypal") return reconcilePayPal(order);
     if (order.status !== "pending" && order.status !== "processing") return order;
     if (!order.stripeSessionId) return order;
     await requireStripeMode(order);
@@ -214,6 +300,15 @@ export function createCommerceService(d: CommerceDependencies) {
       );
     return getOrder(order.id);
   }
+  const downloadGrants = (order: CommerceOrder) =>
+    order.items
+      .filter(i => i.kind === "digital")
+      .map(i => ({
+        id: uuid(),
+        productId: i.productId,
+        expiresAt: new Date(now() + 7 * 86400000).toISOString(),
+        downloads: 0,
+      }));
   async function applySession(
     order: CommerceOrder,
     object: ProviderObject,
@@ -255,36 +350,203 @@ export function createCommerceService(d: CommerceDependencies) {
       email,
       billing,
       shipping: object.collected_information?.shipping_details ?? object.shipping_details,
-      grants:
-        type === "paid"
-          ? order.items
-              .filter(i => i.kind === "digital")
-              .map(i => ({
-                id: uuid(),
-                productId: i.productId,
-                expiresAt: new Date(now() + 7 * 86400000).toISOString(),
-                downloads: 0,
-              }))
-          : undefined,
+      grants: type === "paid" ? downloadGrants(order) : undefined,
     };
-    await mutate(s => applyPaymentEvent(s, verified, now()));
+    await changeOrder(order.id, s => applyPaymentEvent(s, verified, now()));
+    if (type === "paid") await announceOrder(order.id);
     await attemptOrderMail(order.id);
   }
-  async function ensureSession(order: CommerceOrder) {
-    if (order.stripeSessionId) return reconcile(order);
-    if (!order.checkoutRequest) {
-      if (Date.parse(order.expiresAt) <= now()) {
-        await mutate(s =>
-          applyPaymentEvent(s, { id: "local-expired:" + order.id, type: "expired", orderId: order.id }, now()),
-        );
-        return getOrder(order.id);
-      }
+  /** Repeated and concurrent payment confirmations reach this too; only the one that claims the notice sends it. */
+  async function announceOrder(id: string) {
+    if (!d.notifyOwner || (await getOrder(id)).ownerNotice !== "pending") return;
+    const claim = uuid();
+    const state = await mutate(s => ({
+      ...s,
+      orders: s.orders.map(o => (o.id === id && o.ownerNotice === "pending" ? { ...o, ownerNotice: claim } : o)),
+    }));
+    const order = state.orders.find(o => o.id === id && o.ownerNotice === claim);
+    if (order) d.notifyOwner(order);
+  }
+  async function expireAbandoned(order: CommerceOrder) {
+    await mutate(s => ({
+      ...s,
+      orders: s.orders.map(o =>
+        o.id === order.id && abandonedOrder(o, now()) ? { ...o, status: "expired", checkoutRequest: undefined } : o,
+      ),
+    }));
+    return getOrder(order.id);
+  }
+  async function payPal(order: CommerceOrder) {
+    const mode = expectedStripeMode(env(), (await d.getSettings()).siteUrl);
+    if (order.paymentMode !== mode)
+      throw new CommerceError(
+        "Diese Bestellung gehört zu einer anderen Zahlungsumgebung.",
+        409,
+        "PAYMENT_MODE_MISMATCH",
+      );
+    if (!d.paypal || !paypalAccess(env(), mode))
+      throw new CommerceError(
+        "Das PayPal-Händlerkonto ist für diese Umgebung noch nicht verbunden.",
+        503,
+        "CHECKOUT_UNCONFIGURED",
+      );
+    const { paypal } = d;
+    return { mode, paypal: (path: string, body?: unknown, key?: string) => paypal(mode, path, body, key) };
+  }
+  const failPayPal = async (order: CommerceOrder, reason: "voided" | "declined" | "unanswered") => {
+    await mutate(s =>
+      applyPaymentEvent(s, { id: "paypal-" + reason + ":" + order.id, type: "failed", orderId: order.id }, now()),
+    );
+    return getOrder(order.id);
+  };
+  async function ensurePayPalOrder(order: CommerceOrder) {
+    if (abandonedOrder(order, now())) return expireAbandoned(order);
+    if (order.paypalOrderId) return reconcilePayPal(order);
+    if (!order.checkoutRequest)
       throw new CommerceError(
         "Diese ältere Kasse kann nicht sicher fortgesetzt werden. Bitte kontaktiere den Shop mit der Bestellnummer.",
         409,
         "RECONCILIATION_REQUIRED",
       );
+    try {
+      const { mode, paypal } = await payPal(order);
+      // PayPal answers a repeated request with the same number with the order it opened the first time.
+      const payment = await paypal("/v2/checkout/orders", JSON.parse(order.checkoutRequest), order.id);
+      verifiedPayPalUnit(order, payment);
+      const url = paypalApprovalUrl(payment, mode);
+      await mutate(s => ({
+        ...s,
+        orders: s.orders.map(o =>
+          o.id === order.id && o.status === "pending" && !o.paypalOrderId
+            ? { ...o, paypalOrderId: payment.id, checkoutUrl: url }
+            : o,
+        ),
+      }));
+    } catch (error) {
+      const refused =
+        error instanceof CommerceError && ["CHECKOUT_PROVIDER_REJECTED", "CHECKOUT_UNCONFIGURED"].includes(error.code);
+      if (!refused) throw error;
+      // The customer has no link yet, so nobody can pay this order and its stock is free again.
+      await mutate(s => ({
+        ...s,
+        orders: s.orders.map(o =>
+          o.id === order.id && o.status === "pending" && !o.paypalOrderId
+            ? { ...o, status: "failed", checkoutFailure: "provider-rejected", checkoutRequest: undefined }
+            : o,
+        ),
+      }));
     }
+    return getOrder(order.id);
+  }
+  /** Takes over what PayPal says about the payment of an order. Returns false as long as there is none. */
+  async function applyPayPalCapture(order: CommerceOrder, payment: ProviderObject) {
+    const unit = verifiedPayPalUnit(order, payment);
+    const captures: ProviderObject[] = Array.isArray(unit.payments?.captures) ? unit.payments.captures : [];
+    const refused = ["DECLINED", "FAILED"];
+    const valid = captures.filter(entry => !refused.includes(entry.status));
+    const capture = valid[0] ?? captures.at(-1);
+    if (!capture) return false;
+    const country = unit.shipping?.address?.country_code;
+    if (
+      valid.length > 1 ||
+      !payPalId(capture.id) ||
+      paypalAmountCents(capture.amount) !== order.totalCents ||
+      (order.shippingCountry && country && country !== order.shippingCountry)
+    )
+      throw new CommerceError(
+        "Betrag, Währung oder Lieferland der PayPal-Zahlung stimmen nicht überein.",
+        409,
+        "PAYMENT_MISMATCH",
+      );
+    const type = refused.includes(capture.status)
+      ? "failed"
+      : capture.status === "PENDING"
+        ? "processing"
+        : ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(capture.status)
+          ? "paid"
+          : undefined;
+    if (!type) return false;
+    const payer = payment.payment_source?.paypal ?? payment.payer ?? {};
+    const address = payer.email_address ?? payment.payer?.email_address;
+    const name = [payer.name?.given_name, payer.name?.surname]
+      .filter(part => typeof part === "string")
+      .join(" ")
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .slice(0, 200)
+      .trim();
+    const identity = { orderId: order.id, paypalOrderId: payment.id, paypalCaptureId: capture.id, currency: "EUR" };
+    const event: VerifiedPaymentEvent = {
+      ...identity,
+      id: "paypal:" + capture.id + ":" + type,
+      type,
+      amountCents: order.totalCents,
+      email:
+        typeof address === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? address.slice(0, 254) : undefined,
+      // Without a delivery address, the name of the payer tells the shop who comes to collect the order.
+      shipping: unit.shipping ?? (name ? { name } : undefined),
+      grants: type === "paid" ? downloadGrants(order) : undefined,
+    };
+    await changeOrder(order.id, s => {
+      const next = applyPaymentEvent(s, event, now());
+      if (capture.status !== "REFUNDED") return next;
+      const refund = { ...identity, type: "refunded" as const, refundedCents: order.totalCents };
+      return applyPaymentEvent(next, { ...refund, id: "paypal:" + capture.id + ":refunded" }, now());
+    });
+    if (type === "paid") await announceOrder(order.id);
+    await attemptOrderMail(order.id);
+    return true;
+  }
+  /** Asks PayPal for the state of an order and takes the money once the customer has agreed to the payment. */
+  async function reconcilePayPal(order: CommerceOrder): Promise<CommerceOrder> {
+    if (!["pending", "processing"].includes(order.status) || !order.paypalOrderId) return order;
+    if (abandonedOrder(order, now())) return expireAbandoned(order);
+    const { paypal } = await payPal(order);
+    const path = "/v2/checkout/orders/" + encodeURIComponent(order.paypalOrderId);
+    const payment = await paypal(path);
+    if (await applyPayPalCapture(order, payment)) return getOrder(order.id);
+    if (payment.status === "VOIDED") return failPayPal(order, "voided");
+    const started = order.paypalCaptureStartedAt ? now() - Date.parse(order.paypalCaptureStartedAt) : 0;
+    // Long after the attempt PayPal still knows of no payment, so it never took place.
+    if (started >= CHECKOUT_LIFETIME) return failPayPal(order, "unanswered");
+    if (payment.status !== "APPROVED") return order;
+    if (order.shippingCountry && payment.purchase_units[0].shipping?.address?.country_code !== order.shippingCountry)
+      throw new CommerceError(
+        "Das Lieferland bei PayPal weicht vom Warenkorb ab. Bitte beende diese Kasse und wähle im Warenkorb das richtige Land. Es wurde nichts abgebucht.",
+        409,
+        "PAYMENT_SHIPPING_MISMATCH",
+      );
+    // From here on the order can neither expire nor be cancelled until PayPal has answered.
+    const state = await mutate(s => ({
+      ...s,
+      orders: s.orders.map(o =>
+        o.id === order.id && o.status === "pending" && !abandonedOrder(o, now())
+          ? { ...o, status: "processing", paypalCaptureStartedAt: new Date(now()).toISOString() }
+          : o,
+      ),
+    }));
+    const current = state.orders.find(o => o.id === order.id);
+    if (current?.status !== "processing" || current.paypalCaptureId) return getOrder(order.id);
+    let declined = false;
+    try {
+      // The same number for every repetition: PayPal then takes the money once.
+      await paypal(path + "/capture", {}, "capture-" + requestHash("paypal-capture:" + order.id).slice(0, 28));
+    } catch (error) {
+      if (!(error instanceof CommerceError) || error.code !== "PAYPAL_DECLINED") throw error;
+      declined = true;
+    }
+    const captured = await applyPayPalCapture(current, await paypal(path));
+    return declined && !captured ? failPayPal(order, "declined") : getOrder(order.id);
+  }
+  async function ensureSession(order: CommerceOrder) {
+    if (order.paymentProvider === "paypal") return ensurePayPalOrder(order);
+    if (order.stripeSessionId) return reconcile(order);
+    if (abandonedOrder(order, now())) return expireAbandoned(order);
+    if (!order.checkoutRequest)
+      throw new CommerceError(
+        "Diese ältere Kasse kann nicht sicher fortgesetzt werden. Bitte kontaktiere den Shop mit der Bestellnummer.",
+        409,
+        "RECONCILIATION_REQUIRED",
+      );
     // Stripe retains idempotency results for at least 24 h. Never recreate an ambiguous older request.
     if (order.checkoutAttemptedAt && now() - Date.parse(order.checkoutAttemptedAt) >= 23 * 3600000)
       throw new CommerceError(
@@ -328,7 +590,13 @@ export function createCommerceService(d: CommerceDependencies) {
         ...s,
         orders: s.orders.map(o =>
           o.id === order.id && o.status === "pending" && !o.stripeSessionId && o.checkoutFirstAttempt === attempt
-            ? { ...o, status: "failed", checkoutFailure: "provider-rejected", checkoutFirstAttempt: undefined }
+            ? {
+                ...o,
+                status: "failed",
+                checkoutFailure: "provider-rejected",
+                checkoutFirstAttempt: undefined,
+                checkoutRequest: undefined,
+              }
             : o,
         ),
       }));
@@ -339,7 +607,19 @@ export function createCommerceService(d: CommerceDependencies) {
     await recordSession(order, session);
     return session.status === "open" ? getOrder(order.id) : reconcile(await getOrder(order.id));
   }
+  /** Ends an unpaid PayPal order. Afterwards this server no longer takes the money, even if the customer agrees. */
+  async function endPayPal(id: string) {
+    await mutate(s => ({
+      ...s,
+      orders: s.orders.map(o =>
+        o.id === id && o.status === "pending" ? { ...o, status: "expired", checkoutRequest: undefined } : o,
+      ),
+    }));
+    return getOrder(id);
+  }
   async function releaseAttempt(order: CommerceOrder) {
+    if (order.paymentProvider === "paypal")
+      return order.status === "pending" ? endPayPal(order.id) : reconcilePayPal(order);
     if (order.status === "pending") order = await ensureSession(order);
     if (order.status === "pending" && order.stripeSessionId) {
       try {
@@ -371,6 +651,25 @@ export function createCommerceService(d: CommerceDependencies) {
         available: p.stock === undefined ? undefined : Math.max(0, p.stock - allocated),
       };
     });
+  }
+  const adminOrders = (orders: CommerceOrder[]) =>
+    orders.map(
+      ({
+        requestKey: _k,
+        requestDigest: _d,
+        checkoutUrl: _u,
+        checkoutRequest: _r,
+        checkoutFirstAttempt: _first,
+        ...o
+      }) => ({
+        ...o,
+        refundedCents: o.refundedCents ?? (o.status === "refunded" ? o.totalCents : 0),
+        refundStatus: o.refundStatus ?? (o.status === "refunded" ? "full" : "none"),
+      }),
+    ) as CommerceOrder[];
+  async function archivedOrders(query: Omit<ArchivedOrdersQuery, "limit">) {
+    const orders = await d.searchArchived({ ...query, limit: ORDER_ARCHIVE.page + 1 });
+    return { orders: adminOrders(orders.slice(0, ORDER_ARCHIVE.page)), more: orders.length > ORDER_ARCHIVE.page };
   }
   async function adminSnapshot(): Promise<CommerceAdminSnapshot> {
     const [published, draft, settings, s] = await Promise.all([
@@ -413,7 +712,12 @@ export function createCommerceService(d: CommerceDependencies) {
     const origin = commerceSiteOrigin(settings.siteUrl, local);
     const expectedMode = expectedStripeMode(e, settings.siteUrl),
       configuredMode = stripeKeyMode(e.STRIPE_SECRET_KEY),
-      modeMatches = expectedMode === configuredMode;
+      provider = chosenProvider(),
+      viaPayPal = provider === "paypal",
+      paypalKeys = paypalAccess(e, expectedMode),
+      modeMatches = viaPayPal ? Boolean(d.paypal && paypalKeys) : expectedMode === configuredMode,
+      webhook = Boolean(viaPayPal ? paypalKeys?.webhookId : e.STRIPE_WEBHOOK_SECRET);
+    const missingPickup = config ? pickupIssues(config) : [];
     const missingAssets = await Promise.all(
       active
         .filter(p => p.kind === "digital")
@@ -440,25 +744,37 @@ export function createCommerceService(d: CommerceDependencies) {
         required: true,
       },
       {
-        id: "stripe",
-        label: "Stripe-Zugang",
+        id: viaPayPal ? "paypal-account" : "stripe",
+        label: viaPayPal ? "PayPal-Händlerkonto" : "Stripe-Zugang",
         state: modeMatches ? "unverified" : "missing",
-        detail: modeMatches
-          ? expectedMode === "live"
-            ? "Ein Live-Schlüssel ist hinterlegt. Prüfen Sie die Zahlungsarten und den Webhook mit dem eigenen Händlerkonto."
-            : "Die isolierte Testumgebung verwendet Stripe im Testmodus."
-          : expectedMode === "live"
-            ? "Für den veröffentlichten Shop ist ein eigener Stripe-Live-Schlüssel erforderlich."
-            : "Für diese Testumgebung ist ein Stripe-Testschlüssel erforderlich.",
+        detail: viaPayPal
+          ? modeMatches
+            ? expectedMode === "live"
+              ? "Der echte PayPal-Zugang ist hinterlegt. Ein kleiner Kauf mit Erstattung prüft auch die Rückmeldung."
+              : "Der PayPal-Testzugang ist hinterlegt. Prüfen Sie Kasse und Zahlungsbestätigung mit einem Testkauf."
+            : expectedMode === "live"
+              ? "Client-ID und Secret des eigenen PayPal-Geschäftskontos für echte Zahlungen fehlen noch."
+              : "Client-ID und Secret eines eigenen PayPal-Sandbox-Kontos fehlen noch."
+          : modeMatches
+            ? expectedMode === "live"
+              ? "Ein Live-Schlüssel ist hinterlegt. Prüfen Sie die Zahlungsarten und den Webhook mit dem eigenen Händlerkonto."
+              : "Die isolierte Testumgebung verwendet Stripe im Testmodus."
+            : expectedMode === "live"
+              ? "Für den veröffentlichten Shop ist ein eigener Stripe-Live-Schlüssel erforderlich."
+              : "Für diese Testumgebung ist ein Stripe-Testschlüssel erforderlich.",
         required: true,
       },
       {
         id: "webhook",
         label: "Zahlungsbestätigung",
-        state: e.STRIPE_WEBHOOK_SECRET ? "unverified" : "missing",
-        detail: e.STRIPE_WEBHOOK_SECRET
-          ? "Webhook-Geheimnis hinterlegt; Zustellung und richtige Ereignisse im eigenen Stripe-Testmodus prüfen."
-          : "Die automatische Zahlungsbestätigung durch die Websitebetreuung mit dem eigenen Stripe-Konto verbinden lassen.",
+        state: webhook ? "unverified" : "missing",
+        detail: viaPayPal
+          ? webhook
+            ? "Die PayPal-Webhook-ID ist hinterlegt. Ein Testkauf zeigt, ob die Rückmeldungen ankommen."
+            : "Den PayPal-Webhook für Zahlungen und Erstattungen durch die Websitebetreuung verbinden lassen."
+          : webhook
+            ? "Webhook-Geheimnis hinterlegt; Zustellung und richtige Ereignisse im eigenen Stripe-Testmodus prüfen."
+            : "Die automatische Zahlungsbestätigung durch die Websitebetreuung mit dem eigenen Stripe-Konto verbinden lassen.",
         required: true,
       },
       {
@@ -499,13 +815,16 @@ export function createCommerceService(d: CommerceDependencies) {
         id: "shipping",
         label: "Versandländer",
         state:
-          !active.some(p => p.kind === "physical") ||
-          (config?.shippingZones?.length
-            ? config.shippingZones.some(z => z.active && z.countries.length > 0)
-            : shippingCountries().length)
+          !missingPickup.length &&
+          (!active.some(canShip) ||
+            (config?.shippingZones?.length
+              ? config.shippingZones.some(z => z.active && z.countries.length > 0)
+              : viaPayPal
+                ? shippingCountries().length === 1
+                : shippingCountries().length))
             ? "ready"
             : "missing",
-        detail: "Liefergebiete, Länder und Versandpreise verwalten Sie unter Shop → Versand.",
+        detail: missingPickup[0] ?? "Liefergebiete, Länder und Versandpreise verwalten Sie unter Shop → Versand.",
         required: active.some(p => p.kind === "physical"),
       },
       {
@@ -552,22 +871,28 @@ export function createCommerceService(d: CommerceDependencies) {
           : "E-Mail-Versand unter Einstellungen einrichten. Bestellungen bleiben auch ohne Mail gespeichert.",
         required: false,
       },
-      {
-        id: "paypal",
-        label: "PayPal über Stripe",
-        state: e.STRIPE_PAYPAL_ENABLED === "1" ? "unverified" : "off",
-        detail:
-          e.STRIPE_PAYPAL_ENABLED === "1"
-            ? "PayPal wird angefordert. Verfügbarkeit im eigenen Stripe-Händlerkonto und Sandboxkauf müssen noch geprüft sein."
-            : "Optional: PayPal im eigenen Stripe-Konto aktivieren und durch die Websitebetreuung verbinden lassen.",
-        required: false,
-      },
+      ...(viaPayPal
+        ? []
+        : [
+            {
+              id: "paypal",
+              label: "PayPal über Stripe",
+              state: e.STRIPE_PAYPAL_ENABLED === "1" ? "unverified" : "off",
+              detail:
+                e.STRIPE_PAYPAL_ENABLED === "1"
+                  ? "PayPal wird angefordert. Verfügbarkeit im eigenen Stripe-Händlerkonto und Sandboxkauf müssen noch geprüft sein."
+                  : "Optional: PayPal im eigenen Stripe-Konto aktivieren und durch die Websitebetreuung verbinden lassen.",
+              required: false,
+            } as const,
+          ]),
     ];
     const checkout = checks.filter(c => c.required).every(c => c.state === "ready" || c.state === "unverified");
+    const paypal = viaPayPal ? modeMatches : e.STRIPE_PAYPAL_ENABLED === "1";
     const connection: CommerceConnectionStatus = {
+      provider,
       checkout,
-      card: modeMatches,
-      paypal: e.STRIPE_PAYPAL_ENABLED === "1",
+      card: !viaPayPal && modeMatches,
+      paypal,
       privateDownloads: !!e.PRIVATE_COMMERCE_BLOB_READ_WRITE_TOKEN,
       message: checkout
         ? "Die technischen Angaben sind vorhanden. Das bestätigt keine Händlerfreigabe oder erfolgreiche Testzahlung."
@@ -575,24 +900,12 @@ export function createCommerceService(d: CommerceDependencies) {
       salesEnabled: config?.enabled === true,
       draftEnabled: draft.modules?.commerce?.enabled === true,
       mailReady: !!(settings.smtp.enabled && settings.smtp.host && settings.smtp.from),
-      paypalStatus: e.STRIPE_PAYPAL_ENABLED === "1" ? "unverified" : "off",
+      paypalStatus: paypal ? "unverified" : "off",
       checks,
     };
     return {
-      orders: s.orders.map(
-        ({
-          requestKey: _k,
-          requestDigest: _d,
-          checkoutUrl: _u,
-          checkoutRequest: _r,
-          checkoutFirstAttempt: _first,
-          ...o
-        }) => ({
-          ...o,
-          refundedCents: o.refundedCents ?? (o.status === "refunded" ? o.totalCents : 0),
-          refundStatus: o.refundStatus ?? (o.status === "refunded" ? "full" : "none"),
-        }),
-      ) as CommerceOrder[],
+      orders: adminOrders(s.orders),
+      archivedOrders: s.archived?.count ?? 0,
       connection,
       assets,
       inventory: await inventory(products),
@@ -608,12 +921,19 @@ export function createCommerceService(d: CommerceDependencies) {
       ),
     ];
   }
+  const billingOf = ({ name, street, postalCode, city, country }: CommerceBillingAddress) => ({
+    name,
+    address: [street, postalCode + " " + city, country].join("\n"),
+  });
   async function createCheckout(
     cart: CartLine[],
     key: string,
     previousKey?: string,
     previousKeys: string[] = [],
     country?: string,
+    language?: "de" | "en",
+    method: DeliveryMethod = "shipping",
+    billing?: CommerceBillingAddress,
   ): Promise<CheckoutResult> {
     const ancestors = [...new Set([...(previousKey ? [previousKey] : []), ...previousKeys])].filter(
       ancestor => ancestor !== key,
@@ -627,8 +947,8 @@ export function createCommerceService(d: CommerceDependencies) {
     if (ancestors.some(ancestor => !/^[a-zA-Z0-9_-]{16,100}$/.test(ancestor)))
       throw new CommerceError("Ein früherer Bestellzugang konnte nicht geprüft werden.", 400, "ATTEMPT_INVALID");
     const requestKey = requestHash(key),
-      requestDigest = digest(cart, country);
-    let order = (await store()).orders.find(o => o.requestKey === requestKey);
+      requestDigest = digest(cart, country, method);
+    let order = await findByKey(requestKey);
     if (order) {
       if (order.requestDigest !== requestDigest)
         throw new CommerceError(
@@ -636,6 +956,15 @@ export function createCommerceService(d: CommerceDependencies) {
           409,
           "ATTEMPT_CART_MISMATCH",
         );
+      if (order.status === "pending" && order.paymentProvider === "paypal" && billing) {
+        // The customer went back and corrected the address before paying.
+        const address = billingOf(billing);
+        await mutate(s => ({
+          ...s,
+          orders: s.orders.map(o => (o.id === order!.id && o.status === "pending" ? { ...o, billing: address } : o)),
+        }));
+        order = await getOrder(order.id);
+      }
       if (order.status === "pending") order = await ensureSession(order);
       else if (order.status === "processing") order = await reconcile(order);
       return result(order, order.status === "pending" ? checkoutUrl(order.checkoutUrl) : undefined);
@@ -653,7 +982,23 @@ export function createCommerceService(d: CommerceDependencies) {
       );
     secret();
     if (country && !/^[A-Z]{2}$/.test(country)) throw new CommerceError("Bitte ein gültiges Lieferland wählen.");
-    const priced = priceCart(config, cart, country);
+    const provider = chosenProvider(),
+      priced = priceCart(config, cart, country, method);
+    // The order keeps the note in the language the customer read.
+    if (priced.pickup) {
+      const { place, note, noteEn } = priced.pickup,
+        text = ((language === "en" && noteEn) || note)?.trim();
+      priced.pickup = { place, ...(text ? { note: text } : {}) };
+    }
+    // Payment page, order page, mail and invoice name the products in the language the customer read.
+    if (language === "en")
+      priced.items = priced.items.map(item => ({
+        ...item,
+        title: productCopy(
+          config.products.find(product => product.id === item.productId)!,
+          "en",
+        ).title,
+      }));
     const settings = await d.getSettings();
     const base = commerceSiteOrigin(settings.siteUrl, env().NODE_ENV !== "production");
     if (!base)
@@ -677,6 +1022,8 @@ export function createCommerceService(d: CommerceDependencies) {
         503,
         "TAX_UNCONFIGURED",
       );
+    const billed = provider === "paypal" && businessSettings.invoiceEnabled;
+    if (billed && !billing) throw new CommerceError("Bitte ergänze deine Rechnungsanschrift.", 422, "BILLING_REQUIRED");
     const designId = createHash("sha256").update(JSON.stringify(businessSettings.design)).digest("hex");
     if (!(await d.getRecord("business-designs", designId)))
       await d.setRecord("business-designs", designId, businessSettings.design);
@@ -685,7 +1032,7 @@ export function createCommerceService(d: CommerceDependencies) {
     // retired its predecessor. Retain and resolve every known ancestor, newest
     // first; a completed/processing payment stops replacement immediately.
     for (const ancestor of ancestors) {
-      const old = (await store()).orders.find(o => o.requestKey === requestHash(ancestor));
+      const old = await findByKey(requestHash(ancestor));
       if (old) {
         const released = await releaseAttempt(old);
         if (!["expired", "failed"].includes(released.status)) return result(released);
@@ -693,15 +1040,32 @@ export function createCommerceService(d: CommerceDependencies) {
     }
     const instant = now();
     const id = uuid();
-    const access = signAccess("order:" + id, secret());
-    // Omit expires_at: Stripe's 24-hour default keeps an identical retry valid after a network timeout.
+    const english = language === "en" ? { language } : {};
+    const resultUrl = base + statusUrl({ id, ...english });
+    // An unpaid checkout reserves its stock, so it ends after three hours instead of Stripe's 24. The time is part of the
+    // stored request: a retry repeats it unchanged and gets the first answer back. If the first request never arrived,
+    // Stripe refuses a retry shortly before the end, and the customer starts a new checkout.
+    const expiresAt = instant + CHECKOUT_LIFETIME;
+    const shipped = !priced.pickup && priced.items.some(i => i.kind === "physical");
+    // Without delivery areas the shop ships to the countries of its environment, as it did before there were any.
+    const countries = !shipped
+      ? []
+      : config.shippingZones?.length
+        ? country
+          ? [country]
+          : []
+        : shippingCountries().filter(entry => !country || entry === country);
+    // PayPal cannot limit the countries it offers, so the order needs one country to compare the address with.
+    if (shipped && (!countries.length || (provider === "paypal" && countries.length > 1)))
+      throw new CommerceError("Die Versandländer sind nicht eingerichtet.", 503, "CHECKOUT_UNCONFIGURED");
     const form = new URLSearchParams({
       mode: "payment",
       client_reference_id: id,
+      expires_at: String(Math.floor(expiresAt / 1000)),
       "metadata[orderId]": id,
       "payment_intent_data[metadata][orderId]": id,
-      success_url: base + "/checkout/ergebnis?order=" + id + "&key=" + access,
-      cancel_url: base + "/checkout/ergebnis?order=" + id + "&key=" + access + "&canceled=1",
+      success_url: resultUrl,
+      cancel_url: resultUrl + "&canceled=1",
       "payment_method_types[0]": "card",
       billing_address_collection: "required",
     });
@@ -713,35 +1077,32 @@ export function createCommerceService(d: CommerceDependencies) {
       form.set(prefix + "[price_data][product_data][name]", line.title + (line.variant ? " - " + line.variant : ""));
       form.set(prefix + "[quantity]", String(line.quantity));
     });
-    if (priced.items.some(i => i.kind === "physical")) {
-      const countries = config.shippingZones?.length
-        ? country
-          ? [country]
-          : []
-        : country
-          ? shippingCountries().includes(country)
-            ? [country]
-            : []
-          : shippingCountries();
-      if (!countries.length)
-        throw new CommerceError("Die Versandländer sind nicht eingerichtet.", 503, "CHECKOUT_UNCONFIGURED");
+    if (shipped) {
       countries.forEach((country, index) =>
         form.set("shipping_address_collection[allowed_countries][" + index + "]", country),
       );
       form.set("shipping_options[0][shipping_rate_data][type]", "fixed_amount");
       form.set("shipping_options[0][shipping_rate_data][fixed_amount][amount]", String(priced.shippingCents));
       form.set("shipping_options[0][shipping_rate_data][fixed_amount][currency]", "eur");
-      form.set("shipping_options[0][shipping_rate_data][display_name]", "Versand");
+      form.set("shipping_options[0][shipping_rate_data][display_name]", language === "en" ? "Shipping" : "Versand");
     }
     const proposed: CommerceOrder = {
       id,
       requestKey,
       requestDigest,
       createdAt: new Date(instant).toISOString(),
-      expiresAt: new Date(instant + 24 * 3600000).toISOString(),
+      expiresAt: new Date(expiresAt).toISOString(),
       status: "pending",
       ...priced,
+      ...english,
       business,
+      ...(provider === "paypal"
+        ? {
+            paymentProvider: provider,
+            ...(shipped ? { shippingCountry: countries[0] } : {}),
+            ...(billed && billing ? { billing: billingOf(billing) } : {}),
+          }
+        : {}),
       paymentMode: expectedStripeMode(env(), settings.siteUrl),
       checkoutRequest: form.toString(),
       fulfillment: "pending",
@@ -750,6 +1111,13 @@ export function createCommerceService(d: CommerceDependencies) {
       refundedCents: 0,
       refundStatus: "none",
     };
+    if (provider === "paypal")
+      proposed.checkoutRequest = JSON.stringify(
+        paypalOrderPayload(proposed, resultUrl + "&returned=1", resultUrl + "&canceled=1"),
+      );
+    // The daily clean-up archives. Without it the shop still never runs full.
+    if ((await store()).orders.length > ORDER_ARCHIVE.keepUnfinished + ORDER_ARCHIVE.batch)
+      await archiveOldOrders().catch(error => console.error("Order archive failed", error));
     const saved = await mutate(s => reserveOrder(s, proposed, now()));
     order = saved.orders.find(o => o.requestKey === requestKey)!;
     order = await ensureSession(order);
@@ -784,12 +1152,17 @@ export function createCommerceService(d: CommerceDependencies) {
         orderId = (await d.stripe("payment_intents/" + encodeURIComponent(paymentIntent))).metadata?.orderId;
     }
     if (typeof orderId !== "string") return;
-    const current = (await store()).orders.find(order => order.id === orderId);
-    if (!current || (current.paymentMode && event.livemode !== (current.paymentMode === "live"))) return;
+    const current = await findOrder(orderId);
+    if (
+      !current ||
+      current.paymentProvider === "paypal" ||
+      (current.paymentMode && event.livemode !== (current.paymentMode === "live"))
+    )
+      return;
     if (type === "refunded") {
       if (object.amount !== current.totalCents || String(object.currency).toUpperCase() !== current.currency)
         throw new CommerceError("Die Erstattung passt nicht zur Bestellung.", 409, "PAYMENT_MISMATCH");
-      await mutate(s =>
+      await changeOrder(orderId, s =>
         applyPaymentEvent(
           s,
           {
@@ -809,25 +1182,143 @@ export function createCommerceService(d: CommerceDependencies) {
       await applySession(current, object, type, event.id);
     }
   }
+  async function handlePayPalEvent(
+    event: { id: string; event_type: string; resource: ProviderObject },
+    signature: {
+      auth_algo: string;
+      cert_url: string;
+      transmission_id: string;
+      transmission_sig: string;
+      transmission_time: string;
+    },
+    body: string,
+  ) {
+    const mode = expectedStripeMode(env(), (await d.getSettings()).siteUrl);
+    const webhookId = paypalAccess(env(), mode)?.webhookId;
+    if (!d.paypal || !webhookId)
+      throw new CommerceError("Der PayPal-Webhook ist noch nicht verbunden.", 503, "CHECKOUT_UNCONFIGURED");
+    // The signature covers the notice character by character, so it goes back exactly as it arrived. A parsed and
+    // rebuilt copy is a different text, and PayPal rejects it.
+    const check = await d.paypal(
+      mode,
+      "/v1/notifications/verify-webhook-signature",
+      JSON.stringify({ ...signature, webhook_id: webhookId }).slice(0, -1) + ',"webhook_event":' + body + "}",
+    );
+    if (check.verification_status !== "SUCCESS")
+      throw new CommerceError("Die PayPal-Signatur ist ungültig.", 400, "PAYMENT_SIGNATURE_INVALID");
+    const { event_type: kind, resource } = event;
+    const approved = kind === "CHECKOUT.ORDER.APPROVED",
+      refunded = kind === "PAYMENT.CAPTURE.REFUNDED",
+      reversed = kind === "PAYMENT.CAPTURE.REVERSED";
+    // A refund names its payment; a payment that was taken back is reported in either form.
+    const captureId = approved
+      ? undefined
+      : refunded || reversed
+        ? (paypalRefundCaptureId(resource) ?? (reversed ? resource.id : undefined))
+        : resource.id;
+    const payPalOrder = approved ? resource.id : resource.supplementary_data?.related_ids?.order_id;
+    const live = (await store()).orders.find(
+      o =>
+        (payPalId(payPalOrder) && o.paypalOrderId === payPalOrder) ||
+        (payPalId(captureId) && o.paypalCaptureId === captureId),
+    );
+    let ownId = live?.id ?? resource.custom_id ?? resource.purchase_units?.[0]?.custom_id;
+    if (!ownId && (refunded || reversed) && payPalId(captureId))
+      ownId = (await d.paypal(mode, "/v2/payments/captures/" + captureId)).custom_id;
+    const order = typeof ownId === "string" ? await findOrder(ownId) : undefined;
+    // The merchant account may also take payments that have nothing to do with this shop.
+    if (!order || order.paymentProvider !== "paypal" || order.paymentMode !== mode || !order.paypalOrderId) return;
+    if (approved) {
+      if (resource.id !== order.paypalOrderId) return;
+      try {
+        await reconcilePayPal(order);
+      } catch (error) {
+        // The customer sees this on the order page. Repeating the notice would not change it.
+        if (!(error instanceof CommerceError) || error.code !== "PAYMENT_SHIPPING_MISMATCH") throw error;
+      }
+      return;
+    }
+    if (!payPalId(captureId)) throw new CommerceError("Die PayPal-Meldung ist unvollständig.", 400, "PAYMENT_MISMATCH");
+    const orderPath = "/v2/checkout/orders/" + encodeURIComponent(order.paypalOrderId);
+    if (!refunded && !reversed) {
+      if (["paid", "refunded"].includes(order.status)) return;
+      if (await applyPayPalCapture(order, await d.paypal(mode, orderPath))) return;
+      if (["PAYMENT.CAPTURE.DECLINED", "PAYMENT.CAPTURE.DENIED"].includes(kind)) await failPayPal(order, "declined");
+      else
+        throw new CommerceError(
+          "Der PayPal-Status konnte noch nicht bestätigt werden. Bitte öffne dieselbe Bestellung erneut.",
+          502,
+          "PROVIDER_UNAVAILABLE",
+        );
+      return;
+    }
+    if (order.paypalCaptureId !== captureId || !["paid", "refunded"].includes(order.status)) {
+      // The refund arrived before the payment. Both are taken over from the order at PayPal.
+      const payment = await d.paypal(mode, orderPath);
+      const captures = verifiedPayPalUnit(order, payment).payments?.captures;
+      if (!Array.isArray(captures) || !captures.some(entry => entry.id === captureId))
+        throw new CommerceError("Die PayPal-Erstattung konnte nicht zugeordnet werden.", 409, "PAYMENT_MISMATCH");
+      await applyPayPalCapture(order, payment);
+    }
+    let refundedCents = paypalAmountCents(resource.amount);
+    if (refunded) {
+      if (!payPalId(resource.id))
+        throw new CommerceError("Die PayPal-Erstattung ist ungültig.", 400, "PAYMENT_MISMATCH");
+      const detail = await d.paypal(mode, "/v2/payments/refunds/" + resource.id);
+      if (detail.id !== resource.id || paypalRefundCaptureId(detail) !== captureId)
+        throw new CommerceError("Die PayPal-Erstattung gehört zu einer anderen Zahlung.", 409, "PAYMENT_MISMATCH");
+      if (["CANCELLED", "FAILED"].includes(detail.status)) return;
+      if (detail.status !== "COMPLETED")
+        throw new CommerceError("Die PayPal-Erstattung ist noch nicht abgeschlossen.", 502, "PROVIDER_UNAVAILABLE");
+      refundedCents = paypalAmountCents(detail.seller_payable_breakdown?.total_refunded_amount);
+    }
+    if (refundedCents === null || refundedCents <= 0 || refundedCents > order.totalCents)
+      throw new CommerceError("Der PayPal-Erstattungsbetrag konnte nicht bestätigt werden.", 409, "PAYMENT_MISMATCH");
+    const cents = refundedCents;
+    await changeOrder(order.id, s => {
+      const before = s.orders.find(o => o.id === order.id)?.refundedCents ?? 0;
+      return applyPaymentEvent(
+        s,
+        {
+          id: "paypal-refund:" + (payPalId(resource.id) ? resource.id : event.id),
+          type: "refunded",
+          orderId: order.id,
+          paypalCaptureId: captureId,
+          // A refund reports the sum of all refunds, a reversal only what was taken back now.
+          refundedCents: reversed ? Math.min(order.totalCents, before + cents) : cents,
+          currency: "EUR",
+        },
+        now(),
+      );
+    });
+    await attemptOrderMail(order.id);
+  }
+  /** Sends what is due for an order: the message about its payment, or that it is ready for collection. */
   async function attemptOrderMail(id: string) {
+    await sendOrderMail(id, "mail");
+    if ((await findOrder(id))?.pickupMail) await sendOrderMail(id, "pickupMail");
+  }
+  async function sendOrderMail(id: string, field: "mail" | "pickupMail") {
     const settings = await d.getSettings(),
       leaseId = uuid(),
       leaseUntil = new Date(now() + 120000).toISOString();
-    const claimed = await mutate(s => ({
+    const claimed = await changeOrder(id, s => ({
       ...s,
       orders: s.orders.map(o => {
+        const mail = o[field];
         if (
           o.id !== id ||
-          !["paid", "refunded"].includes(o.status) ||
-          o.mail.status === "sent" ||
-          (o.mail.status === "sending" && Date.parse(o.mail.leaseUntil || "") > now())
+          !mail ||
+          !(field === "mail" ? ["paid", "refunded"] : ["paid"]).includes(o.status) ||
+          mail.status === "sent" ||
+          (mail.status === "sending" && Date.parse(mail.leaseUntil || "") > now())
         )
           return o;
-        if (!settings.smtp.enabled) return { ...o, mail: { ...o.mail, status: "not-configured" } };
-        return { ...o, mail: { ...o.mail, status: "sending", attempts: o.mail.attempts + 1, leaseId, leaseUntil } };
+        if (!settings.smtp.enabled) return { ...o, [field]: { ...mail, status: "not-configured" } };
+        return { ...o, [field]: { ...mail, status: "sending", attempts: mail.attempts + 1, leaseId, leaseUntil } };
       }),
     }));
-    const selected = claimed.orders.find(o => o.id === id && o.mail.leaseId === leaseId);
+    const selected = claimed.orders.find(o => o.id === id && o[field]?.leaseId === leaseId);
     if (!selected) return;
     let status: "sent" | "failed" = "failed";
     try {
@@ -835,6 +1326,11 @@ export function createCommerceService(d: CommerceDependencies) {
       const content = await d.getPublished();
       const base = commerceSiteOrigin(settings.siteUrl, env().NODE_ENV !== "production");
       if (!base) throw new Error("Invalid origin");
+      const money = (cents: number) =>
+        (cents / 100).toLocaleString(selected.language === "en" ? "en-GB" : "de-DE", {
+          style: "currency",
+          currency: "EUR",
+        });
       await d.sendMail({
         to: selected.email,
         brand: content.config.name,
@@ -843,22 +1339,31 @@ export function createCommerceService(d: CommerceDependencies) {
         partialRefund: (selected.refundedCents ?? 0) > 0 && selected.status !== "refunded",
         refundedCents: selected.refundedCents,
         lines: selected.items.map(i => i.quantity + " x " + i.title + (i.variant ? " (" + i.variant + ")" : "")),
-        total: (selected.totalCents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" }),
-        subtotal: (selected.subtotalCents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" }),
-        shipping: (selected.shippingCents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" }),
-        tax:
-          selected.taxCents === undefined
-            ? undefined
-            : (selected.taxCents / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" }),
+        total: money(selected.totalCents),
+        subtotal: money(selected.subtotalCents),
+        shipping: money(selected.shippingCents),
+        tax: selected.taxCents === undefined ? undefined : money(selected.taxCents),
         receiptUrl: base + statusUrl(selected),
+        ...(selected.language ? { language: selected.language } : {}),
+        ...(selected.pickup ? { pickup: selected.pickup } : {}),
+        ...(field === "pickupMail"
+          ? {
+              refunded: false,
+              partialRefund: false,
+              ready: {
+                at: selected.fulfilledAt ?? selected.createdAt,
+                ...(selected.tracking ? { note: selected.tracking } : {}),
+              },
+            }
+          : {}),
       });
       status = "sent";
     } catch {}
-    await mutate(s => ({
+    await changeOrder(id, s => ({
       ...s,
       orders: s.orders.map(o =>
-        o.id === id && o.mail.kind === selected.mail.kind && o.mail.leaseId === leaseId
-          ? { ...o, mail: { ...o.mail, status, leaseUntil: undefined, leaseId: undefined } }
+        o.id === id && o.mail.kind === selected.mail.kind && o[field]?.leaseId === leaseId
+          ? { ...o, [field]: { ...o[field], status, leaseUntil: undefined, leaseId: undefined } }
           : o,
       ),
     }));
@@ -867,8 +1372,7 @@ export function createCommerceService(d: CommerceDependencies) {
     return (await adminSnapshot()).orders;
   }
   async function fulfillOrder(id: string, tracking?: string) {
-    await getOrder(id);
-    return mutate(s => ({
+    const state = await changeOrder(id, s => ({
       ...s,
       orders: s.orders.map(o => {
         if (o.id !== id) return o;
@@ -879,24 +1383,60 @@ export function createCommerceService(d: CommerceDependencies) {
           fulfillment: "fulfilled",
           fulfilledAt: new Date(now()).toISOString(),
           tracking: tracking?.trim().slice(0, 500),
+          ...(o.pickup ? { pickupMail: { status: "pending" as const, attempts: 0 } } : {}),
         };
       }),
     }));
+    if (state.orders.find(o => o.id === id)?.pickupMail?.status === "pending") await sendOrderMail(id, "pickupMail");
+    return state;
   }
   /**
    * Takes back "ausgeliefert" after a wrong click. The customer's order page shows the delivery state, so it has
    * to be correctable; the delivery note stays, so it can be amended when the order is marked again.
    */
   async function reopenOrder(id: string) {
-    await getOrder(id);
-    return mutate(s => ({
+    return changeOrder(id, s => ({
       ...s,
       orders: s.orders.map(o => {
         if (o.id !== id || o.fulfillment !== "fulfilled") return o;
-        const { fulfilledAt: _fulfilledAt, ...open } = o;
+        const { fulfilledAt: _fulfilledAt, pickupMail: _pickupMail, ...open } = o;
         return { ...open, fulfillment: "pending" as const };
       }),
     }));
+  }
+  /**
+   * Gives the reserved stock of an open order back. An order with a Stripe Session is checked with Stripe first and
+   * released only when that Session has ended. Without a Session the customer never received a payment link.
+   */
+  async function releaseOrder(id: string) {
+    const order = await getOrder(id);
+    if (order.status !== "pending")
+      throw new CommerceError("Nur Bestellungen mit offener Zahlung können freigegeben werden.", 409);
+    if (order.paymentProvider === "paypal") {
+      if ((await endPayPal(id)).status === "expired") return;
+      throw new CommerceError(
+        "Der Kunde bezahlt diese Bestellung gerade. Bitte prüfen Sie den Stand.",
+        409,
+        "ORDER_BUSY",
+      );
+    }
+    if (!order.stripeSessionId) {
+      const state = await mutate(s => ({
+        ...s,
+        orders: s.orders.map(o =>
+          o.id === id && o.status === "pending" && !o.stripeSessionId
+            ? { ...o, status: "expired", checkoutRequest: undefined }
+            : o,
+        ),
+      }));
+      if (state.orders.find(o => o.id === id)?.status !== "pending") return;
+    }
+    if ((await reconcile(await getOrder(id))).status === "pending")
+      throw new CommerceError(
+        "Diese Kasse ist bei Stripe noch offen und kann bezahlt werden. Neue Kassen enden drei Stunden nach der Bestellung von selbst.",
+        409,
+        "CHECKOUT_NOT_CANCELED",
+      );
   }
   async function publicOrder(id: string, key: string): Promise<PublicCommerceOrder> {
     if (!validAccess("order:" + id, key, secret()))
@@ -907,7 +1447,8 @@ export function createCommerceService(d: CommerceDependencies) {
       );
     const order = await getOrder(id);
     const published = await d.getPublished();
-    const shop = published.pages.find(p => p.sections.some(s => s.type === "creator-shop" && s.visible));
+    const shops = published.pages.filter(p => p.sections.some(s => s.type === "creator-shop" && s.visible));
+    const shop = shops.find(p => languageForSlug(p.slug) === (order.language ?? "de")) ?? shops[0];
     const downloads: PublicCommerceOrder["downloads"] =
       order.status === "refunded"
         ? order.items
@@ -952,6 +1493,16 @@ export function createCommerceService(d: CommerceDependencies) {
       documentUrl: ["paid", "refunded"].includes(order.status)
         ? "/api/commerce/documents/" + encodeURIComponent(order.id) + "?key=" + encodeURIComponent(key)
         : undefined,
+      cancellations: (order.cancellations ?? []).map(({ number }) => ({
+        number,
+        url:
+          "/api/commerce/documents/" +
+          encodeURIComponent(order.id) +
+          "?key=" +
+          encodeURIComponent(key) +
+          "&cancellation=" +
+          encodeURIComponent(number),
+      })),
       status: order.status,
       statusLabel: commerceStatusLabel(order),
       subtotalCents: order.subtotalCents,
@@ -965,6 +1516,7 @@ export function createCommerceService(d: CommerceDependencies) {
       fulfillment: order.fulfillment,
       fulfilledAt: order.fulfilledAt,
       tracking: order.tracking,
+      ...(order.pickup ? { pickup: order.pickup } : {}),
       items: order.items.map(({ productId, title, quantity, variant, kind, unitPriceCents }) => ({
         productId,
         title,
@@ -1122,7 +1674,7 @@ export function createCommerceService(d: CommerceDependencies) {
       (asset.sha256 && createHash("sha256").update(bytes).digest("hex") !== asset.sha256)
     )
       throw new CommerceError("Die geschützte Datei stimmt nicht mit der Freigabe überein.", 503, "ASSET_UNAVAILABLE");
-    await mutate(s => ({
+    await changeOrder(parsed.orderId, s => ({
       ...s,
       orders: s.orders.map(o => {
         if (o.id !== parsed.orderId) return o;
@@ -1148,11 +1700,21 @@ export function createCommerceService(d: CommerceDependencies) {
     });
   }
   async function publicCatalog() {
-    const { config } = await commerceConfig();
-    const entries = await inventory(config.products.filter(p => p.active));
-    return { inventory: entries.map(({ productId, available }) => ({ productId, available })) };
+    const { config } = await commerceConfig(),
+      provider = chosenProvider();
+    const [entries, business] = await Promise.all([
+      inventory(config.products.filter(p => p.active)),
+      provider === "paypal" ? d.getRecord<BusinessSettings>("business-documents", "settings") : null,
+    ]);
+    return {
+      inventory: entries.map(({ productId, available }) => ({ productId, available })),
+      provider,
+      // Stripe asks for the billing address itself. PayPal does not hand one over.
+      billingRequired: business?.invoiceEnabled === true,
+    };
   }
-  async function orderDocument(id: string, key: string) {
+  /** The invoice or receipt of an order, or with a number the correction issued for one of its refunds. */
+  async function orderDocument(id: string, key: string, cancellation?: string) {
     if (!validAccess("order:" + id, key, secret()))
       throw new CommerceError("Dieser Bestellzugang ist ungültig.", 403, "ACCESS_INVALID");
     const order = await getOrder(id);
@@ -1164,7 +1726,10 @@ export function createCommerceService(d: CommerceDependencies) {
         ? await d.getRecord<DocumentDesign>("business-designs", order.business.designId)
         : null) ||
       defaultDocumentDesign("Shop");
-    return { input: orderBusinessDocument(order, design), design };
+    if (cancellation === undefined) return { input: orderBusinessDocument(order, design), design };
+    const entry = order.cancellations?.find(item => item.number === cancellation);
+    if (!entry) throw new CommerceError("Dieser Beleg wurde nicht gefunden.", 404, "DOCUMENT_MISSING");
+    return { input: orderCancellationDocument(order, entry, design), design };
   }
   return {
     commerceConfig,
@@ -1172,16 +1737,21 @@ export function createCommerceService(d: CommerceDependencies) {
     commerceConnectionStatus: async () => (await adminSnapshot()).connection,
     createCheckout,
     handleStripeEvent,
+    handlePayPalEvent,
     attemptOrderMail,
     listOrders,
+    archivedOrders,
+    archiveOldOrders,
     fulfillOrder,
     reopenOrder,
+    releaseOrder,
     publicOrder,
     orderAction,
     uploadDigitalAsset,
     digitalDownload,
     publicCatalog,
     orderDocument,
-    adminOrderDocument: (id: string) => orderDocument(id, signAccess("order:" + id, secret())),
+    adminOrderDocument: (id: string, cancellation?: string) =>
+      orderDocument(id, signAccess("order:" + id, secret()), cancellation),
   };
 }

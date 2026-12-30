@@ -1,3 +1,4 @@
+import { placeholderImage } from "../motif/images.mjs";
 import type { ContentItem, CreatorLensPreset, SectionContent } from "../types";
 
 export function lensPreset(item?: Pick<ContentItem, "lens">): CreatorLensPreset {
@@ -15,11 +16,7 @@ export function createLensContent(): SectionContent {
     heading: "WECHSEL\nDEN BLICK.",
     text: "Ein Bild. Mehr als eine Perspektive.",
     subheading: "DEIN\nAUFTRITT.",
-    image: {
-      src: "/media/placeholder-landscape.svg",
-      alt: "Eigenes freigegebenes Foto für das Portal einsetzen",
-      position: "50% 50%",
-    },
+    image: placeholderImage("landscape", "Eigenes freigegebenes Foto für das Portal einsetzen"),
     items: [
       { id: "lens-quiet", title: "Leise", text: "", lens: { x: 25, y: 52, radius: 17 } },
       { id: "lens-mix", title: "Im Mix", text: "", lens: { x: 55, y: 46, radius: 29 }, tags: ["default"] },
@@ -40,11 +37,7 @@ export function createLensContent(): SectionContent {
 }
 
 export function createOrbitContent(): SectionContent {
-  const placeholder = {
-    src: "/media/placeholder-landscape.svg",
-    alt: "Eigenes freigegebenes Creator-Motiv einsetzen",
-    position: "50% 50%" as const,
-  };
+  const placeholder = (name: string) => placeholderImage(name, "Eigenes freigegebenes Creator-Motiv einsetzen");
   return {
     heading: "ALLES IN\nDEINEM ORBIT.",
     text: "Wähle einen Inhalt. Bring deine Welt zusammen.",
@@ -52,15 +45,22 @@ export function createOrbitContent(): SectionContent {
     primaryLabel: "Zusammenbringen",
     secondaryLabel: "Wieder verteilen",
     items: [
-      { id: "orbit-photo", title: "Dein Blick.", text: "", image: { ...placeholder }, label: "Foto", icon: "Camera" },
-      { id: "orbit-clip", title: "Dein Content.", text: "", image: { ...placeholder }, label: "Clip", icon: "Video" },
-      { id: "orbit-live", title: "Deine Leute.", text: "", image: { ...placeholder }, label: "Live", icon: "Users" },
-      { id: "orbit-drop", title: "Dein Drop.", text: "", image: { ...placeholder }, label: "Drop", icon: "Store" },
+      {
+        id: "orbit-photo",
+        title: "Dein Blick.",
+        text: "",
+        image: placeholder("landscape"),
+        label: "Foto",
+        icon: "Camera",
+      },
+      { id: "orbit-clip", title: "Dein Content.", text: "", image: placeholder("glass"), label: "Clip", icon: "Video" },
+      { id: "orbit-live", title: "Deine Leute.", text: "", image: placeholder("thread"), label: "Live", icon: "Users" },
+      { id: "orbit-drop", title: "Dein Drop.", text: "", image: placeholder("paper"), label: "Drop", icon: "Store" },
       {
         id: "orbit-kit",
         title: "Dein nächstes Kapitel.",
         text: "",
-        image: { ...placeholder },
+        image: placeholder("sand"),
         label: "Media Kit",
         icon: "FileText",
       },

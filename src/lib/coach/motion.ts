@@ -7,6 +7,7 @@ import {
   type CoachPlay,
   type CoachTransition,
 } from "./model";
+import { coachSport } from "./sports";
 
 type MotionMode = "runner" | "ground" | "pass" | "kick";
 
@@ -24,6 +25,11 @@ export interface CoachTrack {
   angle: number;
   angleChange: number;
   lift: number;
+  /** Camera of the picture (board to picture units) and size of its figures: trails are drawn in the picture. */
+  view?: readonly number[];
+  size?: number;
+  /** A ball is drawn beside its carrier's shirt: offset at the start and at the end, in units of a figure. */
+  rest?: readonly [number, number, number, number];
 }
 
 type Point = { x: number; y: number };
@@ -92,6 +98,7 @@ export function coachTracks(play: CoachPlay, index: number): CoachTrack[] {
       } else {
         mode = chosen;
       }
+      if (coachSport(play) === "ice-hockey") mode = "ground";
       bend =
         carried && mode === "ground" ? (matchingRoute(frame, before, after, ["run"])?.curve ?? 0) : (route?.curve ?? 0);
       if (mode === "pass") lift = Math.min(34, 12 + length * 0.09);

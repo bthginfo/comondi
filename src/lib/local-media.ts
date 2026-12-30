@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { databaseConfigured } from "./db";
-import { useLocalMediaStore } from "./database-policy";
+import { localDataDirectory, useLocalMediaStore } from "./database-policy";
 
 /** Public path of images that a local installation keeps in `.data/media` instead of a Blob store. */
 export const LOCAL_MEDIA_PREFIX = "/api/media/local/";
@@ -15,11 +15,11 @@ export function localMediaEnabled(): boolean {
 }
 function localFile(name: string) {
   if (!fileName.test(name)) throw new Error("Ungültiger Dateiname.");
-  return resolve(process.cwd(), ".data", "media", name);
+  return resolve(localDataDirectory(), "media", name);
 }
 export async function putLocalMedia(bytes: Buffer): Promise<{ url: string }> {
   const name = randomUUID() + ".webp";
-  await mkdir(resolve(process.cwd(), ".data", "media"), { recursive: true });
+  await mkdir(resolve(localDataDirectory(), "media"), { recursive: true });
   await writeFile(localFile(name), bytes, { flag: "wx" });
   return { url: LOCAL_MEDIA_PREFIX + name };
 }

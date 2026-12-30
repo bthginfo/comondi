@@ -1,0 +1,56 @@
+/* A page of the website, small: thin line, soft corners, nothing around it. */
+.thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--cms-sunken, var(--cms-fill));
+}
+.thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(10 16 24 / 0.1);
+  pointer-events: none;
+}
+:global([data-scheme="dark"]) .thumb::after {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :global([data-scheme="auto"]) .thumb::after {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+}
+.thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.plain {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7%;
+  height: 100%;
+  padding: 14% 12%;
+}
+.plain > i {
+  height: 6%;
+  border-radius: 3px;
+  background: currentcolor;
+}
+.plain > i:first-child {
+  width: 72%;
+  height: 14%;
+}
+.plain > i:nth-child(2) {
+  width: 54%;
+  opacity: 0.6;
+}
+.plain > i:nth-child(3) {
+  width: 38%;
+  opacity: 0.6;
+}

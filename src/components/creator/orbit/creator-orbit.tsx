@@ -6,6 +6,7 @@ import type { ContentItem } from "@/lib/types";
 import type { CreatorSectionProps } from "@/lib/creator/types";
 import { ContentLink, EditableChoice, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { creatorCopy, updateCreatorItem } from "../marketing/creator-copy";
 import { CreatorPhoto } from "../marketing/creator-photo";
 import styles from "./orbit.module.css";
@@ -15,6 +16,7 @@ type RunningMotion = { animation: Animation; node: HTMLElement };
 
 /** The same content cards become a single composition; touch stays native page scrolling. */
 export function CreatorOrbit({ section, editable = false, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const c = section.content,
     ui = creatorCopy(section),
     heading = useSectionHeadingLevel(section.id);
@@ -251,7 +253,9 @@ export function CreatorOrbit({ section, editable = false, onChange }: CreatorSec
             </EditableChoice>
           </div>
         ))}
-        {!cards.length && <p className={styles.empty}>{ui("emptyLabel") || "Füge Inhalte hinzu."}</p>}
+        {!cards.length && (
+          <p className={styles.empty}>{ui("emptyLabel") || say("Füge Inhalte hinzu.", "Add some content.")}</p>
+        )}
       </div>
       <div className={styles.bottom}>
         <EditableChoice
@@ -266,7 +270,11 @@ export function CreatorOrbit({ section, editable = false, onChange }: CreatorSec
           {gathered ? <Maximize2 size={19} aria-hidden="true" /> : <Minimize2 size={19} aria-hidden="true" />}
           <EditableText
             as="span"
-            value={gathered ? c.secondaryLabel || "Verteilen" : c.primaryLabel || "Alles zusammen"}
+            value={
+              gathered
+                ? c.secondaryLabel || say("Verteilen", "Spread out")
+                : c.primaryLabel || say("Alles zusammen", "All together")
+            }
             editable={editable}
             onChange={value => update(gathered ? "secondaryLabel" : "primaryLabel", value)}
           />
@@ -294,7 +302,7 @@ export function CreatorOrbit({ section, editable = false, onChange }: CreatorSec
                 href={active.href}
                 editable={editable}
                 className={styles.open}
-                label={`${ui("openLabel") || "Ansehen"}: ${active.title}`}
+                label={`${ui("openLabel") || say("Ansehen", "View")}: ${active.title}`}
               >
                 <ArrowUpRight size={23} aria-hidden="true" />
               </ContentLink>
@@ -303,7 +311,9 @@ export function CreatorOrbit({ section, editable = false, onChange }: CreatorSec
         )}
       </div>
       <p id={statusId} className={styles.status} role="status" aria-live="polite" aria-atomic="true">
-        {active ? `${ui("selectedLabel") || "Ausgewählt"}: ${active.title}` : ui("emptyLabel") || "Füge Inhalte hinzu."}
+        {active
+          ? `${ui("selectedLabel") || say("Ausgewählt", "Selected")}: ${active.title}`
+          : ui("emptyLabel") || say("Füge Inhalte hinzu.", "Add some content.")}
       </p>
     </div>
   );

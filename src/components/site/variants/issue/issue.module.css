@@ -1,0 +1,1211 @@
+/*
+ * Design 8 "Ausgabe": a pile of coloured paper. Every story has its own sheet; subjects without a background stand on
+ * the edges between two sheets, photos are printed on the paper in its ink. Colours come from --paper-0 … --paper-4
+ * (paper.ts). Measures in cqi refer to the website (.ws-site), inside a story to its sheet.
+ */
+.page {
+  --bar: 72px;
+  position: relative;
+  background: var(--sheet);
+  color: var(--sheet-ink);
+}
+.page .fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+}
+.page .fill img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.page .claim {
+  max-width: 24ch;
+  font-family: var(--font-body);
+  font-size: calc(clamp(1.5rem, 1.1rem + 1.2cqi, 2.25rem) * var(--scale, 1));
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.page .words {
+  max-width: 50ch;
+  font-size: calc(var(--t-lead) * var(--scale, 1));
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.page .claim + .words {
+  margin-top: 0.9em;
+}
+.page .title,
+.page .pageTitle {
+  max-width: 15ch;
+  font-family: var(--heading, var(--ws-display));
+  font-size: calc(var(--t-title) * var(--scale, 1));
+  font-weight: 800;
+  line-height: 0.96;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+/* As large as its column and the first screen allow, so that no word breaks. */
+.page .pageTitle {
+  max-width: none;
+  font-size: min(
+    var(--column) / var(--em) * min(1, var(--scale, 1)),
+    38svh / var(--lines) / 0.88 * var(--scale, 1),
+    10.5rem * var(--scale, 1)
+  );
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+}
+.page .actions {
+  margin-top: 22px;
+}
+.page .note {
+  margin-top: 18px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.shell {
+  position: relative;
+  border-style: solid;
+  border-width: 0;
+}
+
+/* Header: one opaque line on the paper of the first sheet */
+.header {
+  z-index: 40;
+  display: flex;
+  height: calc(var(--bar) + env(safe-area-inset-top, 0px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.page .header[data-smart-header][data-ws-header] {
+  transform: none;
+}
+.header .brand {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.name {
+  font-family: var(--ws-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.name[data-long] {
+  font-size: 1.1875rem;
+}
+.logo {
+  width: auto;
+  max-width: 180px;
+  height: 42px;
+  object-fit: contain;
+}
+.nav {
+  display: flex;
+  gap: clamp(18px, 2.4cqi, 38px);
+}
+.header .nav a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.header .nav a[aria-current="page"] {
+  text-decoration: underline 3px;
+  text-underline-offset: 0.36em;
+}
+.toggle {
+  display: none;
+  min-width: 56px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .header .nav a:hover {
+    text-decoration: underline 3px;
+    text-underline-offset: 0.36em;
+  }
+}
+
+/* Menu: the pile itself, one sheet per page */
+.menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--paper-0);
+  color: var(--ink-0);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity 0.16s,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+.menu[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+}
+@starting-style {
+  .menu[open] {
+    opacity: 0;
+  }
+}
+.menu::backdrop {
+  background: none;
+}
+.menuTop {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  min-height: calc(var(--bar) + env(safe-area-inset-top, 0px));
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
+  background: var(--paper-0);
+}
+.menu .toggle {
+  display: inline-flex;
+}
+.menu nav {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(64px, 1fr);
+}
+.menu nav > div {
+  position: relative;
+  z-index: calc(12 - var(--i));
+  display: grid;
+  background: var(--surface);
+  color: var(--ink);
+  transition: transform 0.5s var(--ease-sheet) calc(var(--i) * 35ms);
+}
+@starting-style {
+  .menu[open] nav > div {
+    transform: translateY(calc(-100% * (var(--i) + 1)));
+  }
+}
+.menu nav a {
+  display: flex;
+  align-items: flex-end;
+  padding: 14px var(--gutter) 12px;
+  color: inherit;
+  font-family: var(--ws-display);
+  font-size: min((100cqi - 2 * var(--gutter)) / var(--em), 64dvh / var(--count), 15cqi, 104px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.menu nav a[aria-current="page"] {
+  text-decoration: underline 0.07em;
+  text-underline-offset: 0.12em;
+}
+.menuFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  padding: 12px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+}
+.menuFoot a {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-underline-offset: 0.25em;
+}
+.page :is(.menuFoot, .facts) :global(.ws-hero-status) {
+  position: static;
+  display: inline-flex;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.page :is(.menuFoot, .facts) :global(.ws-hero-status-text strong) {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.page :is(.menuFoot, .facts) :global(.ws-hero-status-text span) {
+  color: inherit;
+  font-size: 0.9375rem;
+}
+
+/* Cover: the title stands on the first sheet, the second one slides over it with its subject */
+.cover {
+  /* Part of the second sheet in the first screen, height of the subject at first and when it has grown */
+  --strip: 224px;
+  --giant: calc(
+    min((100cqi - 2 * var(--gutter)) / var(--em), 37svh / var(--lines) / 0.88, 21cqi, 340px) * var(--scale, 1)
+  );
+  --title: calc(var(--giant) * var(--lines) * 0.88);
+  /* The subject never touches the title before somebody scrolls. */
+  --rest: max(16svh, min(30svh, 100svh - var(--bar) - var(--strip) - var(--title) - 24px));
+  --full: min(80svh, 52cqi);
+  --above: var(--surface);
+  display: grid;
+  grid-template: minmax(calc(100svh - var(--bar) - var(--strip)), auto) auto / minmax(0, 1fr);
+  background: var(--surface);
+  color: var(--ink);
+}
+.cover[data-small] {
+  --strip: 30svh;
+}
+.coverTitle {
+  position: sticky;
+  top: var(--bar);
+  align-self: start;
+  grid-area: 1 / 1 / 3;
+  padding: clamp(8px, 1.1cqi, 18px) var(--gutter) 0;
+}
+.page .giant {
+  margin: 0;
+  font-family: var(--heading, var(--ws-display));
+  font-size: var(--giant);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.page .giant a {
+  color: inherit;
+  text-decoration: none;
+}
+.coverNext {
+  position: relative;
+  z-index: 1;
+  min-height: var(--strip);
+  grid-area: 2 / 1;
+  background: var(--surface);
+  color: var(--ink);
+}
+.coverText {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 24px clamp(32px, 5cqi, 88px);
+  padding: clamp(28px, 2.6cqi, 40px) var(--gutter) clamp(44px, 5.2cqi, 88px);
+}
+.page .coverText .words {
+  font-size: calc(clamp(1.0625rem, 1rem + 0.35cqi, 1.3125rem) * var(--scale, 1));
+}
+.coverPicture {
+  position: absolute;
+  bottom: 100%;
+  pointer-events: none;
+}
+/* A field across the page. What has not grown yet lies behind the second sheet. */
+.cover[data-kind="field"] .coverPicture {
+  right: 0;
+  left: 0;
+  height: var(--full);
+  clip-path: inset(-100svh 0 0);
+}
+.cover[data-kind="object"] .coverPicture {
+  right: 5cqi;
+  width: 40cqi;
+  height: var(--full);
+  clip-path: inset(-100svh 0 0);
+}
+.cover:is([data-kind="field"], [data-kind="object"]) .coverPicture .fill {
+  overflow: visible;
+  translate: 0 calc(var(--full) - var(--rest));
+}
+.cover[data-kind="object"] .coverPicture .fill img {
+  object-fit: contain;
+  object-position: 50% 100% !important;
+}
+/* A photo, printed across the edge: the upper part on the first sheet, the lower part on the second one */
+.cover[data-kind="print"] .coverPicture {
+  --over: calc(var(--strip) - 44px);
+  right: var(--gutter);
+  bottom: calc(100% - var(--over));
+  width: calc(50% - var(--gutter) - 2.5cqi);
+  height: calc(var(--rest) + var(--over));
+}
+.cover[data-kind="print"] .coverPicture .fill {
+  background: linear-gradient(to top, var(--surface) var(--over), var(--above) 0);
+  isolation: isolate;
+}
+.cover[data-kind="print"] .coverText {
+  min-height: calc(var(--strip) + 24px);
+  grid-template-columns: minmax(0, calc(50% - 2.5cqi));
+}
+/* The newest story: the button stands on the first line of the second sheet. An open consent card takes the lower edge
+   of the first screen and leaves it free. */
+.cover[data-lead] .coverText {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+}
+.page .cover[data-lead] .actions {
+  margin-top: 0;
+}
+@container ws-site (min-width: 701px) {
+  .cover[data-lead][data-kind="print"] {
+    --strip: 300px;
+    --rest: max(0px, min(30svh, 100svh - var(--bar) - var(--strip) - var(--title) - 24px));
+  }
+  .cover[data-lead][data-kind="print"] .coverText {
+    grid-template-columns: minmax(0, calc(50% - 2.5cqi));
+  }
+  .cover[data-lead][data-kind="print"] .excerpt {
+    order: 1;
+  }
+}
+.page :is(.cover[data-kind="print"] .coverPicture, .story[data-kind="print"] .storyPicture) .fill img {
+  filter: grayscale(1) contrast(1.06) brightness(1.26);
+  mix-blend-mode: var(--print, multiply);
+}
+.cover[data-kind="none"] {
+  grid-template-rows: auto auto;
+}
+.cover[data-kind="none"] .coverTitle {
+  position: relative;
+  top: 0;
+  grid-area: 1 / 1;
+  padding-block: clamp(20px, 3cqi, 56px) clamp(28px, 4cqi, 72px);
+}
+.cover[data-kind="none"] .coverNext {
+  min-height: 0;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    .cover[data-live]:is([data-kind="field"], [data-kind="object"]) .coverPicture .fill {
+      animation: grow linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 58svh;
+    }
+  }
+}
+@keyframes grow {
+  from {
+    translate: 0 calc(var(--full) - var(--rest));
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Stories: sheets of different size without a gap */
+.intro {
+  --split: clamp(32px, 5cqi, 88px);
+  --column: calc((100cqi - 2 * var(--gutter) - var(--split)) * 0.583);
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 20px var(--split);
+  padding: clamp(56px, 7cqi, 120px) var(--gutter) clamp(32px, 3.6cqi, 60px);
+  background: var(--surface);
+  color: var(--ink);
+}
+.intro[data-first] {
+  padding-top: clamp(20px, 3cqi, 52px);
+}
+.stories {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(clamp(440px, 43cqi, 720px), auto);
+}
+.story {
+  container-type: inline-size;
+  position: relative;
+  grid-column: span 12;
+}
+.story[data-span="7"] {
+  grid-column: span 7;
+}
+.story[data-span="5"] {
+  grid-column: span 5;
+}
+.storySheet {
+  --pad: clamp(20px, 5cqi, 40px);
+  position: relative;
+  display: grid;
+  height: 100%;
+  grid-template:
+    "words picture" auto "points picture" auto "meta picture" minmax(min-content, 1fr)
+    "title title" auto / minmax(0, 1fr) minmax(0, 47%);
+  gap: 10px 20px;
+  padding: var(--pad) var(--pad) clamp(28px, 5cqi, 48px);
+  background: var(--surface);
+  color: var(--ink);
+}
+.story[data-span="12"] .storySheet {
+  padding-inline: var(--gutter-page, var(--pad));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+}
+.storyText {
+  display: contents;
+}
+.page .storyTitle {
+  margin: 14px 0 0;
+  grid-area: title;
+  align-self: end;
+  font-family: var(--ws-display);
+  font-size: min((100cqi - 2 * var(--pad)) / var(--em), 17cqi, 9.5rem);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.story[data-span="12"] .storyTitle {
+  font-size: min((100cqi - 2 * var(--pad)) / var(--em), 12cqi, 13rem);
+}
+.page .storyTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.whole::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  content: "";
+}
+.whole:focus-visible {
+  outline: none;
+}
+.whole:focus-visible::after {
+  outline: 4px solid var(--ink);
+  outline-offset: -8px;
+}
+.page .storyWords {
+  max-width: 34ch;
+  grid-area: words;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.page .storyMeta {
+  grid-area: meta;
+  align-self: end;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.points {
+  grid-area: points;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+/* A subject stands on the words of the title and looks over the upper edge of its sheet. */
+.storyPicture {
+  position: relative;
+  grid-area: picture;
+}
+.story[data-kind="object"] .storyPicture {
+  margin: calc(-1 * var(--pad) - 44px) 0 -20px;
+  pointer-events: none;
+}
+.story[data-kind="object"] .storyPicture .fill {
+  overflow: visible;
+}
+.story:is([data-kind="object"]) .storyPicture .fill img {
+  object-fit: contain;
+  object-position: 100% 100% !important;
+}
+.story:is([data-kind="print"], [data-kind="field"]) .storySheet {
+  grid-template:
+    "picture picture" minmax(0, 1fr) "title title" auto "words meta" auto "points points" auto / minmax(0, 1fr)
+    auto;
+}
+.story:is([data-kind="print"], [data-kind="field"]) .storyPicture {
+  min-height: 52cqi;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+}
+.story[data-span="12"]:is([data-kind="print"], [data-kind="field"]) .storyPicture {
+  min-height: 40cqi;
+  margin-inline: calc(-1 * var(--gutter-page, var(--pad)));
+}
+.story[data-kind="print"] .storyPicture .fill {
+  background-color: var(--surface);
+  isolation: isolate;
+  transition: background-color 0.4s;
+}
+.story[data-kind="print"] .storyPicture .fill img {
+  transition: filter 0.4s;
+}
+.page .story[data-kind="none"] .storyTitle {
+  font-size: min((100cqi - 2 * var(--pad)) / var(--em), 24cqi, 13rem);
+}
+.page .story[data-span="12"][data-kind="none"] .storyTitle {
+  font-size: min((100cqi - 2 * var(--pad)) / var(--em), 15cqi, 15rem);
+}
+.story[data-kind="none"] .storySheet {
+  grid-template:
+    "words words" auto "points points" auto "meta meta" minmax(min-content, 1fr)
+    "title title" auto / minmax(0, 1fr) auto;
+}
+@media (hover: hover) {
+  .story[data-kind="print"]:hover .storyPicture .fill {
+    background-color: #fff;
+  }
+  .page .story[data-kind="print"]:hover .storyPicture .fill img {
+    filter: none;
+  }
+  .story[data-kind="object"] .storyPicture .fill img {
+    transition: transform 0.5s var(--ease-out);
+  }
+  .story[data-kind="object"]:hover .storyPicture .fill img {
+    transform: translateY(-14px);
+  }
+}
+.all {
+  padding: clamp(28px, 3.4cqi, 56px) var(--gutter);
+  background: var(--surface);
+  color: var(--ink);
+}
+.page .all .actions {
+  margin-top: 0;
+}
+.help {
+  position: relative;
+  z-index: 3;
+  padding: 14px var(--gutter);
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  font-size: 0.9375rem;
+}
+.empty {
+  display: grid;
+  gap: 16px;
+  padding: 40px var(--gutter) 100px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Topics and services: strips of paper across the page */
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 16px clamp(32px, 5cqi, 88px);
+  padding: clamp(30px, 3.6cqi, 60px) var(--gutter) clamp(26px, 3cqi, 48px);
+  background: var(--surface);
+  color: var(--ink);
+}
+.page .stripTitle {
+  margin: 0;
+  font-family: var(--ws-display);
+  font-size: clamp(2.9rem, 1rem + 6.4cqi, 7.4rem);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+.page .strip .words {
+  font-size: calc(clamp(1.0625rem, 1rem + 0.35cqi, 1.3125rem) * var(--scale, 1));
+}
+.strip .points {
+  margin-top: 14px;
+}
+
+/* An article */
+.opening {
+  position: relative;
+  background: var(--surface);
+  color: var(--ink);
+}
+.openingText {
+  padding: clamp(12px, 1.6cqi, 28px) var(--gutter) clamp(28px, 3.2cqi, 52px);
+}
+.openingText .giant {
+  font-size: calc(min((100cqi - 2 * var(--gutter)) / var(--em), 50svh / var(--lines) / 0.88, 19cqi) * var(--scale, 1));
+}
+.openingLead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px clamp(32px, 5cqi, 88px);
+  margin-top: clamp(22px, 2.6cqi, 44px);
+}
+.page .openingLead .claim {
+  max-width: 34ch;
+}
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.openingPicture {
+  position: relative;
+}
+.openingPicture[data-kind="field"] {
+  height: min(74svh, 48cqi);
+}
+/* A photo lies half on the coloured sheet, half on the pale one of the text. */
+.openingPicture[data-kind="print"] {
+  height: min(84svh, 56cqi);
+  margin-inline: var(--gutter);
+}
+.opening:has(.openingPicture[data-kind="print"]) {
+  background: linear-gradient(to top, var(--pale) min(30svh, 20cqi), var(--surface) 0);
+}
+.openingPicture[data-kind="object"] {
+  z-index: 2;
+  align-self: end;
+  height: min(100svh, 62cqi);
+  margin: 0 4cqi -9cqi auto;
+  width: 36cqi;
+  pointer-events: none;
+}
+.openingPicture[data-kind="object"] .fill {
+  overflow: visible;
+}
+.openingPicture[data-kind="object"] .fill img {
+  object-fit: contain;
+  object-position: 100% 100% !important;
+}
+.opening:has(.openingPicture[data-kind="object"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40cqi;
+  align-items: end;
+}
+.openingText[data-kind="object"] .giant {
+  font-size: calc(min((58cqi - var(--gutter)) / var(--em-s), 62svh / var(--lines-s) / 0.88, 15cqi) * var(--scale, 1));
+}
+.openingText[data-kind="object"] .openingLead {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The text, and beside it the paper that unrolls as somebody reads */
+.reading {
+  --margin: 24cqi;
+  position: relative;
+  background: var(--pale);
+  color: var(--pale-ink);
+}
+.roll {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--margin);
+  background: var(--surface);
+  color: var(--ink);
+}
+.roll span {
+  position: sticky;
+  top: calc(var(--bar) + 28px);
+  display: block;
+  max-width: 100%;
+  padding: 28px 24px 28px var(--gutter);
+  font-family: var(--ws-display);
+  font-size: clamp(1.125rem, 1.5cqi, 1.6rem);
+  font-weight: 800;
+  line-height: 1;
+}
+.readingText {
+  position: relative;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: entry) {
+    .reading[data-live] {
+      view-timeline: --reading block;
+    }
+    .reading[data-live] .roll {
+      animation: unroll linear both;
+      animation-timeline: --reading;
+      animation-range: entry 100% exit 0%;
+    }
+  }
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.readingText :global(.ws-section-richtext) {
+  background: none;
+  color: inherit;
+}
+.readingText :global(.ws-section-richtext .ws-section-inner) {
+  max-width: none;
+  padding: clamp(28px, 3cqi, 48px) var(--gutter) clamp(28px, 3cqi, 48px) calc(var(--margin) + clamp(28px, 6cqi, 104px));
+}
+.readingText > :global(.ws-section-richtext):first-child :global(.ws-section-inner) {
+  padding-top: clamp(56px, 7cqi, 120px);
+}
+.readingText > :global(.ws-section-richtext):last-child :global(.ws-section-inner) {
+  padding-bottom: clamp(72px, 9cqi, 150px);
+}
+.reading .readingText :global(.ws-richtext) {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.readingText :global(.ws-richtext-header) {
+  position: static;
+  margin-bottom: 22px;
+}
+.reading .readingText :global(.ws-richtext-header .ws-section-heading) {
+  max-width: 18ch;
+  font-size: clamp(1.9rem, 1.3rem + 1.7cqi, 3rem);
+  line-height: 0.98;
+}
+.reading .readingText :global(.ws-richtext-body) {
+  max-width: 34em;
+  font-size: clamp(1.1875rem, 1.1rem + 0.35cqi, 1.375rem);
+  line-height: 1.58;
+  hyphens: auto;
+}
+.reading .readingText :global(.ws-richtext-image) {
+  width: calc(100% + var(--gutter));
+  margin: 18px 0 8px;
+}
+/* Initial: a small sheet of its own */
+.readingText > :global(.ws-section-richtext):first-child :global(.ws-richtext-body)::first-letter {
+  float: left;
+  margin: 0.07em 0.14em 0 0;
+  padding: 0.12em 0.13em 0.06em;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ws-display);
+  font-size: 4.35em;
+  font-weight: 800;
+  line-height: 0.76;
+}
+.next .nextLabel {
+  z-index: 1;
+  grid-area: label;
+  font-size: var(--t-lead);
+  font-weight: 700;
+}
+.next .story[data-kind="none"] .storySheet {
+  grid-template: "label" auto "words" auto "title" minmax(min-content, 1fr) / minmax(0, 1fr);
+}
+.next .story[data-kind="object"] .storySheet {
+  grid-template:
+    "label picture" auto "words picture" minmax(min-content, 1fr) "title title" auto / minmax(0, 1fr)
+    minmax(0, 34%);
+}
+.next .story[data-kind="print"] .nextLabel,
+.next .story[data-kind="field"] .nextLabel {
+  grid-area: picture;
+  justify-self: start;
+  align-self: start;
+  padding: 10px 16px;
+  margin-top: 4px;
+  background: var(--surface);
+}
+.next .storySheet {
+  min-height: min(76svh, 52cqi);
+}
+.next .all {
+  background: var(--sheet);
+  color: var(--sheet-ink);
+}
+
+/* Footer: the last sheet */
+.footer {
+  background: var(--surface);
+  color: var(--ink);
+}
+.closing {
+  padding: clamp(48px, 6cqi, 104px) var(--gutter) clamp(36px, 4.4cqi, 76px);
+}
+.footer .closingCall {
+  display: block;
+  color: inherit;
+  font-family: var(--ws-display);
+  font-size: min((100cqi - 2 * var(--gutter)) / var(--em), 56svh / var(--lines) / 0.88, 20cqi);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.closingEnd {
+  white-space: nowrap;
+}
+.closingCall svg {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.06em;
+  vertical-align: -0.04em;
+  transition: transform 0.35s var(--ease-out);
+}
+@media (hover: hover) {
+  .closingCall:hover {
+    text-decoration: underline 0.06em;
+    text-underline-offset: 0.1em;
+  }
+  .closingCall:hover svg {
+    transform: translate(0.06em, -0.06em);
+  }
+}
+.imprint {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 36px clamp(24px, 4cqi, 64px);
+  padding: 0 var(--gutter) clamp(36px, 4cqi, 64px);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.page .imprint h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.imprint address {
+  font-style: normal;
+}
+.imprint :is(ul, dl) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.imprint dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.imprint dd {
+  margin: 0;
+}
+.imprint p {
+  display: grid;
+  margin-top: 12px;
+}
+.imprint a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.imprint p a {
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .imprint a:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.24em;
+  }
+}
+.footerNote {
+  max-width: 70ch;
+  padding: 0 var(--gutter) 28px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.footerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 28px;
+  padding: 10px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  font-size: 0.9375rem;
+}
+.footerEnd > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 26px;
+  margin-left: auto;
+}
+.footerEnd :is(a, button) {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.footerEnd > a[data-back-to-top] {
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Narrow windows and tablets */
+.header[data-nav="menu"] .nav {
+  display: none;
+}
+.header[data-nav="menu"] > .toggle {
+  display: inline-flex;
+}
+@container ws-site (max-width: 1180px) {
+  .cover[data-lead] .coverText {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cover[data-lead] .excerpt {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .header[data-nav="dense"] .nav {
+    display: none;
+  }
+  .header[data-nav="dense"] > .toggle {
+    display: inline-flex;
+  }
+}
+@container ws-site (max-width: 900px) {
+  .header .nav {
+    display: none;
+  }
+  .header > .toggle {
+    display: inline-flex;
+  }
+  .stories {
+    grid-auto-rows: minmax(clamp(400px, 62cqi, 640px), auto);
+  }
+  .openingLead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container ws-site (max-width: 700px) {
+  .page {
+    --bar: 60px;
+  }
+  .name {
+    font-size: 1.5rem;
+  }
+  .cover {
+    --strip: 312px;
+    --giant: calc(
+      min((100cqi - 2 * var(--gutter)) / var(--em-s), 35svh / var(--lines-s) / 0.88, 30cqi) * var(--scale, 1)
+    );
+    --title: calc(var(--giant) * var(--lines-s) * 0.88);
+    --rest: max(16svh, min(36svh, 100svh - var(--bar) - var(--strip) - var(--title) - 16px));
+    --full: 66svh;
+  }
+  .coverText,
+  .cover:is([data-kind="print"], [data-lead]) .coverText {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-top: 20px;
+  }
+  .cover[data-kind="print"] .coverPicture {
+    --over: 0px;
+    right: 0;
+    left: 0;
+    width: 100%;
+  }
+  .cover[data-kind="object"] .coverPicture {
+    right: 0;
+    width: 74cqi;
+  }
+  .page .actions :global(.ws-button) {
+    width: 100%;
+  }
+  .intro,
+  .strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page .pageTitle {
+    font-size: min(
+      (100cqi - 2 * var(--gutter)) / var(--em-s) * min(1, var(--scale, 1)),
+      35svh / var(--lines-s) / 0.88 * var(--scale, 1)
+    );
+  }
+  .stories {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+  .stories .story,
+  .story[data-span] {
+    grid-column: 1;
+  }
+  .storySheet {
+    min-height: 118cqi;
+  }
+  .page .storyTitle,
+  .story[data-span="12"] .storyTitle {
+    font-size: min((100cqi - 2 * var(--pad)) / var(--em-s), 26cqi);
+  }
+  .story:is([data-kind="print"], [data-kind="field"]) .storyPicture {
+    min-height: 74cqi;
+  }
+  .story[data-kind="object"] .storyPicture {
+    margin-top: calc(-1 * var(--pad) - 32px);
+  }
+  .page .storyWords {
+    font-size: 1.0625rem;
+  }
+  .page .stripTitle {
+    font-size: clamp(2.6rem, 14cqi, 4.2rem);
+  }
+  .openingText .giant,
+  .openingText[data-kind="object"] .giant {
+    font-size: calc(
+      min((100cqi - 2 * var(--gutter)) / var(--em-s), 46svh / var(--lines-s) / 0.88, 30cqi) * var(--scale, 1)
+    );
+  }
+  .opening:has(.openingPicture[data-kind="object"]) {
+    display: block;
+  }
+  .openingPicture[data-kind="object"] {
+    width: 76cqi;
+    height: 60svh;
+    margin: 0 0 -14cqi auto;
+  }
+  .openingPicture[data-kind="field"] {
+    height: 56svh;
+  }
+  .openingPicture[data-kind="print"] {
+    height: 112cqi;
+    margin-right: 0;
+  }
+  .opening:has(.openingPicture[data-kind="print"]) {
+    background: linear-gradient(to top, var(--pale) 34cqi, var(--surface) 0);
+  }
+  /* The strip runs along the lower edge of the header. */
+  .reading {
+    --margin: 0px;
+  }
+  .roll {
+    position: sticky;
+    z-index: 3;
+    top: calc(var(--bar) + env(safe-area-inset-top, 0px));
+    width: 100%;
+    height: 8px;
+    transform-origin: 0 50%;
+  }
+  .roll span {
+    display: none;
+  }
+  .readingText :global(.ws-section-richtext .ws-section-inner) {
+    padding-inline: var(--gutter);
+  }
+  .readingText > :global(.ws-section-richtext):first-child :global(.ws-richtext-body)::first-letter {
+    font-size: 4.1em;
+  }
+  .next .storySheet {
+    min-height: 118cqi;
+  }
+  .imprint {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .imprint > div {
+    grid-column: 1 / -1;
+  }
+  .imprint a,
+  .footerEnd :is(a, button) {
+    min-height: 44px;
+  }
+  .footer .closingCall {
+    font-size: min((100cqi - 2 * var(--gutter)) / var(--em-s), 50svh / var(--lines-s) / 0.88, 26cqi);
+  }
+  .footerEnd > div {
+    margin-left: 0;
+  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (animation-range: entry) {
+      .reading[data-live] .roll {
+        animation: unroll-line linear both;
+        animation-timeline: --reading;
+        animation-range: entry 100% exit 0%;
+      }
+    }
+  }
+}
+/* Small phones: also with three lines above it, the button stays clear of an open consent card. */
+@container ws-site (max-width: 380px) {
+  .cover[data-lead] .coverText {
+    gap: 10px;
+    padding-top: 14px;
+  }
+  .page .cover[data-lead] .claim {
+    max-width: none;
+    font-size: calc(5.6cqi * var(--scale, 1));
+  }
+}
+@keyframes unroll-line {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coverTitle {
+    position: relative;
+    top: 0;
+  }
+  .menu,
+  .menu nav > div,
+  .closingCall svg,
+  .story .storyPicture .fill,
+  .story .storyPicture .fill img {
+    transition: none;
+  }
+}
+/* On the canvas of the CMS the title stays with its sheet. */
+:global(.ws-site-editable) .coverTitle {
+  position: relative;
+  top: 0;
+}

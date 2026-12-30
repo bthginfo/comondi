@@ -1,6 +1,6 @@
 # Interaktive 3D-Scroll-Stories
 
-Aktiviere `scroll-3d` nur bei einem ausdrücklichen Auftrag für diese Art von Abschnitt. Bei neuen Projekten gilt `--features scroll-3d`, im bestehenden Starter-CMS **Einstellungen → Allgemein → 3D-Scroll-Stories aktivieren**. Füge danach **Cinematic → Interaktive 3D-Scroll-Story** in die gewünschte Seite ein. Bei einem neuen neutralen Starter-Stand ist das Modul in jedem Profil aus.
+Aktiviere `scroll-3d` nur bei einem ausdrücklichen Auftrag für diese Art von Abschnitt. Bei neuen Projekten gilt `--features scroll-3d`, im bestehenden Starter-CMS **Einstellungen → Funktionen → 3D-Scroll-Stories**. Füge danach im Editor den Abschnitt **3D-Geschichte** (**Abschnitt einfügen → Einstieg**) in die gewünschte Seite ein. Bei einem neuen neutralen Starter-Stand ist das Modul in jedem Profil aus.
 
 Öffne `docs/recipes/3d-scroll-story.md` im ausgewählten Template-Commit. Entwickle vor der Serienproduktion eine im Browser scrollbare Probe des schwierigsten Übergangs. Kläre anhand der Probe Kamerafahrt, Beleuchtung, Geometrie und typografische Hierarchie. Die Probe zeigt Zwischenzustände beim Vorwärts- und Rückwärtsscrollen.
 

@@ -29,7 +29,7 @@ Eine Fortsetzung verwendet die bereits für genau diese Website angelegten Resso
 | `CRON_SECRET` | Unabhängiger Zufallsschlüssel für `/api/internal/cleanup` |
 | `NEXT_PUBLIC_SITE_URL` | Endgültige kanonische HTTPS-Domain |
 | `NEXT_PUBLIC_DESIGN_REVIEW` | Während Entwurf `true`, nach Freigabe `false` |
-| `NEXT_PUBLIC_SITE_VARIANT` | Anfänglicher Entwurf 1–5; anschließend im CMS wählbar |
+| `NEXT_PUBLIC_SITE_VARIANT` | Anfänglicher Entwurf 1–8; anschließend im CMS wählbar |
 | `WS_USE_REMOTE_DATABASE` | Nur für bewusst entfernte Entwicklungs-/Wartungsläufe `1` |
 | `WS_DB_METRICS` | Bei Bedarf sichere Abfragediagnose ohne Inhalte/Zugangsdaten |
 
@@ -45,6 +45,6 @@ Eine spätere Änderung der Seed-Datei verändert keine veröffentlichten Inhalt
 
 ## Sicherheit im Betrieb
 
-Unter **Verwaltung → Sicherheit** sehen Inhaber die geprüften Versionen aus dem Lockfile, den Zeitpunkt und bekannte Hinweise aus der Open Source Vulnerability Database. Die Abfrage enthält Paketnamen und Versionen. Ein nicht erreichbarer Prüfdienst wird ausdrücklich angezeigt.
+Unter **Einstellungen → Sicherheit** (`/admin/sicherheit`) sehen Inhaber, ob alles in Ordnung ist: Verbindung, eigene Anmeldung, Bausteine und Sicherung. Die Bausteine werden mit den Versionen aus dem Lockfile gegen die Open Source Vulnerability Database geprüft; die Abfrage enthält Paketnamen und Versionen. Ein nicht erreichbarer Prüfdienst wird ausdrücklich angezeigt und gilt nie als bestanden.
 
 GitHub Actions muss für das eigene Repository aktiviert sein. Der mitgelieferte Workflow prüft Pull Requests, Änderungen auf `main` und den Standardbranch wöchentlich. Hohe und kritische Befunde machen den Lauf fehlerhaft. Die Ergebnisse stehen im Repository unter **Actions → Dependency security**. Vor dem Start einmal den Workflow ausführen und die Auslieferung der Admin- und Medienrouten ohne Sitzung kontrollieren.

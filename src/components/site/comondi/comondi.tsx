@@ -42,7 +42,7 @@ import { derivedFrom } from "../derived";
 /** Written out, so the public page does not load the list of CMS typefaces; tests/comondi-public-bundle.test.ts compares
  * the ?v= with CMS_FONT_VERSION (src/lib/font-preload.ts).
  * The file globals.css names for 'Manrope Variable' (latin), the same address the starter preloads (src/lib/font-preload.ts). */
-const manropeLatin = "/cms-fonts/manrope-latin-wght-normal.woff2?v=a4566175";
+const manropeLatin = "/cms-fonts/manrope-latin-wght-normal.woff2?v=b7e9b21a";
 
 /** The website in the design chosen in the CMS or, while the site is in review, with the design switch. */
 export function ComondiSite(props: VariantSiteProps) {
@@ -200,12 +200,7 @@ function ClassicSite({
                 ambientPaused={paused}
                 design={design}
                 worldPins={worldPins}
-                worldPinSection={
-                  worldPinSection && {
-                    id: worldPinSection.id,
-                    name: worldPinSection.name || worldPinSection.content.heading,
-                  }
-                }
+                worldPinSource={worldPinSection?.id}
                 journeyWorlds={journeyWorlds}
                 section={section}
                 site={site}
@@ -307,7 +302,7 @@ function ClassicSection({
   hideSecondary,
   design = "kosmos",
   worldPins = [],
-  worldPinSection,
+  worldPinSource,
   journeyWorlds = [],
 }: VariantSectionProps & {
   ambientPaused?: boolean;
@@ -316,7 +311,7 @@ function ClassicSection({
   design?: ComondiDesign;
   worldPins?: { id: string; title: string; href?: string }[];
   /** The section the Atlas map takes its pins from when the opening has no links of its own (canvas note). */
-  worldPinSection?: { id: string; name: string };
+  worldPinSource?: string;
   journeyWorlds?: JourneyWorld[];
 }) {
   const { content: c, design: d } = section;
@@ -523,8 +518,8 @@ function ClassicSection({
                     ? derivedFrom(editable, "Kartenpunkte: die verlinkten Einträge dieses Abschnitts.")
                     : derivedFrom(
                         editable,
-                        `Kartenpunkte: die verlinkten Welten aus dem Abschnitt „${worldPinSection?.name ?? "Leistungswelten"}“.`,
-                        { section: worldPinSection?.id },
+                        "Kartenpunkte: die verlinkten Welten aus den Leistungswelten dieser Seite.",
+                        { section: worldPinSource },
                       )
                 }
               />
@@ -741,7 +736,7 @@ function ClassicSection({
               className={styles.formCard}
               {...derivedFrom(
                 editable,
-                "Kontaktformular: Die Beschriftungen ändern Sie in den Angaben dieses Abschnitts unter „Formulartexte“.",
+                "Kontaktformular: Die Beschriftungen ändern Sie unter „Alle Einstellungen“ bei „Texte im Formular“.",
                 { section: section.id },
               )}
             >

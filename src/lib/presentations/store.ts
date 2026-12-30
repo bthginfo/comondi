@@ -17,9 +17,21 @@ import { studioLanguage } from "../site-languages";
 import { noteActivity } from "../team/activity";
 import type { AdminRole } from "../auth-session";
 import type { StaffAccount } from "../team/model";
+import type { SiteConfig } from "../types";
 import { presentationStudioEnabledIn } from "./enabled";
-import { assetInfo, assetLimits, inspectAsset, readAsset, removeAssets, storeAsset, toDataUrl } from "./assets";
+import {
+  assetHash,
+  assetInfo,
+  assetLimits,
+  inspectAsset,
+  readAsset,
+  removeAssets,
+  storeAsset,
+  toDataUrl,
+} from "./assets";
+import { dressDeck } from "./deck-pictures";
 import { deckFacts, mergeScripts, normalizeScript, slideLabel } from "./merge";
+import { startDeck } from "./start-decks";
 import { validateDeck } from "./validate";
 import { pinnedConfigOf, currentLogo, siteStartDeck } from "./studio";
 import {
@@ -311,74 +323,29 @@ export async function presentationForStudio(id: string, actor: Actor) {
 
 // ---- Start decks ---------------------------------------------------------------------------------------------------
 
-/** A short start in the website's name: title, agenda, three content slides with different layouts, closing. */
-export function startDeck(title: string, lang: "de" | "en", brand: { name: string; domain?: string }): string {
-  const de = lang === "de";
-  const t = (german: string, english: string) => (de ? german : english);
-  return `---
-title: ${title}
-lang: ${lang}
----
-layout: title
-eyebrow: ${brand.name}
-title: ${title}
-subtitle: ${t("Worum es heute geht – in einem Satz.", "What today is about – in one sentence.")}
-notes: ${t("Begrüßung und Ziel des Termins.", "Welcome and the goal of the meeting.")}
-
----
-layout: agenda
-title: ${t("Ablauf", "Agenda")}
-items:
-  - ${t("Ausgangslage", "Starting point")}
-  - ${t("Unser Vorschlag", "Our proposal")}
-  - ${t("Nächste Schritte", "Next steps")}
-notes: ${t("Kurz den roten Faden zeigen.", "Show the thread in a few words.")}
-
----
-layout: statement
-eyebrow: ${t("Ausgangslage", "Starting point")}
-title: ${t("Die wichtigste Erkenntnis als ganzer Satz.", "The key insight as a full sentence.")}
-notes: ${t("Eine Aussage, die hängen bleibt.", "One statement people remember.")}
-
----
-layout: cards
-eyebrow: ${t("Unser Vorschlag", "Our proposal")}
-title: ${t("Drei Bausteine, die zusammen wirken.", "Three parts that work together.")}
-items:
-  - title: ${t("Erster Baustein", "First part")}
-    text: ${t("Was er bringt, in einem Satz.", "What it brings, in one sentence.")}
-    icon: bolt
-  - title: ${t("Zweiter Baustein", "Second part")}
-    text: ${t("Was er bringt, in einem Satz.", "What it brings, in one sentence.")}
-    icon: layers
-  - title: ${t("Dritter Baustein", "Third part")}
-    text: ${t("Was er bringt, in einem Satz.", "What it brings, in one sentence.")}
-    icon: check
-notes: ${t("Je Baustein ein Beispiel nennen.", "Give one example per part.")}
-
----
-layout: process
-eyebrow: ${t("Nächste Schritte", "Next steps")}
-title: ${t("So geht es weiter.", "How we continue.")}
-items:
-  - title: ${t("Abstimmen", "Agree")}
-    text: ${t("Ziele und Rahmen festlegen.", "Set goals and scope.")}
-  - title: ${t("Umsetzen", "Deliver")}
-    text: ${t("In kurzen Schritten mit Rückmeldung.", "In short steps with feedback.")}
-  - title: ${t("Prüfen", "Review")}
-    text: ${t("Ergebnisse gemeinsam ansehen.", "Look at the results together.")}
-notes: ${t("Termine und Verantwortliche nennen.", "Name dates and owners.")}
-
----
-layout: closing
-title: ${t("Danke.", "Thank you.")}
-subtitle: ${brand.domain || brand.name}
-notes: ${t("Fragen aufnehmen, nächsten Termin vereinbaren.", "Take questions, agree on the next meeting.")}
-`;
-}
-
 export const blankDeck = (title: string, lang: "de" | "en") =>
   `---\ntitle: ${title}\nlang: ${lang}\n---\nlayout: title\ntitle: ${title}\n`;
+
+/**
+ * Written for this presentation, so it comes in the design "Leinwand" unless its head block says otherwise. An imported
+ * script keeps its look, and so do a copy and the start deck of a project brand package.
+ */
+const FRESH = new Set<CreateInput["source"]>(["start", "blank", "ai", "agent"]);
+
+/** The script with its look, and the stored pictures it uses; without them when they cannot be kept. */
+async function dressed(script: string, config: SiteConfig, fresh: boolean) {
+  const look = await dressDeck(script, config, fresh);
+  try {
+    const stored = Object.entries(look.pictures).map(async ([name, bytes]) => {
+      const type = "image/webp";
+      return [name, await storeAsset({ type, bytes, hash: assetHash(type, bytes) })] as const;
+    });
+    return { script: look.script, assets: Object.fromEntries(await Promise.all(stored)) };
+  } catch (error) {
+    console.error("[presentation-studio] pictures", error instanceof Error ? error.message : error);
+    return { script: look.plain, assets: {} };
+  }
+}
 
 // ---- Create, save, rename, archive, delete ---------------------------------------------------------------------------
 
@@ -547,10 +514,13 @@ export async function buildPresentation(
   const title = titleSchema.parse(input.title);
   const lang = input.lang ?? studioLanguage(config);
   let script: string;
+  let fresh = FRESH.has(input.source);
   if (input.source === "start") {
-    // The project's own start deck (brands/site) where there is one in this language, else the generic one.
+    // The project's own start deck (brands/site) where there is one in this language, else the generic one; the title
+    // goes into the head block only.
     const own = siteStartDeck(lang);
-    script = own ? rewriteTitle(own, title) : startDeck(title, lang, { name: config.name || "Website" });
+    script = own ? rewriteTitle(own, title) : startDeck(title, lang);
+    if (own) fresh = false;
   } else if (
     input.source === "script" ||
     input.source === "ai" ||
@@ -568,14 +538,16 @@ export async function buildPresentation(
       );
     script = checked.title ? checked.script : rewriteTitle(checked.script, title);
   } else script = blankDeck(title, lang);
-  const normalized = normalizeScript(script).script;
+  const look = input.source === "duplicate" ? { script, assets: {} } : await dressed(script, config, fresh);
+  const assets = { ...look.assets, ...input.assets };
+  const normalized = normalizeScript(look.script).script;
   const deck = facts(normalized);
   const at = now();
   return {
     id,
     title,
     script: normalized,
-    assets: input.assets ?? {},
+    assets,
     revision: 1,
     slides: deck.slides,
     lang: deck.lang || lang,
@@ -595,7 +567,7 @@ export async function buildPresentation(
     links: [],
     source: input.source,
     lastVersion: { at, by: actor.person.id },
-    files: Object.fromEntries(Object.values(input.assets ?? {}).map(ref => [ref.hash, ref.size])),
+    files: Object.fromEntries(Object.values(assets).map(ref => [ref.hash, ref.size])),
   };
 }
 

@@ -1,111 +1,89 @@
 "use client";
-import { useAdminLanguage } from "./admin-language";
-import { useEffect, useState } from "react";
-import { Search, ChevronRight } from "lucide-react";
-import { Modal, SearchField } from "./admin-ui";
-import { findWorkspaceResults, type WorkspaceResult } from "@/lib/workspace-search";
-import type { AdminView } from "./admin-app";
-type Item = { id: AdminView; label: string };
-/** A page, settings area or other target besides the workspace areas. */
-export type WorkspaceShortcut = WorkspaceResult & { run: () => void };
-const groupLabels: Record<string, string> = { area: "Bereich", page: "Seite", settings: "Einstellung" };
-const isMac = () =>
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
+import { Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAdminLanguage } from "./admin-language";
+import { useCommandKey } from "./admin-kit";
+import { CommandPanel, type CommandPanelProps } from "./command/command-panel";
+import type { WorkspaceCommand } from "./command/commands";
+import { ASSISTANT_EVENT } from "./command/open-assistant";
+import type { TalkStart, TalkTurn } from "./command/talk-model";
+
+/** The line at the lower edge of every view, also before the workspace has its data. */
+export function CommandLine({ onOpen, inert }: { onOpen?: () => void; inert?: boolean }) {
+  const { t, language } = useAdminLanguage();
+  const commandKey = useCommandKey(language);
+  return (
+    <button
+      type="button"
+      className="cms-command-line"
+      data-help="workspace-search-button"
+      aria-haspopup="dialog"
+      inert={inert}
+      onClick={onOpen}
+    >
+      <Search size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span>{t("Was möchten Sie ändern?")}</span>
+      <kbd className="cms-kbd">{commandKey} K</kbd>
+    </button>
+  );
+}
+
+/**
+ * The command line and the panel behind it. The commands are put together when the panel opens and looked up again
+ * when one is chosen, so it always runs with the current state of the workspace. The conversation with the assistant
+ * lives here: closing the panel does not end it.
+ */
 export function WorkspaceSearch({
-  items,
-  onNavigate,
-  shortcuts = [],
-}: {
-  items: readonly Item[];
-  onNavigate: (view: AdminView) => unknown;
-  shortcuts?: readonly WorkspaceShortcut[];
+  commands,
+  inert = false,
+  ...panel
+}: Pick<CommandPanelProps, "content" | "state" | "target" | "assistant"> & {
+  commands: () => WorkspaceCommand[];
+  inert?: boolean;
 }) {
-  const { t: adminText } = useAdminLanguage();
-  const [open, setOpen] = useState(false),
-    [query, setQuery] = useState(""),
-    [mac, setMac] = useState(true);
-  const all: WorkspaceShortcut[] = [
-    ...items.map(item => ({ id: "area:" + item.id, label: item.label, group: "area", run: () => onNavigate(item.id) })),
-    ...shortcuts,
-  ];
-  const results = findWorkspaceResults(all, query);
-  function choose(result: WorkspaceShortcut) {
-    setOpen(false);
-    result.run();
-  }
+  const [open, setOpen] = useState<{ commands: WorkspaceCommand[]; start?: TalkStart } | null>(null);
+  const [turns, setTurns] = useState<readonly TalkTurn[]>([]);
+  const latest = useRef({ commands, inert });
   useEffect(() => {
-    setMac(isMac());
-    const start = () => {
-      setQuery("");
-      setOpen(true);
-    };
+    latest.current = { commands, inert };
+  });
+  const show = useCallback((start?: TalkStart) => {
+    if (!latest.current.inert) setOpen({ commands: latest.current.commands(), start });
+  }, []);
+  const close = useCallback(() => setOpen(null), []);
+  useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setQuery("");
-        setOpen(value => !value);
-      }
+      if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      if (latest.current.inert) return;
+      setOpen(current => (current ? null : { commands: latest.current.commands() }));
     };
+    const search = () => show();
+    const assistant = (event: Event) => show((event as CustomEvent<TalkStart>).detail ?? {});
     window.addEventListener("keydown", key);
-    window.addEventListener("cms:open-search", start);
+    window.addEventListener("cms:open-search", search);
+    window.addEventListener(ASSISTANT_EVENT, assistant);
     return () => {
       window.removeEventListener("keydown", key);
-      window.removeEventListener("cms:open-search", start);
+      window.removeEventListener("cms:open-search", search);
+      window.removeEventListener(ASSISTANT_EVENT, assistant);
     };
-  }, []);
-  const shortcut = mac ? "⌘ K" : adminText("Strg K");
+  }, [show]);
   return (
     <>
-      <button
-        type="button"
-        className="cms-workspace-search"
-        onClick={() => {
-          setQuery("");
-          setOpen(true);
-        }}
-      >
-        <Search size={16} />
-        <span>{adminText("Schnell finden")}</span>
-        <kbd>{shortcut}</kbd>
-      </button>
+      <CommandLine inert={inert} onOpen={() => show()} />
       {open && (
-        <Modal title={adminText("Wohin möchten Sie?")} onClose={() => setOpen(false)}>
-          <div
-            className="cms-workspace-search-dialog"
-            onKeyDown={event => {
-              if (event.key === "Enter" && event.target instanceof HTMLInputElement && query.trim() && results[0]) {
-                event.preventDefault();
-                choose(results[0]);
-              }
-            }}
-          >
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              label={adminText("Bereich, Seite oder Einstellung suchen")}
-              autoFocus
-              placeholder={adminText("Seiten, Medien, E-Mail-Versand …")}
-            />
-            <div className="cms-command-results">
-              {results.map(item => (
-                <button key={item.id} type="button" onClick={() => choose(item)}>
-                  <span>
-                    <small>{adminText(groupLabels[item.group] ?? item.group)}</small>
-                    {item.label}
-                  </span>
-                  <ChevronRight size={17} />
-                </button>
-              ))}
-              {!results.length && (
-                <p>{adminText("Nichts gefunden. Versuchen Sie zum Beispiel „Startseite“, „Medien“ oder „SMTP“.")}</p>
-              )}
-            </div>
-            <p className="cms-command-hint">
-              {adminText("{p1} öffnet die Suche · Enter öffnet den ersten Treffer · Esc schließt", { p1: shortcut })}
-            </p>
-          </div>
-        </Modal>
+        <CommandPanel
+          {...panel}
+          commands={open.commands}
+          start={open.start}
+          turns={turns}
+          onTurns={setTurns}
+          onRun={chosen => (latest.current.commands().find(command => command.id === chosen.id) ?? chosen).run()}
+          onClose={close}
+        />
       )}
     </>
   );

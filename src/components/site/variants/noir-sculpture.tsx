@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Pause, Play } from "lucide-react";
+import { useSiteLanguage } from "../site-language";
 
 const vertexShader = `
   attribute vec2 a_position;
   void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
 `;
 
-// A dark, extruded section sign. Rendering is requested only while the shared
+// A dark, extruded letter: the initial of the website's name. Rendering is requested only while the shared
 // hero pointer settles, on resize, or when visibility changes.
 const fragmentShader = `
   precision highp float;
@@ -82,18 +83,29 @@ function distanceTransform(binary: Uint8Array, size: number, inside: boolean) {
   return distance;
 }
 
-function glyphTexture(size = 512) {
+const glyphFont = (size: number) => `800 ${size}px "Manrope Variable", Manrope, sans-serif`;
+
+/** Font size at which the letter fills the same share of the square, whether it is wide (W) or tall. */
+function fittedGlyph(ctx: CanvasRenderingContext2D, glyph: string, box: number) {
+  ctx.font = glyphFont(box);
+  const metrics = ctx.measureText(glyph);
+  const width = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+  const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+  return (box * box * 0.86) / Math.max(width, height, 1);
+}
+
+function glyphTexture(glyph: string, size = 512) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  ctx.font = `800 ${size * 0.96}px "Manrope Variable", Manrope, sans-serif`;
+  ctx.font = glyphFont(fittedGlyph(ctx, glyph, size));
   ctx.fillStyle = "white";
-  const metrics = ctx.measureText("§");
+  const metrics = ctx.measureText(glyph);
   const width = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
   const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
   ctx.fillText(
-    "§",
+    glyph,
     (size - width) / 2 + metrics.actualBoundingBoxLeft,
     (size - height) / 2 + metrics.actualBoundingBoxAscent,
   );
@@ -136,12 +148,15 @@ export interface SpatialMotion {
 
 /** Static on touch devices; desktop updates only while the shared pointer moves. */
 export function NoirSculpture({
+  glyph,
   staticMode = false,
   motionRef,
 }: {
+  glyph: string;
   staticMode?: boolean;
   motionRef?: RefObject<SpatialMotion>;
 }) {
+  const { say } = useSiteLanguage();
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
@@ -205,7 +220,7 @@ export function NoirSculpture({
         const vertex = compile(gl, vertexShader, gl.VERTEX_SHADER),
           fragment = compile(gl, fragmentShader, gl.FRAGMENT_SHADER);
         const program = gl.createProgram(),
-          texture = glyphTexture();
+          texture = glyphTexture(glyph);
         if (!vertex || !fragment || !program || !texture) {
           if (vertex) gl.deleteShader(vertex);
           if (fragment) gl.deleteShader(fragment);
@@ -274,19 +289,20 @@ export function NoirSculpture({
           ctx.imageSmoothingQuality = "high";
           ctx.translate(width / 2, height / 2);
           ctx.rotate(-0.055);
-          ctx.font = `800 ${Math.min(width, height) * 0.9}px "Manrope Variable",Manrope,sans-serif`;
+          ctx.font = glyphFont(fittedGlyph(ctx, glyph, Math.min(width, height)));
           ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
+          const metrics = ctx.measureText(glyph);
+          const middle = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
           for (let depth = 9; depth > 0; depth--) {
             ctx.fillStyle = "#080b0d";
-            ctx.fillText("§", depth * 0.75, depth * 0.55);
+            ctx.fillText(glyph, depth * 0.75, middle + depth * 0.55);
           }
           const material = ctx.createLinearGradient(-width * 0.3, -height * 0.2, width * 0.25, height * 0.3);
           material.addColorStop(0, "#13191c");
           material.addColorStop(0.45, "#0b0f12");
           material.addColorStop(1, "#252c30");
           ctx.fillStyle = material;
-          ctx.fillText("§", 0, 0);
+          ctx.fillText(glyph, 0, middle);
           ctx.restore();
         };
       }
@@ -336,19 +352,23 @@ export function NoirSculpture({
       reduced.removeEventListener("change", motionChanged);
       dispose();
     };
-  }, [paused, staticMode, motionRef]);
+  }, [glyph, paused, staticMode, motionRef]);
 
   return (
     <div className={`nr-alloy${ready ? " nr-alloy--ready" : ""}`} ref={host}>
       <span className="nr-alloy-fallback" aria-hidden="true">
-        §
+        {glyph}
       </span>
       <canvas ref={canvas} className="nr-alloy-canvas" aria-hidden="true" />
       {canAnimate && (
         <button
           type="button"
           className="nr-motion-toggle"
-          aria-label={paused ? "Bewegung des Zeichens einschalten" : "Bewegung des Zeichens anhalten"}
+          aria-label={
+            paused
+              ? say("Bewegung des Zeichens einschalten", "Turn on the motion of the letter")
+              : say("Bewegung des Zeichens anhalten", "Pause the motion of the letter")
+          }
           aria-pressed={paused}
           onClick={() => setPaused(!paused)}
         >

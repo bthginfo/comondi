@@ -12,6 +12,8 @@ import type { ImageValue } from "./types";
  */
 export const RESPONSIVE_WIDTHS = [640, 828, 1200, 1920] as const;
 const QUALITY = 75;
+/** Where the optimizer answers. The original file follows, then the wanted width. */
+export const IMAGE_OPTIMIZER = "/_next/image?url=";
 const blobHost = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
 const raster = /\.(?:jpe?g|png|webp|avif)$/i;
 
@@ -40,10 +42,21 @@ export function responsiveSrcSet(
   const deployment =
     src.startsWith("/") && env.NEXT_DEPLOYMENT_ID ? "&dpl=" + encodeURIComponent(env.NEXT_DEPLOYMENT_ID) : "";
   const entries = widths.map(
-    candidate => `/_next/image?url=${encodeURIComponent(src)}&w=${candidate}&q=${QUALITY}${deployment} ${candidate}w`,
+    candidate => `${IMAGE_OPTIMIZER}${encodeURIComponent(src)}&w=${candidate}&q=${QUALITY}${deployment} ${candidate}w`,
   );
   if (width) entries.push(`${encodeURI(src)} ${Math.round(width)}w`);
   return entries.join(", ");
+}
+
+/** The original file of a small version, for places where the website delivers no resized pictures. */
+export function originalImage(src: string) {
+  const start = src.indexOf(IMAGE_OPTIMIZER);
+  if (start < 0) return null;
+  try {
+    return decodeURIComponent(src.slice(start + IMAGE_OPTIMIZER.length).split("&")[0]);
+  } catch {
+    return null;
+  }
 }
 
 const isImage = (value: Record<string, unknown>): value is Record<string, unknown> & ImageValue =>

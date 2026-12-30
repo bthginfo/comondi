@@ -960,7 +960,7 @@
 }
 .kn-swatches button.is-on {
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--kn-dark-bg-top) 1%, var(--kn-dark-paper-ink)),
+    0 0 0 2px color-mix(in srgb, var(--kn-dark-bg-top) 86%, #000),
     0 0 0 4px var(--kn-accent);
 }
 .kn-swatch-custom {

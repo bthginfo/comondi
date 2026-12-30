@@ -1,6 +1,6 @@
 # Interaktive 3D-Scroll-Story
 
-Wähle dieses Modul bei einem ausdrücklichen Auftrag für eine scrollgesteuerte 3D-Szene. Bei der Generierung verwende `--features scroll-3d`. Im bestehenden CMS schaltet **Einstellungen → Allgemein → 3D-Scroll-Stories aktivieren** den Baustein frei. Füge ihn unter **Abschnitt hinzufügen → Cinematic → Interaktive 3D-Scroll-Story** ein. Inhalt, Farbgebung und Seitenauswahl bleiben im Entwurf bis zur Veröffentlichung. Das Modul ist in allen Starter-Profilen standardmäßig aus.
+Wähle dieses Modul bei einem ausdrücklichen Auftrag für eine scrollgesteuerte 3D-Szene. Bei der Generierung verwende `--features scroll-3d`. Im bestehenden CMS schaltet **Einstellungen → Funktionen → 3D-Scroll-Stories** den Baustein frei. Füge ihn unter **Abschnitt hinzufügen → Cinematic → Interaktive 3D-Scroll-Story** ein. Inhalt, Farbgebung und Seitenauswahl bleiben im Entwurf bis zur Veröffentlichung. Das Modul ist in allen Starter-Profilen standardmäßig aus.
 
 ## Eine Geschichte über das Produkt
 

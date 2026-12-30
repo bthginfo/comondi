@@ -5,6 +5,7 @@ import { useId, type CSSProperties } from "react";
 import { cmsAppearanceCss } from "@/lib/cms-appearance";
 import { ConsentLoader } from "../consent-loader";
 import { ContentLink, SiteInteractionContext } from "../editable";
+import { FixedParts } from "../fixed-parts";
 import { PageHeadingProvider, SectionHeadingProvider } from "../heading-level";
 import type { SiteViewProps } from "../site-view";
 import type { Section } from "@/lib/types";
@@ -60,6 +61,7 @@ export function ComondiPublicSite(
           <ConsentLoader site={props.site} language="de" published={props.consent} />
         </div>
       </PageHeadingProvider>
+      <FixedParts />
     </SiteInteractionContext.Provider>
   );
 }

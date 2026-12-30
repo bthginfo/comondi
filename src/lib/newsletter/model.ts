@@ -9,9 +9,8 @@ const label = (max: number) =>
     .refine(value => !/[\r\n]/.test(value));
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const id = z.string().uuid();
-export const consentCopy =
-  "Ich möchte den Newsletter per E-Mail erhalten. Ich kann mich jederzeit über den Abmeldelink abmelden.";
-export const consentVersion = "newsletter-de-v1";
+// The consent text lives in consent.ts so the public signup form can show it without zod.
+export { consentCopy, consentVersion, newsletterConsent } from "./consent";
 
 export function newsletterLink(value: string, origin: string, imagesOnly = false) {
   if (!value || value.length > 1500 || /[\u0000-\u0020\\]/.test(value)) return null;
@@ -115,6 +114,7 @@ export const commandInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("remove-subscriber"), id, revision }),
   z.object({ action: z.literal("campaign"), campaign: campaignInput }),
   z.object({ action: z.literal("remove-campaign"), id, revision }),
+  z.object({ action: z.literal("test"), id, revision }),
   z.object({ action: z.literal("queue"), id, revision, confirmedCount: z.number().int().positive() }),
   z.object({ action: z.literal("stop"), id, revision }),
   z.object({ action: z.literal("pump") }),
@@ -134,6 +134,8 @@ export type Subscriber = {
   groupIds: string[];
   consent?: { id: string; copy: string; version: string; source: string; requestedAt: string; confirmedAt: string };
   pending?: { hash: string; source: string; groupId?: string; requestedAt: string; expiresAt: string };
+  /** Further groups a confirmed subscriber asked for later, each confirmed by email on its own. */
+  groupConsents?: (NonNullable<Subscriber["consent"]> & { groupId?: string })[];
   unsubscribeKey?: string;
   unsubscribedAt?: string;
 };
@@ -143,6 +145,8 @@ export type Delivery = {
   status: "queued" | "sending" | "sent" | "skipped" | "failed" | "uncertain";
   attempt?: string;
   at?: string;
+  tries?: number;
+  retryAt?: string;
 };
 export type DeliveryCounts = Record<Delivery["status"], number>;
 export type Campaign = CampaignDraft & {
@@ -161,10 +165,20 @@ export type State = {
   campaigns: Campaign[];
   days: Record<string, Metrics>;
   lease?: { token: string; until: string };
+  /** The mail server cannot be reached or refuses the account: nothing is sent before this time. */
+  pausedUntil?: string;
+  /** Such pauses in a row; the waiting time grows with them. */
+  pauses?: number;
 };
 export type Brand = { name: string; origin: string; legalName: string; address: string; email: string };
 export type Mail = { to: string; subject: string; text: string; html: string; id: string; unsubscribe?: string };
-export type CampaignView = Omit<Campaign, "deliveries" | "totals"> & { counts: DeliveryCounts; audience: number };
+export type CampaignView = Omit<Campaign, "deliveries" | "totals"> & {
+  counts: DeliveryCounts;
+  audience: number;
+  /** While it is on its way: when the last mail of it was tried, and when the next one is due if that is later. */
+  movedAt?: string;
+  dueAt?: string;
+};
 export type SubscriberView = Pick<
   Subscriber,
   "id" | "email" | "revision" | "status" | "groupIds" | "unsubscribedAt"
@@ -176,6 +190,7 @@ export type Workspace = {
   campaigns: CampaignView[];
   brand: Brand;
   mailReady: boolean;
+  pausedUntil?: string;
 };
 
 export const zeroMetrics = (): Metrics => ({ requested: 0, confirmed: 0, sent: 0, unsubscribed: 0 });

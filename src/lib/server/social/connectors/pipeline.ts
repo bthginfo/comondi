@@ -251,7 +251,7 @@ export function createNativePipeline(deps: NativePipelineDependencies) {
               current,
               generation,
               token,
-              { phase: "review", polls: current.process.polls + 1 },
+              { phase: "review", polls: current.process.polls + 1, retries: undefined },
               new Date(Date.parse(deps.now()) + 60000).toISOString(),
               deps.now(),
             ),
@@ -272,6 +272,7 @@ export function createNativePipeline(deps: NativePipelineDependencies) {
               containerId: current.process.containerId ?? "native:" + id + ":" + generation,
               containerCreatedAt: current.process.containerCreatedAt ?? now,
               polls: current.process.polls + 1,
+              retries: undefined,
               lastError: null,
             },
             new Date(
@@ -307,14 +308,14 @@ export function createNativePipeline(deps: NativePipelineDependencies) {
           !current.process.publishStartedAt &&
           error instanceof ConnectorError &&
           error.kind === "transient" &&
-          current.process.polls < 4
+          (current.process.retries ?? 0) < 4
         ) {
           await deps.update(id, value =>
             nativeCheckpoint(
               value,
               generation,
               token,
-              { polls: value.process.polls + 1, lastError: reason },
+              { retries: (value.process.retries ?? 0) + 1, lastError: reason },
               new Date(Date.parse(deps.now()) + 60000).toISOString(),
               deps.now(),
             ),

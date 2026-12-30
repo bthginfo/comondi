@@ -5,9 +5,19 @@ import { setTimeout as waitForFileLock } from 'node:timers/promises';
 import { cleanSourceCommit } from './starter-upgrade.mjs';
 import { creatorMediaKitContent } from '../../src/lib/creator/media-kit.mjs';
 import { applyLiquidGlass } from '../../src/lib/liquid-glass.mjs';
-import { applyStarterLayout } from './starter-layouts.mjs';
+import { COACH_SPORTS } from '../../src/lib/coach/sport-ids.mjs';
+import { applyStarterLayout, startDesign } from './starter-layouts.mjs';
 import { installExampleAssets, readFrontendExample } from './frontend-examples.mjs';
 import { scaffoldFeatureModules } from './starter-features.mjs';
+import {
+  canWriteMotifs,
+  clearMotifs,
+  describeMotifs,
+  isMotifAsset,
+  motifAssets,
+  motifPlan,
+  writeMotifs,
+} from './starter-motifs.mjs';
 export { parseFeatures } from './starter-features.mjs';
 
 const entries = [
@@ -26,6 +36,7 @@ const entries = [
   '.prettierignore',
   'eslint.config.mjs',
   'AGENTS.md',
+  'CLAUDE.md',
   'README.md',
   'START-HERE.md',
   'DESIGN.md',
@@ -39,7 +50,10 @@ const entries = [
   'template.manifest.json',
 ];
 // Package updates are opened in the starter only; websites receive them through starter releases.
-const starterOnly = new Set(['dependabot.yml']);
+// The design record of November 2026 describes screens that have been replaced since.
+const starterOnly = new Set(['dependabot.yml', 'admin-agent-analytics-design.md', 'liquid-glass-1.37.json']);
+// Dated test records of the starter describe other installations, not the new website.
+const starterRecord = /-verification-\d{4}-\d{2}-\d{2}\.md$/;
 const excluded = new Set([
   'node_modules',
   '.git',
@@ -117,7 +131,7 @@ export function projectSlug(value) {
   return slug;
 }
 /** @typedef {{file:string, alt:string, position?:string}} BriefImage */
-/** @typedef {{ schemaVersion: number, projectName: string, legalName?: string, audience?: string, offer?: string, style?: string, aesthetic?: 'standard'|'liquid-glass'|'photo-atlas', hero?: {heading:string, text?:string, image?:BriefImage}, email?: string, phone?: string, address?: string, city?: string, postalCode?: string, siteUrl?: string, voice?: string, searchAudience?: string, verifiedProof?: string[], pages: string[], functions: string[], contentSources: string[], assets: string[], openQuestions: string[], colors?: Partial<Record<'primary'|'accent'|'background', string>>, modules?: {socialStudio?:{enabled:boolean},presentationStudio?:{enabled:boolean},aiAssistant?:{enabled:boolean},socialPublishing?:{enabled:boolean},coachStudio?:{enabled:boolean},clubManagement?:{enabled:boolean},scroll3d?:{enabled:boolean},restaurantMenu?:{enabled:boolean},reservations?:{enabled:boolean}} }} SiteBrief */
+/** @typedef {{ schemaVersion: number, projectName: string, legalName?: string, audience?: string, offer?: string, style?: string, aesthetic?: 'standard'|'liquid-glass'|'photo-atlas', design?: number, cmsLanguage?: 'de'|'en', hero?: {heading:string, text?:string, image?:BriefImage}, email?: string, phone?: string, address?: string, city?: string, postalCode?: string, siteUrl?: string, voice?: string, searchAudience?: string, verifiedProof?: string[], pages: string[], functions: string[], contentSources: string[], assets: string[], openQuestions: string[], colors?: Partial<Record<'primary'|'accent'|'background', string>>, modules?: {socialStudio?:{enabled:boolean},flyerStudio?:{enabled:boolean},presentationStudio?:{enabled:boolean},aiAssistant?:{enabled:boolean},socialPublishing?:{enabled:boolean},coachStudio?:{enabled:boolean,sport?:string},clubManagement?:{enabled:boolean},scroll3d?:{enabled:boolean},restaurantMenu?:{enabled:boolean},reservations?:{enabled:boolean}} }} SiteBrief */
 /** @returns {SiteBrief} */
 export function normalizeBrief(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
@@ -158,6 +172,15 @@ export function normalizeBrief(input) {
     if (!['standard', 'liquid-glass', 'photo-atlas'].includes(input.aesthetic))
       throw new Error('aesthetic muss standard, liquid-glass oder photo-atlas sein.');
     result.aesthetic = input.aesthetic;
+  }
+  if (input.design !== undefined) {
+    result.design = startDesign(input.design);
+    if (result.design !== 1 && result.aesthetic && result.aesthetic !== 'standard')
+      throw new Error(result.aesthetic + ' gehört zum Design Panorama (1). Wähle entweder aesthetic oder design.');
+  }
+  if (input.cmsLanguage !== undefined) {
+    if (!['de', 'en'].includes(input.cmsLanguage)) throw new Error('cmsLanguage muss de oder en sein.');
+    result.cmsLanguage = input.cmsLanguage;
   }
   if (input.hero !== undefined) {
     const { hero } = input;
@@ -240,13 +263,19 @@ export function normalizeBrief(input) {
       const value = input.modules[name];
       if (value === undefined) continue;
       const enabled = typeof value === 'boolean' ? value : value?.enabled;
+      const isCoach = name === 'coachStudio';
       if (
         typeof enabled !== 'boolean' ||
         (typeof value === 'object' &&
-          (!value || Array.isArray(value) || Object.keys(value).some(key => key !== 'enabled')))
+          (!value ||
+            Array.isArray(value) ||
+            Object.keys(value).some(key => key !== 'enabled' && !(isCoach && key === 'sport'))))
       )
         throw new Error('modules.' + name + ' benoetigt enabled: true oder false.');
-      result.modules = { ...result.modules, [name]: { enabled } };
+      const sport = isCoach && typeof value === 'object' ? value.sport : undefined;
+      if (sport !== undefined && !COACH_SPORTS.includes(sport))
+        throw new Error('modules.coachStudio.sport unterstützt ' + COACH_SPORTS.join(', ') + '.');
+      result.modules = { ...result.modules, [name]: { enabled, ...(sport ? { sport } : {}) } };
     }
   }
   if (result.modules?.socialPublishing?.enabled) {
@@ -314,6 +343,8 @@ export async function createSite({
   const brief = normalizeBrief(example ? { ...example.brief, ...input } : input);
   if (example && brief.aesthetic && brief.aesthetic !== 'standard')
     throw new Error('Das Beispiel hat eine eigene Gestaltung. Wähle entweder --example oder --aesthetic.');
+  if (example && brief.design)
+    throw new Error('Das Beispiel hat eine eigene Gestaltung. Wähle entweder --example oder --design.');
   const artwork = brief.hero?.image && (await readBriefImage(briefDirectory, brief.hero.image));
   if (selected.creator && brief.aesthetic && brief.aesthetic !== 'standard') {
     throw new Error(
@@ -321,11 +352,13 @@ export async function createSite({
         ' ist für services, portfolio, consulting und editorial verfügbar. Das Creator-Profil verwendet seine eigene Gestaltung.',
     );
   }
+  if (selected.creator && brief.design) throw new Error('Das Creator-Profil verwendet seine eigene Gestaltung.');
   const slug = projectSlug(brief.projectName);
   const content = renameBrand(await parseJson(path.join(source, 'src/data/content.json')), brief.projectName);
   for (const key of ['legalName', 'email', 'phone', 'address', 'city', 'postalCode'])
     if (brief[key]) content.config[key] = brief[key];
-  applyStarterLayout(content, profile, brief.aesthetic);
+  if (brief.cmsLanguage) content.config.defaultAdminLanguage = brief.cmsLanguage;
+  applyStarterLayout(content, profile, brief.aesthetic, brief.design);
   if (brief.aesthetic === 'liquid-glass') content.config = applyLiquidGlass(content.config, brief.colors);
   else if (brief.colors) Object.assign(content.config.theme, brief.colors);
   delete content.config.modules;
@@ -371,14 +404,15 @@ export async function createSite({
   }
   for (const name of Object.values(scaffoldFeatureModules)) {
     if (brief.modules?.[name])
-      content.config.modules = { ...content.config.modules, [name]: { enabled: brief.modules[name].enabled } };
+      content.config.modules = { ...content.config.modules, [name]: { ...brief.modules[name] } };
   }
   if (content.config.modules?.restaurantMenu) content.config.modules.restaurantMenu.categories = [];
   content.config.blog.enabled = selected.blog;
   content.config.blog.showInNavigation = selected.blog;
   content.config.navigation = structuredClone(selected.navigation);
+  // The magazine is the first thing on an editorial website, elsewhere its posts stand before the contact page.
   if (selected.blog)
-    content.config.navigation.splice(-1, 0, {
+    content.config.navigation.splice(profile === 'editorial' ? 0 : -1, 0, {
       label: content.config.blog.navLabel,
       href: '/' + content.config.blog.slug,
     });
@@ -397,15 +431,22 @@ export async function createSite({
     if (en && !en.some(item => item.href === '/members')) en.push({ label: 'Members', href: '/members' });
   }
   const hero = content.pages.find(page => page.slug === '').sections[0];
-  hero.content.heading = brief.hero?.heading ?? (example ? hero.content.heading : selected.heroHeading);
+  // The topic search opens a page with a sentence of its own; the profile heading belongs to a picture opening.
+  hero.content.heading =
+    brief.hero?.heading ?? (example || hero.type === 'topic-search' ? hero.content.heading : selected.heroHeading);
   if (brief.hero?.text !== undefined) hero.content.text = brief.hero.text;
   if (artwork) {
-    hero.content.image = {
+    const image = {
       src: '/media/project/' + artwork.filename,
       alt: brief.hero.image.alt,
       position: brief.hero.image.position,
     };
+    // A magazine opens with its newest post, so the picture belongs to that post.
+    if (hero.type === 'blog-editorial' && content.posts?.length) content.posts[0].cover = image;
+    else hero.content.image = image;
     delete hero.content.caption;
+    // A real picture of the business also stands for it wherever a link is shared.
+    content.config.seo = { ...content.config.seo, shareImage: image.src };
   }
   // The brand already stands in the navigation; a repeated eyebrow above the headline only competes with it.
   if (!example) hero.content.subheading = '';
@@ -432,6 +473,14 @@ export async function createSite({
       for (const section of page.sections) {
         if (entranceSections.has(section.type)) section.design.animation = 'reveal';
       }
+  // Every website brings its own pictures: material studies in its colours, drawn from its name. Without installed
+  // packages it starts with those of the starter, and `npm run motifs` draws its own ones later.
+  const ownMotifs = await canWriteMotifs();
+  const starterPlan = path.join(source, 'project/motifs.json');
+  const motifs = ownMotifs
+    ? motifPlan({ name: brief.projectName, profile })
+    : (await exists(starterPlan)) && (await parseJson(starterPlan));
+  const motifNames = motifs ? describeMotifs(content, motifs) : [];
   const stage = path.join(path.dirname(output), '.website-starter-' + randomUUID());
   await mkdir(stage, { recursive: true });
   // Copy only maintained template files. Credentials, histories and resource links never enter a new project.
@@ -445,6 +494,7 @@ export async function createSite({
         return (
           !excluded.has(name) &&
           !starterOnly.has(name) &&
+          !starterRecord.test(name) &&
           (!name.startsWith('.env') || name === '.env.example') &&
           !name.endsWith('.tsbuildinfo') &&
           !(await lstat(candidate)).isSymbolicLink()
@@ -458,6 +508,19 @@ export async function createSite({
       await cp(path.join(source, 'project', entry), path.join(stage, 'project', entry));
     }
   await saveJson(path.join(stage, 'src/data/content.json'), content);
+  if (ownMotifs) {
+    const publicDirectory = path.join(stage, 'public');
+    const { theme } = content.config;
+    const written = await writeMotifs({ directory: publicDirectory, theme, plan: motifs, names: motifNames });
+    await clearMotifs(publicDirectory, written);
+    await saveJson(path.join(stage, 'project/motifs.json'), motifs);
+    const mediaLibrary = path.join(stage, 'src/data/media.json');
+    if (await exists(mediaLibrary))
+      await saveJson(mediaLibrary, [
+        ...motifAssets({ plan: motifs, written, content }),
+        ...(await parseJson(mediaLibrary)).filter(asset => !isMotifAsset(asset)),
+      ]);
+  }
   if (example) await installExampleAssets(example.directory, stage);
   if (artwork) {
     const mediaDirectory = path.join(stage, 'public/media/project');
@@ -492,5 +555,11 @@ export async function createSite({
     `# ${brief.projectName}\n\nEigenständiges Website-Projekt auf Basis von [Website Starter](${manifest.repository}), Version ${manifest.version}.\n\nDas verbindliche Projektbriefing steht in [project/brief.json](project/brief.json). Einstieg und Architektur: [START-HERE.md](START-HERE.md).\n\n\x60npm ci\x60 installiert die Abhängigkeiten. \x60npm run setup\x60 richtet einen eigenen Erstzugang ein, \x60npm run dev\x60 startet die lokale Vorschau.\n\nVor dem öffentlichen Start: [Startprüfung](docs/launch.md).\n`,
   );
   await finalizeScaffold(stage, output);
-  return { directory: output, slug, profile, templateVersion: manifest.version };
+  return {
+    directory: output,
+    slug,
+    profile,
+    templateVersion: manifest.version,
+    motifs: ownMotifs ? `${motifs.main.kind}, ${motifs.second.kind}` : 'npm run motifs',
+  };
 }

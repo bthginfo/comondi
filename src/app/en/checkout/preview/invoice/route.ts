@@ -4,5 +4,5 @@ export const dynamic = "force-dynamic";
 
 export function GET(request: Request) {
   const query: DemoQuery = Object.fromEntries(new URL(request.url).searchParams);
-  return previewInvoice("en", query);
+  return previewInvoice("en", query, request);
 }

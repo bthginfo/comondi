@@ -9,6 +9,8 @@ export interface BusinessDocument {
   title: string;
   issuedAt: string;
   preview?: boolean;
+  /** A "cancellation" that takes back only part of the invoice. */
+  partial?: boolean;
   language?: "de" | "en";
   supplier: { name: string; address: string; email: string; phone?: string; taxId?: string; iban?: string };
   buyer: { name: string; address: string };
@@ -89,7 +91,7 @@ export async function renderBusinessPdf(
       offer: t("Angebot", "Quote"),
       invoice: t("Rechnung", "Invoice"),
       receipt: t("Bestellbeleg", "Receipt"),
-      cancellation: t("Stornorechnung", "Credit note"),
+      cancellation: input.partial ? t("Rechnungskorrektur", "Partial credit note") : t("Stornorechnung", "Credit note"),
     } as const
   )[input.kind];
   pdf.setTitle(input.number + " · " + input.title);
@@ -236,7 +238,7 @@ export async function renderBusinessPdf(
     input.validUntil ? t("Gültig bis: ", "Valid until: ") + input.validUntil : "",
     input.dueDate ? t("Zahlbar bis: ", "Due date: ") + input.dueDate : "",
     input.supplier.iban ? "IBAN: " + input.supplier.iban : "",
-    d.paymentNote,
+    input.kind === "cancellation" ? "" : d.paymentNote,
   ].filter(Boolean))
     paragraph(note!, margin, width, 9);
   const foot = [

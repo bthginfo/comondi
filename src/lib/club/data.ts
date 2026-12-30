@@ -8,7 +8,7 @@ export interface ClubAccount extends ClubPerson {
   sessionVersion: string;
   invitation?: { hash: string; expiresAt: string };
 }
-export type StoredTraining = Omit<ClubTraining, "response" | "attendance"> & {
+export type StoredTraining = Omit<ClubTraining, "response" | "attendance" | "going" | "squad"> & {
   responses: Record<string, "yes" | "no" | "maybe">;
 };
 
@@ -37,6 +37,15 @@ export function updateDirectory(update: (value: ClubDirectory) => ClubDirectory)
 }
 export function updateCalendar(update: (value: ClubCalendar) => ClubCalendar) {
   return mutateRecord("club", "calendar", calendarSeed, update);
+}
+/** A deleted play leaves the assignments too. Without any (club management unused) nothing is written. */
+export async function dropPlayAssignments(playId: string) {
+  const assigned = (value: ClubCalendar) => value.assignments.some(assignment => assignment.playId === playId);
+  if (!assigned(await clubCalendar())) return;
+  await updateCalendar(value => ({
+    ...value,
+    assignments: value.assignments.filter(assignment => assignment.playId !== playId),
+  }));
 }
 
 export function accountActor(account: ClubAccount, teams: ClubTeam[]): ClubActor {

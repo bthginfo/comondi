@@ -1,0 +1,792 @@
+/* Everything that stands on the frame. Its ground is the dark brand colour of the website; the sheet with the view is
+   drawn in src/styles/cms-glass.css, section 4. Colours: --cms-ground, --cms-on-ground and their siblings only. */
+
+/* ---------- Rail ---------- */
+.rail {
+  position: fixed;
+  z-index: 61;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--cms-rail);
+  padding-left: env(safe-area-inset-left);
+  background: var(--cms-ground);
+  color: var(--cms-on-ground);
+}
+.rail:focus {
+  outline: 0;
+}
+.rail :is(a, button):focus-visible,
+.topbar :is(a, button):focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px 14px;
+}
+
+/* The website itself: its initial on its accent, its name, its address. The menu behind it belongs to the person. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 7px 8px 7px 8px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--cms-on-ground);
+  font-family: var(--cms-font);
+  text-align: start;
+  cursor: pointer;
+}
+.brand > svg {
+  flex: none;
+  color: var(--cms-on-ground-2);
+}
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--cms-ground-live);
+  color: var(--cms-on-ground-live);
+  font-family: var(--cms-title-font);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.brandText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+/* The name of the website is never cut, it takes as many lines as it needs. */
+.brandText strong {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+}
+.brandText small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cms-on-ground-2);
+  font-size: 13px;
+  line-height: 17px;
+}
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cms-on-ground-2);
+  cursor: pointer;
+}
+.brand[aria-expanded="true"] {
+  background: var(--cms-ground-active);
+}
+@media (hover: hover) {
+  .brand:hover,
+  .close:hover {
+    background: color-mix(in oklab, var(--cms-ground-active) 62%, transparent);
+    color: var(--cms-on-ground);
+  }
+}
+
+.foot {
+  display: grid;
+  padding: 10px 8px 12px;
+}
+.footLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cms-on-ground-2);
+  font: 500 14px / 20px var(--cms-font);
+  letter-spacing: -0.006em;
+  text-align: start;
+  cursor: pointer;
+}
+.footLink > svg {
+  flex: none;
+}
+.searchLink > span {
+  flex: 1;
+}
+.foot .searchLink > kbd {
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground-2);
+}
+.footLink[aria-current="page"] {
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+  font-weight: 560;
+}
+@media (hover: hover) {
+  .footLink:not([aria-current="page"]):hover {
+    background: color-mix(in oklab, var(--cms-ground-active) 62%, transparent);
+    color: var(--cms-on-ground);
+  }
+}
+
+/* ---------- State and publishing ---------- */
+.publish {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.state,
+.save,
+.saving {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cms-on-ground-2);
+  font: 500 14px / 20px var(--cms-font);
+  letter-spacing: -0.006em;
+  text-align: start;
+  text-decoration: none;
+}
+.state > span {
+  flex: 1;
+  min-width: 0;
+}
+.state > i {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.state > i::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cms-online);
+}
+.state[data-tone="waiting"] > i::before {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--cms-on-ground);
+}
+.state[data-tone="waiting"],
+.state[data-tone="busy"],
+.state[data-tone="done"] {
+  color: var(--cms-on-ground);
+}
+.state[data-tone="done"] > svg {
+  color: var(--cms-online);
+  animation: arrive var(--cms-slow) var(--cms-ease-out);
+}
+.state > svg:last-child:not(:first-child) {
+  flex: none;
+  opacity: 0.75;
+}
+.saving[data-done] {
+  color: var(--cms-on-ground);
+}
+.save {
+  justify-content: space-between;
+  cursor: pointer;
+}
+.save strong {
+  color: var(--cms-on-ground);
+  font-weight: 600;
+}
+.save > b {
+  display: none;
+}
+@media (hover: hover) {
+  a.state:hover,
+  .save:hover {
+    background: color-mix(in oklab, var(--cms-ground-active) 62%, transparent);
+    color: var(--cms-on-ground);
+  }
+}
+.publishButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 8px 0 11px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cms-ground-live);
+  color: var(--cms-on-ground-live);
+  font: 620 14px / 20px var(--cms-font);
+  letter-spacing: -0.01em;
+  text-align: start;
+  cursor: pointer;
+  transition: scale var(--cms-fast) var(--cms-ease-press);
+}
+.publishButton > svg {
+  flex: none;
+}
+.publishButton > span {
+  flex: 1;
+}
+.publishButton > b {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--cms-on-ground-live) 13%, transparent);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.publishButton:active {
+  scale: 0.97;
+}
+.publishButton:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .publishButton:not(:disabled):hover {
+    background: color-mix(in oklab, var(--cms-ground-live) 90%, var(--cms-on-ground-live));
+  }
+}
+@keyframes arrive {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* ---------- Narrow rail: the name below each symbol ---------- */
+@media (min-width: 761px) and (max-width: 1180px) {
+  :global(.cms-app:not(.cms-app--focus)) .head {
+    flex-direction: column;
+    padding: 12px 8px 8px;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .brand {
+    flex: none;
+    justify-content: center;
+    padding: 5px;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .brand > :is(.brandText, svg) {
+    display: none;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .tile {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 21px;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .foot > .footLink,
+  :global(.cms-app:not(.cms-app--focus)) .publish > :is(.state, .save, .saving) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-height: 52px;
+    padding: 6px 1px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 14px;
+    text-align: center;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .foot > .footLink > svg {
+    width: 20px;
+    height: 20px;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .searchLink > span {
+    flex: none;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .searchLink > kbd {
+    display: none;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .state > span {
+    flex: none;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .state > svg:last-child:not(:first-child) {
+    display: none;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .publishButton {
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 6px;
+    gap: 6px;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .publishButton > span {
+    display: none;
+  }
+  :global(.cms-app:not(.cms-app--focus)) .publishButton > b {
+    background: none;
+    padding: 0;
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+/* ---------- Focus views: the rail as a drawer that stands on the page ---------- */
+:global(.cms-app--focus) .rail {
+  z-index: 100;
+  inset: 8px auto 8px 8px;
+  width: min(272px, calc(100vw - 16px));
+  border-radius: var(--cms-r-sheet);
+  box-shadow: var(--cms-shadow-3);
+  overflow: hidden;
+  translate: calc(-100% - 24px) 0;
+  visibility: hidden;
+  transition:
+    translate 220ms var(--cms-ease),
+    visibility 0s linear 220ms;
+}
+:global(.cms-app--focus) .rail[data-open] {
+  translate: 0 0;
+  visibility: visible;
+  transition:
+    translate 320ms var(--cms-ease-out),
+    visibility 0s;
+}
+
+/* ---------- Phone ---------- */
+.topbar {
+  display: none;
+}
+.dock {
+  display: none;
+}
+@media (max-width: 760px) {
+  .topbar {
+    position: sticky;
+    z-index: 40;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: env(safe-area-inset-top) 12px 0 8px;
+    height: calc(56px + env(safe-area-inset-top));
+    background: var(--cms-ground);
+    color: var(--cms-on-ground);
+  }
+  :global(.cms-app--focus) .topbar {
+    display: none;
+  }
+  /* The sheet slides under the bar with its round shoulders: two corners of the frame hang below the bar. */
+  .topbar::after {
+    content: "";
+    position: absolute;
+    inset: calc(100% - 0.5px) 0 auto;
+    height: 22px;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 100% 100%, transparent 21.5px, var(--cms-ground) 22px) 0 0 / 22px 22px no-repeat,
+      radial-gradient(circle at 0 100%, transparent 21.5px, var(--cms-ground) 22px) 100% 0 / 22px 22px no-repeat;
+  }
+  .topbar .brand {
+    min-height: 44px;
+    padding: 4px 6px;
+    justify-content: flex-start;
+  }
+  .topbar .tile {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar .brandText {
+    flex: 0 1 auto;
+  }
+  .topbar .brandText small {
+    display: none;
+  }
+  .topbar .brandText strong {
+    font-size: 13px;
+    line-height: 15px;
+  }
+  /* One slot of one width: first "Sichern", then "Veröffentlichen", then the state. Beside a long name and on a narrow
+     phone it shows symbols and numbers; the words come back below, where there is room for them. */
+  .topbar .publish {
+    display: grid;
+    flex: none;
+    width: 100px;
+    margin: 0;
+  }
+  .topbar .publish:has(> :is(.save, .saving)) > :not(.save, .saving) {
+    display: none;
+  }
+  .topbar :is(.publishButton, .save) {
+    position: relative;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 6px 0 12px;
+    border-radius: 12px;
+    font-weight: 620;
+  }
+  /* Without a number the word stands in the middle of the slot. */
+  .topbar .publishButton:not(:has(> b)) {
+    justify-content: center;
+    padding-right: 12px;
+  }
+  .topbar .publishButton:not(:has(> b)) > span {
+    flex: none;
+  }
+  .topbar .publishButton::after,
+  .topbar .save::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  .topbar .publishButton {
+    justify-content: center;
+    padding-right: 12px;
+  }
+  .topbar .publishButton > span {
+    display: none;
+  }
+  .topbar :is(.state[data-tone="busy"], .state[data-tone="done"], .saving) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .topbar .save {
+    background: var(--cms-ground-active);
+  }
+  .topbar .save > span {
+    display: none;
+  }
+  .topbar .save > b {
+    display: block;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--cms-on-ground) 14%, transparent);
+    color: var(--cms-on-ground);
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 24px;
+    text-align: center;
+  }
+  .topbar :is(.state, .saving) {
+    justify-content: flex-end;
+    min-height: 44px;
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .topbar .state > span {
+    flex: 0 1 auto;
+    line-height: 17px;
+    text-align: end;
+  }
+  .topbar .state > svg:last-child:not(:first-child) {
+    display: none;
+  }
+  @media (min-width: 375px) {
+    .topbar:not([data-name="long"]) .brandText strong {
+      font-size: 15px;
+      line-height: 20px;
+    }
+    .topbar:not([data-name="long"]) .publish {
+      width: 158px;
+    }
+    .topbar:not([data-name="long"]) .publishButton:has(> b) {
+      justify-content: space-between;
+      padding-right: 6px;
+    }
+    .topbar:not([data-name="long"]) .publishButton > span {
+      display: block;
+    }
+    .topbar:not([data-name="long"]) .publishButton > svg {
+      display: none;
+    }
+    .topbar:not([data-name="long"]) :is(.state, .saving) > span {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+
+  /* "Mehr": the rail comes up from below. It goes with a swipe; the cross is for those who look for one. */
+  .rail,
+  :global(.cms-app--focus) .rail {
+    z-index: 100;
+    inset: auto 0 0;
+    width: auto;
+    max-height: calc(100dvh - 56px - env(safe-area-inset-top));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 26px 26px 0 0;
+    box-shadow: var(--cms-shadow-3);
+    overflow: visible;
+    translate: 0 calc(100% + 24px);
+    visibility: hidden;
+    transition:
+      translate 240ms var(--cms-ease),
+      visibility 0s linear 240ms;
+  }
+  .rail[data-open],
+  :global(.cms-app--focus) .rail[data-open] {
+    translate: 0 0;
+    visibility: visible;
+    transition:
+      translate 620ms var(--cms-spring-soft),
+      visibility 0s;
+  }
+  /* The spring swings a little above its place; the sheet reaches below the edge of the screen. */
+  .rail::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 40px;
+    background: inherit;
+  }
+  .rail .head {
+    position: relative;
+    padding: 22px 12px 10px;
+    touch-action: none;
+    user-select: none;
+  }
+  .rail .head::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--cms-on-ground) 38%, transparent);
+  }
+  .rail .brandText strong {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .rail .tile {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    font-size: 22px;
+  }
+  .rail .foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 12px 16px;
+  }
+  .rail .publish,
+  .rail .searchLink {
+    display: none;
+  }
+  .rail .footLink {
+    min-height: 52px;
+    gap: 12px;
+    padding: 0 14px;
+    border-radius: 14px;
+    font-size: 15px;
+    color: var(--cms-on-ground);
+  }
+  .rail .footLink > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dock {
+    position: fixed;
+    z-index: 62;
+    inset: auto 10px max(10px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 62px;
+    gap: 8px;
+    height: 62px;
+  }
+  .dock > nav,
+  .dock > .dockSearch {
+    border-radius: 22px;
+    box-shadow: var(--cms-shadow-2), var(--cms-specular);
+  }
+  .dock > nav {
+    display: flex;
+    padding: 5px;
+    background: var(--cms-glass);
+    backdrop-filter: var(--cms-blur);
+  }
+  .dock > nav > button {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 17px;
+    background: none;
+    color: var(--cms-ink-2);
+    font: 560 12px / 14px var(--cms-font);
+    letter-spacing: -0.005em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dock > nav > button > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock > nav > button[aria-current="page"] {
+    background: var(--cms-fill-2);
+    color: var(--cms-ink);
+  }
+  .dock > nav > button:active,
+  .dock > .dockSearch:active {
+    scale: 0.96;
+  }
+  .dock > nav > button > b {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 5px);
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: var(--cms-ink-solid);
+    color: var(--cms-on-ink);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 19px;
+    text-align: center;
+  }
+  .dockSearch {
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: var(--cms-ink-solid);
+    color: var(--cms-on-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dock :is(button):focus-visible {
+    outline: 2px solid var(--cms-ring);
+    outline-offset: 2px;
+  }
+}
+@media (max-width: 340px) {
+  .dock {
+    grid-template-columns: minmax(0, 1fr) 56px;
+    gap: 6px;
+  }
+}
+
+/* ---------- Views that belong together ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tabs > button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cms-ink-2);
+  font: 550 14px / 20px var(--cms-font);
+  letter-spacing: -0.006em;
+  cursor: pointer;
+}
+.tabs > button[aria-current="page"] {
+  background: var(--cms-fill-2);
+  color: var(--cms-ink);
+  font-weight: 600;
+}
+.tabs > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .tabs > button:not([aria-current="page"]):hover {
+    background: var(--cms-fill);
+    color: var(--cms-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .footLink,
+  .state,
+  .save,
+  .publishButton,
+  .tabs > button {
+    min-height: 44px;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .rail[data-open],
+  :global(.cms-app--focus) .rail,
+  :global(.cms-app--focus) .rail[data-open] {
+    transition: none;
+  }
+  .publishButton {
+    transition: none;
+  }
+  .state[data-tone="done"] > svg {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .dock > nav {
+    background: var(--cms-surface);
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .rail,
+  .topbar,
+  .dock > nav {
+    border: 1px solid CanvasText;
+  }
+  .publishButton {
+    border: 1px solid ButtonText;
+  }
+  .footLink[aria-current="page"]:not(:focus-visible),
+  .dock > nav > button[aria-current="page"]:not(:focus-visible),
+  .tabs > button[aria-current="page"]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+@media print {
+  .rail,
+  .topbar,
+  .dock {
+    display: none;
+  }
+}

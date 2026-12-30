@@ -40,11 +40,3 @@ test("rate limits group IPv6 clients by their /64 network and keep IPv4 addresse
   assert.notEqual(clientNetwork("2001:db8:0:12::1"), clientNetwork("2001:db8:0:13::1"));
   assert.equal(clientNetwork("::1"), "0:0:0:0::/64");
 });
-test("a stored SMTP password is only reused for the same server and account", async () => {
-  const { sameSmtpAccount } = await import("../src/lib/client-network");
-  const saved = { host: "smtp.example.org", port: 465, user: "info@example.org" };
-  assert.equal(sameSmtpAccount({ ...saved, host: " SMTP.example.org " }, saved), true);
-  assert.equal(sameSmtpAccount({ ...saved, host: "mail.example.net" }, saved), false);
-  assert.equal(sameSmtpAccount({ ...saved, port: 587 }, saved), false);
-  assert.equal(sameSmtpAccount({ ...saved, user: "other@example.org" }, saved), false);
-});

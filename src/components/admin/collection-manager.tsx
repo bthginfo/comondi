@@ -3,52 +3,58 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, GripVertical, Plus, Trash2 } from "lucide-react";
 import { collectionLines } from "@/lib/collection-editing";
+import { useAdminLanguage } from "./admin-language";
+import { Field, SearchField, Textarea } from "./admin-ui";
+import { useSortable } from "./sortable";
+import styles from "./collection-manager.module.css";
 
-type CollectionEntry = { id: string; title: string; search?: string };
+/**
+ * The entries of a section as a list: a small picture or symbol, the whole name, and one press opens the entry in
+ * place. The order changes by pulling, with the keys on the grip, or with the arrows inside the open entry.
+ */
+type CollectionEntry = { id: string; title: string; search?: string; picture?: ReactNode };
 type Props = {
   title: string;
+  /** What is special about these entries; nothing for a plain list. */
+  note?: string;
   entries: readonly CollectionEntry[];
   selected?: string;
   focusRequest?: { itemId?: string };
   max?: number;
   min?: number;
   quickAdd?: boolean;
-  singular?: string;
   onAdd: (titles?: readonly string[]) => string | undefined;
   onMove: (id: string, target: string) => void;
   onDuplicate: (id: string) => string | undefined;
   onRemove: (id: string) => void;
   children: (id: string, index: number) => ReactNode;
-  translate?: (key: string) => string;
 };
-
-const literal = (text: string) => text;
+type Focus = { id: string; on: "field" | "row" | "up" | "down" };
 
 export function CollectionManager({
   title,
+  note,
   entries,
   selected,
   focusRequest,
   min = 0,
   max = 150,
-  singular = "Eintrag",
   quickAdd = true,
   onAdd,
   onMove,
   onDuplicate,
   onRemove,
   children,
-  translate: t = literal,
 }: Props) {
-  const uid = useId(),
-    root = useRef<HTMLElement>(null),
-    drag = useRef<string | null>(null);
-  const focus = useRef<{ id: string; edit: boolean } | null>(null);
+  const { t } = useAdminLanguage();
+  const uid = useId();
+  const root = useRef<HTMLElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const focus = useRef<Focus | null>(null);
   const [open, setOpen] = useState<string | undefined>(selected);
   const [query, setQuery] = useState("");
   const [batch, setBatch] = useState(false);
   const [lines, setLines] = useState("");
-  const [over, setOver] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const q = query.trim().toLocaleLowerCase();
   const visible = q
@@ -57,7 +63,18 @@ export function CollectionManager({
   const remaining = Math.max(0, max - entries.length);
   const draft = collectionLines(lines);
   const validBatch = draft.length > 0 && draft.length <= remaining && draft.every(line => line.length <= 300);
+  const nameOf = (item: CollectionEntry, index: number) => item.title || t("Eintrag {p1}", { p1: String(index + 1) });
 
+  useSortable(list, {
+    ids: entries.map(item => item.id),
+    name: id => {
+      const index = entries.findIndex(item => item.id === id);
+      return index < 0 ? "" : nameOf(entries[index], index);
+    },
+    onMove: (id, index) => onMove(id, entries[index].id),
+    disabled: Boolean(q),
+    t,
+  });
   useEffect(() => {
     if (selected) setOpen(selected);
   }, [selected]);
@@ -65,20 +82,24 @@ export function CollectionManager({
     if (!focusRequest?.itemId) return;
     setQuery("");
     setOpen(focusRequest.itemId);
-    focus.current = { id: focusRequest.itemId, edit: true };
+    focus.current = { id: focusRequest.itemId, on: "field" };
   }, [focusRequest]);
   useEffect(() => {
     const job = focus.current;
     if (!job || !root.current) return;
-    const row = Array.from(root.current.querySelectorAll<HTMLElement>("[data-collection-entry]")).find(
-      el => el.dataset.collectionEntry === job.id,
-    );
+    const row = root.current.querySelector<HTMLElement>(`[data-collection-entry="${CSS.escape(job.id)}"]`);
     const target =
-      (job.edit ? row?.querySelector<HTMLElement>("[data-collection-title]:not([disabled])") : undefined) ??
-      row?.querySelector<HTMLElement>(".cms-collection-toggle");
+      (job.on === "field"
+        ? row?.querySelector<HTMLElement>("[data-collection-title]:not([disabled])")
+        : job.on === "row"
+          ? undefined
+          : (row?.querySelector<HTMLElement>(`[data-act="${job.on}"]:not(:disabled)`) ??
+            row?.querySelector<HTMLElement>("[data-act]:not(:disabled)"))) ??
+      row?.querySelector<HTMLElement>("[data-collection-toggle]");
     if (target) {
       focus.current = null;
       target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
     }
   }, [entries, open]);
 
@@ -86,183 +107,176 @@ export function CollectionManager({
     if (!id) return;
     setQuery("");
     setOpen(id);
-    focus.current = { id, edit: true };
+    focus.current = { id, on: "field" };
     setNotice(t("Eintrag hinzugefügt."));
   }
-  function move(id: string, target: string) {
-    if (id === target || q) return;
-    focus.current = { id, edit: false };
+  function step(id: string, target: string, on: "up" | "down") {
+    focus.current = { id, on };
     onMove(id, target);
     setNotice(t("Reihenfolge geändert."));
   }
   function remove(id: string, index: number) {
     const next = entries[index + 1]?.id ?? entries[index - 1]?.id;
-    if (next) focus.current = { id: next, edit: false };
-    else root.current?.querySelector<HTMLButtonElement>(".cms-collection-add")?.focus({ preventScroll: true });
+    if (next) focus.current = { id: next, on: "row" };
+    else root.current?.querySelector<HTMLButtonElement>("[data-collection-add]")?.focus({ preventScroll: true });
     setOpen(previous => (previous === id ? undefined : previous));
     onRemove(id);
     setNotice(t("Eintrag entfernt. Mit Rückgängig wiederherstellen."));
   }
-  function submitBatch() {
-    if (!validBatch) return;
-    showNew(onAdd(draft));
-    setLines("");
-    setBatch(false);
-  }
 
   return (
-    <section ref={root} className="cms-collection-manager" aria-labelledby={uid}>
-      <header className="cms-collection-head">
-        <h3 id={uid}>
-          {title} <span className="cms-collection-count">{entries.length}</span>
-        </h3>
-        <button type="button" className="cms-collection-add" disabled={!remaining} onClick={() => showNew(onAdd())}>
-          <Plus size={17} aria-hidden="true" />
-          {t("Hinzufügen")}
-        </button>
-      </header>
+    <section ref={root} className={styles.list} aria-labelledby={uid}>
+      <h3 id={uid}>
+        {title}
+        {entries.length > 0 && <span>{entries.length}</span>}
+      </h3>
+      {note && <p className={styles.note}>{note}</p>}
       {(entries.length > 5 || query) && (
-        <label className="cms-collection-search">
-          <span>{t("Einträge finden")}</span>
-          <input type="search" value={query} onChange={event => setQuery(event.target.value)} />
-        </label>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          label={t("Einträge finden")}
+          placeholder={t("Einträge finden")}
+        />
       )}
-      {q && <p className="cms-collection-help">{t("Zum Sortieren die Suche leeren.")}</p>}
-      <ol className="cms-collection-rows">
-        {visible.map(item => {
-          const index = entries.indexOf(item),
-            expanded = open === item.id;
-          const label = item.title || t(singular) + " " + (index + 1);
-          const rowId = uid + "-" + index;
-          return (
-            <li
-              key={item.id}
-              data-collection-entry={item.id}
-              data-drop={over === item.id || undefined}
-              onDragOver={event => {
-                if (drag.current && drag.current !== item.id && !q) {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  setOver(item.id);
-                }
-              }}
-              onDrop={event => {
-                if (!drag.current || q) return;
-                event.preventDefault();
-                move(drag.current, item.id);
-                drag.current = null;
-                setOver(null);
+      {visible.length > 0 && (
+        <ol ref={list} className={styles.rows}>
+          {visible.map(item => {
+            const index = entries.indexOf(item);
+            const expanded = open === item.id;
+            const label = nameOf(item, index);
+            const entryId = uid + "-" + item.id;
+            return (
+              <li key={item.id} data-collection-entry={item.id} data-open={expanded || undefined}>
+                <div className={styles.row} data-sort-id={item.id}>
+                  <button
+                    type="button"
+                    className={styles.toggle}
+                    data-collection-toggle=""
+                    data-sort-body=""
+                    aria-expanded={expanded}
+                    aria-controls={expanded ? entryId : undefined}
+                    onClick={() => setOpen(expanded ? undefined : item.id)}
+                  >
+                    <span className={styles.picture} aria-hidden="true">
+                      {item.picture ?? index + 1}
+                    </span>
+                    <span className={styles.name} data-empty={item.title ? undefined : ""}>
+                      {label}
+                    </span>
+                    <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  {entries.length > 1 && !q && (
+                    <button
+                      type="button"
+                      className={styles.grip}
+                      data-sort-grip=""
+                      title={t("Ziehen zum Verschieben")}
+                      aria-label={t(
+                        "„{p1}“ verschieben. Leertaste nimmt auf, Pfeiltasten bewegen, Leertaste legt ab.",
+                        { p1: label },
+                      )}
+                    >
+                      <GripVertical size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {expanded && (
+                  <div id={entryId} className={styles.entry}>
+                    {children(item.id, index)}
+                    <div className={styles.actions} role="group" aria-label={label}>
+                      <button
+                        type="button"
+                        data-act="up"
+                        title={t("Nach oben")}
+                        aria-label={t("Eintrag nach oben verschieben")}
+                        disabled={Boolean(q) || index === 0}
+                        onClick={() => step(item.id, entries[index - 1].id, "up")}
+                      >
+                        <ArrowUp size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        data-act="down"
+                        title={t("Nach unten")}
+                        aria-label={t("Eintrag nach unten verschieben")}
+                        disabled={Boolean(q) || index === entries.length - 1}
+                        onClick={() => step(item.id, entries[index + 1].id, "down")}
+                      >
+                        <ArrowDown size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        data-first=""
+                        aria-label={t("Eintrag verdoppeln")}
+                        disabled={!remaining}
+                        onClick={() => showNew(onDuplicate(item.id))}
+                      >
+                        <Copy size={15} aria-hidden="true" />
+                        {t("Verdoppeln")}
+                      </button>
+                      <button
+                        type="button"
+                        data-tone="danger"
+                        aria-label={t("Eintrag löschen")}
+                        disabled={entries.length <= min}
+                        onClick={() => remove(item.id, index)}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        {t("Löschen")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {q && !visible.length && <p className={styles.note}>{t("Keine passenden Einträge.")}</p>}
+      <div className={styles.adds}>
+        <button
+          type="button"
+          className={styles.add}
+          data-collection-add=""
+          disabled={!remaining}
+          onClick={() => showNew(onAdd())}
+        >
+          <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+          {remaining ? t("Eintrag hinzufügen") : t("Die maximale Anzahl ist erreicht.")}
+        </button>
+        {quickAdd && remaining > 1 && !batch && (
+          <button type="button" className={styles.add} data-quiet="" onClick={() => setBatch(true)}>
+            {t("Mehrere auf einmal")}
+          </button>
+        )}
+        {quickAdd && remaining > 1 && batch && (
+          <div className={styles.batch}>
+            <Field label={t("Ein Titel pro Zeile")}>
+              <Textarea value={lines} rows={4} maxLength={50000} onChange={event => setLines(event.target.value)} />
+            </Field>
+            {draft.length > remaining && <p className={styles.note}>{t("Zu viele Zeilen für diesen Abschnitt.")}</p>}
+            {draft.some(line => line.length > 300) && (
+              <p className={styles.note}>{t("Titel dürfen höchstens 300 Zeichen haben.")}</p>
+            )}
+            <button
+              type="button"
+              className={styles.add}
+              disabled={!validBatch}
+              onClick={() => {
+                if (!validBatch) return;
+                showNew(onAdd(draft));
+                setLines("");
+                setBatch(false);
               }}
             >
-              <div className="cms-collection-row">
-                <span
-                  className="cms-collection-grip"
-                  draggable={!q && entries.length > 1}
-                  title={t("Ziehen zum Sortieren")}
-                  aria-hidden="true"
-                  onDragStart={event => {
-                    drag.current = item.id;
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", item.id);
-                  }}
-                  onDragEnd={() => {
-                    drag.current = null;
-                    setOver(null);
-                  }}
-                >
-                  <GripVertical size={15} />
-                </span>
-                <button
-                  type="button"
-                  className="cms-collection-toggle"
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? rowId : undefined}
-                  onClick={() => setOpen(expanded ? undefined : item.id)}
-                >
-                  <span className="cms-collection-position" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <span>{label}</span>
-                  <ChevronDown size={15} aria-hidden="true" />
-                </button>
-                <div className="cms-collection-actions" role="group" aria-label={label}>
-                  <button
-                    type="button"
-                    title={t("Nach oben")}
-                    aria-label={t("Eintrag nach oben verschieben")}
-                    disabled={Boolean(q) || index === 0}
-                    onClick={() => move(item.id, entries[index - 1].id)}
-                  >
-                    <ArrowUp size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    title={t("Nach unten")}
-                    aria-label={t("Eintrag nach unten verschieben")}
-                    disabled={Boolean(q) || index === entries.length - 1}
-                    onClick={() => move(item.id, entries[index + 1].id)}
-                  >
-                    <ArrowDown size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    title={t("Entfernen")}
-                    aria-label={t("Eintrag entfernen")}
-                    disabled={entries.length <= min}
-                    onClick={() => remove(item.id, index)}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-              {expanded && (
-                <div id={rowId} className="cms-collection-entry-content">
-                  {children(item.id, index)}
-                  <button
-                    type="button"
-                    className="cms-collection-copy"
-                    disabled={!remaining}
-                    onClick={() => showNew(onDuplicate(item.id))}
-                  >
-                    <Copy size={15} aria-hidden="true" />
-                    {t("Eintrag duplizieren")}
-                  </button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {!entries.length && <p className="cms-collection-help">{t("Noch keine Einträge. Mit Hinzufügen beginnen.")}</p>}
-      {q && !visible.length && <p className="cms-collection-help">{t("Keine passenden Einträge.")}</p>}
-      {!remaining && <p className="cms-collection-help">{t("Die maximale Anzahl ist erreicht.")}</p>}
-      {quickAdd && remaining > 1 && (
-        <div className="cms-collection-batch">
-          <button type="button" className="cms-collection-copy" aria-expanded={batch} onClick={() => setBatch(!batch)}>
-            <Plus size={15} aria-hidden="true" />
-            {t("Mehrere einfügen")}
-          </button>
-          {batch && (
-            <div>
-              <label>
-                {t("Ein Titel pro Zeile")}
-                <textarea value={lines} rows={4} maxLength={50000} onChange={event => setLines(event.target.value)} />
-              </label>
-              {draft.length > remaining && (
-                <p className="cms-collection-help">{t("Zu viele Zeilen für diesen Abschnitt.")}</p>
-              )}
-              {draft.some(line => line.length > 300) && (
-                <p className="cms-collection-help">{t("Titel dürfen höchstens 300 Zeichen haben.")}</p>
-              )}
-              <button type="button" className="cms-collection-add" disabled={!validBatch} onClick={submitBatch}>
-                <Plus size={16} aria-hidden="true" />
-                {t("Einträge übernehmen")} {draft.length || ""}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-      <p className="cms-collection-status" role="status">
+              <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+              {t("Einträge übernehmen")} {draft.length || ""}
+            </button>
+          </div>
+        )}
+      </div>
+      <p className={styles.status} role="status">
         {notice}
       </p>
     </section>

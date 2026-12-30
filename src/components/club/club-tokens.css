@@ -1,0 +1,129 @@
+/*
+ * The colours of the member area and the club administration. src/lib/club/palette.ts calculates one row for the day
+ * and one for the night; the wrapper carries both as custom properties and this file picks one. Without a choice in the
+ * settings the device decides. Areas of other modules shown inside (workspace app settings) read the same names.
+ */
+.club-tokens {
+  color-scheme: light;
+  --club-paper: var(--club-l-paper);
+  --club-card: var(--club-l-card);
+  --club-sunken: var(--club-l-sunken);
+  --club-rule: var(--club-l-line);
+  --club-rule-strong: var(--club-l-line-strong);
+  --club-edge: var(--club-l-edge);
+  --club-ink: var(--club-l-ink);
+  --club-ink-2: var(--club-l-ink-2);
+  --club-muted: var(--club-l-muted);
+  --club-link: var(--club-l-link);
+  --club-accent-muted: var(--club-l-tint);
+  --club-stage: var(--club-l-stage);
+  --club-on-stage: var(--club-l-on-stage);
+  --club-on-stage-2: var(--club-l-on-stage-2);
+  --club-ground: var(--club-l-ground);
+  --club-feature: var(--club-l-ground);
+  --club-ground-active: var(--club-l-ground-active);
+  --club-on-ground: var(--club-l-on-ground);
+  --club-on-ground-2: var(--club-l-on-ground-2);
+  --club-accent: var(--club-l-accent);
+  --club-accent-hover: var(--club-l-accent-hover);
+  --club-on-accent: var(--club-l-on-accent);
+  --club-on-accent-2: var(--club-l-on-accent-2);
+  --club-danger: var(--club-l-danger);
+  --club-danger-tint: var(--club-l-danger-tint);
+  --club-success: var(--club-l-success);
+  --club-warning: var(--club-l-warning);
+  --club-warning-tint: var(--club-l-warning-tint);
+  --club-shadow: 0 1px 2px rgb(10 25 18 / 0.06), 0 8px 28px rgb(10 25 18 / 0.1);
+  /* Main buttons and chosen controls. The accent stays free for its one meaning: you are in. */
+  --club-primary: var(--club-l-ground);
+  --club-on-primary: var(--club-l-on-ground);
+  --club-night: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .club-tokens:not([data-scheme="light"]) {
+    color-scheme: dark;
+    --club-paper: var(--club-d-paper);
+    --club-card: var(--club-d-card);
+    --club-sunken: var(--club-d-sunken);
+    --club-rule: var(--club-d-line);
+    --club-rule-strong: var(--club-d-line-strong);
+    --club-edge: var(--club-d-edge);
+    --club-ink: var(--club-d-ink);
+    --club-ink-2: var(--club-d-ink-2);
+    --club-muted: var(--club-d-muted);
+    --club-link: var(--club-d-link);
+    --club-accent-muted: var(--club-d-tint);
+    --club-stage: var(--club-d-stage);
+    --club-on-stage: var(--club-d-on-stage);
+    --club-on-stage-2: var(--club-d-on-stage-2);
+    --club-ground: var(--club-d-ground);
+    --club-feature: var(--club-d-ground);
+    --club-ground-active: var(--club-d-ground-active);
+    --club-on-ground: var(--club-d-on-ground);
+    --club-on-ground-2: var(--club-d-on-ground-2);
+    --club-accent: var(--club-d-accent);
+    --club-accent-hover: var(--club-d-accent-hover);
+    --club-on-accent: var(--club-d-on-accent);
+    --club-on-accent-2: var(--club-d-on-accent-2);
+    --club-danger: var(--club-d-danger);
+    --club-danger-tint: var(--club-d-danger-tint);
+    --club-success: var(--club-d-success);
+    --club-warning: var(--club-d-warning);
+    --club-warning-tint: var(--club-d-warning-tint);
+    --club-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 32px rgb(0 0 0 / 0.45);
+    --club-primary: var(--club-d-ink);
+    --club-on-primary: var(--club-d-paper);
+    --club-night: 1;
+  }
+}
+.club-tokens[data-scheme="dark"] {
+  color-scheme: dark;
+  --club-paper: var(--club-d-paper);
+  --club-card: var(--club-d-card);
+  --club-sunken: var(--club-d-sunken);
+  --club-rule: var(--club-d-line);
+  --club-rule-strong: var(--club-d-line-strong);
+  --club-edge: var(--club-d-edge);
+  --club-ink: var(--club-d-ink);
+  --club-ink-2: var(--club-d-ink-2);
+  --club-muted: var(--club-d-muted);
+  --club-link: var(--club-d-link);
+  --club-accent-muted: var(--club-d-tint);
+  --club-stage: var(--club-d-stage);
+  --club-on-stage: var(--club-d-on-stage);
+  --club-on-stage-2: var(--club-d-on-stage-2);
+  --club-ground: var(--club-d-ground);
+  --club-feature: var(--club-d-ground);
+  --club-ground-active: var(--club-d-ground-active);
+  --club-on-ground: var(--club-d-on-ground);
+  --club-on-ground-2: var(--club-d-on-ground-2);
+  --club-accent: var(--club-d-accent);
+  --club-accent-hover: var(--club-d-accent-hover);
+  --club-on-accent: var(--club-d-on-accent);
+  --club-on-accent-2: var(--club-d-on-accent-2);
+  --club-danger: var(--club-d-danger);
+  --club-danger-tint: var(--club-d-danger-tint);
+  --club-success: var(--club-d-success);
+  --club-warning: var(--club-d-warning);
+  --club-warning-tint: var(--club-d-warning-tint);
+  --club-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 32px rgb(0 0 0 / 0.45);
+  --club-primary: var(--club-d-ink);
+  --club-on-primary: var(--club-d-paper);
+  --club-night: 1;
+}
+
+/* A team's shirt colour as text and tint, by day and by night (teamVariables in palette.ts). */
+.club-tokens [data-team-paint] {
+  --team-text: var(--team-l-text);
+  --team-tint: var(--team-l-tint);
+}
+@media (prefers-color-scheme: dark) {
+  .club-tokens:not([data-scheme="light"]) [data-team-paint] {
+    --team-text: var(--team-d-text);
+    --team-tint: var(--team-d-tint);
+  }
+}
+.club-tokens[data-scheme="dark"] [data-team-paint] {
+  --team-text: var(--team-d-text);
+  --team-tint: var(--team-d-tint);
+}

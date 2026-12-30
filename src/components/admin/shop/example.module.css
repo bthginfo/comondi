@@ -1,0 +1,127 @@
+/* The receipt that is calculated while the rules are written (example.tsx). */
+.example {
+  display: grid;
+  gap: 14px;
+}
+.example > :is(h2, p) {
+  margin: 0;
+}
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.ask > :global(.cms-select-wrap),
+.ask > select {
+  grid-column: 1 / -1;
+}
+.count {
+  display: inline-grid;
+  grid-template-columns: 44px 32px 44px;
+  align-items: center;
+  width: max-content;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-fill);
+}
+.count > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: var(--a-ink);
+  cursor: pointer;
+}
+.count > button:disabled {
+  color: var(--a-ink-3);
+  opacity: 0.5;
+  cursor: default;
+}
+.count > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.count > output {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (hover: hover) {
+  .count > button:not(:disabled):hover {
+    background: var(--cms-fill-2);
+  }
+}
+.shadow {
+  filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 34%)) drop-shadow(0 8px 14px rgb(0 0 0 / 9%));
+}
+/* Paper from the till: torn off at the lower edge. */
+.slip {
+  display: grid;
+  gap: 18px;
+  padding: 24px 22px 30px;
+  background: #fff;
+  color: #14181a;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 11px 100%;
+}
+.slip > p {
+  margin: 0;
+  font-family: var(--cms-title-font);
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: var(--cms-title-weight, 620);
+  letter-spacing: var(--cms-title-tracking, -0.03em);
+  text-align: center;
+  text-transform: var(--cms-title-case, none);
+}
+.slip > .problem {
+  padding: 8px 0 14px;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.slip dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.slip dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 21px;
+}
+.slip dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.slip dd {
+  flex: none;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.slip dl > [data-total] {
+  margin-top: 7px;
+  padding-top: 13px;
+  border-top: 1px dashed rgb(20 24 26 / 45%);
+  font-size: 23px;
+  line-height: 30px;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+.slip dl > [data-small] {
+  color: #545b5e;
+  font-size: 13px;
+  line-height: 18px;
+}
+.hint {
+  color: var(--a-ink-2);
+}

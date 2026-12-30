@@ -10,7 +10,7 @@ import {
 } from "../src/lib/server/assistant/operations";
 import { guidedAssistantHelp } from "../src/lib/server/assistant/help";
 import { MockLanguageModelV4 } from "ai/test";
-import type { WebsiteContent } from "../src/lib/types";
+import type { ImageValue, WebsiteContent } from "../src/lib/types";
 
 const base = () =>
   JSON.parse(readFileSync(new URL("../src/data/content.json", import.meta.url), "utf8")) as WebsiteContent;
@@ -54,14 +54,45 @@ test("reviewed page plan produces one immutable editable draft with real unique 
   assert.equal(result.page.seo.description, plan.description);
   assert.equal(new Set(result.page.sections.map(section => section.id)).size, 3);
   assert(!original.pages.some(page => page.id === result.page.id));
+  // Pictures only come from this website, never from the section library.
+  const own = new Set(
+    original.pages.flatMap(page =>
+      page.sections.flatMap(({ content }) => [content.image, ...(content.images ?? [])].map(image => image?.src)),
+    ),
+  );
   for (const section of result.page.sections) {
-    assert(!section.content.image);
+    if (section.content.image) assert(own.has(section.content.image.src), section.content.image.src);
     assert(!section.content.images);
     assert(!section.content.primaryHref);
     assert(!section.content.secondaryHref);
     assert.deepEqual(section.content.items, []);
   }
   assert.notEqual(applyAssistantPagePlan(original, plan, "same-draft", "same-draft").page.id, result.page.id);
+});
+
+test("a planned page shows the pictures of the website that fit its words, each once and with its description", () => {
+  const original = base();
+  const image = (src: string, alt: string): ImageValue => ({ src, alt, position: "50% 50%" });
+  const [first, second] = original.pages;
+  for (const page of original.pages)
+    for (const section of page.sections) {
+      delete section.content.image;
+      delete section.content.images;
+    }
+  const planned = (sections: AssistantPagePlan["sections"]) =>
+    applyAssistantPagePlan(original, { ...plan, sections }, "draft", "draft").page.sections.map(
+      section => section.content.image,
+    );
+  const hero = (heading: string) => ({ type: "hero", heading, text: "", items: [] });
+  // A website without pictures of its own keeps the place free instead of showing sample art.
+  assert.deepEqual(planned([hero("Fenster nach Maß")]), [undefined]);
+  first.sections[0].content.image = image("/media/dach.webp", "Neues Dach auf einem Holzhaus");
+  second.sections[0].content.image = image("/media/fenster.webp", "Fenster aus Eiche in einer Werkstatt");
+  second.sections[1].content.image = image("/assets/placeholders/stage.webp", "Fenster eines Modells");
+  const [window, roof, last] = planned([hero("Fenster nach Maß"), hero("Dach und Fenster"), hero("Kontakt")]);
+  assert.deepEqual(window, image("/media/fenster.webp", "Fenster aus Eiche in einer Werkstatt"));
+  assert.deepEqual(roof, image("/media/dach.webp", "Neues Dach auf einem Holzhaus"));
+  assert.equal(last, undefined, "no picture twice, and no placeholder in its place");
 });
 
 test("stale draft, unavailable sections, technical routes and duplicate/blog addresses cannot be applied", () => {

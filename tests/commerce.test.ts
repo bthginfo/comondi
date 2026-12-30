@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { defaultDocumentDesign } from "../src/lib/business/design";
+import { commerceEmail } from "../src/lib/commerce/email";
+import { stripeAccessRejected } from "../src/lib/commerce/stripe-mode";
 import {
   applyPaymentEvent,
   emptyCommerceStore,
@@ -150,4 +153,64 @@ test("signed receipt/download capabilities reject altered resource identifiers",
   assert(!validAccess("order:b", token, "secret"));
   assert(!validAccess("order:a", token.slice(1), "secret"));
   assert(!validAccess("order:a", "\u00e4".repeat(43), "secret"));
+});
+
+test("abandoned carts leave the archive after 30 days; anything with a payment stays", () => {
+  const now = Date.now(),
+    old = new Date(now - 31 * 86400000).toISOString();
+  const past = (id: string, change: Partial<CommerceOrder>): CommerceOrder => ({
+    ...order(id),
+    createdAt: old,
+    expiresAt: old,
+    checkoutRequest: "mode=payment",
+    items: [],
+    ...change,
+  });
+  const carts = Array.from({ length: 4996 }, (_, index) => past("cart-" + index, { status: "expired" }));
+  const kept = [
+    past("paid", { status: "paid", paidAt: old }),
+    past("refunded", { status: "refunded", paidAt: old }),
+    past("disputed", { status: "failed", stripePaymentIntent: "pi_1" }),
+    past("open", { status: "pending", stripeSessionId: "cs_1" }),
+  ];
+  const next = reserveOrder({ orders: [...carts, ...kept], events: {} }, order("new"), now);
+  assert.deepEqual(
+    next.orders.map(entry => entry.id),
+    ["new", "paid", "refunded", "disputed", "open"],
+  );
+  assert.equal(next.orders.find(entry => entry.id === "paid")!.checkoutRequest, undefined);
+  assert.equal(next.orders.find(entry => entry.id === "open")!.checkoutRequest, "mode=payment");
+  const full = Array.from({ length: 5000 }, (_, index) => past("p-" + index, { status: "paid", paidAt: old }));
+  assert.throws(() => reserveOrder({ orders: full, events: {} }, order("new"), now), /kontaktiere den Shop/);
+});
+test("payment events older than 90 days make room for new ones", () => {
+  const now = Date.now(),
+    old = new Date(now - 91 * 86400000).toISOString(),
+    recent = new Date(now - 86400000).toISOString();
+  const events = Object.fromEntries(Array.from({ length: 15000 }, (_, index) => ["evt_" + index, old]));
+  const next = applyPaymentEvent(
+    { orders: [order("a")], events: { ...events, evt_recent: recent } },
+    { id: "evt_new", type: "expired", orderId: "a" },
+    now,
+  );
+  assert.deepEqual(Object.keys(next.events), ["evt_recent", "evt_new"]);
+  assert.equal(next.orders[0].status, "expired");
+});
+test("a refused Stripe key means that nothing was created", () => {
+  const payload = { error: { type: "invalid_request_error" } };
+  assert.equal(stripeAccessRejected(401, payload), true);
+  assert.equal(stripeAccessRejected(403, payload), true);
+  assert.equal(stripeAccessRejected(500, payload), false);
+  assert.equal(stripeAccessRejected(401, "proxy page"), false);
+});
+test("an English order mail uses the English wording instead of the German templates", () => {
+  const details = { orderId: "a", lines: ["1 x Shirt"], total: "€34.90", receiptUrl: "https://shop.example.test/r" };
+  const templates = { orderSubject: "Eigener Betreff" };
+  const design = defaultDocumentDesign("Beispiel", "#123456");
+  const kind = "order" as const;
+  assert.equal(
+    commerceEmail({ kind, details: { ...details, language: "en" }, design, templates }).subject,
+    "Beispiel · Your order is confirmed",
+  );
+  assert.equal(commerceEmail({ kind, details, design, templates }).subject, "Eigener Betreff");
 });

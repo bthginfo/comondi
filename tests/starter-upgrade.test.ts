@@ -50,18 +50,23 @@ test("starter updates merge a customer design in a detached preview and protect 
     await put(neutral, "template.manifest.json", { repository, version: "1.0.0" });
     await put(neutral, "src/app/view.ts", original);
     await put(neutral, "src/data/content.json", { title: "Starter" });
+    await put(neutral, "public/media/motifs/stage.webp", "Motiv des Starters");
     await put(neutral, "package.json", { name: "starter", version: "1.0.0", scripts: { build: "next build" } });
     const base = commit(neutral);
     await put(customer, "project/origin.json", { template: repository, version: "1.0.0", sourceCommit: base });
     await put(customer, "template.manifest.json", { repository, version: "1.0.0" });
     await put(customer, "src/app/view.ts", original.replace('"starter"', '"customer"'));
     await put(customer, "src/data/content.json", { title: "Kundentexte" });
+    await put(customer, "public/media/motifs/stage.webp", "Motiv der Website");
     await put(customer, "package.json", { name: "kunde", version: "0.4.0", scripts: { build: "next build" } });
     await put(customer, ".env.local", "FIXTURE_ONLY=synthetic\n");
     const previousCustomer = commit(customer);
     await put(neutral, "template.manifest.json", { repository, version: "1.1.0" });
     await put(neutral, "src/app/view.ts", original.replace('"old"', '"new"'));
     await put(neutral, "src/data/content.json", { title: "Neuer Seed" });
+    await put(neutral, "public/media/motifs/stage.webp", "Neues Motiv des Starters");
+    await put(neutral, "public/media/motifs/band-1.webp", "Motiv nur für den Starter");
+    await put(neutral, "public/assets/placeholders/detail.webp", "Grauer Platzhalter für neue Abschnitte");
     await put(neutral, "package.json", {
       name: "starter",
       version: "1.1.0",
@@ -74,6 +79,10 @@ test("starter updates merge a customer design in a detached preview and protect 
     assert.match(await file(preview, "src/app/view.ts"), /button = "new"/);
     assert.match(await file(preview, "src/app/view.ts"), /theme = "customer"/);
     assert.equal(JSON.parse(await file(preview, "src/data/content.json")).title, "Kundentexte");
+    // Its own pictures stay, too (docs/motifs.md); the grey placeholders of new sections belong to the starter.
+    assert.equal(await file(preview, "public/media/motifs/stage.webp"), "Motiv der Website");
+    await assert.rejects(file(preview, "public/media/motifs/band-1.webp"), { code: "ENOENT" });
+    assert.match(await file(preview, "public/assets/placeholders/detail.webp"), /neue Abschnitte/);
     const pkg = JSON.parse(await file(preview, "package.json"));
     assert.equal(pkg.name, "kunde");
     assert.equal(pkg.version, "0.4.0");

@@ -1,0 +1,309 @@
+/*
+ * The editor fills the window: a line of controls and the outline on the dark frame of the brand, the page on its
+ * sheet beside it. Nothing here moves because something is selected.
+ */
+.editor {
+  container: cms-editor / inline-size;
+  position: relative;
+  display: grid;
+  grid-template: 52px minmax(0, 1fr) / auto minmax(0, 1fr);
+  grid-template-areas: "head head" "outline stage";
+  height: var(--editor-height, 100dvh);
+  /* A container has no width of its own, whatever stands around it. */
+  width: 100%;
+  min-width: 0;
+  background: var(--cms-ground);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+}
+.head {
+  grid-area: head;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 12px 0 8px;
+  color: var(--cms-on-ground);
+  /* For every tool on the frame, also the name of the page; without the colour its focus ring would be missing. */
+  --tool-hover: rgb(255 255 255 / 0.13);
+  --tool-ring: var(--cms-on-ground);
+}
+.lead {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.tools {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+/* While a new section is chosen, the bar holds the place it goes to. */
+.placing {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  min-width: 0;
+  padding: 0 4px 0 14px;
+  border-radius: 12px;
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+  white-space: nowrap;
+}
+.placing > span {
+  margin-right: 8px;
+  color: var(--cms-on-ground-2);
+}
+.placing > strong {
+  overflow: hidden;
+  max-width: 260px;
+  margin-right: 6px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+}
+.placing > i {
+  width: 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: rgb(255 255 255 / 0.2);
+}
+.placing > button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cms-on-ground);
+  font: 500 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.placing > button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.13);
+}
+.placing > button:disabled {
+  opacity: 0.35;
+}
+.placing > button:focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+.under {
+  display: contents;
+}
+.tools[hidden] {
+  display: none;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+.steps {
+  display: flex;
+  align-items: center;
+}
+.icon,
+.steps > button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cms-on-ground-2);
+  cursor: pointer;
+}
+.icon:hover,
+.steps > button:hover:not(:disabled),
+.steps > button[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.13);
+  color: var(--cms-on-ground);
+}
+.icon:focus-visible,
+.steps > button:focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+/* What cannot be done is not shown, and nothing changes its place for it. */
+.steps > button:disabled {
+  visibility: hidden;
+}
+/* The state of the website (workspace-frame.tsx) in one line. */
+.actions > [data-help="publish-state"] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.actions > [data-help="publish-state"] > * {
+  min-height: 36px;
+  white-space: nowrap;
+}
+.outline {
+  grid-area: outline;
+  width: 232px;
+  min-height: 0;
+}
+.stage {
+  position: relative;
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 var(--cms-frame, 8px) var(--cms-frame, 8px) 0;
+  border-radius: 16px;
+  overflow: clip;
+}
+.editor[data-outline="closed"] .stage {
+  margin-left: var(--cms-frame, 8px);
+}
+/* Folded away, the outline leaves its button where it stood. */
+.unfold {
+  margin-right: 2px;
+}
+.hint {
+  --cms-dock-space: 58px;
+}
+.example {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 14px;
+  border-radius: 12px;
+  background: var(--cms-surface);
+  color: var(--cms-ink-2);
+  font: 400 13px/18px var(--cms-font);
+  white-space: nowrap;
+  box-shadow: var(--cms-shadow-2);
+}
+.example select,
+.example input {
+  height: 30px;
+  max-width: 240px;
+  padding: 0 28px 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 500 14px/20px var(--cms-font);
+}
+.example input {
+  padding-right: 10px;
+}
+
+/* ---------- Phone: the page has the whole width, one bar at the lower edge ---------- */
+.editor[data-phone] {
+  position: fixed;
+  z-index: 64;
+  inset: 0 0 auto;
+  top: var(--view-top, 0px);
+  height: var(--view-height, 100dvh);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template-areas: "head" "stage";
+}
+.editor[data-phone][data-embedded] {
+  position: relative;
+  top: 0;
+  height: var(--editor-height, 100%);
+}
+/* The design area (design-studio.tsx) has the same line of controls. */
+:is(.editor, .frame)[data-phone] .head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  height: calc(52px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 8px 0 4px;
+}
+:is(.editor, .frame)[data-phone] .actions {
+  gap: 6px;
+}
+:is(.editor, .frame)[data-phone] .steps > [data-away] {
+  display: none;
+}
+:is(.editor, .frame)[data-phone] .steps > button {
+  width: 40px;
+  height: 44px;
+}
+:is(.editor, .frame)[data-phone] .icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  color: var(--cms-on-ground);
+}
+.editor[data-phone] .stage {
+  margin: 0;
+  border-radius: 22px 22px 0 0;
+}
+.editor[data-phone] .tools {
+  position: absolute;
+  z-index: 5;
+  inset: auto 8px calc(8px + env(safe-area-inset-bottom));
+  display: block;
+}
+/* The keyboard covers the safe area. */
+.editor[data-phone][data-typing] .tools {
+  bottom: 8px;
+}
+.editor[data-phone] .hint {
+  --cms-dock-space: 70px;
+}
+/* On a phone the word to keep the changes stands beside the coloured button, which then shows its number alone. */
+:is(.editor, .frame)[data-phone] .actions > [data-help="publish-state"] > * {
+  min-height: 40px;
+}
+:is(.editor, .frame)[data-phone] .actions > [data-help="publish-state"] > button:first-child:not(:last-child) {
+  min-width: 44px;
+  background: var(--cms-ground-active);
+}
+:is(.editor, .frame)[data-phone] .actions > [data-help="publish-state"] > button:first-child:not(:last-child) > span,
+:is(.editor, .frame)[data-phone] .actions > [data-help="publish-state"] > :first-child + button > span {
+  display: none;
+}
+/* While something is being kept, a ring and then a check mark say it. */
+:is(.editor, .frame)[data-phone]
+  .actions
+  > [data-help="publish-state"]
+  > span:first-child:not(:last-child)
+  > :last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.editor[data-phone] .example {
+  max-width: calc(100vw - 24px);
+}
+
+/* Pictures drawn ahead for the list of pages. Parts of a page may set their own visibility, so nothing is painted. */
+.warm {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  width: 58px;
+  opacity: 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+}
+
+@media print {
+  .head,
+  .outline {
+    display: none;
+  }
+}

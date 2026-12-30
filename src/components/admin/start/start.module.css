@@ -1,0 +1,753 @@
+/* "Heute" (start-view.tsx). The ground of the frame runs on behind the headline; the sheet begins behind the picture.
+   Rows: headline · line and actions · picture on the ground · picture on the sheet · the rest. */
+.start {
+  --pad: 40px;
+  --side: 288px;
+  --gap: 56px;
+  container: start / inline-size;
+  min-height: var(--cms-view-height);
+  overflow-x: clip;
+  background: var(--cms-ground);
+  color: var(--cms-ink);
+}
+.grid {
+  display: grid;
+  min-height: inherit;
+  grid-template-columns:
+    [full-start] minmax(var(--pad), 1fr) [main-start] minmax(0, 916px) [main-end] var(--gap)
+    [side-start] var(--side) [side-end] minmax(var(--pad), 1fr) [full-end];
+  /* The last row takes what is left: the sheet always reaches the lower edge. */
+  grid-template-rows: auto auto minmax(248px, auto) auto 1fr;
+}
+.paper {
+  grid-column: full;
+  grid-row: 4 / 6;
+  border-radius: var(--cms-r-sheet) var(--cms-r-sheet) 0 0;
+  background: var(--cms-sheet);
+}
+
+/* ---------- State ---------- */
+.head {
+  grid-column: main-start / side-end;
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  align-items: center;
+  padding: 38px 0 22px;
+  color: var(--cms-on-ground);
+}
+.start .head > .headline {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--cms-on-ground);
+  font-size: calc(clamp(38px, 5.6cqi, 68px) * var(--cms-title-scale, 1));
+  line-height: 1;
+  letter-spacing: calc(var(--cms-title-tracking, -0.028em) - 0.008em);
+}
+.line {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  max-width: calc(100% - 384px);
+  margin: 0;
+  padding: 18px 0 0;
+  color: var(--cms-on-ground-2);
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+}
+.line > i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cms-online);
+}
+.line[data-tone="waiting"] > i {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--cms-on-ground);
+}
+.line[data-tone="draft"] > i {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--cms-on-ground-2);
+}
+.line button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-on-ground);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--cms-on-ground) 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.actions {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+  display: flex;
+  gap: 6px;
+  padding-top: 18px;
+}
+.primary,
+.secondary,
+.do,
+.aside {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 12px;
+  font: 580 14px / 20px var(--cms-font);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale var(--cms-fast) var(--cms-ease-press);
+}
+.start .primary {
+  background: var(--cms-on-ground);
+  color: var(--cms-ground);
+}
+.start .secondary {
+  background: none;
+  color: var(--cms-on-ground);
+}
+.start :is(.primary, .secondary, .do, .aside):active {
+  scale: 0.97;
+}
+.head :is(a, button):focus-visible,
+.next :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .start .primary:hover {
+    background: color-mix(in oklab, var(--cms-on-ground) 88%, var(--cms-ground));
+  }
+  .start .secondary:hover {
+    background: var(--cms-ground-active);
+  }
+  .line button:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ---------- Picture ---------- */
+.picture {
+  grid-column: main;
+  grid-row: 3 / 5;
+  z-index: 1;
+  min-width: 0;
+  padding-bottom: 28px;
+  transition:
+    translate 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms linear;
+}
+.start[data-arriving] .picture {
+  translate: 0 84px;
+  opacity: 0;
+}
+
+/* ---------- The one thing that comes next ---------- */
+.next {
+  --on: var(--cms-on-ground);
+  --on-2: var(--cms-on-ground-2);
+  grid-column: side;
+  grid-row: 3;
+  align-self: start;
+  padding: 2px 0 30px;
+  color: var(--on);
+}
+.start .grid > .next > h2 {
+  margin: 0;
+  color: var(--on);
+  font-family: var(--cms-title-font);
+  font-size: calc(25px * var(--cms-title-scale, 1));
+  font-weight: var(--cms-title-weight, 620);
+  line-height: 1.16;
+  letter-spacing: calc(var(--cms-title-tracking, -0.028em) + 0.008em);
+  text-transform: var(--cms-title-case, none);
+  text-wrap: balance;
+}
+.next > h2 > span:first-child {
+  color: var(--on-2);
+}
+.next .unbroken {
+  white-space: nowrap;
+}
+.next > p {
+  margin: 10px 0 16px;
+  color: var(--on-2);
+  font-size: 15px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.next > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.next .do {
+  background: var(--cms-ground-active);
+  color: var(--on);
+}
+.next .aside {
+  background: none;
+  color: var(--on-2);
+}
+@media (hover: hover) {
+  .next .do:hover {
+    background: color-mix(in oklab, var(--cms-ground-active) 84%, var(--cms-on-ground));
+  }
+  .next .aside:hover {
+    color: var(--on);
+  }
+}
+
+/* ---------- The daily work on the sheet ---------- */
+.side {
+  grid-column: side;
+  grid-row: 4;
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  padding: 30px 0 28px;
+}
+.block + .block {
+  margin-top: 26px;
+  padding-top: 26px;
+  border-top: 1px solid var(--cms-line);
+}
+.blockHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.start .blockHead > h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+}
+.blockLink {
+  margin: -8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cms-ink-2);
+  font: 500 14px / 20px var(--cms-font);
+  letter-spacing: -0.006em;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .blockLink {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+}
+.rows {
+  display: grid;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.rows button {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cms-ink);
+  font-family: var(--cms-font);
+  text-align: start;
+  cursor: pointer;
+}
+/* Names are never cut: a long one takes a second line. */
+.rows :is(strong, small) {
+  display: block;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.rows strong {
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 21px;
+  letter-spacing: -0.01em;
+}
+.rows small {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+/* A name is never cut: when it needs the row for itself, the time moves below it. */
+.message {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 8px 10px 9px;
+}
+.message > strong {
+  flex: 1 1 auto;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.message > time {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 21px;
+}
+.message > span {
+  flex: 1 0 100%;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.message[data-new] {
+  padding-left: 25px;
+}
+.message[data-new]::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cms-accent);
+}
+.message[data-new] > strong {
+  font-weight: 640;
+}
+.pageRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  padding: 7px 10px;
+}
+.thumb {
+  overflow: clip;
+  border-radius: 7px;
+  box-shadow: var(--cms-shadow-1);
+}
+.dateRow {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 13px;
+  padding: 8px 10px;
+}
+.dateRow > time {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.dateRow > time > strong {
+  color: var(--cms-ink);
+}
+.quiet {
+  margin: 0;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 21px;
+  text-wrap: pretty;
+}
+.quiet strong {
+  color: var(--cms-ink);
+  font-weight: 620;
+}
+.rows button:focus-visible,
+.blockLink:focus-visible,
+.points button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .rows button:hover {
+    background: var(--cms-fill);
+  }
+  .blockLink:hover {
+    color: var(--cms-ink);
+  }
+}
+
+/* Visits: one line in the accent, its end marked. */
+.chart {
+  position: relative;
+  margin: 4px 0 10px;
+  touch-action: pan-y;
+}
+.chart > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.chartArea {
+  fill: color-mix(in oklab, var(--cms-accent) 12%, transparent);
+}
+.chartBase,
+.chartRule {
+  fill: none;
+  stroke: var(--cms-line-strong);
+}
+.chartLine {
+  fill: none;
+  stroke: var(--cms-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chartDot {
+  fill: var(--cms-accent);
+  stroke: var(--cms-sheet);
+  stroke-width: 2;
+}
+.chartTip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  translate: -50% 0;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.chartTip > strong {
+  font-weight: 620;
+}
+
+/* ---------- Before the launch, and what runs behind it ---------- */
+.rest {
+  grid-column: main-start / side-end;
+  grid-row: 5;
+  min-width: 0;
+  padding: 30px 0 calc(48px + var(--cms-dock-space));
+}
+.launch {
+  padding-bottom: 52px;
+  scroll-margin-top: 32px;
+}
+.launch:focus {
+  outline: 0;
+}
+.launchHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin-bottom: 14px;
+}
+.start .launchHead > h2 {
+  margin: 0;
+  font-size: calc(32px * var(--cms-title-scale, 1));
+  line-height: 1.1;
+}
+.launchHead > p {
+  margin: 0;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.progress {
+  grid-column: 1 / -1;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 2px;
+  background: linear-gradient(var(--cms-ink), var(--cms-ink)) 0 0 / calc(var(--done) * 100%) 100% no-repeat
+    var(--cms-fill-2);
+}
+.points {
+  columns: 2;
+  column-gap: 40px;
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.points > li {
+  break-inside: avoid;
+}
+.points > li > :is(button, div) {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 13px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cms-ink);
+  font-family: var(--cms-font);
+  text-align: start;
+}
+.points > li > button {
+  cursor: pointer;
+}
+.points i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--cms-edge);
+}
+.points > li:not([data-state="open"]) i {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  box-shadow: none;
+}
+.points strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 580;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+}
+.points small {
+  display: block;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.points > li[data-state="done"] :is(strong, small) {
+  color: var(--cms-muted);
+  font-weight: 450;
+}
+.points > li > button > svg {
+  margin-top: 3px;
+  color: var(--cms-muted);
+}
+@media (hover: hover) {
+  .points button:hover {
+    background: var(--cms-fill);
+  }
+}
+.start .workings > h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.workings summary > small {
+  margin-left: auto;
+  color: var(--cms-muted);
+  font-size: 14px;
+  font-weight: 450;
+}
+.facts,
+.plainList {
+  margin: 0 0 12px;
+  padding: 0 0 0 26px;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.facts {
+  list-style: none;
+}
+.facts > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.facts small {
+  color: var(--cms-muted);
+  font-size: 14px;
+}
+.plainList > li {
+  padding: 3px 0;
+}
+.checks {
+  margin: 0 0 14px;
+  padding: 0 0 0 26px;
+  list-style: none;
+}
+.checks > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 20px;
+  padding: 10px 0;
+}
+.start .checks h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 580;
+  line-height: 22px;
+}
+.checks > li > span {
+  font-size: 14px;
+  line-height: 22px;
+}
+.checks p {
+  max-width: 62ch;
+  margin: 2px 0 0;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.checks p > small {
+  color: var(--cms-muted);
+  font-size: 13px;
+}
+.checks > li > button {
+  justify-self: end;
+}
+
+/* ---------- Narrower: one column, the sheet begins behind the lower half of the picture ---------- */
+@container start (max-width: 1040px) {
+  .grid {
+    --pad: 28px;
+    --side: 264px;
+    --gap: 44px;
+  }
+  .head > .actions > :nth-child(2) {
+    display: none;
+  }
+  .line {
+    max-width: calc(100% - 252px);
+  }
+}
+@container start (max-width: 860px) {
+  .grid {
+    grid-template-columns:
+      [full-start] var(--pad) [main-start side-start] minmax(0, 1fr) [main-end side-end] var(--pad)
+      [full-end];
+    grid-template-rows: auto auto 220px auto auto auto 1fr;
+  }
+  .paper {
+    grid-row: 4 / 8;
+  }
+  .picture {
+    padding-right: 30px;
+  }
+  .next {
+    --on: var(--cms-ink);
+    --on-2: var(--cms-ink-2);
+    grid-row: 5;
+    padding: 20px 0 4px;
+  }
+  .next .do {
+    background: var(--cms-fill-2);
+  }
+  .side {
+    grid-row: 6;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 40px;
+  }
+  .block + .block {
+    margin-top: 0;
+    padding-top: 0;
+    border: 0;
+  }
+  .rest {
+    grid-row: 7;
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 760px) {
+  .grid {
+    --pad: 20px;
+    grid-template-rows: auto auto 296px auto auto auto 1fr;
+  }
+  .head {
+    padding: 20px 0 22px;
+  }
+  .start .head > .headline {
+    font-size: calc(clamp(36px, 11.4vw, 46px) * var(--cms-title-scale, 1));
+    line-height: 1.02;
+  }
+  .line {
+    max-width: none;
+    padding-top: 12px;
+  }
+  .actions {
+    display: none;
+  }
+  .picture {
+    grid-column: full;
+    padding: 0 0 6px;
+  }
+  .next {
+    padding: 22px 0 8px;
+  }
+  .next .do,
+  .next .aside {
+    min-height: 48px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+  .side {
+    display: block;
+    padding: 24px 0 20px;
+  }
+  .block + .block {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--cms-line);
+  }
+  .message {
+    padding-block: 11px;
+  }
+  .points {
+    columns: 1;
+  }
+  .launch {
+    padding-bottom: 36px;
+  }
+  .start .launchHead > h2 {
+    font-size: calc(28px * var(--cms-title-scale, 1));
+  }
+  .launchHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rest {
+    padding: 20px 0 calc(28px + var(--cms-dock-space) + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .paper {
+    border-top: 1px solid CanvasText;
+  }
+  .primary,
+  .secondary,
+  .do,
+  .aside {
+    border: 1px solid ButtonText;
+  }
+  .message[data-new]::before {
+    background: Highlight;
+  }
+  .chartLine {
+    stroke: CanvasText;
+  }
+}

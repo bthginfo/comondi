@@ -1,0 +1,71 @@
+/* The settings as a whole (site-settings.tsx): the list, the subject beside it, and what floats above both. */
+.page {
+  --page-dock: var(--cms-dock-space, 0px);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.topic {
+  min-width: 0;
+}
+@media (min-width: 861px) {
+  .layout {
+    grid-template-columns: clamp(216px, 22vw, 272px) minmax(0, 1fr);
+    gap: clamp(32px, 4.4vw, 72px);
+    align-items: start;
+  }
+  .list {
+    position: sticky;
+    top: calc(var(--cms-sticky, 8px) + 12px);
+    max-height: calc(100dvh - var(--cms-sticky, 8px) - var(--cms-frame, 0px) - 24px);
+    margin: -4px -12px;
+    padding: 4px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+/* A subject on its own starts higher than a page with a title of its own. */
+.page.page[data-topic] {
+  padding-top: 14px;
+}
+.more {
+  border-top: 1px solid var(--a-line);
+}
+.more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  border-radius: var(--cms-r-xs);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more > summary > svg {
+  flex: none;
+  color: var(--a-ink-3);
+  transition: rotate 160ms var(--a-ease);
+}
+.more[open] > summary > svg {
+  rotate: 180deg;
+}
+.more > summary:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.more > summary + section {
+  border-top: 0;
+  padding-top: 8px;
+}
+/* The way back stands above the bar that saves. */
+.undo[data-raised] {
+  --cms-dock-space: calc(var(--page-dock) + 66px);
+}

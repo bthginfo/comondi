@@ -1,10 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, Check, ChevronLeft, Cookie, X } from "lucide-react";
 import type { NavItem, SiteConfig, SiteLanguage } from "@/lib/types";
 import { nativeVideoSource } from "@/lib/external-media";
 import { isolatedMediaUrl } from "@/lib/isolated-media";
+import { startExternalTrackers, stopExternalTrackers, trackExternalPageView } from "@/lib/analytics/external-trackers";
 import { startFirstPartyAnalytics, clearFirstPartyAnalytics } from "@/lib/analytics/client";
 import type { AnalyticsPublic } from "@/lib/analytics/model";
 import {
@@ -17,27 +19,36 @@ import {
 import { consentBanner, type ConsentScriptCategory, type PublicConsentScripts } from "@/lib/consent/model";
 import { mountConsentScripts } from "@/lib/consent/runtime";
 import { safeHref, SiteInteractionContext } from "./editable";
+import { useSiteLanguage } from "./site-language";
 
 import { consentEvent } from "./consent-event";
+import { fixedPartsEvent } from "./fixed-parts";
 export { consentEvent };
 export { readConsent, consentChangedEvent };
+
+type ConsentPlace = { corner: "start" | "end" | "top"; top?: number };
 
 /**
  * The first choice sits in the left corner of wide screens. Where it would lie over the headline, an action or a form
  * field of the page (the buttons below a headline on a laptop, a telephone link in a contact list, the tabs of a
  * stage), it takes the right corner when that one hides clearly less. The headline and the first action count in
  * full, further links and buttons less, and an empty field least: its label stays readable, a telephone number does
- * not. Phones show the card across the full width; there it stays where it is.
+ * not. Phones show the card across the full width of the lower edge. Where the headline or the first action stands
+ * there, because a picture opens the page, the card moves up below the header instead.
  */
-function freeCorner(card: HTMLElement): "start" | "end" {
-  const box = card.getBoundingClientRect();
-  if (!box.width || box.width > window.innerWidth * 0.6) return "start";
-  const margin = Math.max(0, Math.min(box.left, window.innerWidth - box.right));
-  // The card is measured as it arrives; its resting place lies above by the offset of the arrival animation.
+function freePlace(card: HTMLElement): ConsentPlace {
   const wrap = card.parentElement;
-  const lift = (wrap && parseFloat(getComputedStyle(wrap).translate.split(" ")[1] ?? "")) || 0;
-  const top = box.top - lift;
-  const bottom = box.bottom - lift;
+  if (!wrap) return { corner: "start" };
+  // Measured at the lower edge, wherever the card stands right now.
+  const before = wrap.getAttribute("data-corner");
+  wrap.removeAttribute("data-corner");
+  const box = card.getBoundingClientRect();
+  // The card is measured as it arrives; its resting place lies above by the offset of the arrival animation.
+  const lift = parseFloat(getComputedStyle(wrap).translate.split(" ")[1] ?? "") || 0;
+  if (before) wrap.setAttribute("data-corner", before);
+  if (!box.width) return { corner: "start" };
+  const margin = Math.max(0, Math.min(box.left, window.innerWidth - box.right));
+  const rest = box.top - lift;
   const seen = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight;
   const elements = [
     ...document.querySelectorAll<HTMLElement>(
@@ -46,21 +57,26 @@ function freeCorner(card: HTMLElement): "start" | "end" {
   ].map(element => ({ tag: element.tagName, r: element.getBoundingClientRect() }));
   const action = elements.find(({ tag, r }) => /^(A|BUTTON)$/.test(tag) && r.width >= 100 && r.height >= 36 && seen(r));
   const targets = elements.filter(({ r }) => r.width >= 44 && r.height >= 24 && seen(r));
-  const hidden = (left: number) =>
+  const hidden = (left: number, top = rest) =>
     Math.max(
       0,
       ...targets.map(target => {
         const { tag, r } = target;
         const weight = tag === "H1" || target === action ? 1 : /^(A|BUTTON)$/.test(tag) ? 0.7 : 0.4;
         const width = Math.min(r.right, left + box.width) - Math.max(r.left, left);
-        const height = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+        const height = Math.min(r.bottom, top + box.height) - Math.max(r.top, top);
         return width > 0 && height > 0 ? (weight * width * height) / (r.width * r.height) : 0;
       }),
     );
   const start = hidden(margin);
-  if (start < 0.1) return "start";
+  if (start < 0.1) return { corner: "start" };
+  if (box.width > window.innerWidth * 0.6) {
+    const header = document.querySelector(".ws-site header")?.getBoundingClientRect();
+    const top = Math.round(Math.max(0, header && header.top <= 0 ? header.bottom : 0)) + 6;
+    return hidden(margin, top) < start - 0.2 ? { corner: "top", top } : { corner: "start" };
+  }
   const end = hidden(window.innerWidth - margin - box.width);
-  return end < 0.05 || end < start - 0.2 ? "end" : "start";
+  return { corner: end < 0.05 || end < start - 0.2 ? "end" : "start" };
 }
 
 export type PublishedConsent = {
@@ -120,6 +136,7 @@ export function ConsentManager({
       if (config && !abort.signal.aborted) setNativeConfig(config);
     });
     return () => {
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- a counter: the newest value goes up, so pending answers are ignored
       decision.current++;
       configRequest.current = null;
       abort.abort();
@@ -218,10 +235,16 @@ export function ConsentManager({
     if (custom) dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   }, [custom]);
 
-  const [corner, setCorner] = useState<"start" | "end">("start");
+  const pathname = usePathname();
+  const [place, setPlace] = useState<ConsentPlace>({ corner: "start" });
   useLayoutEffect(() => {
-    if (visible && !custom && dialogRef.current) setCorner(freeCorner(dialogRef.current));
-  }, [visible, custom]);
+    const measure = () => {
+      if (visible && !custom && dialogRef.current) setPlace(freePlace(dialogRef.current));
+    };
+    measure();
+    window.addEventListener(fixedPartsEvent, measure);
+    return () => window.removeEventListener(fixedPartsEvent, measure);
+  }, [visible, custom, pathname]);
 
   function openSettings() {
     window.dispatchEvent(new Event(consentEvent));
@@ -323,7 +346,8 @@ export function ConsentManager({
       {visible && (
         <div
           className={custom ? "ws-consent-backdrop" : "ws-consent-wrap"}
-          data-corner={!custom && corner === "end" ? "end" : undefined}
+          data-corner={!custom && place.corner !== "start" ? place.corner : undefined}
+          style={!custom && place.top ? ({ "--consent-top": `${place.top}px` } as CSSProperties) : undefined}
         >
           <div
             className={custom ? "ws-consent ws-consent-custom" : "ws-consent"}
@@ -476,91 +500,27 @@ export function ConsentManager({
   );
 }
 
-type TrackingWindow = Window &
-  typeof globalThis & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; _paq?: unknown[][] };
 function Analytics({ site }: { site: SiteConfig }) {
-  const loaded = useRef(false);
+  const pathname = usePathname();
   useEffect(() => {
-    const win = window as TrackingWindow;
-    const googleId = site.analytics.googleId;
-    const deactivate = () => {
-      if (googleId) (win as unknown as Record<string, unknown>)[`ga-disable-${googleId}`] = true;
-      win.gtag?.("consent", "update", {
-        analytics_storage: "denied",
-        ad_storage: "denied",
-        ad_user_data: "denied",
-        ad_personalization: "denied",
-      });
-      win._paq?.push(["forgetConsentGiven"]);
-      document.querySelectorAll("script[data-hp-analytics]").forEach(script => script.remove());
-      loaded.current = false;
-    };
-    const activate = () => {
-      if (!readConsent()?.analytics) {
-        deactivate();
-        return;
-      }
-      if (googleId) (win as unknown as Record<string, unknown>)[`ga-disable-${googleId}`] = false;
-      if (loaded.current) {
-        win.gtag?.("consent", "update", { analytics_storage: "granted" });
-        win._paq?.push(["setConsentGiven"]);
-        return;
-      }
-      loaded.current = true;
-      if (/^G-[A-Z0-9]+$/.test(googleId)) {
-        win.dataLayer = win.dataLayer ?? [];
-        win.gtag = function (...args: unknown[]) {
-          win.dataLayer!.push(args);
-        };
-        win.gtag("consent", "default", {
-          analytics_storage: "granted",
-          ad_storage: "denied",
-          ad_user_data: "denied",
-          ad_personalization: "denied",
-        });
-        win.gtag("js", new Date());
-        win.gtag("config", googleId, { anonymize_ip: true });
-        const script = document.createElement("script");
-        script.async = true;
-        script.dataset.hpAnalytics = "google";
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleId)}`;
-        document.head.appendChild(script);
-      }
-      if (site.analytics.matomoUrl && /^\d+$/.test(site.analytics.matomoSiteId)) {
-        try {
-          const url = new URL(site.analytics.matomoUrl);
-          if (url.protocol !== "https:") return;
-          const base = url.href.replace(/\/$/, "");
-          win._paq = win._paq ?? [];
-          win._paq.push(
-            ["requireConsent"],
-            ["setConsentGiven"],
-            ["setTrackerUrl", `${base}/matomo.php`],
-            ["setSiteId", site.analytics.matomoSiteId],
-            ["trackPageView"],
-            ["enableLinkTracking"],
-          );
-          const script = document.createElement("script");
-          script.async = true;
-          script.dataset.hpAnalytics = "matomo";
-          script.src = `${base}/matomo.js`;
-          document.head.appendChild(script);
-        } catch {
-          /* Invalid settings never load a remote script. */
-        }
-      }
-    };
+    const update = () =>
+      readConsent()?.analytics ? startExternalTrackers(site.analytics) : stopExternalTrackers(site.analytics);
     const storage = (event: StorageEvent) => {
-      if (event.key === storageKey || event.key === null) activate();
+      if (event.key === storageKey || event.key === null) update();
     };
-    activate();
-    window.addEventListener(consentChangedEvent, activate);
+    update();
+    window.addEventListener(consentChangedEvent, update);
     window.addEventListener("storage", storage);
     return () => {
-      window.removeEventListener(consentChangedEvent, activate);
+      window.removeEventListener(consentChangedEvent, update);
       window.removeEventListener("storage", storage);
     };
   }, [site.analytics]);
+  // The title of the new page may reach the document just after the page itself.
+  useEffect(() => {
+    const timer = window.setTimeout(() => trackExternalPageView(site.analytics), 150);
+    return () => window.clearTimeout(timer);
+  }, [pathname, site.analytics]);
   return null;
 }
 
@@ -578,6 +538,7 @@ export function ExternalMedia({
   editable?: boolean;
 }) {
   const { isolated } = useContext(SiteInteractionContext);
+  const { language, say } = useSiteLanguage();
   const [allowed, setAllowed] = useState(false);
   const [once, setOnce] = useState<string | null>(null);
   const [origin, setOrigin] = useState<string | null>(null);
@@ -628,13 +589,18 @@ export function ExternalMedia({
     }
   }
   if (kind === "map" && !url && address?.trim())
-    embedUrl = `https://maps.google.com/maps?output=embed&hl=de&z=16&q=${encodeURIComponent(address.trim())}`;
+    embedUrl = `https://maps.google.com/maps?output=embed&hl=${language}&z=16&q=${encodeURIComponent(address.trim())}`;
   const googleMap = kind === "map" && /^https:\/\/(?:maps|www)\.google\./.test(embedUrl);
   if (isolated && (!isolatedMediaUrl(url, "video") || kind === "map"))
     return (
       <div className="ws-external-placeholder">
         <strong>{title}</strong>
-        <p>Lokaler Platzhalter. In dieser Demo werden keine externen Dienste geladen.</p>
+        <p>
+          {say(
+            "Lokaler Platzhalter. In dieser Demo werden keine externen Dienste geladen.",
+            "Local placeholder. This demo loads no external services.",
+          )}
+        </p>
       </div>
     );
   if (nativeVideo && (!nativeVideo.external || (permitted && !editable)))
@@ -654,7 +620,7 @@ export function ExternalMedia({
         ref={frameRef}
         className={`ws-embed ws-embed-${kind}`}
         src={embedUrl}
-        title={kind === "map" ? `${googleMap ? "Google Maps" : "Karte"}: ${address || title}` : title}
+        title={kind === "map" ? `${googleMap ? "Google Maps" : say("Karte", "Map")}: ${address || title}` : title}
         loading="lazy"
         allow={kind === "video" ? "fullscreen; picture-in-picture" : undefined}
         allowFullScreen
@@ -671,18 +637,27 @@ export function ExternalMedia({
       <h3>
         {kind === "map"
           ? googleMap
-            ? "Unser Unternehmen auf Google Maps."
-            : "Unser Unternehmen auf der Karte."
+            ? say("Unser Unternehmen auf Google Maps.", "Find us on Google Maps.")
+            : say("Unser Unternehmen auf der Karte.", "Find us on the map.")
           : title}
       </h3>
       <p>
         {embedUrl || nativeVideo
           ? kind === "map"
-            ? `Wenn Sie die Karte laden, werden Ihre IP-Adresse und weitere Nutzungsdaten an ${googleMap ? "Google" : "den Kartenanbieter"} übertragen. Die Freigabe gilt für diese Ansicht. Sie können sie auch über die Cookie-Einstellungen widerrufen.`
-            : "Beim Laden des Videos werden Daten an den jeweiligen Anbieter übertragen. Weitere Informationen finden Sie in unseren Datenschutzhinweisen."
+            ? say(
+                `Wenn Sie die Karte laden, werden Ihre IP-Adresse und weitere Nutzungsdaten an ${googleMap ? "Google" : "den Kartenanbieter"} übertragen. Die Freigabe gilt für diese Ansicht. Sie können sie auch über die Cookie-Einstellungen widerrufen.`,
+                `Loading the map sends your IP address and further usage data to ${googleMap ? "Google" : "the map provider"}. Your permission applies to this view. You can also withdraw it in the cookie settings.`,
+              )
+            : say(
+                "Beim Laden des Videos werden Daten an den jeweiligen Anbieter übertragen. Weitere Informationen finden Sie in unseren Datenschutzhinweisen.",
+                "Loading the video sends data to its provider. You can find more information in our privacy notice.",
+              )
           : kind === "map"
-            ? "Planen Sie Ihre Anfahrt mit dem Routenplaner Ihrer Wahl."
-            : "Hier ist derzeit kein Video hinterlegt."}
+            ? say(
+                "Planen Sie Ihre Anfahrt mit dem Routenplaner Ihrer Wahl.",
+                "Plan your journey with the route planner of your choice.",
+              )
+            : say("Hier ist derzeit kein Video hinterlegt.", "There is no video here at the moment.")}
       </p>
       {(embedUrl || nativeVideo) && (
         <button
@@ -693,14 +668,14 @@ export function ExternalMedia({
         >
           {kind === "map"
             ? googleMap
-              ? "Google Maps einmalig laden"
-              : "Karte einmalig laden"
-            : "Video einmalig laden"}{" "}
+              ? say("Google Maps einmalig laden", "Load Google Maps once")
+              : say("Karte einmalig laden", "Load the map once")
+            : say("Video einmalig laden", "Load the video once")}{" "}
           <ArrowUpRight size={18} />
         </button>
       )}
-      <a href="/datenschutz" className="ws-inline-link">
-        Datenschutzhinweise
+      <a href={language === "en" ? "/en/privacy" : "/datenschutz"} className="ws-inline-link">
+        {say("Datenschutzhinweise", "Privacy notice")}
       </a>
     </div>
   );

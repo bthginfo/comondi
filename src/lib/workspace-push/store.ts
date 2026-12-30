@@ -57,10 +57,12 @@ export async function updatePushStatus(identity: PushIdentity, input: unknown) {
 const pushCopy: Record<NotificationKind, { de: string; en: string }> = {
   messages: { de: "Neue Nachricht", en: "New message" },
   schedule: { de: "Neues im Spiel- oder Trainingsplan", en: "Schedule update" },
-  news: { de: "Neue Vereinsmeldung", en: "Club news" },
+  news: { de: "Neuigkeiten aus dem Verein", en: "News from the club" },
   tactics: { de: "Taktik aktualisiert", en: "Tactics update" },
   inquiries: { de: "Neue Website-Anfrage", en: "New website inquiry" },
   appointments: { de: "Neues unter Termine", en: "Appointment update" },
+  orders: { de: "Neue Bestellung im Shop", en: "New shop order" },
+  reservations: { de: "Neue Reservierungsanfrage", en: "New reservation request" },
   test: { de: "Testbenachrichtigung", en: "Test notification" },
 };
 
@@ -71,7 +73,11 @@ function notificationPath(scope: WorkspaceAppScope, kind: NotificationKind) {
       ? "/admin/club?view=messages"
       : kind === "inquiries"
         ? "/admin?view=inquiries"
-        : "/admin";
+        : kind === "orders"
+          ? "/admin?view=commerce"
+          : kind === "reservations"
+            ? "/admin?view=reservations"
+            : "/admin";
   const anchors = {
     messages: "messages",
     schedule: "calendar",
@@ -80,6 +86,8 @@ function notificationPath(scope: WorkspaceAppScope, kind: NotificationKind) {
     test: "settings",
     inquiries: "settings",
     appointments: "settings",
+    orders: "settings",
+    reservations: "settings",
   };
   return "/members#" + anchors[kind];
 }

@@ -3,7 +3,14 @@
 import { usePathname } from "next/navigation";
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { CreatorSectionProps } from "@/lib/creator/types";
-import type { CheckoutResult, CommerceInventory } from "@/lib/commerce/contracts";
+import {
+  allowedCheckoutUrl,
+  type CheckoutResult,
+  type CommerceBillingAddress,
+  type CommerceInventory,
+  type CommercePaymentProvider,
+} from "@/lib/commerce/contracts";
+import { gridSizes, SIZES_HALF } from "@/lib/responsive-image";
 import { ContentLink, EditableImage, EditableText, SiteInteractionContext } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
 import {
@@ -15,13 +22,31 @@ import {
   saveCheckoutAttempt,
   type CheckoutAttempt,
 } from "@/lib/commerce/checkout-attempt";
-import { buttonInk, defaultDocumentDesign } from "@/lib/business/design";
+import { buttonInk, defaultDocumentDesign } from "@/lib/business/design-defaults";
 import { typedCartQuantity } from "@/lib/commerce/cart-quantity";
-import { quoteCommerce, DELIVERY_COUNTRIES } from "@/lib/commerce/pricing";
+import {
+  canPickUp,
+  canShip,
+  deliveryConflict,
+  deliveryMethods,
+  quoteCommerce,
+  DELIVERY_COUNTRIES,
+  type DeliveryMethod,
+} from "@/lib/commerce/pricing";
+import {
+  basePriceNote,
+  deliveryTimeNote,
+  measureText,
+  priceNote,
+  shippingNote,
+  GUARANTEE_NOTICE,
+} from "@/lib/commerce/price-notes";
+import { shopRequest, ShopRequestError } from "@/lib/commerce/shop-request";
 import { categorySlug, productCopy, productSlug, shopSearchPath, shopSearchPathEn } from "@/lib/commerce/route-pages";
 import { TEMPLATE_CONTENT_ID } from "@/lib/route-template-keys";
-import { WITHDRAWAL_PATH, WITHDRAWAL_LABEL } from "@/lib/commerce/withdrawal";
+import { WITHDRAWAL_LABEL, WITHDRAWAL_LABEL_EN, withdrawalPath } from "@/lib/commerce/withdrawal";
 import { creatorMoney, useCreatorCart } from "./shop/cart-state";
+import { COMMERCE_MESSAGES_EN } from "@/lib/commerce/messages-en";
 import styles from "./commerce.module.css";
 
 /** Keeps what is being typed until it is a quantity, so clearing the field to type a new number never drops the line. */
@@ -57,11 +82,55 @@ function CartQuantityInput({
   );
 }
 
+interface PublicCatalog {
+  inventory: Pick<CommerceInventory, "productId" | "available">[];
+  provider?: CommercePaymentProvider;
+  billingRequired?: boolean;
+}
+const EMPTY_ADDRESS: CommerceBillingAddress = { name: "", street: "", postalCode: "", city: "", country: "DE" };
+const ADDRESS_FIELDS = [
+  ["name", "Vollständiger Name", "Full name", "billing name", 160],
+  ["street", "Straße und Hausnummer", "Street and house number", "billing address-line1", 160],
+  ["postalCode", "Postleitzahl", "Postcode", "billing postal-code", 20],
+  ["city", "Ort", "Town or city", "billing address-level2", 160],
+] as const;
+
+/** The notice of the EU on the legal guarantee: the unchanged picture, and its wording for everybody who needs it. */
+function GuaranteeNotice({ language }: { language: "de" | "en" }) {
+  const notice = GUARANTEE_NOTICE[language];
+  return (
+    <section className={styles.guarantee} aria-label={notice.title}>
+      <a href={notice.src} target="_blank" rel="noopener">
+        {/* eslint-disable-next-line @next/next/no-img-element -- official file, it must stay as it is */}
+        <img src={notice.src} alt={notice.open} width={595} height={842} loading="lazy" />
+      </a>
+      <div>
+        <strong>{notice.title}</strong>
+        <details>
+          <summary>{notice.read}</summary>
+          {notice.text.map(line => (
+            <p key={line}>{line}</p>
+          ))}
+        </details>
+        <a href={notice.link} target="_blank" rel="noopener">
+          {notice.more}
+        </a>
+        <small>{notice.source}</small>
+      </div>
+    </section>
+  );
+}
+
 export function CommerceStorefront({ section, site, editable, onChange }: CreatorSectionProps) {
   const location = usePathname();
   const english = location === "/en" || location?.startsWith("/en/");
   const t = (de: string, en: string) => (english ? en : de);
   const language = english ? "en" : "de";
+  // Messages from the shop code are German. An unknown one gets a general sentence on English pages.
+  const message = (german: string | undefined, de: string, en: string) =>
+    english ? COMMERCE_MESSAGES_EN[german ?? ""] || en : german || de;
+  const countryName = (code: string) =>
+    english ? (new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code) : (DELIVERY_COUNTRIES[code] ?? code);
   const cartPath = english ? "/en/cart" : "/warenkorb";
   const catalogPath = english ? "/en/shop" : "/shop";
   const formatMoney = english
@@ -76,7 +145,11 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [added, setAdded] = useState("");
-  const [inventory, setInventory] = useState<Pick<CommerceInventory, "productId" | "available">[] | null>(null);
+  const [inventory, setInventory] = useState<PublicCatalog["inventory"] | null>(null);
+  const [provider, setProvider] = useState<CommercePaymentProvider>();
+  const [wish, setWish] = useState<DeliveryMethod>("shipping");
+  const [billingRequired, setBillingRequired] = useState(false),
+    [billing, setBilling] = useState(EMPTY_ADDRESS);
   const [attempt, setAttempt] = useState<CheckoutAttempt | null>(null),
     [terminal, setTerminal] = useState(false);
   const inFlight = useRef(false),
@@ -85,12 +158,18 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
   useEffect(() => {
     if (editable || isolated || !config?.enabled) return;
     try {
-      setAttempt(readCheckoutAttempt(sessionStorage));
+      const saved = readCheckoutAttempt(sessionStorage);
+      setAttempt(saved);
+      if (saved?.method) setWish(saved.method);
     } catch {}
     const controller = new AbortController();
     fetch("/api/commerce/catalog", { cache: "no-store", signal: controller.signal })
       .then(async response => {
-        if (response.ok) setInventory((await response.json()).inventory);
+        if (!response.ok) return;
+        const catalog = (await response.json()) as PublicCatalog;
+        setInventory(catalog.inventory);
+        setProvider(catalog.provider);
+        setBillingRequired(catalog.billingRequired === true);
       })
       .catch(() => {});
     return () => controller.abort();
@@ -116,7 +195,10 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
         <p>
           {editable
             ? "Die echte Bestellbestätigung wird nach der Zahlungsprüfung automatisch unter /checkout/ergebnis angezeigt. Wähle für diesen Abschnitt Produktübersicht, einzelnes Produkt oder Warenkorb."
-            : "Den aktuellen Bestellstatus findest du über deinen persönlichen Bestelllink."}
+            : t(
+                "Den aktuellen Bestellstatus findest du über deinen persönlichen Bestelllink.",
+                "Your personal order link shows the current status of your order.",
+              )}
         </p>
       </div>
     );
@@ -175,13 +257,20 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
   const lines = state.lines
     .map(line => ({ ...line, product: active.find(p => p.id === line.productId) }))
     .filter(line => line.product);
+  const pickupNote = ((english && config.pickup?.noteEn) || config.pickup?.note)?.trim();
   const example = lines.find(line => line.product?.sample);
   const hasSample = Boolean(example);
   const previewPath = english ? "/en/checkout/preview" : "/checkout/vorschau";
   const previewHref = example
     ? previewPath + "?" + new URLSearchParams({ product: example.product!.slug, quantity: String(example.quantity) })
     : previewPath;
-  const physical = lines.some(line => line.product!.kind === "physical"),
+  const goods = lines.map(line => line.product!).filter(product => product.kind === "physical"),
+    pickupPlace = config.pickup?.place.trim() ?? "",
+    possible = deliveryMethods(goods),
+    methods = possible.filter(entry => entry === "shipping" || pickupPlace),
+    method = methods.includes(wish) ? wish : (methods[0] ?? possible[0] ?? "shipping"),
+    conflict = deliveryConflict(goods);
+  const physical = goods.length > 0 && method === "shipping",
     countries = [...new Set((config.shippingZones || []).filter(z => z.active).flatMap(z => z.countries))];
   const selectedCountry =
     physical && config.shippingZones?.length
@@ -195,17 +284,35 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
     quoteError = "";
   if (state.lines.length)
     try {
-      quote = quoteCommerce(config, state.lines, selectedCountry);
+      quote = quoteCommerce(config, state.lines, selectedCountry, method);
     } catch (e) {
-      quoteError = e instanceof Error ? e.message : "Bitte den Warenkorb prüfen.";
+      const names = (list: typeof goods) =>
+        [...new Set(list.map(product => t("„", "“") + productCopy(product, language).title + t("“", "”")))].join(", ");
+      quoteError = conflict
+        ? t(
+            `Nur zur Abholung: ${names(conflict.pickupOnly)}. Nur mit Versand: ${names(conflict.shipOnly)}. Bitte bestelle sie nacheinander in zwei Bestellungen.`,
+            `Collection only: ${names(conflict.pickupOnly)}. Shipping only: ${names(conflict.shipOnly)}. Please place two separate orders.`,
+          )
+        : message(e instanceof Error ? e.message : "", "Bitte den Warenkorb prüfen.", "Please check your cart.");
     }
   const subtotal =
       quote?.subtotalCents ?? lines.reduce((sum, line) => sum + line.quantity * line.product!.priceCents, 0),
     shipping = quote?.shippingCents;
   const available = (id: string, capacity?: number) =>
     inventory?.find(p => p.productId === id)?.available ?? (capacity === 0 ? 0 : undefined);
+  // An order that was already started holds its own stock, which the public list no longer counts as available.
+  const shortage = (line: (typeof lines)[number]) => {
+    if (attempt?.orderId) return undefined;
+    const left = available(line.productId, line.product!.stock);
+    const wanted = lines.reduce((sum, item) => sum + (item.productId === line.productId ? item.quantity : 0), 0);
+    return left !== undefined && left < wanted ? left : undefined;
+  };
   async function checkout(restart = false) {
     if (editable || isolated || inFlight.current || !lines.length || !quote || hasSample) return;
+    if (billingRequired && Object.values(billing).some(value => !value.trim())) {
+      setError(t("Bitte ergänze deine Rechnungsanschrift.", "Please complete your billing address."));
+      return;
+    }
     inFlight.current = true;
     setError("");
     setBusy(true);
@@ -219,65 +326,87 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
       try {
         current = markCheckoutAttemptSubmitted(
           sessionStorage,
-          prepareCheckoutAttempt(sessionStorage, items, storageKey, undefined, selectedCountry),
+          prepareCheckoutAttempt(sessionStorage, items, storageKey, undefined, selectedCountry, method),
         );
       } catch (reason) {
-        if (reason instanceof CheckoutAttemptLimitError) throw reason;
+        if (reason instanceof CheckoutAttemptLimitError)
+          throw new Error(message(reason.message, reason.message, "Please use your existing order link."));
         throw new Error(
-          "Dein Browser kann die angefangene Kasse nicht sicher speichern. Bitte erlaube den Website-Speicher und versuche es erneut.",
+          t(
+            "Dein Browser kann die angefangene Kasse nicht sicher speichern. Bitte erlaube den Website-Speicher und versuche es erneut.",
+            "Your browser cannot store the checkout safely. Please allow website storage and try again.",
+          ),
         );
       }
       setAttempt(current);
-      const response = await fetch("/api/commerce/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Idempotency-Key": current.key },
-        body: JSON.stringify({
+      const result = await shopRequest<CheckoutResult>(
+        "checkout",
+        {
           items,
           country: selectedCountry,
+          language,
+          ...(goods.length && method === "pickup" ? { method } : {}),
+          ...(billingRequired ? { billing } : {}),
           previousKey: current.previousKey,
           previousKeys: current.previousKeys,
-        }),
-      });
-      const result = (await response.json()) as CheckoutResult & { error?: string; code?: string };
-      if (!response.ok) {
-        if (result.code === "OUT_OF_STOCK")
+        },
+        { "Idempotency-Key": current.key },
+      ).catch((reason: ShopRequestError) => {
+        if (reason.code === "BILLING_REQUIRED") setBillingRequired(true);
+        if (reason.code === "OUT_OF_STOCK")
           fetch("/api/commerce/catalog", { cache: "no-store" })
             .then(r => (r.ok ? r.json() : null))
             .then(r => r && setInventory(r.inventory))
             .catch(() => {});
         throw new Error(
-          result.error || "Die Kasse konnte nicht geöffnet werden. Bitte versuche dieselbe Kasse erneut.",
+          message(
+            reason.reason,
+            "Die Kasse ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal. Du bestellst dabei nicht doppelt.",
+            "The checkout is not available right now. Please try again in a moment. You will not order twice.",
+          ),
         );
-      }
-      if (!result.statusUrl?.startsWith("/checkout/ergebnis?"))
-        throw new Error("Der Bestellzugang konnte nicht geprüft werden. Bitte dieselbe Kasse erneut öffnen.");
+      });
+      if (!/^\/(?:checkout\/ergebnis|en\/checkout\/result)\?/.test(result.statusUrl ?? ""))
+        throw new Error(
+          t(
+            "Der Bestellzugang konnte nicht geprüft werden. Bitte dieselbe Kasse erneut öffnen.",
+            "The order link could not be verified. Please open the same checkout again.",
+          ),
+        );
       const saved = { ...current, orderId: result.orderId, statusUrl: result.statusUrl };
       saveCheckoutAttempt(sessionStorage, saved);
       setAttempt(saved);
       if (result.state === "terminal") {
         setTerminal(true);
-        setError("Diese Kasse ist beendet. Du kannst die Bestellung prüfen oder ausdrücklich eine neue Kasse starten.");
+        setError(
+          t(
+            "Diese Kasse ist beendet. Du kannst die Bestellung prüfen oder ausdrücklich eine neue Kasse starten.",
+            "This checkout has ended. You can review the order or start a new checkout.",
+          ),
+        );
         return;
       }
       if (result.state !== "open") {
         window.location.assign(result.statusUrl);
         return;
       }
-      const url = new URL(result.url || "");
-      if (
-        url.protocol !== "https:" ||
-        url.hostname !== "checkout.stripe.com" ||
-        url.username ||
-        url.password ||
-        url.port
-      )
-        throw new Error("Die Checkout-Adresse konnte nicht geprüft werden. Bitte dieselbe Kasse erneut öffnen.");
-      window.location.assign(url.href);
+      const url = allowedCheckoutUrl(result.url);
+      if (!url)
+        throw new Error(
+          t(
+            "Die Checkout-Adresse konnte nicht geprüft werden. Bitte dieselbe Kasse erneut öffnen.",
+            "The checkout address could not be verified. Please open the same checkout again.",
+          ),
+        );
+      window.location.assign(url);
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Die Kasse ist gerade nicht erreichbar. Bitte dieselbe Kasse erneut versuchen.",
+          : t(
+              "Die Kasse ist gerade nicht erreichbar. Bitte dieselbe Kasse erneut versuchen.",
+              "The checkout is not available right now. Please try the same checkout again.",
+            ),
       );
     } finally {
       inFlight.current = false;
@@ -365,7 +494,7 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                     soldOut = remaining === 0;
                   return (
                     <article className={styles.product} key={product.id}>
-                      <EditableImage image={product.image} />
+                      <EditableImage image={product.image} sizes={detail ? SIZES_HALF : gridSizes(2)} />
                       <div>
                         {!detail && (
                           <h3>
@@ -379,11 +508,41 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                             ? t("Digitaler Download", "Digital download")
                             : product.kind === "service"
                               ? t("Dienstleistung", "Service")
-                              : t("Versandprodukt", "Shipped product")}
+                              : !canShip(product)
+                                ? t("Nur zur Abholung", "Collection only")
+                                : canPickUp(product) && pickupPlace
+                                  ? t("Versand oder Abholung", "Shipping or collection")
+                                  : t("Versandprodukt", "Shipped product")}
                         </p>
                         {product.sample && <p className={styles.sample}>{t("Beispielprodukt", "Sample product")}</p>}
                         <p>{copy.description}</p>
+                        {product.manufacturer?.trim() && (
+                          <p className={styles.priceNote}>
+                            {t("Hergestellt von", "Made by")} {product.manufacturer.trim()}
+                          </p>
+                        )}
+                        {product.kind === "physical" && product.measure && (
+                          <p className={styles.priceNote}>
+                            {t("Inhalt:", "Contents:")} {measureText(product.measure, language)}
+                          </p>
+                        )}
                         <strong>{formatMoney(product.priceCents)}</strong>
+                        <p className={styles.priceNote}>{priceNote(product, config, language)}</p>
+                        {detail && canShip(product) && deliveryTimeNote(config, language) && (
+                          <p className={styles.priceNote}>{deliveryTimeNote(config, language)}</p>
+                        )}
+                        {detail && canPickUp(product) && pickupPlace && (
+                          <p className={styles.priceNote}>
+                            {t("Kostenlose Abholung:", "Free collection:")} {pickupPlace}
+                          </p>
+                        )}
+                        {detail && config.consumerSales && product.kind === "physical" && (
+                          <p className={styles.priceNote}>
+                            <a href={GUARANTEE_NOTICE[language].src} target="_blank" rel="noopener">
+                              {GUARANTEE_NOTICE[language].title}
+                            </a>
+                          </p>
+                        )}
                         {Boolean(product.variants?.length) && (
                           <label>
                             {t("Variante", "Variant")}
@@ -462,7 +621,15 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                         {line.variant && <span>{line.variant}</span>}
                         <span>
                           {formatMoney(line.product!.priceCents)} {t("pro Stück", "each")}
+                          {basePriceNote(line.product!, language) && `, ${basePriceNote(line.product!, language)}`}
                         </span>
+                        {shortage(line) !== undefined && (
+                          <span role="status">
+                            {shortage(line) === 0
+                              ? t("Zurzeit vergriffen", "Out of stock")
+                              : t("Nur noch {0} verfügbar", "Only {0} left").replace("{0}", String(shortage(line)))}
+                          </span>
+                        )}
                       </div>
                       <label htmlFor={quantityId + "-" + index}>
                         {t("Menge", "Quantity")}
@@ -486,18 +653,53 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                     </li>
                   ))}
                 </ul>
-                {physical && countries.length > 0 && (
+                {config.consumerSales && goods.length > 0 && <GuaranteeNotice language={language} />}
+                {goods.length > 0 && (methods.length > 1 || methods[0] === "pickup") && (
+                  <fieldset className={styles.delivery} disabled={busy || editable}>
+                    <legend>{t("Wie bekommst du deine Bestellung?", "How would you like to get your order?")}</legend>
+                    {methods.map(entry => (
+                      <label key={entry}>
+                        <input
+                          type="radio"
+                          name={quantityId + "-delivery"}
+                          checked={method === entry}
+                          onChange={() => setWish(entry)}
+                        />
+                        {entry === "pickup" ? (
+                          <span>
+                            <strong>{t("Kostenlose Abholung", "Free collection")}</strong>
+                            <span>{pickupPlace}</span>
+                            {pickupNote && <span>{pickupNote}</span>}
+                          </span>
+                        ) : (
+                          <span>
+                            <strong>{t("Versand", "Shipping")}</strong>
+                            <span>
+                              {[shippingNote(config, language), deliveryTimeNote(config, language)]
+                                .filter(Boolean)
+                                .join(", ")}
+                            </span>
+                          </span>
+                        )}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                {physical && !conflict && countries.length > 0 && (
                   <label>
                     {t("Lieferland", "Delivery country")}
                     <select value={selectedCountry || ""} disabled={busy} onChange={e => setCountry(e.target.value)}>
                       <option value="">{t("Bitte auswählen", "Select a country")}</option>
                       {countries.map(c => (
                         <option key={c} value={c}>
-                          {DELIVERY_COUNTRIES[c] || c}
+                          {countryName(c)}
                         </option>
                       ))}
                     </select>
                   </label>
+                )}
+                {physical && !conflict && methods.length < 2 && deliveryTimeNote(config, language) && (
+                  <p>{deliveryTimeNote(config, language)}</p>
                 )}
                 <dl>
                   <div>
@@ -505,14 +707,18 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                     <dd>{formatMoney(subtotal)}</dd>
                   </div>
                   <div>
-                    <dt>{t("Versand", "Shipping")}</dt>
+                    <dt>{quote?.pickup ? t("Abholung", "Collection") : t("Versand", "Shipping")}</dt>
                     <dd>
-                      {shipping === undefined
-                        ? t("Nach Länderauswahl", "After selecting a country")
-                        : formatMoney(shipping)}
+                      {quote?.pickup
+                        ? t("Kostenlos", "Free")
+                        : conflict
+                          ? t("Noch offen", "Pending")
+                          : shipping === undefined
+                            ? t("Nach Länderauswahl", "After selecting a country")
+                            : formatMoney(shipping)}
                     </dd>
                   </div>
-                  <div>
+                  <div className={styles.total}>
                     <dt>{t("Gesamt", "Total")}</dt>
                     <dd>{quote ? formatMoney(quote.totalCents) : t("Noch offen", "Pending")}</dd>
                   </div>
@@ -548,11 +754,53 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                   </p>
                 ) : (
                   <>
+                    {billingRequired && (
+                      <fieldset className={styles.billing} disabled={busy || editable}>
+                        <legend>{t("Rechnungsanschrift", "Billing address")}</legend>
+                        {ADDRESS_FIELDS.map(([name, de, en, autoComplete, max]) => (
+                          <label key={name}>
+                            {t(de, en)}
+                            <input
+                              value={billing[name]}
+                              autoComplete={autoComplete}
+                              maxLength={max}
+                              required
+                              onChange={event => setBilling({ ...billing, [name]: event.target.value })}
+                            />
+                          </label>
+                        ))}
+                        <label>
+                          {t("Land", "Country")}
+                          <select
+                            value={billing.country}
+                            autoComplete="billing country"
+                            onChange={event => setBilling({ ...billing, country: event.target.value })}
+                          >
+                            {Object.keys(DELIVERY_COUNTRIES).map(code => (
+                              <option key={code} value={code}>
+                                {countryName(code)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </fieldset>
+                    )}
                     <p>
                       {t(
-                        "An der Kasse prüfen wir Bestand und Endsumme inklusive anfallender Steuern. Deine Zahlungsdaten gibst du bei Stripe Checkout ein.",
-                        "Stock and the total including applicable tax are checked at checkout. Enter your payment details through Stripe Checkout.",
-                      )}
+                        "Bevor du bezahlst, prüfen wir Bestand und Endsumme inklusive anfallender Steuern.",
+                        "We check stock and the total including applicable tax before you pay.",
+                      )}{" "}
+                      {provider === "paypal"
+                        ? t("Du bezahlst mit PayPal.", "You pay with PayPal.")
+                        : provider === "stripe"
+                          ? t(
+                              "Deine Zahlungsdaten gibst du bei Stripe Checkout ein.",
+                              "Enter your payment details through Stripe Checkout.",
+                            )
+                          : t(
+                              "Deine Zahlungsdaten gibst du beim Zahlungsanbieter ein.",
+                              "Enter your payment details with the payment provider.",
+                            )}
                     </p>
                     <div className={styles.actions}>
                       <button
@@ -562,9 +810,7 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                       >
                         {busy
                           ? t("Kasse wird geprüft …", "Checking checkout…")
-                          : terminal
-                            ? t("Neue Kasse starten", "Start a new checkout")
-                            : t("Zur sicheren Kasse", "Go to secure checkout")}
+                          : t("Zahlungspflichtig bestellen", "Order with obligation to pay")}
                       </button>
                       <button type="button" disabled={busy || editable} onClick={reset}>
                         {t("Warenkorb leeren", "Clear cart")}
@@ -572,8 +818,8 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
                     </div>
                     <p>
                       {t(
-                        "Du kannst eine angefangene Kasse später fortsetzen. Wenn du deinen Warenkorb änderst, beendet der Zahlungsanbieter zuerst die bisherige Sitzung.",
-                        "Resume an interrupted checkout later. If you change your cart, the payment provider closes the previous session first.",
+                        "Du kannst eine angefangene Kasse später fortsetzen. Wenn du deinen Warenkorb änderst, endet zuerst die bisherige Kasse.",
+                        "Resume an interrupted checkout later. If you change your cart, the previous checkout is closed first.",
                       )}
                     </p>
                   </>
@@ -604,8 +850,8 @@ export function CommerceStorefront({ section, site, editable, onChange }: Creato
         )}
         {config.consumerSales && (
           <p>
-            <ContentLink href={WITHDRAWAL_PATH} editable={editable} className="ws-withdrawal-link">
-              {WITHDRAWAL_LABEL}
+            <ContentLink href={withdrawalPath(language)} editable={editable} className="ws-withdrawal-link">
+              {t(WITHDRAWAL_LABEL, WITHDRAWAL_LABEL_EN)}
             </ContentLink>
           </p>
         )}

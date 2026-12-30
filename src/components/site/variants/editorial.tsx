@@ -1,5 +1,8 @@
 "use client";
 
+// This design's stylesheet travels with its module, so pages load it only where the design is used.
+// Rules for shared content inside the design's page wrappers live in styles/design-shells.css.
+import "@/styles/variant-editorial.css";
 import { sectionEntrance } from "../site-motion";
 
 import { useAdminLanguage } from "@/components/admin/admin-language";
@@ -8,7 +11,6 @@ import { useGalleryLightbox } from "../gallery-lightbox";
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -32,18 +34,20 @@ import {
   EditableText,
   teamEmailLabel,
 } from "../editable";
-import { copyrightText, footerConfig } from "@/lib/site-config";
+import { contactDetailsCopy } from "@/lib/people-and-topics";
+import { derivedFrom } from "../derived";
+import { footerConfig } from "@/lib/site-config";
 import { FooterLegalLinks, FooterNavigation } from "../footer-navigation";
 import { ContentIcon } from "../content-icon";
 import { ContactForm } from "../contact-form";
 import { consentEvent } from "../consent";
-import { languageForSlug } from "@/lib/site-languages";
 import type { VariantSectionProps, VariantSiteProps } from "./types";
 import { SectionHeadingProvider, useSectionHeadingLevel } from "../heading-level";
 import { EditorialInnerSection, editorialInnerTypes } from "./editorial-inner";
 import { useSmartHeader } from "../smart-header";
 import { textWithBreaks } from "../text-wrap";
 import { HeroComposition } from "./hero-compositions";
+import { Copyright, useSiteLanguage } from "../site-language";
 
 const editorialTypes = new Set([
   "hero",
@@ -74,6 +78,7 @@ export function EditorialSite({
   onSectionChange,
   fallback,
 }: VariantSiteProps) {
+  const { home, say } = useSiteLanguage();
   const { t: adminText } = useAdminLanguage();
   const Main = editable ? "div" : "main";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -105,7 +110,7 @@ export function EditorialSite({
   return (
     <div className="ed-website">
       <header {...smartHeader} className="ed-header">
-        <ContentLink href="/" editable={editable} className="ed-wordmark">
+        <ContentLink href={home} editable={editable} className="ed-wordmark">
           <span>{site.name}</span>
           <small>{site.tagline}</small>
         </ContentLink>
@@ -127,13 +132,13 @@ export function EditorialSite({
             className="ed-menu-toggle"
             aria-controls={menuId}
             aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
+            aria-label={menuOpen ? say("Menü schließen", "Close menu") : say("Menü öffnen", "Open menu")}
             onClick={() => setMenuOpen(!menuOpen)}
           >
             {menuOpen ? <X size={25} /> : <Menu size={25} />}
           </button>
         </div>
-        <nav className="ed-navigation" aria-label="Hauptnavigation">
+        <nav className="ed-navigation" aria-label={say("Hauptnavigation", "Main navigation")}>
           {site.navigation.map(item => (
             <ContentLink
               key={item.href}
@@ -149,8 +154,12 @@ export function EditorialSite({
         <nav
           id={menuId}
           className={`ed-mobile-navigation${menuOpen ? " is-open" : ""}`}
-          aria-label="Mobile Hauptnavigation"
+          aria-label={say("Mobile Hauptnavigation", "Mobile main navigation")}
           inert={!menuOpen}
+          onClick={event => {
+            // Links change the page without a reload, so the menu closes itself.
+            if ((event.target as HTMLElement).closest("a")) setMenuOpen(false);
+          }}
         >
           {site.navigation.map(item => (
             <ContentLink key={item.href} editable={editable} href={item.href}>
@@ -253,20 +262,22 @@ export function EditorialSite({
           <FooterNavigation site={site} editable={editable} arrows />
         </div>
         {footer.brandText && (
-          <ContentLink href="/" editable={editable} className="ed-footer-masthead">
+          <ContentLink href={home} editable={editable} className="ed-footer-masthead">
             {footer.brandText}
           </ContentLink>
         )}
         <div className="ed-footer-bottom">
-          <span>{copyrightText(site)}</span>
+          <span>
+            <Copyright site={site} />
+          </span>
           <FooterLegalLinks site={site} editable={editable} />
           {site.consent.enabled && footer.showCookieSettings && (
             <button type="button" onClick={() => !editable && window.dispatchEvent(new Event(consentEvent))}>
-              {languageForSlug(page.slug) === "en" ? "Cookie settings" : "Cookie-Einstellungen"}
+              {say("Cookie-Einstellungen", "Cookie settings")}
             </button>
           )}
           {footer.showBackToTop && (
-            <a href="#hauptinhalt" className="ed-back-top" aria-label="Zum Seitenanfang">
+            <a href="#hauptinhalt" className="ed-back-top" aria-label={say("Zum Seitenanfang", "Back to top")}>
               <ArrowUp size={18} />
             </a>
           )}
@@ -277,6 +288,7 @@ export function EditorialSite({
 }
 
 export function EditorialSection(props: VariantSectionProps) {
+  const { language, say } = useSiteLanguage();
   const { t: adminText } = useAdminLanguage();
   const { section, site, editable = false, selected, onSelect, onChange, portraits = [], topics = [] } = props;
   const { content: c, design: d } = section;
@@ -565,8 +577,15 @@ export function EditorialSection(props: VariantSectionProps) {
           <aside className="ed-cover-sidebar">
             {c.subheading && text("subheading", "p", "ed-cover-subheading")}
             {text("text", "p", "ed-cover-description")}
+            <div className="ed-cover-sidebar-actions">
+              {actions()}
+              <ContentLink href={`mailto:${site.email}`} editable={editable} className="ed-cover-email">
+                {site.email}
+                <ArrowUpRight size={15} />
+              </ContentLink>
+            </div>
             {topics.length > 0 && (
-              <nav className="ed-cover-topic-index" aria-label="Unsere Leistungen">
+              <nav className="ed-cover-topic-index" aria-label={say("Unsere Leistungen", "Our services")}>
                 {topics.slice(0, 6).map(topic => (
                   <ContentLink href={topic.href || "/leistungen"} editable={editable} key={topic.id}>
                     {editable ? topic.title : textWithBreaks(topic.title)}
@@ -575,13 +594,6 @@ export function EditorialSection(props: VariantSectionProps) {
                 ))}
               </nav>
             )}
-            <div className="ed-cover-sidebar-actions">
-              {actions()}
-              <ContentLink href={`mailto:${site.email}`} editable={editable} className="ed-cover-email">
-                {site.email}
-                <ArrowUpRight size={15} />
-              </ContentLink>
-            </div>
           </aside>
         </div>
       );
@@ -613,8 +625,8 @@ export function EditorialSection(props: VariantSectionProps) {
                   value={query}
                   onChange={event => setQuery(event.target.value)}
                   type="search"
-                  placeholder="Leistung suchen"
-                  aria-label="Leistungen durchsuchen"
+                  placeholder={c.search?.placeholder || say("Leistung suchen", "Search services")}
+                  aria-label={say("Leistungen durchsuchen", "Search services")}
                 />
               </label>
               <div className="ed-service-options" ref={serviceListRef}>
@@ -644,8 +656,11 @@ export function EditorialSection(props: VariantSectionProps) {
               </div>
               {matchedItems.length === 0 && (
                 <p className="ed-empty-result" role="status">
-                  Zu Ihrer Suche wurde kein Leistung gefunden. Bitte versuchen Sie einen anderen Begriff oder sprechen
-                  Sie uns an.
+                  {c.search?.emptyText ||
+                    say(
+                      "Zu Ihrer Suche wurde keine Leistung gefunden. Bitte versuchen Sie einen anderen Begriff oder sprechen Sie uns an.",
+                      "No service matches your search. Please try another term or get in touch.",
+                    )}
                 </p>
               )}
             </div>
@@ -676,7 +691,7 @@ export function EditorialSection(props: VariantSectionProps) {
                   {details(selectedService.item, selectedService.index)}
                   {selectedService.item.href && (
                     <ContentLink href={selectedService.item.href} editable={editable} className="ed-button">
-                      {selectedService.item.label || "Mehr erfahren"}
+                      {selectedService.item.label || say("Mehr erfahren", "Learn more")}
                       <ArrowUpRight size={21} />
                     </ContentLink>
                   )}
@@ -723,10 +738,14 @@ export function EditorialSection(props: VariantSectionProps) {
                 {(item.email || item.phone) && (
                   <div className="ed-person-contact">
                     {item.email && (
-                      <ContentLink href={`mailto:${item.email}`} editable={editable} label={teamEmailLabel(item)}>
+                      <ContentLink
+                        href={`mailto:${item.email}`}
+                        editable={editable}
+                        label={teamEmailLabel(item, language)}
+                      >
                         <Mail size={14} />
                         <span>
-                          {item.label === "Sekretariat" ? "Sekretariat: " : ""}
+                          {item.label === "Sekretariat" ? say("Sekretariat: ", "Office: ") : ""}
                           {item.email}
                         </span>
                       </ContentLink>
@@ -790,7 +809,7 @@ export function EditorialSection(props: VariantSectionProps) {
               <div className="ed-gallery-controls">
                 <button
                   type="button"
-                  aria-label="Vorheriges Bild"
+                  aria-label={say("Vorheriges Bild", "Previous photo")}
                   disabled={galleryImages.length < 2}
                   onClick={() => setGalleryIndex((galleryCurrent + galleryImages.length - 1) % galleryImages.length)}
                 >
@@ -801,7 +820,7 @@ export function EditorialSection(props: VariantSectionProps) {
                 </span>
                 <button
                   type="button"
-                  aria-label="Nächstes Bild"
+                  aria-label={say("Nächstes Bild", "Next photo")}
                   disabled={galleryImages.length < 2}
                   onClick={() => setGalleryIndex((galleryCurrent + 1) % galleryImages.length)}
                 >
@@ -846,13 +865,11 @@ export function EditorialSection(props: VariantSectionProps) {
           <ol className="ed-steps">
             {items.map((item, index) => (
               <li key={item.id} data-item-id={item.id}>
-                <span className="ed-step-index">{String(index + 1).padStart(2, "0")}</span>
+                {itemText(item, index, "title", "h3")}
                 <div>
-                  {itemText(item, index, "title", "h3")}
                   {itemText(item, index, "text", "p")}
                   {details(item, index)}
                 </div>
-                <ArrowDown size={26} aria-hidden="true" />
               </li>
             ))}
           </ol>
@@ -896,7 +913,7 @@ export function EditorialSection(props: VariantSectionProps) {
                       editable={editable}
                       className="ed-text-link"
                     >
-                      {item.label || "Mehr erfahren"}
+                      {item.label || say("Mehr erfahren", "Learn more")}
                       <ArrowUpRight size={17} />
                     </ContentLink>
                   )}
@@ -912,7 +929,12 @@ export function EditorialSection(props: VariantSectionProps) {
         <>
           {intro()}
           <div className="ed-contact-layout">
-            <div className="ed-contact-details">
+            <div
+              className="ed-contact-details"
+              {...derivedFrom(editable, "Telefon, E-Mail, Anschrift und Öffnungszeiten kommen aus den Einstellungen.", {
+                settings: "contact",
+              })}
+            >
               {site.phone && (
                 <ContentLink
                   href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}
@@ -945,9 +967,13 @@ export function EditorialSection(props: VariantSectionProps) {
                   </p>
                 ))}
               </div>
-              {site.fax && <p className="ed-contact-fax">Fax {site.fax}</p>}
+              {site.fax && (
+                <p className="ed-contact-fax">
+                  {contactDetailsCopy(c).faxLabel} {site.fax}
+                </p>
+              )}
             </div>
-            <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} />
+            <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} copy={c.form} />
           </div>
         </>
       );

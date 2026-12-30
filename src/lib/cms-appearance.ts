@@ -1,4 +1,4 @@
-import { cmsAppearanceColor, cmsTypeface, type CmsAppearance } from "./cms-typefaces";
+import { cmsAppearanceColor, cmsTypeface, TYPEFACE_BREADTH, type CmsAppearance } from "./cms-typefaces";
 
 type AppearanceSection = {
   id: string;
@@ -13,6 +13,8 @@ const cssText = (value: string) =>
     /[a-z0-9_-]/i.test(character) ? character : "\\" + character.codePointAt(0)!.toString(16) + " ",
   ).join("");
 const titles = ":is(h1,h2,h3,h4,[data-cms-role=heading])";
+// Two openings draw their heading twice, white on the picture or as an outline: both parts share typeface and size.
+const lettering = ":is(h1,h2,h3,h4,[data-cms-role=heading],.ws-panorama-heading-cut,.iv-cinema-heading-outline)";
 const body = ":is(p,figcaption,blockquote,li,dt,dd,address,label,[data-cms-role=body])";
 const buttons =
   ":is([data-cms-role=primary],.ws-button-primary,.ic-button,.nr-button,.ne-button,.ed-button,.ws-panorama-appointment)";
@@ -33,14 +35,18 @@ function appearanceRules(scope: string, look: CmsAppearance, item: boolean) {
     typeof value === "number" && value >= 0.75 && value <= 1.4 && value !== 1 ? String(value) : undefined;
   const heading = scope + " " + titles,
     text = scope + " " + body;
-  rule(heading, "font-family", cmsTypeface(look.headingTypeface), true);
+  rule(scope + " " + lettering, "font-family", cmsTypeface(look.headingTypeface), true);
   rule(
     text + "," + scope + " " + buttons + "," + scope + " " + links,
     "font-family",
     cmsTypeface(look.bodyTypeface),
     true,
   );
-  rule(heading, "zoom", scale(look.headingScale), true);
+  rule(scope + " " + lettering + ":not(.ws-panorama-heading)", "zoom", scale(look.headingScale), true);
+  // Where the size of a heading is worked out from its words, both take part.
+  rule(scope + " :is(.ws-panorama-hero,.iv-cinema)", "--ws-type", scale(look.headingScale));
+  if (cmsTypeface(look.headingTypeface))
+    rule(scope + " .iv-cinema", "--ws-heading-breadth", String(TYPEFACE_BREADTH[look.headingTypeface!]));
   rule(text, "zoom", scale(look.bodyScale), true);
   if (item) {
     color(scope, "background-color", look.background);

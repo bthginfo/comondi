@@ -1329,7 +1329,7 @@
   padding-top: 40px;
 }
 .productPage .related > h2 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: clamp(46px, 5.5vw, 78px);
   line-height: 0.95;
   font-weight: 700;
@@ -1374,7 +1374,7 @@
   margin-top: 15px;
 }
 .related article span > span {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-weight: 700;
   font-size: 27px;
   line-height: 1;

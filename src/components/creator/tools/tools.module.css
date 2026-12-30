@@ -17,6 +17,7 @@
 .intro h2 {
   font:
     700 clamp(58px, 6.4vw, 104px)/0.92 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   letter-spacing: -0.01em;
   white-space: pre-line;
@@ -43,6 +44,7 @@
 .toolStoryCopy h3 {
   font:
     600 clamp(42px, 4.2vw, 64px)/0.95 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   letter-spacing: -0.01em;
   white-space: pre-line;
@@ -87,6 +89,7 @@
 .toolsClose h2 {
   font:
     700 clamp(55px, 6vw, 96px)/0.92 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   letter-spacing: -0.01em;
   margin: 0;

@@ -125,7 +125,7 @@ export async function plannerReadiness(): Promise<PlannerReadiness> {
       ...(!media ? ["Der eigene private Social-Medienspeicher fehlt."] : []),
       ...(!origin
         ? [
-            "Für den Versand wird eine eigene öffentliche HTTPS-Adresse benötigt. Speichern Sie diese unter Einstellungen → Allgemein → Website-Adresse.",
+            "Für den Versand wird eine eigene öffentliche HTTPS-Adresse benötigt. Speichern Sie diese unter „Einstellungen“ → „Allgemein“ → „Website-Adresse“.",
           ]
         : []),
       ...(!credentials

@@ -86,6 +86,7 @@ const privateSegments = new Set([
   "receipt",
   "confirmation",
   "projektfreigabe",
+  "project-approval",
   "widerruf",
   "withdrawal",
 ]);

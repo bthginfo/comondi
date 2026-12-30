@@ -2,12 +2,22 @@
 
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CMS_SCHEME_COOKIE } from "@/lib/cms-scheme-cookie";
 import { useAdminLanguage } from "./admin-language";
 
 /** Appearance of the workspace in this browser: follow the system, always light or always dark. */
 export type CmsScheme = "auto" | "light" | "dark";
 export const CMS_SCHEME_KEY = "ws-admin-scheme";
 export const CMS_SCHEME_EVENT = "cms:scheme";
+
+/** A copy for the server, so the first picture already has the right row of colours (src/lib/server/cms-appearance.ts). */
+export function shareCmsScheme(value: CmsScheme) {
+  const wanted = `${CMS_SCHEME_COOKIE}=${value}`;
+  const known = document.cookie.split("; ").find(entry => entry.startsWith(CMS_SCHEME_COOKIE + "="));
+  if (known === wanted || (!known && value === "auto")) return;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${wanted}; Path=/admin; Max-Age=${value === "auto" ? 0 : 31_536_000}; SameSite=Lax${secure}`;
+}
 
 export function readCmsScheme(): CmsScheme {
   try {
@@ -25,6 +35,7 @@ export function writeCmsScheme(value: CmsScheme) {
   } catch {
     /* storage blocked: applies to this visit */
   }
+  shareCmsScheme(value);
   window.dispatchEvent(new CustomEvent(CMS_SCHEME_EVENT, { detail: value }));
 }
 
@@ -47,12 +58,18 @@ export function CmsSchemeSetting() {
           "Gilt nur in diesem Browser. „Automatisch“ folgt der Einstellung Ihres Geräts. Die Farbe der Verwaltung richtet sich nach der Hauptfarbe Ihrer Website.",
         )}
       </p>
-      <div className="cms-segmented" role="radiogroup" aria-label={t("Darstellung der Verwaltung")}>
+      <div
+        className="cms-segmented"
+        role="radiogroup"
+        aria-label={t("Darstellung der Verwaltung")}
+        data-help="cms-scheme"
+      >
         {options.map(option => (
           <button
             key={option.value}
             type="button"
             role="radio"
+            data-scheme-option={option.value}
             aria-checked={value === option.value}
             onClick={() => {
               setValue(option.value);

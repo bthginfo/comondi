@@ -4,6 +4,7 @@ import { AppError, mutateRecord, updateExistingRecord } from "../db";
 import { digest } from "../security";
 import { sendWithdrawalReceipt } from "../mail";
 import type { Inquiry } from "../types";
+import { notifyOwner } from "../server/owner-notice";
 import { withdrawalReceipt } from "./withdrawal";
 import type { WithdrawalInput } from "./withdrawal-input";
 
@@ -54,12 +55,13 @@ export async function receiveWithdrawal(input: WithdrawalInput, mayMail?: () => 
     phone: "",
     subject: "Vertrag widerrufen",
     message: input.contract,
+    ...(input.language === "en" ? { language: input.language } : {}),
     createdAt: new Date().toISOString(),
     status: "new",
     note: "",
     emailStatus: "pending",
   };
-  await mutateRecord<Withdrawal>("inquiries", id, entry, current => {
+  const received = await mutateRecord<Withdrawal>("inquiries", id, entry, current => {
     if (current.kind !== "withdrawal" || current.submissionHash !== submissionHash) {
       throw new AppError(
         "Dieser Vorgang wurde bereits mit anderen Angaben erfasst. Bitte öffnen Sie das Formular neu.",
@@ -68,6 +70,14 @@ export async function receiveWithdrawal(input: WithdrawalInput, mayMail?: () => 
     }
     return current;
   });
+  // A repeated submission finds the first entry and does not notify again.
+  if (received.createdAt === entry.createdAt)
+    notifyOwner({
+      category: "inquiries",
+      view: "inquiries",
+      subject: "Neuer Widerruf",
+      lines: ["Über die Website ist ein Widerruf eingegangen. Bitte prüfen Sie ihn zeitnah im CMS unter Anfragen."],
+    });
   const result = await deliverWithdrawalReceipt(id, mayMail);
   return { id, receivedAt: result.createdAt, confirmation: withdrawalReceipt(result), delivery: result.emailStatus };
 }

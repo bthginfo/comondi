@@ -1,0 +1,225 @@
+/* "Neues Design": a large sheet with the formats on top and the templates below (new-design.tsx). */
+:global(.cms-app--glass) :global(.cms-modal):has(.dialog) {
+  width: min(1180px, calc(100vw - 48px));
+  max-width: none;
+  height: min(880px, calc(100dvh - 48px));
+}
+:global(.cms-modal):has(.dialog) :global(.cms-modal-inner) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+:global(.cms-modal):has(.dialog) :global(.cms-modal-content) {
+  flex: 1;
+  min-height: 0;
+  padding-top: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.dialog {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Beside the button: what will be created. */
+.chosen {
+  display: grid;
+  margin-right: auto;
+  font-size: 14px;
+  font-weight: 580;
+  line-height: 19px;
+}
+.chosen > small {
+  color: var(--cms-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+/* ---------- Formats ---------- */
+.formats {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  margin: 0 -28px;
+  padding: 10px 28px 12px;
+  background: var(--cms-surface);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.formats > button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cms-ink-2);
+  font: 560 14px / 20px var(--cms-font);
+  letter-spacing: -0.006em;
+  cursor: pointer;
+}
+.formats > button[aria-selected="true"] {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+}
+.formats > button:focus-visible,
+.blanks > button:focus-visible,
+.none > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.outline {
+  position: relative;
+  flex: none;
+  display: block;
+  border: 1.5px solid currentColor;
+  border-radius: 2.5px;
+}
+.outline[data-folds]::before {
+  content: "";
+  position: absolute;
+  inset: 0 33%;
+  border: solid currentColor;
+  border-width: 0 1.5px;
+}
+.outline[data-plus]::before,
+.outline[data-plus]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -3.5px;
+  background: currentColor;
+}
+.outline[data-plus]::after {
+  rotate: 90deg;
+}
+
+/* ---------- Tools ---------- */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tools > :global(.cms-search) {
+  flex: 0 1 300px;
+  min-width: 180px;
+}
+.tools > :global(.cms-select-wrap) {
+  flex: 0 1 168px;
+  width: auto;
+  min-width: 0;
+}
+.space {
+  flex: 1;
+}
+.blanks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.blanks > span:first-child {
+  margin-right: 8px;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+}
+.blanks > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px 0 11px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 540 14px / 20px var(--cms-font);
+  cursor: pointer;
+  transition: scale var(--cms-fast) var(--cms-ease-press);
+}
+.blanks > button:active {
+  scale: 0.97;
+}
+@media (hover: hover) {
+  .formats > button:not([aria-selected="true"]):hover {
+    background: var(--cms-fill);
+    color: var(--cms-ink);
+  }
+  .blanks > button:hover {
+    background: var(--cms-fill-2);
+  }
+}
+.templates {
+  margin-top: 10px;
+}
+.none {
+  margin: 48px auto;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+}
+.none > button {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--cms-accent-text);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+/* Fingers: every choice is at least 44 px high. */
+@media (pointer: coarse) {
+  .formats > button {
+    min-height: 44px;
+  }
+  .blanks > button {
+    min-height: 48px;
+  }
+  .none > button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  :global(.cms-app--glass) :global(.cms-modal):has(.dialog) {
+    width: 100%;
+    height: calc(100dvh - 20px - env(safe-area-inset-top));
+  }
+  .formats {
+    margin: 0 -20px;
+    padding-inline: 20px;
+  }
+  .tools > :global(.cms-search) {
+    flex: 1 1 100%;
+  }
+  .tools > :global(.cms-select-wrap) {
+    flex: 1 1 100px;
+  }
+  .space {
+    display: none;
+  }
+  .blanks {
+    flex-wrap: nowrap;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .blanks > * {
+    flex: none;
+  }
+}

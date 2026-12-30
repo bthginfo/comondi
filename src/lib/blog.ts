@@ -2,7 +2,6 @@ import type { BlogPost, ContentItem, PageContent, Section, WebsiteContent } from
 import { defaultBlog } from "./site-config";
 import { defaultDesign } from "./section-library";
 import { applyRouteTemplate, blogFeedType } from "./route-templates";
-import { TEMPLATE_CONTENT_ID } from "./route-template-keys";
 import { resolveShopPage, shopPublicPages } from "./commerce/route-pages";
 import { isCommerceDestination } from "./commerce/pages";
 import { searchTitle } from "./search-readiness.mjs";
@@ -15,12 +14,17 @@ function byline(post: BlogPost) {
     .join(" · ");
 }
 
+/** Newest first. `order` counts the published posts before it, so it stays the same when newer posts follow. */
 export function blogPostItems(content: WebsiteContent, preview = false): ContentItem[] {
   const config = content.config.blog ?? defaultBlog;
-  return [...(content.posts ?? [])]
+  const posts = [...(content.posts ?? [])]
     .filter(post => post.status === "published" || preview)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .map(post => ({
+    .sort((a, b) => b.date.localeCompare(a.date));
+  let order = posts.filter(post => post.status === "published").length;
+  return posts.map(post => {
+    if (post.status === "published") order--;
+    return {
+      order,
       id: post.id,
       title: post.title,
       text: post.excerpt,
@@ -28,7 +32,8 @@ export function blogPostItems(content: WebsiteContent, preview = false): Content
       href: "/" + config.slug + "/" + post.slug,
       meta: byline(post),
       label: "Beitrag lesen",
-    }));
+    };
+  });
 }
 
 export function hydrateBlogSections(page: PageContent, content: WebsiteContent, preview = false): PageContent {
@@ -56,23 +61,18 @@ export function hydrateBlogSections(page: PageContent, content: WebsiteContent, 
 }
 
 /**
- * Why the website leaves out a section that the editor still shows, in the words of the outline and the inspector;
- * undefined while the website shows it. Same rule as hydrateBlogSections and BlogFeed: a list of posts needs the posts
- * switched on and, except for the overview's own list, at least one published post.
+ * Why the website leaves out a section that the editor still shows, in the words of the section list and the inspector;
+ * undefined while the website shows it. Same rule as hydrateBlogSections and the public BlogFeed: a list of posts needs
+ * the posts switched on and, except on the overview of all posts, at least one published post.
  */
 export function sectionHiddenReason(
   section: Section,
   content: Pick<WebsiteContent, "config" | "posts">,
-): string | undefined {
+): "Ausgeblendet" | "Beiträge sind ausgeschaltet" | "Noch kein veröffentlichter Beitrag" | undefined {
   if (!section.visible) return "Ausgeblendet";
   if (!BLOG_SECTION_TYPES.has(section.type)) return undefined;
   if (!(content.config.blog ?? defaultBlog).enabled) return "Beiträge sind ausgeschaltet";
-  // The overview of all posts ('blog-feed', its template slot in the editor) shows its list even while it is empty.
-  if (
-    section.id !== "blog-feed" &&
-    section.id !== TEMPLATE_CONTENT_ID &&
-    !(content.posts ?? []).some(post => post.status === "published")
-  )
+  if (section.id !== "blog-feed" && !(content.posts ?? []).some(post => post.status === "published"))
     return "Noch kein veröffentlichter Beitrag";
   return undefined;
 }
@@ -92,7 +92,8 @@ export function blogIndexPage(content: WebsiteContent, preview = false): PageCon
     slug: config.slug,
     title: config.title,
     locale: "de",
-    seo: { title: config.navLabel + " | " + content.config.name, description: config.description },
+    // Same title rule as pages (src/lib/metadata.ts): the website's name only while the result shows the title in full.
+    seo: { title: searchTitle("", config.navLabel, content.config.name), description: config.description },
     sections: [section],
   };
   const page = applyRouteTemplate(
@@ -107,6 +108,10 @@ export function blogIndexPage(content: WebsiteContent, preview = false): PageCon
 
 export function blogPostPage(post: BlogPost, content: WebsiteContent, preview = false): PageContent {
   const config = content.config.blog ?? defaultBlog;
+  // The next older post; the oldest one leads back to the newest. A draft leads to the newest published post.
+  const published = blogPostItems(content);
+  const position = published.findIndex(item => item.id === post.id);
+  const next = published.length > 1 || position < 0 ? published[(position + 1) % published.length] : undefined;
   const intro: Section = {
     id: "blog-title-" + post.id,
     type: "hero",
@@ -134,10 +139,11 @@ export function blogPostPage(post: BlogPost, content: WebsiteContent, preview = 
     locale: "de",
     seo: {
       ...post.seo,
-      title: post.seo.title || searchTitle("", post.title, content.config.name),
+      title: searchTitle(post.seo.title, post.title, content.config.name),
       description: post.seo.description || post.excerpt,
     },
     sections: [intro, ...post.sections],
+    post: { order: published[position]?.order ?? published.length, next },
   };
   return applyRouteTemplate(
     base,

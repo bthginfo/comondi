@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { dropPlayAssignments } from "@/lib/club/data";
 import { coachRoute } from "@/lib/coach/enabled";
 import { rateLimit } from "@/lib/db";
 import { ipKey, json, readJson, sameOrigin } from "@/lib/http";
@@ -40,6 +41,7 @@ export async function DELETE(request: Request, context: Context) {
     const { revision } = z.object({ revision: coachRevisionSchema }).parse(await readJson(req, 1024));
     try {
       await removeCoachPlay(id, revision);
+      await dropPlayAssignments(id);
       return json({ ok: true });
     } catch (error) {
       if (error instanceof CoachConflict) return json({ error: "conflict", record: error.record }, 409);

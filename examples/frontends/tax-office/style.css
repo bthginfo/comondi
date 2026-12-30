@@ -1,0 +1,258 @@
+/* LINDENKONTOR. A calm office with interface cards beside the photographs: the standard showcase, topic search, stats
+   bento, face row, steps, cards and contact renderers. Colours come from the theme; this file adds the type scale,
+   the header, the checklist on the entrance photo and fully clickable advice cards. */
+.ws-site.ws-design-1 {
+  --lk-heading: "CMS Outfit", "Manrope", sans-serif;
+  --lk-line: color-mix(in srgb, var(--ws-ink) 12%, transparent);
+  --lk-card: color-mix(in srgb, var(--ws-paper) 30%, #fff);
+  --ws-page-gutter: clamp(18px, 4.6cqi, 64px);
+}
+.ws-site.ws-design-1 :is(.ws-header-inner, .ws-section-inner) {
+  width: min(1240px, calc(100% - 2 * var(--ws-page-gutter)));
+}
+
+/* Header: a white bar with a small leaf mark before the name. */
+.ws-site.ws-design-1 .ws-header {
+  background: color-mix(in srgb, #fff 88%, var(--ws-paper));
+  border-bottom: 1px solid var(--lk-line);
+}
+.ws-site.ws-design-1 .ws-header-inner {
+  min-height: 68px;
+  border: 0;
+}
+.ws-site.ws-design-1 .ws-brand {
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 10px;
+}
+.ws-site.ws-design-1 .ws-brand::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 4px 50% 4px;
+  background: linear-gradient(135deg, var(--ws-accent) 0 48%, var(--ws-ink) 48% 52%, var(--ws-accent) 52%);
+  box-shadow: inset 0 0 0 1.5px var(--ws-ink);
+}
+.ws-site.ws-design-1 :is(.ws-brand-name, .ws-footer-brand) {
+  font: 650 1.15rem/1 var(--lk-heading);
+  letter-spacing: 0.06em;
+}
+/* The smaller footer name keeps its own line above the footer action on phones. As the way back to the start
+   page it is a full touch target. */
+.ws-site.ws-design-1 .ws-footer-brand {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+}
+@container ws-site (max-width: 600px) {
+  .ws-site.ws-design-1 .ws-footer-brand {
+    margin-bottom: 5px;
+  }
+}
+.ws-site.ws-design-1 .ws-brand-tagline {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+/* Type: one sans family for every heading, sized by the role of the section. */
+.ws-site.ws-design-1 [data-section-id^="lk-"] :is(h1, h2, h3) {
+  font-family: var(--lk-heading);
+  letter-spacing: -0.02em;
+}
+.ws-site.ws-design-1 [data-section-id^="lk-"] h2 {
+  font-size: clamp(1.9rem, 3.4cqi, 2.9rem);
+  line-height: 1.08;
+  font-weight: 640;
+}
+.ws-site.ws-design-1 [data-section-id$="-auftakt"] h1 {
+  font-size: clamp(2.5rem, 5.4cqi, 4.4rem);
+  line-height: 1.02;
+  font-weight: 650;
+}
+.ws-site.ws-design-1 [data-section-id$="-auftakt"] .ws-section-subheading,
+.ws-site.ws-design-1 [data-section-id$="-auftakt"] .ws-showcase-kicker {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+/* Entrance: the checklist card sits on the lower right of the photo, the opening status on the upper left. */
+.ws-site.ws-design-1 [data-section-id="lk-auftakt"] .ws-showcase-image {
+  aspect-ratio: 6 / 5;
+}
+.lk-checklist {
+  position: absolute;
+  z-index: 2;
+  right: clamp(12px, 1.6cqi, 22px);
+  bottom: clamp(12px, 1.6cqi, 22px);
+  display: grid;
+  gap: 10px;
+  width: min(318px, 62%);
+  padding: 16px 17px 15px;
+  border: 1px solid var(--lk-line);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ws-ink);
+  box-shadow:
+    0 1px 2px rgb(10 22 16 / 0.08),
+    0 18px 44px -18px rgb(10 22 16 / 0.45);
+  font-size: 0.9rem;
+}
+.lk-checklist-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 650 0.95rem/1.2 var(--lk-heading);
+}
+.lk-checklist-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lk-checklist-options button {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--lk-line);
+  border-radius: 100px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 620;
+}
+.lk-checklist-options button[aria-pressed="true"] {
+  border-color: var(--ws-ink);
+  background: var(--ws-ink);
+  color: #fff;
+}
+.lk-checklist-options button:focus-visible {
+  outline: 2px solid var(--ws-ink);
+  outline-offset: 2px;
+}
+.lk-checklist-topic {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.lk-checklist ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lk-checklist li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  line-height: 1.35;
+}
+.lk-checklist li svg {
+  margin-top: 2px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--ws-accent);
+  width: 18px;
+  height: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-site:not(.ws-site-editable) .lk-checklist li {
+    animation: lk-tick 280ms var(--ws-entrance-ease, ease) backwards;
+  }
+  .ws-site:not(.ws-site-editable) .lk-checklist li:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .ws-site:not(.ws-site-editable) .lk-checklist li:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .ws-site:not(.ws-site-editable) .lk-checklist li:nth-child(4) {
+    animation-delay: 150ms;
+  }
+}
+@keyframes lk-tick {
+  from {
+    opacity: 0.35;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* Nine topics read as three rows of three. */
+@container ws-site (width > 860px) {
+  .ws-site.ws-design-1 [data-section-id="lk-themen"] .ws-topic-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Advice cards: the whole card is the link; the reading time is a small label. */
+.ws-site.ws-design-1 [data-section-id="lk-ratgeber"] .ws-editorial-card {
+  position: relative;
+  padding: clamp(20px, 2.2cqi, 28px);
+  border: 1px solid var(--lk-line);
+  border-radius: 20px;
+  background: var(--lk-card);
+  transition:
+    border-color 0.18s,
+    translate 0.18s;
+}
+.ws-site.ws-design-1 [data-section-id="lk-ratgeber"] .ws-card-meta {
+  justify-self: start;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 100px;
+  background: color-mix(in srgb, var(--ws-accent) 70%, #fff);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+.ws-site.ws-design-1:not(.ws-site-editable) [data-section-id="lk-ratgeber"] .ws-editorial-card a.ws-inline-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.ws-site.ws-design-1 [data-section-id="lk-ratgeber"] .ws-editorial-card:has(a.ws-inline-link:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ws-site.ws-design-1:not(.ws-site-editable) [data-section-id="lk-ratgeber"] .ws-editorial-card:hover {
+    border-color: color-mix(in srgb, var(--ws-ink) 30%, transparent);
+    translate: 0 -2px;
+  }
+}
+
+/* Advice page: the three answers read as one column with a quiet rule between them. */
+.ws-site.ws-design-1
+  [data-section-id^="lk-rat-"][data-section-type="faq"]
+  + [data-section-id^="lk-rat-"][data-section-type="faq"]
+  .ws-section-inner {
+  border-top: 1px solid var(--lk-line);
+}
+
+@container ws-site (width <= 860px) {
+  .lk-checklist {
+    position: static;
+    width: auto;
+    margin-top: 12px;
+    box-shadow: 0 1px 2px rgb(10 22 16 / 0.08);
+  }
+  .ws-site.ws-design-1 [data-section-id="lk-auftakt"] .ws-showcase-image {
+    aspect-ratio: 16 / 11;
+  }
+}
+@container ws-site (width <= 560px) {
+  .ws-site.ws-design-1 .ws-brand-tagline {
+    display: none;
+  }
+}

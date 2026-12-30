@@ -1044,3 +1044,64 @@ test("overdue confirmed Queue messages receive a new persisted recovery key", as
   assert.equal(f.queueKeys.at(-1), retry);
   assert(f.publications.get(entry.id)?.wake?.queuedAt);
 });
+
+test("one failing entry or a failing maintenance does not keep the others from being queued again", async t => {
+  t.mock.method(console, "error", () => {});
+  const f = fixture(),
+    broken = await f.approved(),
+    healthy = await f.approved(),
+    wake = f.publications.get(healthy.id)!.wake!;
+  assert.deepEqual([...f.publications.keys()], [broken.id, healthy.id]);
+  f.setTime(new Date(Date.parse(wake.at) + 6 * 60000).toISOString());
+  const scheduler = createPublishingScheduler({
+    ...f.deps,
+    repo: {
+      ...f.repo,
+      publication: async id => {
+        if (id === broken.id) throw new Error("unreadable record");
+        return f.repo.publication(id);
+      },
+    },
+    uuid: randomUUID,
+    providerUrl: async () => "",
+    enqueue: async () => ({ messageId: "recovered" }),
+    nativeMaintenance: async () => {
+      throw new Error("maintenance failed");
+    },
+  });
+  assert.deepEqual(await scheduler.recover(), { checked: 2, enqueued: 1 });
+  assert.equal(f.publications.get(healthy.id)?.wake?.messageId, "recovered");
+});
+
+/** The keys of an object as PostgreSQL returns them from a `jsonb` column: the short ones first, then by their letters. */
+function fromDatabase<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(fromDatabase) as T;
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1))
+      .map(([key, item]) => [key, fromDatabase(item)]),
+  ) as T;
+}
+
+test("a plan can be saved, prepared and approved again after the database has ordered its keys anew", async () => {
+  const f = fixture();
+  const { publication, publications, mutatePublication } = f.repo;
+  f.repo.publication = async id => fromDatabase(await publication(id));
+  f.repo.publications = async () => fromDatabase(await publications());
+  f.repo.mutatePublication = (id, update) => mutatePublication(id, previous => update(fromDatabase(previous)));
+  const entry = await f.prepared();
+  assert.deepEqual((await f.operations.load(entry.id)).entry.source, entry.source);
+  const { id, source, kind, slideIndex, altText, accountId, scheduledAt, timeZone, platform, delivery } = entry;
+  const saved = await f.operations.save({
+    idempotencyKey: randomUUID(),
+    baseRevision: entry.revision,
+    draft: {
+      ...{ id, source, kind, slideIndex, altText, accountId, scheduledAt, timeZone, platform, delivery },
+      caption: "Ein neuer Satz.",
+    },
+  });
+  assert.equal(saved.caption, "Ein neuer Satz.");
+  const again = await f.prepared();
+  assert.ok((await f.operations.approve(f.action(again.id), "Fixture owner")).approval);
+});

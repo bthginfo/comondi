@@ -1,5 +1,7 @@
 "use client";
 
+// Loaded with the cinematic design (immersive.tsx), after its main stylesheet.
+import "@/styles/variant-cinematic-inner.css";
 import { sectionEntrance } from "../site-motion";
 
 import { useAdminLanguage } from "@/components/admin/admin-language";
@@ -23,6 +25,7 @@ import { ExternalMedia } from "../consent";
 import { ContentLink, EditableImage, EditableText } from "../editable";
 import { useSectionHeadingLevel } from "../heading-level";
 import type { VariantSectionProps } from "./types";
+import { useSiteLanguage } from "../site-language";
 
 export const cinematicInnerTypes = new Set<SectionType>([
   "stats",
@@ -47,6 +50,7 @@ type ItemTextKey = "title" | "text" | "meta" | "label";
 type TextTag = "h1" | "h2" | "h3" | "p" | "span" | "div" | "blockquote";
 
 function useCinematicContent({ section, editable, onChange }: VariantSectionProps) {
+  const { say } = useSiteLanguage();
   const c = section.content;
   const Heading = useSectionHeadingLevel(section.id);
   const update = <K extends keyof SectionContent>(key: K, value: SectionContent[K]) =>
@@ -125,7 +129,7 @@ function useCinematicContent({ section, editable, onChange }: VariantSectionProp
   const itemLink = (
     item: ContentItem,
     index: number,
-    label = "Mehr erfahren",
+    label = say("Mehr erfahren", "Learn more"),
     className = "ic-text-link",
     download = false,
   ) =>
@@ -399,6 +403,7 @@ function FilmRail({
   count: number;
   className?: string;
 }) {
+  const { say } = useSiteLanguage();
   const rail = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const scrollTo = (index: number) => {
@@ -429,7 +434,7 @@ function FilmRail({
           </span>
           <button
             type="button"
-            aria-label="Vorheriger Inhalt"
+            aria-label={say("Vorheriger Inhalt", "Previous item")}
             disabled={active === 0}
             onClick={() => scrollTo(active - 1)}
           >
@@ -437,7 +442,7 @@ function FilmRail({
           </button>
           <button
             type="button"
-            aria-label="Nächster Inhalt"
+            aria-label={say("Nächster Inhalt", "Next item")}
             disabled={active >= count - 1}
             onClick={() => scrollTo(active + 1)}
           >
@@ -480,6 +485,7 @@ function FilmRail({
 }
 
 function CinematicReel({ b, editable }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className="ic-scene ic-reel">
       <div className="ic-wrap">{b.intro()}</div>
@@ -495,7 +501,7 @@ function CinematicReel({ b, editable }: InnerProps) {
               {b.itemText(item, index, "title", "h3", "ic-reel-title")}
               {b.itemText(item, index, "text", "p", "ic-copy")}
               {b.details(item, index)}
-              {b.itemLink(item, index, "Weiterlesen")}
+              {b.itemLink(item, index, say("Weiterlesen", "Read more"))}
             </div>
           </article>
         ))}
@@ -533,6 +539,7 @@ function CinematicList({ b }: InnerProps) {
 }
 
 function CinematicDownloads({ b }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className="ic-wrap ic-scene ic-download-layout">
       <header className="ic-download-intro">
@@ -541,7 +548,7 @@ function CinematicDownloads({ b }: InnerProps) {
         {b.text("text", "p", "ic-copy")}
         {b.items.length > 0 && (
           <p className="ic-file-count">
-            {b.items.length} {b.items.length === 1 ? "Dokument" : "Dokumente"}
+            {b.items.length} {b.items.length === 1 ? say("Dokument", "document") : say("Dokumente", "documents")}
             <ArrowDownToLine size={18} aria-hidden="true" />
           </p>
         )}
@@ -556,7 +563,7 @@ function CinematicDownloads({ b }: InnerProps) {
               {b.itemText(item, index, "text", "p", "ic-copy")}
               {b.itemText(item, index, "meta", "span", "ic-meta")}
               {b.details(item, index)}
-              {b.itemLink(item, index, "Herunterladen", "ic-download-link", true)}
+              {b.itemLink(item, index, say("Herunterladen", "Download"), "ic-download-link", true)}
             </div>
           </article>
         ))}
@@ -586,6 +593,7 @@ function CinematicQuotation({ b }: InnerProps) {
 }
 
 function CinematicLogos({ b, editable }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className="ic-wrap ic-scene ic-affiliations">
       {b.intro()}
@@ -614,7 +622,7 @@ function CinematicLogos({ b, editable }: InnerProps) {
             )}
             {b.itemText(item, index, "title", "h3", "ic-logo-title")}
             {b.itemText(item, index, "text", "p", "ic-copy")}
-            {b.itemLink(item, index, "Zur Website")}
+            {b.itemLink(item, index, say("Zur Website", "Visit website"))}
           </article>
         ))}
       </div>

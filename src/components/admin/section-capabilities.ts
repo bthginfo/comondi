@@ -1,5 +1,8 @@
-import type { SectionType } from "@/lib/types";
 import { comondiSectionGuides } from "@/lib/comondi-sections";
+import type { SectionType } from "@/lib/types";
+
+/** How many entries a section shows; co:mondi's own sections name fewer than the usual number. */
+export const itemLimit = (type: SectionType) => comondiSectionGuides[type]?.maxItems ?? 150;
 
 const aliases: Partial<Record<SectionType, SectionType>> = {
   "comondi-hero": "hero",
@@ -97,6 +100,8 @@ export function sectionCapabilities(type: SectionType) {
       icons: false,
       columns: false,
       imageSide: false,
+      derivedPeople: false,
+      topicSearch: false,
     };
   const creatorEditorial = type === "creator-media-kit" || type === "creator-shop";
   const visualItems = [
@@ -116,8 +121,10 @@ export function sectionCapabilities(type: SectionType) {
     newsletter: type === "newsletter-signup",
     showcase: type === "newsletter-showcase",
     items:
-      type === "comondi-contact" ||
       visualItems ||
+      type === "comondi-contact" ||
+      type === "showcase-hero" ||
+      type === "topic-search" ||
       (!feed &&
         [
           "hero",
@@ -143,6 +150,7 @@ export function sectionCapabilities(type: SectionType) {
         ].includes(base)),
     image:
       type === "reservation" ||
+      type === "topic-search" ||
       type === "creator-lens" ||
       creatorEditorial ||
       [
@@ -159,7 +167,8 @@ export function sectionCapabilities(type: SectionType) {
         "motion-story",
         "scroll-3d",
         "showcase-hero",
-      ].includes(base),
+      ].includes(base) ||
+      type === "stats",
     gallery: type === "creator-hero" || creatorEditorial || base === "gallery" || base === "logos",
     quote: creatorEditorial || base === "quote",
     itemImages:
@@ -179,8 +188,10 @@ export function sectionCapabilities(type: SectionType) {
           "motion-story",
         ].includes(base)),
     icons:
-      !["assistant-showcase", "creator-lens", "creator-scroll-story"].includes(type) &&
-      ["services", "split", "cards", "affiliate-links", "list", "columns"].includes(base),
+      type === "showcase-hero" ||
+      type === "topic-search" ||
+      (!["assistant-showcase", "creator-lens", "creator-scroll-story"].includes(type) &&
+        ["services", "split", "cards", "affiliate-links", "list", "columns"].includes(base)),
     columns:
       type === "project-index" ||
       feed ||
@@ -195,6 +206,9 @@ export function sectionCapabilities(type: SectionType) {
         "creator-journey",
       ].includes(type) &&
         ["team", "cards", "affiliate-links", "columns", "stats", "comparison", "gallery", "logos"].includes(base)),
+    /** The face row shows the people of the page it links to; its own entries are not edited. */
+    derivedPeople: type === "face-row",
+    topicSearch: type === "topic-search",
     imageSide: [
       "reservation",
       "split",

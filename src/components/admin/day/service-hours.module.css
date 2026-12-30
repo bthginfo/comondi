@@ -1,0 +1,122 @@
+/* The week as seven lines (service-hours.tsx). */
+.week {
+  /* The lines ask their own width: beside the visitor's form the list is narrow on a wide screen too. */
+  container-type: inline-size;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--a-line);
+  list-style: none;
+}
+.week > li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--a-line);
+}
+.week > li > strong {
+  align-self: start;
+  padding-top: 11px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.week > li[data-closed] > strong {
+  color: var(--a-ink-3);
+  font-weight: 500;
+}
+.closed {
+  padding-top: 11px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--a-ink-3);
+}
+.times {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+/* From, until, how long, and the cross: always in one line, the two times give way first. */
+.time {
+  display: grid;
+  /* 128 px hold "05:30 PM" with its clock. */
+  grid-template-columns: minmax(84px, 128px) auto minmax(84px, 128px) auto auto;
+  align-items: center;
+  justify-content: start;
+  gap: 8px 10px;
+}
+.time > input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.stay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+}
+.stay > input {
+  width: 68px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.stay > em {
+  color: var(--a-ink-2);
+  font-size: 14px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.time > :global(.cms-hospitality-problem) {
+  grid-column: 1 / -1;
+}
+.more {
+  display: flex;
+  align-self: start;
+  padding-top: 2px;
+}
+/* The day above its times. */
+@container (max-width: 725px) {
+  .week > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 12px 0;
+  }
+  .week > li[data-closed] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 14px;
+  }
+  .week > li > strong,
+  .more {
+    align-self: center;
+    padding-top: 0;
+  }
+  .week > li > .times {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .week > li[data-closed] > .times {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .closed {
+    padding-top: 0;
+  }
+}
+@container (max-width: 470px) {
+  .times {
+    gap: 16px;
+  }
+  .time {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    justify-content: stretch;
+    gap: 8px;
+  }
+  .stay {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-left: 0;
+  }
+}

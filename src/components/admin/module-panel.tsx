@@ -1,76 +1,47 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useAdminLanguage } from "./admin-language";
-import type { WorkspaceCopy, WorkspacePanel } from "@/lib/workspace/panel";
-import "@/lib/workspace/newsletter.css";
-import "@/lib/workspace/agents.css";
+import dynamic from "next/dynamic";
+import type { MediaAsset } from "@/lib/types";
+import type { MediaActions } from "./media-manager";
+import { AreaLoading, AreaUnavailable, loadArea } from "./workspace-area";
 
-const panels = {
-  analytics: {
-    label: "Webanalyse",
-    load: () => import("@/lib/workspace/analytics-panel").then(module => module.mountAnalyticsPanel),
-  },
-  newsletter: {
-    label: "Newsletter",
-    load: () => import("@/lib/workspace/newsletter-panel").then(module => module.mountNewsletterPanel),
-  },
-  agents: {
-    label: "KI und Agenten",
-    load: () => import("@/lib/workspace/agents-panel").then(module => module.mountAgentsPanel),
-  },
-} as const;
+/** Visitor statistics, AI connections and the newsletter: areas of their own, each fetched when it is opened. */
+const Visits = dynamic(
+  () =>
+    loadArea(
+      () => import("./area/visits").then(module => module.Visits),
+      ({ busy, onRetry }) => <AreaUnavailable label="Besuche" busy={busy} onRetry={onRetry} />,
+    ),
+  { ssr: false, loading: () => <AreaLoading label="Besuche" /> },
+);
+const Connections = dynamic(
+  () =>
+    loadArea(
+      () => import("./connections/connections-view").then(module => module.Connections),
+      ({ busy, onRetry }) => <AreaUnavailable label="KI & Agenten" busy={busy} onRetry={onRetry} />,
+    ),
+  { ssr: false, loading: () => <AreaLoading label="KI & Agenten" /> },
+);
+const Newsletter = dynamic(
+  () =>
+    loadArea(
+      () => import("./newsletter/newsletter-view").then(module => module.Newsletter),
+      ({ busy, onRetry }) => <AreaUnavailable label="Newsletter" busy={busy} onRetry={onRetry} />,
+    ),
+  { ssr: false, loading: () => <AreaLoading label="Newsletter" /> },
+);
 
-export function ModulePanel({ kind }: { kind: keyof typeof panels }) {
-  const { language, t } = useAdminLanguage();
-  const copy = useRef<WorkspaceCopy>({ language, t });
-  const root = useRef<HTMLDivElement>(null);
-  const mounted = useRef<WorkspacePanel | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    copy.current = { language, t };
-    mounted.current?.setCopy(copy.current);
-  }, [language, t]);
-
-  useEffect(() => {
-    let disposed = false;
-    setLoading(true);
-    setFailed(false);
-    void panels[kind]
-      .load()
-      .then(mount => {
-        if (disposed || !root.current) return;
-        mounted.current = mount(root.current, copy.current);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (disposed) return;
-        setFailed(true);
-        setLoading(false);
-      });
-    return () => {
-      disposed = true;
-      mounted.current?.dispose();
-      mounted.current = null;
-    };
-  }, [kind]);
-
-  const label = t(panels[kind].label);
-  return (
-    <>
-      {loading && (
-        <p className="cm-initial-loading" role="status">
-          {t("{panel} wird geladen …", { panel: label })}
-        </p>
-      )}
-      {failed && (
-        <p className="cm-notice cm-error" role="alert">
-          {t("Der Bereich konnte nicht geladen werden. Bitte die Seite neu laden.")}
-        </p>
-      )}
-      <div ref={root} aria-label={label} />
-    </>
-  );
+export function ModulePanel({
+  kind,
+  media,
+  onUpload,
+}: {
+  kind: "analytics" | "agents" | "newsletter";
+  /** The pictures of the website, for an issue of the newsletter. */
+  media?: MediaAsset[];
+  onUpload?: MediaActions["onUpload"];
+}) {
+  if (kind === "analytics") return <Visits />;
+  if (kind === "agents") return <Connections />;
+  return <Newsletter media={media} onUpload={onUpload} />;
 }

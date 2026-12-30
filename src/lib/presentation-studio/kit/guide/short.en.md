@@ -34,6 +34,7 @@ notes: |
 ```
 
 - Head block at the very top between two `---` lines: `title`, `subtitle`, `lang` (`en` or `de`).
+- New presentation: also put `design: canvas` in the head block (large type, calm areas, photos up to the edge) and `mode: light` if wanted. When revising, leave the head block as it is.
 - Every slide starts with `layout:` and ends before a `---` line.
 - Fields: `field: value`, at the start of the line, lower case, with the field names below.
 - Lists: `items:` and below it `  - title: …`; further fields of the same entry indented by four spaces underneath.

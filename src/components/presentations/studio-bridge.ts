@@ -54,8 +54,10 @@ export type StudioApi = {
 };
 
 export type SaveState = "saved" | "pending" | "saving" | "error" | "conflict";
+export type Choice = "mine" | "theirs" | "both";
+export type ConflictEntry = MergeConflict & { mineLabel: string; theirsLabel: string };
 export type Conflict = {
-  conflicts: (MergeConflict & { mineLabel: string; theirsLabel: string })[];
+  conflicts: ConflictEntry[];
   mine: string;
   base: number;
   revision: number;
@@ -90,6 +92,29 @@ export function studioMessage(
   return message as { type: string } & Record<string, unknown>;
 }
 
+/**
+ * Closing loses nothing: both versions of a slide stay, of a slide deleted on one side the version that still exists.
+ * Only the head (title, settings) follows the stored version.
+ */
+export const safeChoice = (entry: Pick<ConflictEntry, "kind">): Choice => (entry.kind === "head" ? "theirs" : "both");
+
+/** Saves; files the server no longer has (or never got) are transferred again, then the same save runs once more. */
+export async function saveWithFiles(
+  body: SaveBody,
+  save: StudioApi["save"],
+  transfer: (missing: string[]) => Promise<void>,
+): Promise<Exclude<SaveAnswer, { reason: "assets" }>> {
+  const answer = await save(body);
+  if (answer.ok || answer.reason !== "assets") return answer;
+  await transfer(answer.missing);
+  const retry = await save(body);
+  if (!retry.ok && retry.reason === "assets")
+    throw new Error(
+      "Einige Bilder oder Videos konnten nicht übertragen werden. Bitte die Bilder neu einsetzen und erneut speichern.",
+    );
+  return retry;
+}
+
 const refsOf = (script: string) => [
   ...new Set([...script.matchAll(/asset:([A-Za-z0-9_-]{1,40})/g)].map(match => match[1])),
 ];
@@ -116,11 +141,14 @@ export function useStudioBridge({
   api,
   readonly,
   requests,
+  translate,
 }: {
   presentation: PresentationView;
   api: StudioApi;
   readonly: boolean;
   requests?: StudioRequests;
+  /** Turns a message shown inside the studio into the reader's language. */
+  translate?: (message: string) => string;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   // Made in the browser after mounting (a server-rendered key would differ from the browser's); the frame waits for it.
@@ -149,6 +177,8 @@ export function useStudioBridge({
   apiRef.current = api;
   const requestsRef = useRef(requests);
   requestsRef.current = requests;
+  const translateRef = useRef(translate);
+  translateRef.current = translate;
   const slideRef = useRef(slide);
   slideRef.current = slide;
 
@@ -272,6 +302,16 @@ export function useStudioBridge({
     }
   }, []);
 
+  const saveBody = useCallback(
+    (body: SaveBody) =>
+      saveWithFiles(body, apiRef.current.save, async missing => {
+        missing.forEach(name => known.current.delete(name));
+        const { assets } = await request<{ assets: Record<string, string> }>("kn:get");
+        await upload(Object.fromEntries(missing.filter(name => assets?.[name]).map(name => [name, assets[name]])));
+      }),
+    [request, upload],
+  );
+
   const save = useCallback(
     async (message: {
       id: string;
@@ -294,20 +334,7 @@ export function useStudioBridge({
           assets: message.names ?? [],
           ...(message.force ? { force: true } : {}),
         };
-        let answer = await apiRef.current.save(body);
-        if (!answer.ok && answer.reason === "assets") {
-          // Files the server no longer has (or never got): upload them again from the studio and save once more.
-          answer.missing.forEach(name => known.current.delete(name));
-          const { assets } = await request<{ assets: Record<string, string> }>("kn:get");
-          await upload(
-            Object.fromEntries(answer.missing.filter(name => assets?.[name]).map(name => [name, assets[name]])),
-          );
-          answer = await apiRef.current.save(body);
-          if (!answer.ok && answer.reason === "assets")
-            throw new Error(
-              "Einige Bilder oder Videos konnten nicht übertragen werden. Bitte die Bilder neu einsetzen und erneut speichern.",
-            );
-        }
+        const answer = await saveBody(body);
         if (!answer.ok) {
           if (answer.reason === "slides") {
             reply({ ok: false, conflict: true, handled: true });
@@ -338,21 +365,21 @@ export function useStudioBridge({
         void thumbnail();
       } catch (problem) {
         const text = problem instanceof Error ? problem.message : "Speichern fehlgeschlagen";
-        reply({ ok: false, error: text });
+        reply({ ok: false, error: translateRef.current?.(text) ?? text });
         setState("error");
         setError(text);
       } finally {
         saving.current = false;
       }
     },
-    [missingAssets, post, presentation.id, request, thumbnail, upload],
+    [missingAssets, post, presentation.id, request, saveBody, thumbnail, upload],
   );
 
   /** The person decided every conflict: the stored version with these choices goes back into the studio. */
   const resolve = useCallback(
     async (choices: Record<string, "mine" | "theirs" | "both">) => {
       if (!conflict) return;
-      const answer = await apiRef.current.save({
+      const answer = await saveBody({
         id: presentation.id,
         base: conflict.base,
         script: conflict.mine,
@@ -360,8 +387,8 @@ export function useStudioBridge({
         resolve: { expect: conflict.revision, choices },
       });
       if (!answer.ok) {
-        if (answer.reason === "slides")
-          setConflict({ ...conflict, conflicts: answer.conflicts, revision: answer.revision, by: answer.by });
+        if (answer.reason !== "slides") throw new Error("Speichern fehlgeschlagen");
+        setConflict({ ...conflict, conflicts: answer.conflicts, revision: answer.revision, by: answer.by });
         return answer;
       }
       revision.current = answer.revision;
@@ -373,7 +400,7 @@ export function useStudioBridge({
       setSavedAt(answer.updatedAt);
       return answer;
     },
-    [conflict, missingAssets, presentation.id, request],
+    [conflict, missingAssets, presentation.id, request, saveBody],
   );
 
   useEffect(() => {

@@ -1,0 +1,214 @@
+/* The evening at a glance (evening.tsx): lines that fill with the tables that are taken. */
+.evening {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  border-radius: var(--cms-r-lg);
+  list-style: none;
+}
+.evening > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 44px;
+  padding: 4px 18px;
+  background: var(--cms-fill);
+}
+/* The fill: how much of the house is taken. The lines touch, so the edge draws the evening. */
+.evening > li::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--share) * 100%);
+  background: var(--cms-accent-tint-strong);
+  transition: width var(--cms-slow, 400ms) var(--cms-ease);
+  content: "";
+}
+.evening > li[data-gap] {
+  margin-top: 14px;
+}
+.evening > li > * {
+  position: relative;
+}
+.evening time {
+  font-family: var(--cms-title-font);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--cms-title-weight, 620);
+  font-stretch: var(--cms-title-stretch, 100%);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.evening > li:not(:has(button)) time {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  color: var(--a-ink-2);
+}
+.guests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  min-width: 0;
+}
+.guests > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  min-width: 0;
+  padding: 6px 10px 6px 8px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: var(--a-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.guests > button > span {
+  display: grid;
+  min-width: 0;
+}
+.guests strong {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+  text-overflow: ellipsis;
+}
+.guests small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-2);
+}
+.guests > button[data-off] strong {
+  text-decoration: line-through;
+}
+.guests > button[aria-pressed="true"] {
+  background: var(--cms-surface);
+  box-shadow: var(--cms-shadow-1);
+}
+@media (hover: hover) {
+  .guests > button:hover {
+    background: color-mix(in srgb, var(--cms-surface) 70%, transparent);
+  }
+}
+.guests > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 0;
+}
+.room {
+  display: grid;
+  justify-items: end;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.room > b {
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--a-solid);
+  color: var(--a-on-solid);
+  font-size: 12px;
+  font-weight: 620;
+}
+.evening > li[data-full] .room {
+  font-weight: 620;
+  color: var(--a-ink);
+}
+/* Over: still readable, only the fill and the tables step back. */
+.evening > li[data-gone]::before {
+  opacity: 0.45;
+}
+.evening > li[data-gone] :is(time, strong, small, .room) {
+  font-weight: 500;
+  color: var(--a-ink-2);
+}
+.evening > li[data-gone] .guests svg {
+  opacity: 0.6;
+}
+@media (max-width: 760px) {
+  .evening {
+    margin-inline: calc(var(--a-pad) * -1 + 8px);
+    border-radius: var(--cms-r-md);
+  }
+  .evening > li {
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+    gap: 0 8px;
+    min-height: 48px;
+    padding: 4px 12px;
+  }
+  .evening > li:has(button) {
+    align-items: start;
+    padding-block: 12px;
+  }
+  .evening time {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .evening > li:has(button) > .room {
+    padding-top: 6px;
+  }
+  /* Read standing at the desk: one guest below the other over the whole width. */
+  .evening > li:has(button) > .guests {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .guests > button {
+    width: 100%;
+    min-height: 64px;
+    padding-inline: 4px;
+    gap: 14px;
+  }
+  .guests strong {
+    font-size: 19px;
+    line-height: 24px;
+  }
+  .guests small {
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evening > li::before {
+    transition: none;
+  }
+}
+
+/* ---------- The same evening in the week ---------- */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  width: 100%;
+  height: 26px;
+}
+.bars > i {
+  flex: 1 1 0;
+  max-width: 9px;
+  min-width: 1px;
+  border-radius: 1.5px 1.5px 0 0;
+  background: currentcolor;
+  opacity: 0.2;
+}
+.bars > i[data-taken] {
+  opacity: 1;
+}
+@media (max-width: 860px) {
+  .bars {
+    justify-content: center;
+    height: 18px;
+    gap: 1px;
+  }
+  .bars > i {
+    max-width: 4px;
+  }
+}

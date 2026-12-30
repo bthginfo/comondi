@@ -1,0 +1,52 @@
+/* Settings beside the thing they belong to (side-panel.tsx). */
+.panel {
+  position: fixed;
+  z-index: 86;
+  inset: 12px 12px 12px auto;
+  width: min(408px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--cms-r-sheet);
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-3);
+  outline: 0;
+  animation: panel-in var(--cms-slow) var(--cms-ease);
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px 10px 24px;
+}
+.panel .head h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 6px 24px 28px;
+  scrollbar-width: thin;
+}
+.sheet {
+  padding-bottom: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

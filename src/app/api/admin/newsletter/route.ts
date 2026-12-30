@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { AppError, rateLimit } from "@/lib/db";
 import { handler, ipKey, json, readJson, sameOrigin } from "@/lib/http";
+import { mailError } from "@/lib/mail";
 import { commandInput } from "@/lib/newsletter/model";
 import { NewsletterError } from "@/lib/newsletter/service";
 import { newsletter } from "@/lib/server/newsletter/store";
@@ -20,6 +21,14 @@ export const POST = handler(async request => {
   await rateLimit(ipKey(request, "newsletter-admin"), 45, 60);
   const command = commandInput.parse(await readJson(request, 150_000));
   try {
+    if (command.action === "test") {
+      try {
+        await newsletter.sendTest(command, () => rateLimit("newsletter-test", 5, 60 * 60));
+      } catch (error) {
+        throw error instanceof NewsletterError ? error : mailError(error);
+      }
+      return json({ ...(await newsletter.workspace()), wakePending: false });
+    }
     if (command.action !== "pump") await newsletter.command(command);
     if (command.action !== "pump") revalidatePublicSettings();
     if (command.action === "settings") {
@@ -33,6 +42,7 @@ export const POST = handler(async request => {
       (command.action === "settings" && command.settings.enabled)
     ) {
       try {
+        if (command.action === "pump") await newsletter.resume();
         await wakeNewsletter();
       } catch {
         wakePending = true;

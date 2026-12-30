@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { consentCopy } from "@/lib/newsletter/model";
+import { useSiteLanguage } from "./site-language";
+import { newsletterConsent } from "@/lib/newsletter/consent";
 import { mountNewsletterSignup } from "@/lib/newsletter/signup";
 import "@/lib/newsletter/signup.css";
 
@@ -14,26 +15,28 @@ export function NewsletterSignup({
   groupId?: string;
   preview?: boolean;
 }) {
+  const { language, say } = useSiteLanguage();
   const ref = useRef<HTMLFormElement>(null);
   useEffect(
-    () => (ref.current ? mountNewsletterSignup(ref.current, { groupId, preview }) : undefined),
-    [groupId, preview],
+    () => (ref.current ? mountNewsletterSignup(ref.current, { groupId, preview, language }) : undefined),
+    [groupId, preview, language],
   );
   return (
-    <form className="nl-signup" ref={ref} aria-label="Newsletter-Anmeldung">
+    <form className="nl-signup" ref={ref} aria-label={say("Newsletter-Anmeldung", "Newsletter signup")}>
       <fieldset disabled>
         <span data-signup-topic />
         <div className="nl-signup-main">
           <label>
-            E-Mail-Adresse
+            {say("E-Mail-Adresse", "Email address")}
             <input name="email" type="email" autoComplete="email" maxLength={254} required />
           </label>
-          <button type="submit">{label || "Anmelden"}</button>
+          <button type="submit">{label || say("Anmelden", "Sign up")}</button>
         </div>
         <label className="nl-signup-consent">
           <input name="consent" type="checkbox" required />
           <span>
-            {consentCopy} <a href="/datenschutz#newsletter">Datenschutz</a>
+            {newsletterConsent(language).copy}{" "}
+            <a href={say("/datenschutz#newsletter", "/en/privacy#newsletter")}>{say("Datenschutz", "Privacy")}</a>
           </span>
         </label>
         <label className="nl-signup-hp" aria-hidden="true">

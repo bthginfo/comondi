@@ -58,6 +58,7 @@ export function HeroCanvas({
       onChange={onImage}
       className={`${styles.heroPhoto} ${className} ${gallery && (override ?? image)?.position === "50% 50%" ? styles.galleryDefaultFocal : ""}`}
       sizes="(max-width: 600px) 100vw, 60vw"
+      priority={!override}
     />
   );
   const name =

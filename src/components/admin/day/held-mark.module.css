@@ -1,0 +1,57 @@
+/* A decision that still waits (held-mark.tsx). */
+.held {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.held > p {
+  display: grid;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--cms-ink-2);
+}
+.held > p > strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 620;
+  color: var(--cms-ink);
+}
+.held > button {
+  flex: none;
+}
+.sending {
+  flex: none;
+  font-size: 13px;
+  color: var(--cms-muted);
+}
+.ring {
+  width: 18px;
+  height: 18px;
+  rotate: -90deg;
+}
+.ring circle {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  opacity: 0.2;
+}
+.ring circle + circle {
+  opacity: 1;
+  stroke-dasharray: 100;
+  stroke-linecap: round;
+  animation: run-out 6s linear forwards;
+}
+@keyframes run-out {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+/* Without movement the ring loses a sixth every second. */
+@media (prefers-reduced-motion: reduce) {
+  .ring circle + circle {
+    animation-timing-function: steps(6);
+  }
+}

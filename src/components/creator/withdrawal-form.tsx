@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Download } from "lucide-react";
-import { WITHDRAWAL_DECLARATION } from "@/lib/commerce/withdrawal";
+import { WITHDRAWAL_DECLARATION, WITHDRAWAL_DECLARATION_EN } from "@/lib/commerce/withdrawal";
+import type { SiteLanguage } from "@/lib/types";
 import styles from "./withdrawal.module.css";
 
 type Receipt = {
@@ -12,7 +13,19 @@ type Receipt = {
   delivery: "sent" | "pending" | "failed" | "not-configured";
 };
 
-export function WithdrawalForm() {
+/** The server words its answers in German. */
+const failure = (status?: number) =>
+  status === 429
+    ? "Please try again in a few minutes."
+    : status === 400
+      ? "Please check your name, contract details and email address."
+      : status === 409
+        ? "These details have already been submitted in a different form. Please reload the page."
+        : "We could not confirm receipt right now. Please try again or contact the shop.";
+
+export function WithdrawalForm({ language = "de" }: { language?: SiteLanguage }) {
+  const english = language === "en";
+  const t = (de: string, en: string) => (english ? en : de);
   const [details, setDetails] = useState({ name: "", contract: "", email: "", website: "" });
   const [reviewing, setReviewing] = useState(false);
   const [receipt, setReceipt] = useState<Receipt>();
@@ -40,16 +53,19 @@ export function WithdrawalForm() {
       const response = await fetch("/api/commerce/withdrawal", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...details, email: details.email.trim(), requestId: requestId.current }),
+        body: JSON.stringify({ ...details, email: details.email.trim(), requestId: requestId.current, language }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Der Eingang konnte gerade nicht bestätigt werden.");
+      if (!response.ok)
+        throw new Error(
+          english ? failure(response.status) : data.error || "Der Eingang konnte gerade nicht bestätigt werden.",
+        );
       setReceipt(data);
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Der Eingang konnte gerade nicht bestätigt werden. Bitte versuchen Sie es erneut.",
+          : t("Der Eingang konnte gerade nicht bestätigt werden. Bitte versuchen Sie es erneut.", failure()),
       );
     } finally {
       sending.current = false;
@@ -62,7 +78,7 @@ export function WithdrawalForm() {
     const url = URL.createObjectURL(new Blob([receipt.confirmation], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "bestaetigung-" + receipt.id + ".txt";
+    link.download = t("bestaetigung-", "confirmation-") + receipt.id + ".txt";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -72,19 +88,25 @@ export function WithdrawalForm() {
       <section className={styles.form} aria-labelledby="withdrawal-confirmed">
         <CheckCircle2 size={26} aria-hidden="true" />
         <h2 ref={nextHeading} tabIndex={-1} id="withdrawal-confirmed">
-          Ihr Widerruf ist eingegangen
+          {t("Ihr Widerruf ist eingegangen", "We have received your withdrawal")}
         </h2>
         <p>
           {receipt.delivery === "sent"
-            ? "Die Eingangsbestätigung wurde an Ihre E-Mail-Adresse gesendet."
-            : "Die Bestätigung konnte noch nicht per E-Mail zugestellt werden. Sie können sie hier speichern."}
+            ? t(
+                "Die Eingangsbestätigung wurde an Ihre E-Mail-Adresse gesendet.",
+                "The confirmation of receipt has been sent to your email address.",
+              )
+            : t(
+                "Die Bestätigung konnte noch nicht per E-Mail zugestellt werden. Sie können sie hier speichern.",
+                "The confirmation could not be delivered by email yet. You can save it here.",
+              )}
         </p>
         <p>
-          Vorgang <strong>{receipt.id}</strong>
+          {t("Vorgang", "Reference")} <strong>{receipt.id}</strong>
         </p>
         <button type="button" className={styles.primary} onClick={download}>
           <Download size={18} aria-hidden="true" />
-          Bestätigung speichern
+          {t("Bestätigung speichern", "Save confirmation")}
         </button>
       </section>
     );
@@ -94,26 +116,28 @@ export function WithdrawalForm() {
       {reviewing ? (
         <>
           <h2 ref={nextHeading} tabIndex={-1}>
-            Angaben prüfen
+            {t("Angaben prüfen", "Check your details")}
           </h2>
-          <p>{WITHDRAWAL_DECLARATION}</p>
+          <p>{t(WITHDRAWAL_DECLARATION, WITHDRAWAL_DECLARATION_EN)}</p>
           <dl className={styles.review}>
             <div>
               <dt>Name</dt>
               <dd>{details.name}</dd>
             </div>
             <div>
-              <dt>Vertrag oder Vertragsteil</dt>
+              <dt>{t("Vertrag oder Vertragsteil", "Contract or part of the contract")}</dt>
               <dd>{details.contract}</dd>
             </div>
             <div>
-              <dt>E-Mail für die Bestätigung</dt>
+              <dt>{t("E-Mail für die Bestätigung", "Email for the confirmation")}</dt>
               <dd>{details.email}</dd>
             </div>
           </dl>
           <div className={styles.actions}>
             <button type="submit" className={styles.primary} disabled={busy}>
-              {busy ? "Widerruf wird gesendet …" : "Widerruf bestätigen"}
+              {busy
+                ? t("Widerruf wird gesendet …", "Sending your withdrawal…")
+                : t("Widerruf bestätigen", "Confirm withdrawal")}
             </button>
             <button
               type="button"
@@ -124,7 +148,7 @@ export function WithdrawalForm() {
                 setError("");
               }}
             >
-              Angaben ändern
+              {t("Angaben ändern", "Change details")}
             </button>
           </div>
         </>
@@ -142,7 +166,7 @@ export function WithdrawalForm() {
             />
           </label>
           <label>
-            Vertrag oder Vertragsteil
+            {t("Vertrag oder Vertragsteil", "Contract or part of the contract")}
             <textarea
               required
               minLength={2}
@@ -153,11 +177,14 @@ export function WithdrawalForm() {
               onChange={event => setDetails({ ...details, contract: event.target.value })}
             />
             <small id="withdrawal-contract-help">
-              Zum Beispiel Bestellnummer und die Artikel, auf die sich Ihr Widerruf bezieht.
+              {t(
+                "Zum Beispiel Bestellnummer und die Artikel, auf die sich Ihr Widerruf bezieht.",
+                "For example your order number and the items you are withdrawing from.",
+              )}
             </small>
           </label>
           <label>
-            E-Mail für die Bestätigung
+            {t("E-Mail für die Bestätigung", "Email for the confirmation")}
             <input
               autoComplete="email"
               type="email"
@@ -177,7 +204,7 @@ export function WithdrawalForm() {
             />
           </label>
           <button type="submit" className={styles.primary}>
-            Angaben prüfen
+            {t("Angaben prüfen", "Check your details")}
             <ArrowRight size={18} aria-hidden="true" />
           </button>
         </>

@@ -1,0 +1,203 @@
+/* Seven days, each with a tiny picture of itself (week-strip.tsx). */
+.week {
+  margin-top: 36px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 44px;
+}
+.head > h2 {
+  margin: 0;
+}
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* The date field of the browser lies invisible over its sign, so its calendar opens at the place of the click. */
+.jump {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--cms-r-sm);
+  color: var(--a-ink);
+}
+.jump > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.jump:focus-within {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -1px;
+}
+@media (hover: hover) {
+  .jump:hover {
+    background: var(--cms-fill);
+  }
+}
+@media (pointer: coarse) {
+  .jump {
+    width: 44px;
+    height: 44px;
+  }
+}
+.end {
+  margin-left: auto;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 12px;
+}
+.days > button {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  min-height: 118px;
+  padding: 10px 16px 12px;
+  border: 0;
+  border-radius: var(--cms-r-md);
+  background: none;
+  color: var(--a-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* Thin rules between the days; beside the open one there are none. */
+.days > button + button::before {
+  position: absolute;
+  inset: 8px auto 8px 0;
+  border-left: 1px solid var(--a-line);
+  content: "";
+}
+.days > button[aria-pressed="true"]::before,
+.days > button[aria-pressed="true"] + button::before {
+  border-color: transparent;
+}
+.date {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.date > b {
+  font-family: var(--cms-title-font);
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: var(--cms-title-weight, 620);
+  font-stretch: var(--cms-title-stretch, 100%);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.date > span {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 550;
+  color: var(--a-ink-2);
+}
+.figure {
+  align-self: end;
+  width: 100%;
+  min-height: 10px;
+}
+.days small {
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.days > button[data-quiet]:not([aria-pressed="true"]) :is(.date > b, small) {
+  color: var(--a-ink-3);
+}
+@media (hover: hover) {
+  .days > button:hover {
+    background: var(--cms-fill);
+  }
+}
+.days > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.days > button[aria-pressed="true"] {
+  background: var(--a-solid);
+  color: var(--a-on-solid);
+}
+.days > button[aria-pressed="true"] :is(.date > *, small) {
+  color: inherit;
+}
+@media (forced-colors: active) {
+  .days > button[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+@media (max-width: 860px) {
+  .week {
+    margin-top: 28px;
+  }
+  /* Edge to edge: seven days in sight, at 320 pixels the last one slides in. */
+  .days {
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+    gap: 4px;
+    margin-inline: calc(var(--a-pad) * -1 + 10px);
+    padding: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .days::-webkit-scrollbar {
+    display: none;
+  }
+  .days > button {
+    justify-items: center;
+    min-height: 88px;
+    padding: 9px 5px 10px;
+    border-radius: var(--cms-r-sm);
+    text-align: center;
+  }
+  .days > button + button::before {
+    content: none;
+  }
+  .date {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 0;
+  }
+  .date > b {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .date > span {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .days small {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .end {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+  }
+  .end > :global(.cms-segmented) {
+    display: flex;
+  }
+  .end > :global(.cms-segmented) > button {
+    flex: 1;
+  }
+}

@@ -133,10 +133,13 @@ test("a website picture stored locally reaches the Social Studio; the address st
 
 test("the series export holds saved designs only, never the built-in templates", () => {
   const studio = source("src/components/social/social-studio.tsx");
-  assert.match(studio, /const savedDesigns = projects\.filter\(item => item\.revision > 0\);/);
-  assert.match(studio, /const selection = savedDesigns\.filter\(item => item\.kind === batchKind\);/);
-  assert.match(studio, /\{savedDesigns\.filter\(item => item\.kind === "post"\)\.length\} Posts/);
-  assert.match(studio, /\{savedDesigns\.filter\(item => item\.kind === "reel"\)\.length\} Reels/);
-  assert.match(studio, /disabled=\{exporting \|\| !savedDesigns\.some\(item => item\.kind === batchKind\)\}/);
-  assert.doesNotMatch(studio, /projects\.filter\(item => item\.kind === batchKind\)/);
+  // The list handed to the export sheet leaves out everything without a saved revision.
+  assert.match(studio, /const savedDesigns = useMemo\(\s*\(\) =>\s*projects\s*\.filter\(item => item\.revision > 0\)/);
+  assert.match(studio, /<ExportDesign[\s\S]*?savedDesigns=\{savedDesigns\}/);
+  const sheet = source("src/components/social/studio-export.tsx");
+  assert.match(sheet, /const selection = savedDesigns\.filter\(item => item\.kind === batchKind\);/);
+  assert.match(sheet, /const posts = savedDesigns\.filter\(item => item\.kind === "post"\)\.length;/);
+  assert.match(sheet, /const reels = savedDesigns\.filter\(item => item\.kind === "reel"\)\.length;/);
+  assert.match(sheet, /disabled=\{exporting \|\| !savedDesigns\.some\(item => item\.kind === batchKind\)\}/);
+  assert.doesNotMatch(studio + sheet, /projects\.filter\(item => item\.kind === batchKind\)/);
 });

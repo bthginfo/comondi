@@ -127,7 +127,7 @@
       "titleEn": "What is behind the number.",
       "usage": "WANN: Eine Zahl erklären statt nur zeigen – Text links, die Zahl im Kasten rechts.",
       "usageEn": "WHEN: Explain a number instead of just showing it – text on the left, the number in the box on the right.",
-      "script": "layout: prose\neyebrow: Einordnung\neyebrow@en: In context\ntitle: Was hinter der Zahl steckt.\ntitle@en: What is behind the number.\ncolumns: 1\nbody: |\n  Die Durchlaufzeit ist um ein Drittel gesunken. Das liegt nicht an schnellerer Arbeit, sondern daran, dass Berichte nicht mehr auf Abtippen und Freigabe per E-Mail warten.\n  Der größte Hebel war die Freigabe direkt in der Plattform: Sie dauert heute Minuten statt Tage.\nasidetitle: Kennzahl\nasidetitle@en: Key figure\naside: |\n  **−37 %** Durchlaufzeit\n  vom Termin bis zum versendeten Bericht, Mittelwert aller Pilotstandorte\naside@en: |\n  **−37 %** lead time\n  from appointment to report sent, average of all pilot sites"
+      "script": "layout: prose\neyebrow: Einordnung\neyebrow@en: In context\ntitle: Was hinter der Zahl steckt.\ntitle@en: What is behind the number.\ncolumns: 1\nbody: |\n  Die Durchlaufzeit ist um ein Drittel gesunken. Das liegt nicht an schnellerer Arbeit, sondern daran, dass Berichte nicht mehr auf Abtippen und Freigabe per E-Mail warten.\n  Der größte Hebel war die Freigabe direkt in der Plattform: Sie dauert heute Minuten statt Tage.\nasidetitle: Beispielzahl\nasidetitle@en: Sample figure\naside: |\n  **−37 %** Durchlaufzeit\n  vom Termin bis zum versendeten Bericht, Mittelwert aller Pilotstandorte\naside@en: |\n  **−37 %** lead time\n  from appointment to report sent, average of all pilot sites"
     }
   ]
 }

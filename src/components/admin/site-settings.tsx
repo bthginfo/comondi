@@ -1,60 +1,52 @@
 "use client";
 
-import { SettingsAreaNav } from "./settings-area-nav";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { SecondFactorForm } from "./second-factor";
-import { useEffect, useState } from "react";
-import type { MediaAsset, SiteConfig, SiteSettings } from "@/lib/types";
+import type { MediaAsset, SiteConfig, SiteLanguage, SiteSettings } from "@/lib/types";
 import type { MediaActions } from "./media-manager";
-import { DefaultShareImageSetting } from "./share-fields";
-import {
-  Button,
-  Check,
-  Eye,
-  EyeOff,
-  Field,
-  IconButton,
-  Input,
-  Mail,
-  Notice,
-  Plus,
-  Select,
-  ShieldCheck,
-  Toggle,
-  Trash2,
-  api,
-  errorMessage,
-} from "./admin-ui";
-import { emptyMenu } from "@/lib/restaurant-menu/model";
-import { emptyReservationSettings } from "@/lib/reservations/model";
-import { CommerceModuleSettings } from "./commerce-module-settings";
+import { Button, Eye, EyeOff, Field, Input, Notice, Select, ShieldCheck, api, errorMessage } from "./admin-ui";
+import { useConfirmed } from "./admin-kit";
 import { ThemeEditor } from "./theme-editor";
-import { ConsentSettings } from "./consent-settings";
-import { LocalizedNavigationEditor } from "./localized-navigation-editor";
+import { ConsentPreview, ConsentSettings } from "./consent-settings";
 import { useAdminLanguage } from "@/components/admin/admin-language";
-import { DEFAULT_ADMIN_LANGUAGE } from "@/lib/admin-i18n/locale";
 import { WorkspaceAppSettings } from "@/components/workspace-app/workspace-app-settings";
+import { settingFields } from "@/lib/admin-settings-search";
+import { equal } from "@/lib/publication-changes";
+import { viewAddress } from "@/lib/workspace-views";
 import { BrandIconSettings } from "./brand-icon-settings";
-import { CmsSchemeSetting } from "./cms-scheme";
-import { Palette } from "lucide-react";
+import { CMS_SCHEME_EVENT, CmsSchemeSetting, readCmsScheme, type CmsScheme } from "./cms-scheme";
+import { reachField } from "./command/reach";
+import { ownerSettingTabs, settingTabs, type SettingTab } from "./setting-tabs";
+import { Area, AreaHead, SINGLE_PANE, UndoHint, useMedia, useUndo } from "./area/area";
+import { DataSettings } from "./area/setting-data";
+import { DesignPreview } from "./area/setting-design";
+import { SettingList, type SettingLink } from "./area/setting-list";
+import { MailSettings } from "./area/setting-mail";
+import { ModuleSettings } from "./area/setting-modules";
+import { NavigationSettings, type ConfigChange } from "./area/setting-navigation";
+import { SaveBar, Setting, SettingBlock, SettingTopic, SitePreview } from "./area/setting-parts";
+import { changedSettings, keepTyped, openSettings, settingValue } from "./area/setting-values";
+import { ContactPreview, ContactSettings, GeneralSettings, type FieldChange } from "./area/setting-website";
+import { useStep } from "./area/use-step";
+import styles from "./site-settings.module.css";
 
-import { settingTabs, type SettingTab } from "./setting-tabs";
+const settingTab = (value: unknown) => settingTabs.find(tab => tab.id === value)?.id;
 
-export { settingTabs, type SettingTab };
-const ownerSettingTabs = new Set<SettingTab>(["app", "email", "security"]);
-
+/**
+ * The settings: a list with what is set, and one subject. Side by side on a wide screen; on a phone the list comes
+ * first and a subject opens in its place, with its own address and the way back. Nothing is saved while typing: one bar
+ * at the lower edge saves everything that was changed, whichever subject it belongs to.
+ */
 export function SiteSettingsPanel({
   onOpenDesign,
   initialTab = "general",
   onOpenCommerce,
-  onOpenDocuments,
   contentOnly = false,
-  savedPublishingEnabled = false,
-  savedAiEnabled = false,
-  savedSocialEnabled = false,
-  savedPresentationEnabled = false,
   savedClubManagementEnabled = false,
   onExport,
   config,
+  savedConfig,
   settings,
   onConfigChange,
   onSaveConfig,
@@ -71,15 +63,17 @@ export function SiteSettingsPanel({
   onOpenDesign?: () => void;
   initialTab?: SettingTab;
   onOpenCommerce?: () => void;
-  onOpenDocuments?: () => void;
   contentOnly?: boolean;
   savedPublishingEnabled?: boolean;
   savedAiEnabled?: boolean;
   savedSocialEnabled?: boolean;
+  savedFlyerEnabled?: boolean;
   savedPresentationEnabled?: boolean;
   savedClubManagementEnabled?: boolean;
   onExport?: () => void;
   config: SiteConfig;
+  /** The draft as it is stored. Without it, what stood here when nothing was unsaved counts as stored. */
+  savedConfig?: SiteConfig;
   settings: SiteSettings;
   onConfigChange: (config: SiteConfig) => void;
   onSaveConfig: () => Promise<void>;
@@ -89,605 +83,314 @@ export function SiteSettingsPanel({
   onDirtyChange: (dirty: boolean) => void;
   onStartTour?: () => void;
 }) {
-  const { t, language, hasLanguagePreference, resetLanguage } = useAdminLanguage();
-  const [tab, setTab] = useState<SettingTab>(initialTab);
+  const { t, language } = useAdminLanguage();
+  const single = useMedia(SINGLE_PANE);
+  const tabs = useMemo(
+    () => settingTabs.map(tab => tab.id).filter(id => !contentOnly || !ownerSettingTabs.has(id)),
+    [contentOnly],
+  );
+  const [step, go] = useStep("tab", single, initialTab === "general" ? null : initialTab);
+  const chosen = settingTab(step);
+  const current: SettingTab | null = chosen && tabs.includes(chosen) ? chosen : single ? null : "general";
+  const root = useRef<HTMLDivElement>(null);
+
+  /* ---------- What is typed and what is stored ---------- */
   const [local, setLocal] = useState(settings);
+  /** What the fields were last filled with or sent as. Whatever differs from it was typed since. */
+  const filled = useRef(settings);
+  const adopt = useCallback((next: SiteSettings) => {
+    const before = filled.current;
+    if (before === next) return;
+    filled.current = next;
+    setLocal(now => keepTyped(now, before, next));
+  }, []);
+  useEffect(() => adopt(settings), [settings, adopt]);
+  const [lastSaved, setLastSaved] = useState(config);
+  if (!savedConfig && !configDirty && lastSaved !== config) setLastSaved(config);
+  const stored = savedConfig ?? lastSaved;
+  const settingsDirty = !equal(local, settings);
+  const changed = useMemo(
+    () => changedSettings(config, configDirty ? stored : config, local, settings),
+    [config, configDirty, stored, local, settings],
+  );
+  const websiteChanged = configDirty && changedSettings(config, stored, settings, settings).length > 0;
+  // The frame forgets the mark with every step of the history, so it is renewed with every subject.
+  useEffect(() => {
+    onDirtyChange(settingsDirty);
+    return () => onDirtyChange(false);
+  }, [settingsDirty, current, onDirtyChange]);
+
   const [busy, setBusy] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [error, setError] = useState("");
-  const [testResult, setTestResult] = useState("");
-  const [smtpPasswordVisible, setSmtpPasswordVisible] = useState(false);
+  const [saved, confirmSaved] = useConfirmed();
+  const [fault, setFault] = useState<{ field?: string; text: string } | null>(null);
+  const [saving, setSaving] = useState<"asked" | "sent" | null>(null);
+  const { entry: undo, show: showUndo, close: closeUndo } = useUndo();
+  const updateLocal = (next: SiteSettings) => {
+    setFault(null);
+    setLocal(next);
+  };
+
+  // Every change starts from what stands there now, also one that comes later: an undo keeps what was written since.
+  const latest = useRef({ config, onConfigChange });
+  useLayoutEffect(() => {
+    latest.current = { config, onConfigChange };
+  });
+  const changeConfig = useCallback<ConfigChange>(make => {
+    const next = make(latest.current.config);
+    latest.current.config = next;
+    latest.current.onConfigChange(next);
+  }, []);
+  const field = useCallback<FieldChange>(
+    (key, value) => changeConfig(now => ({ ...now, [key]: typeof value === "function" ? value(now[key]) : value })),
+    [changeConfig],
+  );
+
+  /* ---------- Moving around ---------- */
+  const listPosition = useRef(0);
+  const open = useCallback(
+    (tab: SettingTab, field?: string) => {
+      if (!tabs.includes(tab)) return;
+      if (single && !current) listPosition.current = window.scrollY;
+      go(tab);
+      const entry = field && settingFields.find(item => item.id === field && item.tab === tab);
+      if (entry) reachField({ id: entry.id, label: t(entry.label) });
+    },
+    [tabs, single, current, go, t],
+  );
+  const openRef = useRef(open);
+  openRef.current = open;
+  // Somebody was sent to a subject while the settings were already open: tour, help, search of the workspace.
   useEffect(() => {
-    setLocal(settings);
-  }, [settings]);
-  useEffect(() => {
-    function select(value: unknown) {
-      const item = settingTabs.find(entry => entry.id === value);
-      if (item && (!contentOnly || !ownerSettingTabs.has(item.id))) setTab(item.id);
-    }
+    const select = (value: unknown) => {
+      const tab = settingTab(value);
+      if (tab) openRef.current(tab);
+    };
     const onTourSettings = (event: Event) => select((event as CustomEvent).detail);
     select(document.querySelector<HTMLElement>(".cms-app")?.dataset.tourSettings);
     window.addEventListener("hp:tour-settings", onTourSettings);
     return () => window.removeEventListener("hp:tour-settings", onTourSettings);
-  }, [contentOnly]);
-  const settingsDirty = JSON.stringify(local) !== JSON.stringify(settings);
-  const hasDraftFields = !ownerSettingTabs.has(tab);
-  const clubDraftEnabled = config.modules?.clubManagement?.enabled === true;
+  }, []);
+  const sentTo = useRef(initialTab);
   useEffect(() => {
-    onDirtyChange(settingsDirty);
-    return () => onDirtyChange(false);
-  }, [settingsDirty, onDirtyChange]);
-  function field<K extends keyof SiteConfig>(key: K, value: SiteConfig[K]) {
-    onConfigChange({ ...config, [key]: value });
-  }
+    if (sentTo.current === initialTab) return;
+    sentTo.current = initialTab;
+    openRef.current(initialTab);
+  }, [initialTab]);
+  // Beside the list the address follows the subject without a step of its own.
+  useEffect(() => {
+    if (single || !current) return;
+    const address = viewAddress("settings", { tab: current });
+    if (window.location.pathname === "/admin" && window.location.pathname + window.location.search !== address)
+      window.history.replaceState(null, "", address);
+  }, [single, current]);
+  const shown = useRef(current);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    if (before === current) return;
+    shown.current = current;
+    setFault(null);
+    if (!single) {
+      if (before) window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    window.scrollTo({ top: current ? 0 : listPosition.current, behavior: "instant" });
+    const target = current ? "[data-topic-title]" : `[data-area="${before}"]`;
+    root.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+  }, [current, single]);
+
+  /* ---------- What the list says ---------- */
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const [scheme, setScheme] = useState<CmsScheme>("auto");
+  useEffect(() => {
+    const read = () => setScheme(readCmsScheme());
+    read();
+    window.addEventListener(CMS_SCHEME_EVENT, read);
+    return () => window.removeEventListener(CMS_SCHEME_EVENT, read);
+  }, []);
+  const [twoSteps, setTwoSteps] = useState<boolean>();
+  useEffect(() => {
+    if (contentOnly) return;
+    api<{ enabled: boolean }>("/api/admin/second-factor").then(
+      status => setTwoSteps(status.enabled),
+      () => undefined,
+    );
+  }, [contentOnly]);
+  const values = Object.fromEntries(
+    tabs.map(id => [id, settingValue(id, { config, settings: local, now, language, scheme, twoSteps }, t)]),
+  ) as Partial<Record<SettingTab, string>>;
+  const links: SettingLink[] =
+    single && !contentOnly
+      ? [
+          { id: "team", title: t("Team & Zugänge"), href: viewAddress("team") },
+          { id: "agents", title: t("KI & Agenten"), href: viewAddress("agents") },
+          { id: "security", title: t("Sicherheit"), href: viewAddress("security") },
+        ]
+      : [];
+  const missing = openSettings(config, settings, !contentOnly);
+
+  /* ---------- Saving ---------- */
   async function saveSettings() {
-    setError("");
-    setBusy(true);
+    let place: { tab: SettingTab; field: string } | undefined;
     try {
+      place = { tab: "general", field: "site-url" };
       if (local.siteUrl && !/^https?:\/\//.test(local.siteUrl))
         throw new Error("Bitte geben Sie die vollständige Website-Adresse mit https:// an.");
+      place = { tab: "data", field: "retention" };
       if (!Number.isInteger(local.retentionDays) || local.retentionDays < 7 || local.retentionDays > 3650)
         throw new Error("Bitte wählen Sie für die Aufbewahrung der Anfragen 7 bis 3650 Tage.");
-      const next = await onSaveSettings(local);
-      setLocal(next);
+      place = undefined;
+      const before = filled.current;
+      filled.current = local;
+      try {
+        adopt(await onSaveSettings(local));
+      } catch (error) {
+        filled.current = before;
+        throw error;
+      }
+      return true;
     } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      setBusy(false);
+      if (place) open(place.tab, place.field);
+      setFault({ field: place?.field, text: errorMessage(error) });
+      return false;
     }
   }
+  async function save() {
+    if (busy) return;
+    setFault(null);
+    setBusy(true);
+    if (!settingsDirty || (await saveSettings())) {
+      if (websiteChanged) {
+        setSaving("asked");
+        await onSaveConfig();
+        setSaving("sent");
+        return;
+      }
+      confirmSaved();
+    }
+    setBusy(false);
+  }
+  // The frame answers with the stored draft; only what is really stored is confirmed.
+  useEffect(() => {
+    if (saving !== "sent" || configBusy) return;
+    setSaving(null);
+    setBusy(false);
+    if (!configDirty) confirmSaved();
+  }, [saving, configBusy, configDirty, confirmSaved]);
+  function discard() {
+    setFault(null);
+    if (websiteChanged) onConfigChange(stored);
+    filled.current = settings;
+    setLocal(settings);
+  }
+
+  const [testing, setTesting] = useState(false);
+  const [test, setTest] = useState({ result: "", error: "" });
   async function testEmail() {
     setTesting(true);
-    setError("");
-    setTestResult("");
+    setTest({ result: "", error: "" });
     try {
       const result = await api<{ ok: boolean; message: string }>("/api/admin/settings/test", {
         method: "POST",
         body: JSON.stringify({ to: settings.smtp.to }),
       });
-      setTestResult(result.message || "Die Test-E-Mail wurde versendet.");
+      setTest({ result: result.message || "Die Test-E-Mail wurde versendet.", error: "" });
     } catch (error) {
-      setError(errorMessage(error));
+      setTest({ result: "", error: errorMessage(error) });
     } finally {
       setTesting(false);
     }
   }
+  const [bannerLanguage, setBannerLanguage] = useState<SiteLanguage>(language);
+
+  const faultAt = (id: string) => (fault?.field === id ? t(fault.text) : undefined);
+  const title = t(settingTabs.find(tab => tab.id === current)?.title ?? "Einstellungen");
+  const topic = { title, onBack: single ? () => go(null) : undefined };
+
   return (
-    <div className="cms-page cms-settings-page">
-      <div className="cms-page-heading">
-        <div>
-          <h1>{t("Einstellungen")}</h1>
-          <p>{t("Kontaktdaten, Gestaltung und die Verbindungen Ihrer Website.")}</p>
-        </div>
-      </div>
-      <div className="cms-settings-layout">
-        <SettingsAreaNav
-          areas={settingTabs.filter(item => !contentOnly || !ownerSettingTabs.has(item.id))}
-          active={tab}
-          onSelect={id => {
-            setTab(id);
-            setError("");
-            setTestResult("");
-          }}
-          translate={t}
-        />
-        <div className="cms-settings-main">
-          {tab === "app" && !contentOnly && (
-            <>
-              <SettingsHeader title={t("App & Benachrichtigungen")}>
-                {t("Darstellung, Installation und Browser-Benachrichtigungen für dieses Gerät.")}
-              </SettingsHeader>
-              <CmsSchemeSetting />
-              <div className="cms-workspace-app-settings">
-                <WorkspaceAppSettings scope="cms" language={language} onRestartTour={onStartTour} />
-              </div>
-              <BrandIconSettings language={language} showMember={savedClubManagementEnabled} />
-            </>
-          )}
-          {tab === "general" && (
-            <>
-              <SettingsHeader title={t("Allgemein")}>
-                {t(
-                  "Name und Adresse Ihrer Website. Änderungen an den Website-Inhalten werden zunächst als Entwurf gespeichert.",
-                )}
-              </SettingsHeader>
-              <div className="cms-form-section">
-                <h3>{t("Unternehmen")}</h3>
-                <Field label={t("Name der Website")}>
-                  <Input value={config.name} onChange={event => field("name", event.target.value)} />
-                </Field>
-                <Field label={t("Vollständiger Unternehmensname")}>
-                  <Input value={config.legalName} onChange={event => field("legalName", event.target.value)} />
-                </Field>
-                <Field label={t("Zusatzzeile")}>
-                  <Input value={config.tagline} onChange={event => field("tagline", event.target.value)} />
-                </Field>
-              </div>
-              {media && onUpload && (
-                <DefaultShareImageSetting config={config} onChange={onConfigChange} media={media} onUpload={onUpload} />
-              )}
-              <div className="cms-form-section">
-                <h3>{t("Spracheinstellungen")}</h3>
-                <Field
-                  label={t("Standardsprache der Website")}
-                  hint={t("Gilt für die Startseite nach der nächsten Veröffentlichung.")}
-                >
-                  <Select
-                    value={config.defaultWebsiteLanguage ?? "en"}
-                    onChange={event => field("defaultWebsiteLanguage", event.target.value === "de" ? "de" : "en")}
-                  >
-                    <option value="en" lang="en">
-                      English
-                    </option>
-                    <option value="de" lang="de">
-                      Deutsch
-                    </option>
-                  </Select>
-                </Field>
-                <Field
-                  label={t("Standardsprache des CMS")}
-                  hint={t("Gilt nach dem Speichern in Browsern ohne eigene Sprachauswahl.")}
-                >
-                  <Select
-                    value={config.defaultAdminLanguage ?? DEFAULT_ADMIN_LANGUAGE}
-                    onChange={event => field("defaultAdminLanguage", event.target.value === "de" ? "de" : "en")}
-                  >
-                    <option value="en" lang="en">
-                      English
-                    </option>
-                    <option value="de" lang="de">
-                      Deutsch
-                    </option>
-                  </Select>
-                </Field>
-                {hasLanguagePreference && (
-                  <Button onClick={resetLanguage}>{t("CMS-Standardsprache für diesen Browser verwenden")}</Button>
-                )}
-              </div>
-              {!contentOnly && (
-                <div className="cms-form-section">
-                  <h3>{t("Gastronomie")}</h3>
-                  <Toggle
-                    label={t("Speisen & Getränke aktivieren")}
-                    checked={config.modules?.restaurantMenu?.enabled === true}
-                    onChange={enabled =>
-                      field("modules", {
-                        ...config.modules,
-                        restaurantMenu: { ...(config.modules?.restaurantMenu ?? emptyMenu), enabled },
-                      })
-                    }
-                    hint={t("Schaltet den Kartenbereich und Kartenabschnitte für die Website frei.")}
-                  />
-                  <Toggle
-                    label={t("Reservierungen aktivieren")}
-                    checked={config.modules?.reservations?.enabled === true}
-                    onChange={enabled =>
-                      field("modules", {
-                        ...config.modules,
-                        reservations: { settings: emptyReservationSettings, ...config.modules?.reservations, enabled },
-                      })
-                    }
-                    hint={t("Tische und Buchungszeiten pflegen Sie im Bereich Reservierungen.")}
-                  />
-                </div>
-              )}
-              {!contentOnly && (
-                <div className="cms-form-section">
-                  <h3>{t("Interaktive 3D-Scroll-Stories")}</h3>
-                  <Toggle
-                    label={t("3D-Scroll-Stories aktivieren")}
-                    checked={config.modules?.scroll3d?.enabled === true}
-                    onChange={enabled => field("modules", { ...config.modules, scroll3d: { enabled } })}
-                    hint={t(
-                      "Stellt den 3D-Abschnitt in der Bibliothek bereit. Speichern und veröffentlichen Sie die gewünschten Seiten im CMS.",
-                    )}
-                  />
-                </div>
-              )}
-              {!contentOnly && (
-                <div className="cms-form-section">
-                  <h3>Coach Studio</h3>
-                  <Toggle
-                    label={t("Coach Studio aktivieren")}
-                    checked={config.modules?.coachStudio?.enabled === true}
-                    onChange={enabled => field("modules", { ...config.modules, coachStudio: { enabled } })}
-                    hint={t(
-                      "Private Rugby-Taktiktafel für Trainingspläne, Animation und Freigabelinks. Speichern Sie den Entwurf, um die Änderung zu übernehmen.",
-                    )}
-                  />
-                </div>
-              )}
-              {!contentOnly && (
-                <div className="cms-form-section">
-                  <h3>{t("Vereinsverwaltung")}</h3>
-                  <p>{t("Verwalten Sie Teams, Mitglieder, Trainings und Spiele in einem geschützten Bereich.")}</p>
-                  <Toggle
-                    label={t("Vereinsverwaltung aktivieren")}
-                    checked={clubDraftEnabled}
-                    onChange={enabled =>
-                      field("modules", {
-                        ...config.modules,
-                        clubManagement: { ...config.modules?.clubManagement, enabled },
-                      })
-                    }
-                    hint={t("Die Vereinsverwaltung wird beim Speichern des Entwurfs im Hauptmenü verfügbar.")}
-                  />
-                  {clubDraftEnabled && (
-                    <Field
-                      label={t("Zeitzone für öffentliche Spieltermine")}
-                      hint={t(
-                        "Verwenden Sie eine IANA-Zeitzone wie Europe/Berlin oder Europe/London. Ohne Angabe gilt Europe/Berlin.",
-                      )}
-                    >
-                      <Input
-                        value={config.modules?.clubManagement?.timeZone ?? ""}
-                        placeholder="Europe/Berlin"
-                        maxLength={100}
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        onChange={event =>
-                          field("modules", {
-                            ...config.modules,
-                            clubManagement: {
-                              ...config.modules?.clubManagement,
-                              enabled: true,
-                              timeZone: event.target.value || undefined,
-                            },
-                          })
-                        }
-                      />
-                    </Field>
-                  )}
-                  {clubDraftEnabled !== savedClubManagementEnabled && (
-                    <Notice>
-                      {t(
-                        "Speichern Sie den Entwurf, um die Änderung zu übernehmen. Eine Veröffentlichung der Website ist dafür nicht nötig.",
-                      )}
-                    </Notice>
-                  )}
-                </div>
-              )}
-              {!contentOnly && (
-                <div className="cms-form-section">
-                  <h3>{t("Termine")}</h3>
-                  <Toggle
-                    label={t("Terminbuchung im Kontaktbereich anzeigen")}
-                    checked={config.modules?.consultations?.enabled === true}
-                    onChange={enabled => field("modules", { ...config.modules, consultations: { enabled } })}
-                    hint={t("Speichern und veröffentlichen. Freie Zeitfenster und Buchungen finden Sie unter Termine.")}
-                  />
-                </div>
-              )}
-              {!contentOnly && (
-                <CommerceModuleSettings config={config} onChange={onConfigChange} onOpen={onOpenCommerce} />
-              )}
-              {!contentOnly && (
-                <>
-                  <div className="cms-form-section">
-                    <h3>{t("Projektfreigaben")}</h3>
-                    <Toggle
-                      label={t("Angebote und Termine aus Anfragen vorbereiten")}
-                      checked={config.modules?.proposals?.enabled === true}
-                      onChange={enabled => field("modules", { ...config.modules, proposals: { enabled } })}
-                      hint={t(
-                        "Entwurf speichern, um Freigabelinks im Anfragepostfach vorzubereiten. Offene Links bleiben bis zum Ablauf oder Zurückziehen erreichbar.",
-                      )}
-                    />
-                  </div>
-                  <div className="cms-form-section">
-                    <h3>{t("Social-Studio")}</h3>
-                    <p>
-                      {t(
-                        "Gestalten Sie Beiträge und kurze Reels mit eigenen Bildern, Texten und Ihrer Marke. Ihre Entwürfe bleiben im geschützten CMS.",
-                      )}
-                    </p>
-                    <Toggle
-                      label={t("Social-Studio aktivieren")}
-                      checked={config.modules?.socialStudio?.enabled === true}
-                      onChange={enabled =>
-                        field("modules", {
-                          ...config.modules,
-                          socialStudio: { enabled },
-                          ...(!enabled ? { socialPublishing: { enabled: false } } : {}),
-                        })
-                      }
-                      hint={t(
-                        "Das Modul verbindet keine Social-Media-Konten und veröffentlicht keine Beiträge automatisch.",
-                      )}
-                    />
-                    <Notice>
-                      {(config.modules?.socialStudio?.enabled === true) !== savedSocialEnabled
-                        ? t(
-                            "Speichern Sie den Entwurf, um die Änderung zu übernehmen. Eine Veröffentlichung der Website ist dafür nicht nötig.",
-                          )
-                        : savedSocialEnabled
-                          ? t("Das Social-Studio steht im Hauptmenü bereit.")
-                          : t("Das Modul ist ausgeschaltet.")}
-                    </Notice>
-                  </div>
-                  <div className="cms-form-section" data-module="presentation-studio">
-                    <h3>{t("Präsentations-Studio")}</h3>
-                    <p>
-                      {t(
-                        "Präsentationen im Look Ihrer Website online erstellen, gemeinsam bearbeiten, kommentieren, teilen und als PDF, PowerPoint oder Offline-Datei laden. Mit KI über „Mit KI erstellen“ oder den MCP-Zugang.",
-                      )}
-                    </p>
-                    <Toggle
-                      label={t("Präsentations-Studio aktivieren")}
-                      checked={config.modules?.presentationStudio?.enabled === true}
-                      onChange={enabled => field("modules", { ...config.modules, presentationStudio: { enabled } })}
-                      hint={t(
-                        "Präsentationen, Bilder und Kommentare bleiben privat im CMS. Farben, Schriften und Logo kommen aus dem Design.",
-                      )}
-                    />
-                    <Notice>
-                      {(config.modules?.presentationStudio?.enabled === true) !== savedPresentationEnabled
-                        ? t(
-                            "Speichern Sie den Entwurf, um die Änderung zu übernehmen. Eine Veröffentlichung der Website ist dafür nicht nötig.",
-                          )
-                        : savedPresentationEnabled
-                          ? t("„Präsentationen“ steht im Hauptmenü unter „Tagesgeschäft“ bereit.")
-                          : t("Das Modul ist ausgeschaltet.")}
-                    </Notice>
-                  </div>
-                  <div className="cms-form-section">
-                    <h3>{t("Post-Planer")}</h3>
-                    <p>
-                      {t(
-                        "Gespeicherte Social-Entwürfe mit Datum, Caption und freigegebenen Medien planen. Instagram, Facebook-Seiten, Threads, LinkedIn, Pinterest, YouTube und Bluesky können nach Einrichtung und Ihrer Freigabe automatisch senden. TikTok übergibt Videos zum Termin an die Inbox; Sie veröffentlichen sie anschließend in TikTok.",
-                      )}
-                    </p>
-                    <Toggle
-                      label={t("Post-Planer aktivieren")}
-                      checked={config.modules?.socialPublishing?.enabled === true}
-                      onChange={enabled =>
-                        field("modules", {
-                          ...config.modules,
-                          ...(enabled ? { socialStudio: { enabled: true } } : {}),
-                          socialPublishing: { enabled },
-                        })
-                      }
-                      hint={t(
-                        "Der Planer benötigt das Social-Studio und aktiviert es bei Bedarf mit. Konten und Zugangsdaten bleiben privat.",
-                      )}
-                    />
-                    <Notice>
-                      {(config.modules?.socialPublishing?.enabled === true) !== savedPublishingEnabled
-                        ? t(
-                            "Entwurf speichern, um die Freigabe zu übernehmen. Beim Ausschalten werden bisherige Veröffentlichungsfreigaben ungültig. Nach dem Einschalten muss jeder betroffene Beitrag erneut bestätigt werden.",
-                          )
-                        : savedPublishingEnabled
-                          ? t(
-                              "Der Post-Planer steht im Hauptmenü bereit. Ohne Anbieter- und Queue-Einrichtung bleibt er im Planungsmodus.",
-                            )
-                          : t(
-                              "Der Post-Planer ist ausgeschaltet. Es werden keine Planungen oder Kontozugänge geladen.",
-                            )}
-                    </Notice>
-                  </div>
-                  <div className="cms-form-section">
-                    <h3>{t("KI-Assistent")}</h3>
-                    <p>
-                      {t(
-                        "Texte klarer formulieren, Post-Entwürfe vorbereiten und Ideen sammeln. Sie prüfen jeden Vorschlag, bevor Sie ihn in Ihren Entwurf übernehmen.",
-                      )}
-                    </p>
-                    <Toggle
-                      label={t("KI-Assistenten aktivieren")}
-                      checked={config.modules?.aiAssistant?.enabled === true}
-                      onChange={enabled => field("modules", { ...config.modules, aiAssistant: { enabled } })}
-                      hint={t(
-                        "Echte Vorschläge erfordern einen eigenen, serverseitig eingerichteten KI-Anbieter. Zugangsschlüssel werden hier nicht gespeichert.",
-                      )}
-                    />
-                    <Notice>
-                      {(config.modules?.aiAssistant?.enabled === true) !== savedAiEnabled
-                        ? t(
-                            "Speichern Sie den Entwurf, um die private Freigabe zu übernehmen. Die Website muss dafür nicht veröffentlicht werden.",
-                          )
-                        : savedAiEnabled
-                          ? t(
-                              "Der Assistent steht im Seiteneditor bereit. Ohne eingerichteten Anbieter zeigt er den Einrichtungsstatus.",
-                            )
-                          : t("Der Assistent ist ausgeschaltet.")}
-                    </Notice>
-                  </div>
-                  <div className="cms-form-section">
-                    <h3>{t("Website-Adresse")}</h3>
-                    <Field
-                      label={t("Öffentliche Website-Adresse")}
-                      hint={t(
-                        "Für kanonische URLs, strukturierte Daten und Suchmaschinen. Nach dem Verbinden der Domain auf Ihre endgültige HTTPS-Adresse setzen.",
-                      )}
-                    >
-                      <Input
-                        type="url"
-                        value={local.siteUrl}
-                        placeholder="https://www.example.org"
-                        onChange={event => setLocal({ ...local, siteUrl: event.target.value })}
-                      />
-                    </Field>
-                    <Button onClick={() => void saveSettings()} busy={busy} disabled={!settingsDirty}>
-                      {t("Technische Einstellungen speichern")}
-                    </Button>
-                  </div>
-                  <div className="cms-form-section">
-                    <h3>{t("Datenspeicherung")}</h3>
-                    <div className="cms-setting-facts">
-                      <div>
-                        <span>{t("Datenbank")}</span>
-                        <strong>{settings.databaseRegion || t("Noch nicht verbunden")}</strong>
-                      </div>
-                      <div>
-                        <span>{t("Medienspeicher")}</span>
-                        <strong>{settings.storageRegion || t("Noch nicht verbunden")}</strong>
-                      </div>
-                    </div>
-                    <Field
-                      label={t("Anfragen aufbewahren (Tage)")}
-                      hint={t(
-                        "Anfragen werden nach dieser Frist automatisch gelöscht. Wählen Sie eine Frist zwischen 7 und 3650 Tagen.",
-                      )}
-                    >
-                      <Input
-                        type="number"
-                        min="7"
-                        max="3650"
-                        value={local.retentionDays}
-                        onChange={event => setLocal({ ...local, retentionDays: Number(event.target.value) })}
-                      />
-                    </Field>
-                    <Button onClick={() => void saveSettings()} busy={busy} disabled={!settingsDirty}>
-                      {t("Aufbewahrung speichern")}
-                    </Button>
-                  </div>
-                </>
-              )}
-              <div className="cms-form-section">
-                <h3>{t("Inhalte sichern")}</h3>
-                <p>
-                  {t(
-                    "Laden Sie Entwurf und veröffentlichte Inhalte als Datei herunter. Zugangsdaten und Anfragen sind in dieser Sicherung nicht enthalten.",
-                  )}
-                </p>
-                {onExport ? (
-                  <Button onClick={onExport}>{t("Sicherung herunterladen")}</Button>
-                ) : (
-                  <a href="/api/admin/export" className="cms-button" download>
-                    {t("Sicherung herunterladen")}
-                  </a>
-                )}
-              </div>
-            </>
-          )}
-          {tab === "contact" && (
-            <>
-              <SettingsHeader title={t("Kontakt & Öffnungszeiten")}>
-                {t(
-                  "Diese Angaben erscheinen in den Kontaktbereichen, in der Navigation und im Fußbereich. Sie werden auch für Suchmaschinen bereitgestellt.",
-                )}
-              </SettingsHeader>
-              <div className="cms-form-section">
-                <h3>{t("Erreichbarkeit")}</h3>
-                <div className="cms-form-grid">
-                  <Field label={t("Telefon")}>
-                    <Input type="tel" value={config.phone} onChange={event => field("phone", event.target.value)} />
-                  </Field>
-                  <Field label="Fax">
-                    <Input type="tel" value={config.fax} onChange={event => field("fax", event.target.value)} />
-                  </Field>
-                </div>
-                <Field label={t("E-Mail")}>
-                  <Input type="email" value={config.email} onChange={event => field("email", event.target.value)} />
-                </Field>
-                <Field label={t("Straße und Hausnummer")}>
-                  <Input value={config.address} onChange={event => field("address", event.target.value)} />
-                </Field>
-                <div className="cms-form-grid cms-form-grid--postal">
-                  <Field label={t("Postleitzahl")}>
-                    <Input
-                      inputMode="numeric"
-                      value={config.postalCode}
-                      onChange={event => field("postalCode", event.target.value)}
-                    />
-                  </Field>
-                  <Field label={t("Ort")}>
-                    <Input value={config.city} onChange={event => field("city", event.target.value)} />
-                  </Field>
-                </div>
-              </div>
-              <div className="cms-form-section">
-                <h3>{t("Öffnungszeiten")}</h3>
-                <p>{t("Geben Sie Tage und Zeiten in gut lesbarer Form an.")}</p>
-                {config.openingHours.map((hours, index) => (
-                  <div className="cms-settings-repeater" key={index}>
-                    <Field label={t("Tag oder Zeitraum")}>
-                      <Input
-                        value={hours.day}
-                        onChange={event =>
-                          field(
-                            "openingHours",
-                            config.openingHours.map((value, position) =>
-                              position === index ? { ...value, day: event.target.value } : value,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                    <Field label={t("Öffnungszeiten")}>
-                      <Input
-                        value={hours.hours}
-                        onChange={event =>
-                          field(
-                            "openingHours",
-                            config.openingHours.map((value, position) =>
-                              position === index ? { ...value, hours: event.target.value } : value,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                    <IconButton
-                      label={t("Öffnungszeit entfernen")}
-                      onClick={() =>
-                        field(
-                          "openingHours",
-                          config.openingHours.filter((_, position) => position !== index),
-                        )
-                      }
-                    >
-                      <Trash2 size={16} />
-                    </IconButton>
-                  </div>
-                ))}
-                <Button onClick={() => field("openingHours", [...config.openingHours, { day: "", hours: "" }])}>
-                  <Plus size={15} />
-                  {t("Zeitraum hinzufügen")}
-                </Button>
-              </div>
-            </>
-          )}
-          {tab === "navigation" && (
-            <>
-              <SettingsHeader title={t("Navigation & Fußbereich")}>
-                {t(
-                  "Bearbeiten Sie alle Menüeinträge, Linkgruppen und Angaben am Seitenende. Wählen Sie Linkziele aus Ihren Seiten und Abschnitten aus.",
-                )}
-              </SettingsHeader>
-              <LocalizedNavigationEditor config={config} onChange={onConfigChange} />
-            </>
-          )}
-          {tab === "design" && (
-            <>
-              <SettingsHeader title={t("Gestaltung")}>
-                {t(
-                  "Die Grundeinstellungen gelten für die gesamte Website. Einzelne Abschnitte können eigene Farben und Abstände erhalten.",
-                )}
-              </SettingsHeader>
-              {onOpenDesign && (
-                <div className="cms-design-entry">
-                  <span className="cms-design-entry-icon" aria-hidden="true">
-                    <Palette size={22} />
+    <Area ref={root} className={`cms-settings-page ${styles.page}`} data-topic={(single && current) || undefined}>
+      {!(single && current) && (
+        <AreaHead title={t("Einstellungen")}>
+          <p>
+            {missing.length ? (
+              <>
+                {t("Noch offen:")}{" "}
+                {missing.map((item, index) => (
+                  <span key={item.field}>
+                    {index > 0 && ", "}
+                    <button type="button" onClick={() => open(item.tab, item.field)}>
+                      {t(item.label)}
+                    </button>
                   </span>
-                  <div>
-                    <h3>{t("Farben, Schriften und Stil")}</h3>
-                    <p>
-                      {t(
-                        "Wählen Sie Ihre Markenfarbe, eine Schriftkombination und den Stil Ihrer Website mit Live-Vorschau. Die Verwaltung übernimmt Ihre Markenfarbe automatisch.",
-                      )}
-                    </p>
-                  </div>
-                  <Button variant="primary" onClick={onOpenDesign}>
-                    {t("Design öffnen")}
-                  </Button>
-                </div>
-              )}
-              <details className="cms-details cms-design-advanced" open={!onOpenDesign}>
-                <summary>{t("Erweiterte Einstellungen: Farben je Entwurf, Liquid Glass, Schrift und Ecken")}</summary>
-                <ThemeEditor config={config} onChange={onConfigChange} />
-                <div className="cms-form-section">
-                  <h3>{t("Typografie & Form")}</h3>
+                ))}
+              </>
+            ) : (
+              t("Alles Nötige ist eingetragen.")
+            )}
+          </p>
+        </AreaHead>
+      )}
+      <div className={styles.layout}>
+        {!(single && current) && (
+          <div className={styles.list}>
+            <SettingList
+              tabs={tabs}
+              current={current}
+              values={values}
+              swatches={[config.theme.primary, config.theme.accent, config.theme.background]}
+              changed={changed}
+              links={links}
+              single={single}
+              onSelect={open}
+            />
+          </div>
+        )}
+        <div className={styles.topic}>
+          {current === "general" && (
+            <SettingTopic
+              {...topic}
+              intro={t("Name und Adresse Ihrer Website.")}
+              aside={<SitePreview caption={t("So beginnt Ihre Startseite auf dem Handy.")} />}
+            >
+              <GeneralSettings
+                config={config}
+                onChange={field}
+                siteUrl={local.siteUrl}
+                onSiteUrl={contentOnly ? undefined : siteUrl => updateLocal({ ...local, siteUrl })}
+                siteUrlError={faultAt("site-url")}
+                media={media}
+                onUpload={onUpload}
+              />
+            </SettingTopic>
+          )}
+          {current === "contact" && (
+            <SettingTopic
+              {...topic}
+              intro={t("Steht in Kontaktbereichen und am Seitenende. Google liest dieselben Angaben.")}
+              aside={<ContactPreview config={config} />}
+            >
+              <ContactSettings config={config} onChange={field} onRemoved={showUndo} />
+            </SettingTopic>
+          )}
+          {current === "navigation" && (
+            <SettingTopic {...topic} wide intro={t("Menü und Seitenende stehen auf jeder Seite.")}>
+              <NavigationSettings config={config} onChange={changeConfig} onRemoved={showUndo} onOpen={open} />
+            </SettingTopic>
+          )}
+          {current === "design" && (
+            <SettingTopic {...topic} intro={t("Farben, Schriften und Stil gelten für die ganze Website.")}>
+              <SettingBlock id="design">
+                <DesignPreview config={config} onOpen={onOpenDesign} />
+              </SettingBlock>
+              <details className={styles.more} open={!onOpenDesign} data-setting="radius">
+                <summary>
+                  {t("Farben je Entwurf, Grundschrift und Ecken")}
+                  <ChevronDown size={18} strokeWidth={1.8} aria-hidden="true" />
+                </summary>
+                <SettingBlock>
                   <Field label={t("Grundschrift")}>
                     <Select
                       value={config.theme.font}
@@ -699,7 +402,7 @@ export function SiteSettingsPanel({
                       <option value="dm-sans">DM Sans</option>
                     </Select>
                   </Field>
-                  <Field label={t("Standard-Eckenradius · {0} px", { 0: config.theme.radius })}>
+                  <Field label={t("Eckenradius: {0} px", { 0: config.theme.radius })}>
                     <input
                       type="range"
                       className="cms-range"
@@ -710,229 +413,110 @@ export function SiteSettingsPanel({
                       onChange={event => field("theme", { ...config.theme, radius: Number(event.target.value) })}
                     />
                   </Field>
-                </div>
+                </SettingBlock>
+                <ThemeEditor config={config} onChange={onConfigChange} />
               </details>
-            </>
+            </SettingTopic>
           )}
-          {tab === "privacy" && (
-            <>
-              <SettingsHeader title={t("Cookies & Statistik")}>
-                {t("Bannertexte, optionale Skripte und Statistikdienste für die veröffentlichte Website.")}
-              </SettingsHeader>
-              <ConsentSettings config={config} onChange={onConfigChange} />
-              <div className="cms-form-section">
-                <h3>Google Analytics</h3>
-                <Field
-                  label={t("Google Analytics 4 · Mess-ID")}
-                  hint={t("Zum Beispiel G-XXXXXXXXXX. Leer lassen, wenn Google Analytics nicht verwendet wird.")}
-                >
-                  <Input
-                    value={config.analytics.googleId}
-                    placeholder="G-XXXXXXXXXX"
-                    onChange={event => field("analytics", { ...config.analytics, googleId: event.target.value })}
-                  />
-                </Field>
-              </div>
-              <div className="cms-form-section">
-                <h3>Matomo</h3>
-                <Field label={t("Matomo-Server")} hint={t("Vollständige HTTPS-Adresse Ihres eigenen Matomo-Servers.")}>
-                  <Input
-                    type="url"
-                    value={config.analytics.matomoUrl}
-                    placeholder="https://statistik.ihre-domain.de"
-                    onChange={event => field("analytics", { ...config.analytics, matomoUrl: event.target.value })}
-                  />
-                </Field>
-                <Field label={t("Matomo · Website-ID")}>
-                  <Input
-                    inputMode="numeric"
-                    value={config.analytics.matomoSiteId}
-                    onChange={event => field("analytics", { ...config.analytics, matomoSiteId: event.target.value })}
-                  />
-                </Field>
-              </div>
-              <Notice>
-                {t(
-                  "Prüfen Sie nach dem Einrichten eines Statistikdienstes auch die Angaben in Ihrer Datenschutzerklärung.",
-                )}
-              </Notice>
-            </>
-          )}
-          {tab === "email" && (
-            <>
-              <SettingsHeader title={t("E-Mail-Versand")}>
-                {t(
-                  "Kontaktanfragen finden Sie unter „Anfragen“. Wenn Sie den E-Mail-Versand einrichten, erhalten Sie zusätzlich eine Benachrichtigung.",
-                )}
-              </SettingsHeader>
-              <div className="cms-form-section">
-                <Toggle
-                  label={t("SMTP-Versand aktivieren")}
-                  checked={local.smtp.enabled}
-                  onChange={enabled => setLocal({ ...local, smtp: { ...local.smtp, enabled } })}
-                />
-                <div className="cms-form-grid">
-                  <Field label={t("SMTP-Server")}>
-                    <Input
-                      autoComplete="off"
-                      value={local.smtp.host}
-                      placeholder="smtp.ihre-domain.de"
-                      onChange={event => setLocal({ ...local, smtp: { ...local.smtp, host: event.target.value } })}
-                    />
-                  </Field>
-                  <Field label="Port">
-                    <Input
-                      type="number"
-                      min="1"
-                      max="65535"
-                      value={local.smtp.port}
-                      onChange={event =>
-                        setLocal({ ...local, smtp: { ...local.smtp, port: Number(event.target.value) } })
-                      }
-                    />
-                  </Field>
-                </div>
-                <Toggle
-                  label={t("Direkte TLS-Verbindung")}
-                  checked={local.smtp.secure}
-                  onChange={secure => setLocal({ ...local, smtp: { ...local.smtp, secure } })}
-                  hint={t("Üblicherweise für Port 465. Bei Port 587 wird STARTTLS verwendet.")}
-                />
-                <Field label={t("Benutzername")}>
-                  <Input
-                    autoComplete="off"
-                    value={local.smtp.user}
-                    onChange={event => setLocal({ ...local, smtp: { ...local.smtp, user: event.target.value } })}
-                  />
-                </Field>
-                <Field
-                  label={t("SMTP-Passwort")}
-                  hint={
-                    settings.smtp.passwordSet
-                      ? t("Passwort gespeichert. Leer lassen, um es beizubehalten.")
-                      : t("Noch kein Passwort hinterlegt.")
-                  }
-                >
-                  <span className="cms-password">
-                    <Input
-                      type={smtpPasswordVisible ? "text" : "password"}
-                      autoComplete="new-password"
-                      value={local.smtp.password || ""}
-                      placeholder={
-                        settings.smtp.passwordSet ? t("Gespeichertes Passwort beibehalten") : t("SMTP-Passwort")
-                      }
-                      onChange={event => setLocal({ ...local, smtp: { ...local.smtp, password: event.target.value } })}
-                    />
-                    <IconButton
-                      label={smtpPasswordVisible ? t("SMTP-Passwort verbergen") : t("SMTP-Passwort anzeigen")}
-                      onClick={() => setSmtpPasswordVisible(!smtpPasswordVisible)}
-                    >
-                      {smtpPasswordVisible ? <EyeOff size={17} /> : <Eye size={17} />}
-                    </IconButton>
-                  </span>
-                </Field>
-                <Field
-                  label={t("Absender-Adresse")}
-                  hint={t("Eine für diesen SMTP-Zugang freigegebene E-Mail-Adresse.")}
-                >
-                  <Input
-                    type="email"
-                    value={local.smtp.from}
-                    onChange={event => setLocal({ ...local, smtp: { ...local.smtp, from: event.target.value } })}
-                  />
-                </Field>
-                <Field label={t("Empfängeradresse für Benachrichtigungen")}>
-                  <Input
-                    type="email"
-                    value={local.smtp.to}
-                    onChange={event => setLocal({ ...local, smtp: { ...local.smtp, to: event.target.value } })}
-                  />
-                </Field>
-                <Button variant="primary" busy={busy} disabled={!settingsDirty} onClick={() => void saveSettings()}>
-                  {t("E-Mail-Einstellungen speichern")}
-                </Button>
-              </div>
-              {onOpenDocuments && (
-                <div className="cms-form-section">
-                  <h3>{t("Logo, Texte und E-Mail-Vorschau")}</h3>
-                  <p>
-                    {t(
-                      "Bestellbestätigungen, Rückerstattungen und Kontaktbenachrichtigungen bearbeiten Sie im Vorlagen-Studio. Dort sehen Sie direkt, wie Ihre Nachricht ankommt.",
-                    )}
-                  </p>
-                  <Button onClick={onOpenDocuments}>{t("Vorlagen mit Live-Vorschau öffnen")}</Button>
-                </div>
+          {current === "modules" && (
+            <SettingTopic
+              {...topic}
+              intro={t(
+                "Schalten Sie ein, was Sie brauchen. Ausgeschaltetes verschwindet aus dem Menü, Ihre Daten bleiben.",
               )}
-              <div className="cms-form-section">
-                <h3>{t("Verbindung prüfen")}</h3>
-                <p>
-                  {t("Mit „Test-E-Mail senden“ senden Sie eine Nachricht an die gespeicherte Empfängeradresse")}
-                  {settings.smtp.to ? (
-                    <>
-                      {" "}
-                      <strong>{settings.smtp.to}</strong>
-                    </>
-                  ) : null}
-                  {t(". Prüfen Sie anschließend auch Ihren Spam-Ordner.")}
-                </p>
-                {settingsDirty && <Notice>{t("Speichern Sie Ihre Änderungen, bevor Sie den Versand testen.")}</Notice>}
-                <Button
-                  busy={testing}
-                  disabled={settingsDirty || !settings.smtp.to || !settings.smtp.host || !settings.smtp.enabled}
-                  onClick={() => void testEmail()}
-                >
-                  <Mail size={16} />
-                  {t("Test-E-Mail senden")}
-                </Button>
-                {testResult && <Notice tone="success">{t(testResult)}</Notice>}
-              </div>
-            </>
+            >
+              <ModuleSettings
+                config={config}
+                savedConfig={stored}
+                onConfigChange={onConfigChange}
+                onOpenCommerce={onOpenCommerce}
+              />
+            </SettingTopic>
           )}
-          {tab === "security" && (
-            <>
-              <SettingsHeader title={t("Zugang")}>
-                {t("Ändern Sie das Passwort für die Website-Verwaltung. Bewahren Sie es an einem sicheren Ort auf.")}
-              </SettingsHeader>
-              <PasswordForm />
-              <SecondFactorForm />
-              <div className="cms-form-section">
-                <h3>{t("Einführung")}</h3>
-                <p>{t("Die Einführung erklärt die wichtigsten Bereiche Schritt für Schritt.")}</p>
-                {onStartTour && <Button onClick={onStartTour}>{t("Einführung starten")}</Button>}
-              </div>
-            </>
+          {current === "privacy" && (
+            <SettingTopic
+              {...topic}
+              intro={t("Was Ihre Website fragt, bevor sie etwas misst oder von anderen Anbietern lädt.")}
+              aside={<ConsentPreview config={config} language={bannerLanguage} />}
+            >
+              <ConsentSettings
+                config={config}
+                onChange={changeConfig}
+                copyLanguage={bannerLanguage}
+                onCopyLanguage={setBannerLanguage}
+                onRemoved={showUndo}
+              />
+            </SettingTopic>
           )}
-          {error && <Notice tone="error">{t(error)}</Notice>}
-          {hasDraftFields && (
-            <div className={`cms-settings-save${configDirty ? " cms-settings-save--dirty" : ""}`}>
-              <span>
-                <strong>
-                  {configDirty ? t("Änderungen noch nicht gespeichert") : t("Website-Inhalte gespeichert")}
-                </strong>
-                <small>{t("Website-Änderungen veröffentlichen Sie unter „Seiten bearbeiten“.")}</small>
-              </span>
-              <Button
-                variant="primary"
-                disabled={!configDirty || configBusy}
-                busy={configBusy}
-                onClick={() => void onSaveConfig()}
-              >
-                {t("Entwurf speichern")}
-              </Button>
-            </div>
+          {current === "email" && (
+            <SettingTopic
+              {...topic}
+              intro={t("Damit Sie von neuen Anfragen erfahren, auch wenn die Verwaltung zu ist.")}
+            >
+              <MailSettings
+                settings={local}
+                saved={settings}
+                dirty={settingsDirty}
+                onChange={updateLocal}
+                onTest={() => void testEmail()}
+                testing={testing}
+                testResult={test.result}
+                testError={test.error}
+              />
+            </SettingTopic>
+          )}
+          {current === "app" && (
+            <SettingTopic {...topic} intro={t("Wie die Verwaltung auf diesem Gerät aussieht und sich meldet.")}>
+              <Setting id="scheme">
+                <CmsSchemeSetting />
+              </Setting>
+              <div className="cms-workspace-app-settings" data-setting="push">
+                <WorkspaceAppSettings scope="cms" language={language} onRestartTour={onStartTour} />
+              </div>
+              <Setting id="icons">
+                <BrandIconSettings language={language} showMember={savedClubManagementEnabled} />
+              </Setting>
+            </SettingTopic>
+          )}
+          {current === "data" && (
+            <SettingTopic
+              {...topic}
+              intro={t("Wo Ihre Daten liegen, wie lange sie bleiben und wie Sie sie mitnehmen.")}
+            >
+              <DataSettings
+                settings={local}
+                saved={settings}
+                onChange={updateLocal}
+                error={faultAt("retention")}
+                onExport={onExport}
+              />
+            </SettingTopic>
+          )}
+          {current === "security" && (
+            <SettingTopic {...topic} intro={t("Womit Sie sich in dieser Verwaltung anmelden.")}>
+              <Setting id="password">
+                <PasswordForm />
+              </Setting>
+              <Setting id="second-factor">
+                <SecondFactorForm />
+              </Setting>
+            </SettingTopic>
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-function SettingsHeader({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <header className="cms-settings-section-header">
-      <h2>{title}</h2>
-      <p>{children}</p>
-    </header>
+      <SaveBar
+        shown={changed.length > 0 || busy || saved}
+        where={changed.map(id => t(settingTabs.find(tab => tab.id === id)!.title)).join(", ")}
+        busy={busy}
+        done={saved}
+        error={fault ? t(fault.text) : undefined}
+        onSave={() => void save()}
+        onDiscard={discard}
+      />
+      <div className={styles.undo} data-raised={changed.length > 0 || busy || saved || undefined}>
+        <UndoHint entry={undo} onClose={closeUndo} />
+      </div>
+    </Area>
   );
 }
 
@@ -981,6 +565,8 @@ function PasswordForm() {
   return (
     <form
       className="cms-form-section"
+      data-help="password-form"
+      method="post"
       noValidate
       onSubmit={event => {
         event.preventDefault();
@@ -1021,24 +607,23 @@ function PasswordForm() {
         />
       </Field>
       <div className="cms-row">
-        <Button onClick={() => setVisible(!visible)} variant="quiet">
-          {visible ? <EyeOff size={16} /> : <Eye size={16} />}
-          {visible ? t("Passwörter verbergen") : t("Passwörter anzeigen")}
-        </Button>
         <Button
           type="submit"
           variant="primary"
           busy={busy}
           disabled={!currentPassword || !newPassword || !confirmation}
         >
-          <ShieldCheck size={16} />
+          <ShieldCheck size={16} aria-hidden="true" />
           {t("Passwort ändern")}
+        </Button>
+        <Button onClick={() => setVisible(!visible)} variant="quiet">
+          {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+          {visible ? t("Passwörter verbergen") : t("Passwörter anzeigen")}
         </Button>
       </div>
       {error && <Notice tone="error">{t(error)}</Notice>}
       {success && (
         <Notice tone="success">
-          <Check size={16} />
           {t("Das Passwort wurde geändert.")}
           {agentKeysEnded > 0
             ? " " +

@@ -3,14 +3,17 @@ import { randomUUID } from "node:crypto";
 import { composeStudio } from "../presentation-studio/compose.mjs";
 import { studioLanguage } from "../site-languages";
 import { normalizeScript } from "./merge";
+import { toDataUrl } from "./assets";
+import { dressDeck } from "./deck-pictures";
 import { presentationBrand, siteStartDeck, studioKit } from "./studio";
-import { blankDeck, requirePresentationStudio, startDeck } from "./store";
+import { startDeck } from "./start-decks";
+import { blankDeck, requirePresentationStudio } from "./store";
 
 // The offline studio of the overview ("Offline-Studio herunterladen"): the same composition as a presentation's
 // "Offline-Datei (.html)" from the editor (kit + live brand of the design settings + brands/site extras), without a host
-// connection, opened with the start deck or a blank title slide. Carries no CMS data besides the brand.
+// connection, opened with the start deck or a blank title slide. Carries no CMS data besides the brand and its motifs.
 
-/** ASCII file name from the website name: "co:mondi" → "co-mondi-praesentations-studio.html". */
+/** ASCII file name from the website name: "Bäckerei Müller & Söhne" → "baeckerei-mueller-soehne-praesentations-studio.html". */
 export function offlineStudioFileName(siteName: string): string {
   const base = siteName
     .toLowerCase()
@@ -31,15 +34,18 @@ export async function offlineStudio(deck: "start" | "blank"): Promise<{ name: st
   const config = await requirePresentationStudio();
   const lang = studioLanguage(config);
   const title = lang === "en" ? "New presentation" : "Neue Präsentation";
-  const script =
-    deck === "blank"
-      ? blankDeck(title, lang)
-      : (siteStartDeck(lang) ?? startDeck(title, lang, { name: config.name || "Website" }));
+  const own = deck === "start" ? siteStartDeck(lang) : null;
+  const look = await dressDeck(
+    own ?? (deck === "blank" ? blankDeck(title, lang) : startDeck(title, lang)),
+    config,
+    !own,
+  );
+  const pictures = Object.entries(look.pictures).map(([name, bytes]) => [name, toDataUrl("image/webp", bytes)]);
   const result = composeStudio({
     kit: studioKit(),
     brand: await presentationBrand({ mode: "live" }),
-    deck: normalizeScript(script).script,
-    data: { id: `studio-${randomUUID()}` },
+    deck: normalizeScript(look.script).script,
+    data: { id: `studio-${randomUUID()}`, assets: Object.fromEntries(pictures) },
   });
   return { name: offlineStudioFileName(config.name || "Website"), type: "text/html; charset=utf-8", body: result.html };
 }

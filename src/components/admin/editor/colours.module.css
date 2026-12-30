@@ -1,0 +1,136 @@
+.row + .row,
+.worlds + .row {
+  margin-top: 18px;
+}
+.label {
+  display: block;
+  margin-bottom: 9px;
+  font: 550 13px/18px var(--cms-font);
+  color: var(--cms-ink-2);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch, transparent);
+  color: var(--on-swatch, var(--cms-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cms-ink) 22%, transparent);
+  cursor: pointer;
+}
+.swatch[aria-pressed="true"],
+.swatch[data-chosen] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cms-ink) 22%, transparent),
+    0 0 0 2px var(--cms-surface),
+    0 0 0 4px var(--cms-accent);
+}
+.swatch:focus-visible,
+.swatch:focus-within {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 5px;
+}
+/* "Wie im Design": the colour the design takes, with a stroke through it like an empty choice. */
+.swatch[data-auto] {
+  background: linear-gradient(135deg, transparent 47%, var(--cms-danger) 47% 53%, transparent 53%), var(--cms-surface);
+}
+.swatch[data-own]:not([data-chosen]) {
+  background: var(--cms-fill);
+}
+.swatch > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.weak {
+  margin: 12px 0 0;
+  font: 400 13px/18px var(--cms-font);
+  color: var(--cms-warning);
+}
+.weak > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.worlds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.worlds > button {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink);
+  cursor: pointer;
+}
+.worlds > button > span {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 600 18px/1 var(--cms-title-font);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cms-ink) 18%, transparent);
+}
+.worlds > button[aria-pressed="true"] > span {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--cms-ink) 18%, transparent),
+    0 0 0 2px var(--cms-surface),
+    0 0 0 4px var(--cms-accent);
+}
+.worlds > button:focus-visible {
+  outline: none;
+}
+.worlds > button:focus-visible > span {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 5px;
+}
+.worlds small {
+  font: 500 13px/18px var(--cms-font);
+}
+@media (pointer: coarse) {
+  .swatches {
+    gap: 12px;
+  }
+  .swatch {
+    width: 40px;
+    height: 40px;
+  }
+  .worlds > button > span {
+    height: 60px;
+  }
+}
+/* A colour to choose stays what it is, and the chosen one keeps a ring. */
+@media (forced-colors: active) {
+  .swatch,
+  .worlds > button > span {
+    forced-color-adjust: none;
+  }
+  :is(.swatch[aria-pressed="true"], .swatch[data-chosen]):not(:focus-visible),
+  .worlds > button[aria-pressed="true"]:not(:focus-visible) > span {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

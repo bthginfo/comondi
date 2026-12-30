@@ -1,6 +1,4 @@
 export const adminModuleEnglish: Readonly<Record<string, string>> = {
-  "{0} {1} · Bezeichnung": "{0} {1} · Label",
-  "Bezeichnung des Links": "Link label",
   Linkziel: "Destination",
   "Ziel für {0} {1}": "Destination for {0} {1}",
   "{0} {1} nach oben verschieben": "Move {0} {1} up",
@@ -8,82 +6,39 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "{0} {1} entfernen": "Remove {0} {1}",
   "Link hinzufügen": "Add link",
   Hauptnavigation: "Main navigation",
-  "Wählen Sie für jeden Menüpunkt eine Seite, einen Abschnitt oder eine andere Adresse. Mit den Pfeilen ändern Sie die Reihenfolge.":
-    "Choose a page, section or URL for each menu item. Use the arrows to reorder the items.",
   Menüpunkt: "Menu item",
-  "Marke & Kontaktaufruf im Footer": "Footer branding & contact button",
-  "Der Footer ist der untere Bereich jeder Seite. Seine Angaben werden in allen fünf Gestaltungen verwendet.":
-    "The footer appears at the bottom of every page. These settings apply to all five designs.",
-  "Markenname im Footer": "Brand name in the footer",
-  "Kontaktaufruf · Beschriftung": "Contact button · Label",
   Beschriftung: "Label",
-  "Kontaktaufruf · Linkziel": "Contact button · Destination",
-  "Ziel des Kontaktaufrufs im Fußbereich": "Destination for the footer contact button",
-  "Angaben ein- und ausblenden": "Show or hide details",
-  "Anschrift anzeigen": "Show address",
-  "Überschrift der Anschrift": "Address heading",
-  "Kontaktdaten anzeigen": "Show contact details",
-  "Überschrift der Kontaktdaten": "Contact details heading",
-  "Öffnungszeiten anzeigen": "Show hours",
-  "Cookie-Einstellungen verlinken": "Link to cookie settings",
-  "Der Link wird angezeigt, wenn das Einwilligungsbanner aktiviert ist.":
-    "The link appears when the consent banner is enabled.",
-  "Zum Seitenanfang anzeigen": "Show back-to-top link",
-  "Überschrift der Seitennavigation": "Navigation heading",
   Linkspalten: "Link columns",
-  "Ergänzen Sie eigene Spalten und Links. Mit den Pfeilen legen Sie die Reihenfolge fest.":
-    "Add custom columns and links. Use the arrows to set their order.",
   "Spalte {0}": "Column {0}",
   "Spalte {0} nach vorn verschieben": "Move column {0} earlier",
   "Spalte {0} nach hinten verschieben": "Move column {0} later",
   "Spalte {0} entfernen": "Remove column {0}",
-  Spaltenüberschrift: "Column heading",
-  "Überschrift dieser Linkgruppe": "Heading for this link group",
   "Spalte hinzufügen": "Add column",
   "Rechtliche Links": "Legal links",
-  "Diese Links erscheinen in der unteren Fußzeile. Achten Sie darauf, dass Impressum und Datenschutzerklärung leicht erreichbar bleiben.":
-    "These links appear at the bottom of the footer. Keep the legal notice and privacy policy easy to find.",
-  "Rechtlicher Link": "Legal link",
   "Copyright-Zeile": "Copyright line",
-  "Text der Fußzeile": "Footer text",
   "{year} wird durch das aktuelle Jahr ersetzt, {name} durch den Namen der Website.":
     "{year} is replaced by the current year and {name} by the website name.",
   "Vorschau:": "Preview:",
-  "Sprache der Navigation und des Fußbereichs": "Navigation and footer language",
-  "Vereinsangaben im Fußbereich": "Club information in the footer",
   Zusatzzeile: "Tagline",
   Beschreibung: "Description",
-  "Englische Trainingszeiten": "English training hours",
   "Tag oder Zeitraum": "Day or period",
-  "Zeitraum entfernen": "Remove time period",
   "Zeitraum hinzufügen": "Add time period",
   "Englische Texte für das Einwilligungsbanner": "English consent banner copy",
   "Titel des Banners": "Banner title",
   "Text des Banners": "Banner text",
-  "Bildfokus auswählen": "Choose image focal point",
   Mitte: "Centre",
-  "Dieser Punkt bleibt beim Zuschneiden sichtbar.": "This point stays visible when the image is cropped.",
   "Bilder hochladen": "Upload images",
-  "Dateien hier ablegen oder auf Ihrem Gerät auswählen.": "Drop files here or choose them from your device.",
   "Wird hochgeladen …": "Uploading…",
   "Dateien auswählen": "Choose files",
   "Bild auswählen": "Choose image",
   "Datei auswählen": "Choose file",
-  "Verwenden Sie ein vorhandenes Bild oder laden Sie eine Datei hoch.": "Use an existing image or upload a file.",
-  "Dateiname oder Bildbeschreibung …": "File name or image description…",
-  "Keine passenden Dateien": "No matching files",
-  "Hier ist Platz für Ihre Bilder": "Your images will appear here",
   "Versuchen Sie einen anderen Suchbegriff.": "Try a different search term.",
-  "Laden Sie Ihr erstes Bild hoch.": "Upload your first image.",
   "Bild aus diesem Abschnitt entfernen": "Remove image from this section",
   "Ausgewähltes Bild": "Selected image",
   "Bild ändern": "Change image",
-  "Bildbeschreibung (Alternativtext)": "Image description (alt text)",
   "Originaldatei ausliefern": "Deliver the original file",
   "Für Bildschirmfotos und Grafiken mit feiner Schrift: Die Website lädt genau diese Datei und keine verkleinerte Fassung.":
     "For screenshots and graphics with fine text: the website loads exactly this file and no reduced version.",
-  "Beschreiben Sie kurz, was zu sehen ist. Das hilft Menschen mit Sehbehinderung und Suchmaschinen.":
-    "Briefly describe what the image shows. This helps people with visual impairments and search engines.",
   Bildfokus: "Image focal point",
   Bildunterschrift: "Caption",
   Bildadresse: "Image URL",
@@ -92,27 +47,16 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Bilder über die Bildauswahl ersetzen. Externe Adressen und geschützte CMS-Pfade werden in der Demo nicht geladen.":
     "Use the image picker to replace images. The demo loads local public images only.",
   Medien: "Media",
-  "Die Bilder und Dokumente Ihrer Website.": "The images and documents used on your website.",
   Datei: "File",
   Dateien: "Files",
-  "Dateien durchsuchen …": "Search files…",
-  "Noch keine Dateien vorhanden": "No files yet",
-  "Suchen Sie nach einem anderen Namen oder einer Beschreibung.": "Try another name or description.",
-  "Laden Sie Bilder, Porträts und Dokumente für Ihre Website hoch.":
-    "Upload images, portraits and documents for your website.",
-  "Bildbeschreibung hinterlegt": "Alt text added",
-  "Bildbeschreibung fehlt": "Alt text missing",
   Dokument: "Document",
   "Datei bearbeiten": "Edit file",
   Löschen: "Delete",
   Abbrechen: "Cancel",
   Speichern: "Save",
   "PDF-Dokument": "PDF document",
-  "· Hochgeladen am": "· Uploaded on",
   Bildbeschreibung: "Image description",
   "Standard-Bildfokus": "Default image focal point",
-  "Gilt für neue Verwendungen. Bereits eingefügte Bilder behalten ihren eigenen Bildfokus.":
-    "Applies when the image is used again. Images already on a page keep their existing focal point.",
   "Adresse kopiert": "URL copied",
   "Dateiadresse kopieren": "Copy file URL",
   "Datei endgültig löschen?": "Permanently delete file?",
@@ -121,75 +65,25 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "“ wird aus der Medienbibliothek entfernt. Verwendete Dateien können nicht gelöscht werden. Entfernen oder ersetzen Sie das Bild zuerst in den betreffenden Abschnitten.":
     "” will be removed from the media library. To delete a file in use, remove or replace it in the affected sections first.",
   Einstellungen: "Settings",
-  "Kontaktdaten, Gestaltung und die Verbindungen Ihrer Website.":
-    "Manage your website's contact details, design and integrations.",
   Einstellungsbereiche: "Settings sections",
   Allgemein: "General",
-  "Name und Adresse Ihrer Website. Änderungen an den Website-Inhalten werden zunächst als Entwurf gespeichert.":
-    "Manage your website's name and address. Content changes are saved as drafts first.",
   Unternehmen: "Organisation",
   "Name der Website": "Website name",
   "Vollständiger Unternehmensname": "Full organisation name",
   Projektfreigaben: "Proposal approvals",
-  "Angebote und Termine aus Anfragen vorbereiten": "Prepare proposals and appointments from enquiries",
-  "Entwurf speichern, um Freigabelinks im Anfragepostfach vorzubereiten. Offene Links bleiben bis zum Ablauf oder Zurückziehen erreichbar.":
-    "Save the draft to prepare approval links in the enquiries inbox. Open links remain available until they expire or are revoked.",
   "Social-Studio": "Social Studio",
-  "Gestalten Sie Beiträge und kurze Reels mit eigenen Bildern, Texten und Ihrer Marke. Ihre Entwürfe bleiben im geschützten CMS.":
-    "Create posts and short reels using your images, copy and branding. Your drafts stay in the private CMS.",
-  "Social-Studio aktivieren": "Enable Social Studio",
-  "Das Modul verbindet keine Social-Media-Konten und veröffentlicht keine Beiträge automatisch.":
-    "Connect accounts and configure automatic publishing separately.",
-  "Speichern Sie den Entwurf, um die Änderung zu übernehmen. Eine Veröffentlichung der Website ist dafür nicht nötig.":
-    "Save the draft to apply the change. The setting takes effect as soon as the draft is saved.",
-  "Das Social-Studio steht im Hauptmenü bereit.": "Social Studio is available in the main menu.",
-  "Das Modul ist ausgeschaltet.": "This module is disabled.",
   "Post-Planer": "Post Planner",
-  "Gespeicherte Social-Entwürfe mit Datum, Caption und freigegebenen Medien planen. Instagram, Facebook-Seiten, Threads, LinkedIn, Pinterest, YouTube und Bluesky können nach Einrichtung und Ihrer Freigabe automatisch senden. TikTok übergibt Videos zum Termin an die Inbox; Sie veröffentlichen sie anschließend in TikTok.":
-    "Schedule social drafts with a date, caption and approved media. After setup and approval, Instagram, Facebook Pages, Threads, LinkedIn, Pinterest, YouTube and Bluesky can publish automatically. TikTok sends videos to your inbox at the scheduled time for you to publish in TikTok.",
-  "Post-Planer aktivieren": "Enable Post Planner",
-  "Der Planer benötigt das Social-Studio und aktiviert es bei Bedarf mit. Konten und Zugangsdaten bleiben privat.":
-    "Post Planner enables Social Studio if needed. Accounts and credentials stay private.",
-  "Entwurf speichern, um die Freigabe zu übernehmen. Beim Ausschalten werden bisherige Veröffentlichungsfreigaben ungültig. Nach dem Einschalten muss jeder betroffene Beitrag erneut bestätigt werden.":
-    "Save the draft to apply the change. Turning off Post Planner clears previous publishing approvals. Approve the affected posts again after re-enabling it.",
-  "Der Post-Planer steht im Hauptmenü bereit. Ohne Anbieter- und Queue-Einrichtung bleibt er im Planungsmodus.":
-    "Post Planner is available in the main menu. Set up the provider and publishing queue to enable publishing.",
-  "Der Post-Planer ist ausgeschaltet. Es werden keine Planungen oder Kontozugänge geladen.":
-    "Post Planner is disabled. Schedules and account connections are hidden.",
   "KI-Assistent": "AI assistant",
-  "Texte klarer formulieren, Post-Entwürfe vorbereiten und Ideen sammeln. Sie prüfen jeden Vorschlag, bevor Sie ihn in Ihren Entwurf übernehmen.":
-    "Refine copy, prepare draft posts and explore ideas. Review each suggestion before applying it to your draft.",
-  "KI-Assistenten aktivieren": "Enable AI assistant",
-  "Echte Vorschläge erfordern einen eigenen, serverseitig eingerichteten KI-Anbieter. Zugangsschlüssel werden hier nicht gespeichert.":
-    "To generate suggestions, configure your AI provider on the server. Manage the provider key there.",
-  "Speichern Sie den Entwurf, um die private Freigabe zu übernehmen. Die Website muss dafür nicht veröffentlicht werden.":
-    "Save the draft to apply the private setting immediately.",
-  "Der Assistent steht im Seiteneditor bereit. Ohne eingerichteten Anbieter zeigt er den Einrichtungsstatus.":
-    "The assistant is available in the page editor. It shows setup guidance until an AI provider is configured.",
-  "Der Assistent ist ausgeschaltet.": "The assistant is disabled.",
   "Website-Adresse": "Website URL",
   "Öffentliche Website-Adresse": "Public website URL",
-  "Für kanonische URLs, strukturierte Daten und Suchmaschinen. Nach dem Verbinden der Domain auf Ihre endgültige HTTPS-Adresse setzen.":
-    "Used for canonical URLs, structured data and search engines. Enter your final HTTPS URL after connecting your domain.",
-  "Technische Einstellungen speichern": "Save technical settings",
-  Datenspeicherung: "Data storage",
   Datenbank: "Database",
   "Noch nicht verbunden": "Not connected",
   Medienspeicher: "Media storage",
-  "Anfragen aufbewahren (Tage)": "Keep enquiries for (days)",
-  "Anfragen werden nach dieser Frist automatisch gelöscht. Wählen Sie eine Frist zwischen 7 und 3650 Tagen.":
-    "Enquiries are deleted automatically after this period. Choose between 7 and 3650 days.",
-  "Bitte wählen Sie für die Aufbewahrung der Anfragen 7 bis 3650 Tage.":
-    "Choose a retention period of 7 to 3650 days for enquiries.",
-  "Bitte geben Sie Ihr aktuelles Passwort ein.": "Enter your current password.",
-  "Aufbewahrung speichern": "Save retention settings",
   "Inhalte sichern": "Back up content",
   "Laden Sie Entwurf und veröffentlichte Inhalte als Datei herunter. Zugangsdaten und Anfragen sind in dieser Sicherung nicht enthalten.":
     "Download a file with your draft and published content. This backup contains website content only.",
   "Sicherung herunterladen": "Download backup",
   "Kontakt & Öffnungszeiten": "Contact & hours",
-  "Diese Angaben erscheinen in den Kontaktbereichen, in der Navigation und im Fußbereich. Sie werden auch für Suchmaschinen bereitgestellt.":
-    "These details appear in the contact sections, navigation and footer and are shared with search engines.",
   Erreichbarkeit: "Contact details",
   Telefon: "Phone",
   "E-Mail": "Email",
@@ -197,17 +91,10 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Postleitzahl: "Postcode",
   Ort: "City",
   Öffnungszeiten: "Hours",
-  "Geben Sie Tage und Zeiten in gut lesbarer Form an.": "Enter the days and times in a readable format.",
   "Öffnungszeit entfernen": "Remove opening hours",
   "Navigation & Fußbereich": "Navigation & footer",
-  "Bearbeiten Sie alle Menüeinträge, Linkgruppen und Angaben am Seitenende. Wählen Sie Linkziele aus Ihren Seiten und Abschnitten aus.":
-    "Edit menu items, link groups and footer details. Choose destinations from your pages and sections.",
   Gestaltung: "Design",
-  "Die Grundeinstellungen gelten für die gesamte Website. Einzelne Abschnitte können eigene Farben und Abstände erhalten.":
-    "These defaults apply to the whole website. Individual sections can have their own colours and spacing.",
-  "Typografie & Form": "Type & shape",
   Grundschrift: "Body typeface",
-  "Standard-Eckenradius · {0} px": "Default corner radius · {0} px",
   "Cookies & Statistik": "Cookies & analytics",
   "Externe Statistikdienste werden auf der Website erst nach einer ausdrücklichen Einwilligung geladen.":
     "Your website loads external analytics services after visitors give consent.",
@@ -217,18 +104,13 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "When analytics is enabled, ask for consent before loading the service.",
   Überschrift: "Heading",
   "Erklärung im Banner": "Banner description",
-  "Google Analytics 4 · Mess-ID": "Google Analytics 4 · Measurement ID",
   "Zum Beispiel G-XXXXXXXXXX. Leer lassen, wenn Google Analytics nicht verwendet wird.":
     "For example, G-XXXXXXXXXX. Leave blank if you use a different analytics service.",
   "Matomo-Server": "Matomo server",
   "Vollständige HTTPS-Adresse Ihres eigenen Matomo-Servers.": "The full HTTPS URL of your Matomo server.",
-  "Matomo · Website-ID": "Matomo · Site ID",
   "Prüfen Sie nach dem Einrichten eines Statistikdienstes auch die Angaben in Ihrer Datenschutzerklärung.":
     "Review your privacy policy after setting up an analytics service.",
   "E-Mail-Versand": "Email delivery",
-  "Kontaktanfragen finden Sie unter „Anfragen“. Wenn Sie den E-Mail-Versand einrichten, erhalten Sie zusätzlich eine Benachrichtigung.":
-    "Contact messages appear in Enquiries. Set up email delivery to receive notifications too.",
-  "SMTP-Versand aktivieren": "Enable SMTP delivery",
   "SMTP-Server": "SMTP server",
   "Direkte TLS-Verbindung": "Direct TLS connection",
   "Üblicherweise für Port 465. Bei Port 587 wird STARTTLS verwendet.":
@@ -237,32 +119,14 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "SMTP-Passwort": "SMTP password",
   "Passwort gespeichert. Leer lassen, um es beizubehalten.": "Password saved. Leave blank to keep it.",
   "Noch kein Passwort hinterlegt.": "No password saved yet.",
-  "Gespeichertes Passwort beibehalten": "Keep saved password",
   "SMTP-Passwort verbergen": "Hide SMTP password",
   "SMTP-Passwort anzeigen": "Show SMTP password",
   "Absender-Adresse": "Sender email address",
-  "Eine für diesen SMTP-Zugang freigegebene E-Mail-Adresse.": "An email address authorised for this SMTP account.",
   "Empfängeradresse für Benachrichtigungen": "Notification recipient",
-  "E-Mail-Einstellungen speichern": "Save email settings",
-  "Logo, Texte und E-Mail-Vorschau": "Logo, copy and email preview",
-  "Bestellbestätigungen, Rückerstattungen und Kontaktbenachrichtigungen bearbeiten Sie im Vorlagen-Studio. Dort sehen Sie direkt, wie Ihre Nachricht ankommt.":
-    "Edit order confirmations, refunds and contact notifications in the template studio and preview how each message will look.",
-  "Vorlagen mit Live-Vorschau öffnen": "Open templates with live preview",
   "Verbindung prüfen": "Test connection",
-  "Mit „Test-E-Mail senden“ senden Sie eine Nachricht an die gespeicherte Empfängeradresse":
-    "“Send test email” sends a message to the saved recipient",
-  ". Prüfen Sie anschließend auch Ihren Spam-Ordner.": ". Check your spam folder as well.",
-  "Speichern Sie Ihre Änderungen, bevor Sie den Versand testen.": "Save your changes before testing email delivery.",
   "Test-E-Mail senden": "Send test email",
   Zugang: "Access",
-  "Ändern Sie das Passwort für die Website-Verwaltung. Bewahren Sie es an einem sicheren Ort auf.":
-    "Change your CMS password and keep it somewhere safe.",
   Einführung: "Getting started",
-  "Die Einführung erklärt die wichtigsten Bereiche Schritt für Schritt.":
-    "The tour walks you through the main parts of the CMS.",
-  "Einführung starten": "Start tour",
-  "Änderungen noch nicht gespeichert": "Unsaved changes",
-  "Website-Inhalte gespeichert": "Website content saved",
   "Nach dem Speichern unter „Seiten bearbeiten“ veröffentlichen.":
     "After saving, go to Edit pages to publish your changes.",
   "Entwurf speichern": "Save draft",
@@ -319,39 +183,23 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "{0} als Farbcode": "{0} as colour code",
   "Aus globaler Palette": "From global palette",
   Anfragen: "Enquiries",
-  "Kontakt, Kooperationen und Rückmeldungen an einem Ort.":
-    "Contact messages, partnership enquiries and feedback in one place.",
-  "CSV exportieren": "Export CSV",
   "Name, E-Mail oder Nachricht suchen …": "Search names, emails or messages…",
   "Anfragen nach Status filtern": "Filter enquiries by status",
-  "Alle Status": "All statuses",
-  "Art der Anfrage": "Enquiry type",
   "Alle Arten": "All types",
   Kontakt: "Contact",
   Kooperation: "Partnership",
   Widerruf: "Cancellation",
   Anfrage: "Enquiry",
   Anfragenliste: "Enquiries list",
-  "Keine passenden Anfragen": "No matching enquiries",
   "Noch keine Anfragen": "No enquiries yet",
-  "Passen Sie Ihre Suche oder den Statusfilter an.": "Change your search term or status filter.",
-  "Nachrichten aus dem Kontaktformular werden hier sicher gespeichert. Auch wenn der E-Mail-Versand noch nicht eingerichtet ist.":
-    "Messages from your contact form are saved here as soon as they arrive.",
   "Allgemeine Anfrage": "General enquiry",
   "Ausgewählte Anfrage": "Selected enquiry",
-  "Zur Liste": "Back to list",
   "Anfrage endgültig löschen": "Permanently delete enquiry",
   Bearbeitungsstatus: "Status",
   "Interne Notiz": "Internal note",
-  "Diese Notiz ist nur hier in der Verwaltung sichtbar.": "This note is only visible in the CMS.",
   "Zum Beispiel: Rückruf am Dienstag vereinbart.": "Example · Callback agreed for Tuesday.",
   "Notiz speichern": "Save note",
-  "Datenschutzhinweise bestätigt:": "Privacy notice accepted",
   "Bestätigung erneut senden": "Resend confirmation",
-  "Anfrage-ID:": "Enquiry ID",
-  "Eine Anfrage auswählen": "Select an enquiry",
-  "Öffnen Sie eine Nachricht aus der Liste, um sie zu lesen, zuzuordnen und mit einer internen Notiz zu versehen.":
-    "Open a message from the list to read it, assign a status or add a private note.",
   "Anfrage endgültig löschen?": "Permanently delete enquiry?",
   "Anfrage löschen": "Delete enquiry",
   "Die Nachricht von": "The message from",
@@ -360,17 +208,13 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Webanalyse: "Analytics",
   Agenteneinstellungen: "Agent settings",
   "wird geladen …": "is loading…",
-  "KI und Agenten": "AI and agents",
   Betriebscheck: "Operations check",
-  "Versand, Bestellungen und Kanäle anhand der letzten gespeicherten Vorgänge prüfen.":
-    "Review email delivery, orders and channels based on recent activity.",
   Aktualisieren: "Refresh",
   "Betriebsdaten werden geladen …": "Loading operations…",
   Projektfreigabe: "Proposal approval",
   Abgelaufen: "Expired",
   "Senden Sie einen persönlichen Link für ein Angebot oder einen Termin.":
     "Send a private link for a proposal or appointment.",
-  "Antwort am": "Reply on",
   "Neuen Link erstellen": "Create new link",
   "Vorschlag erstellen": "Create proposal",
   "Status prüfen": "Check status",
@@ -400,74 +244,28 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "Share the link with the person reviewing the proposal. Their reply will appear in this enquiry.",
   "Persönlicher Freigabelink": "Private approval link",
   Verwaltung: "Administration",
-  "Sicherheit.": "Security",
-  "Bekannte Schwachstellen in den eingesetzten Paketen und der Schutz dieses Arbeitsbereichs auf einen Blick.":
-    "Review known vulnerabilities in installed packages and how this workspace is protected.",
   Transport: "Connection",
-  "HTTPS aktiv": "HTTPS enabled",
-  "Lokale HTTP-Verbindung": "Local HTTP connection",
-  "Verbindung zum aktuellen Arbeitsbereich.": "Connection to this workspace.",
   Arbeitsbereich: "Workspace",
-  "Anmeldung erforderlich": "Sign-in required",
-  "Die Sicherheitsübersicht ist geschützt und wird privat ausgeliefert.":
-    "The security overview is private and protected.",
-  "Pakete geprüft": "Packages checked",
-  "Prüfung läuft …": "Checking…",
   Ausstehend: "Pending",
-  "Gepinnte Versionen aus dem Lockfile": "Versions pinned in the lockfile",
-  "Dependency-Check": "Dependency check",
-  "Abgleich mit der Open Source Vulnerability Database.": "Checked against the Open Source Vulnerability Database.",
-  "Status laden": "Load status",
-  "Der Prüfdienst ist gerade nicht erreichbar. Bitte später erneut versuchen.":
-    "The check service is unavailable. Try again later.",
-  "Für die geprüften Versionen wurden aktuell keine bekannten Hinweise gefunden.":
-    "No known advisories were found for the versions checked.",
-  "Der Prüfdienst hat einen Teilbericht geliefert. Weitere Details stehen im Workflow.":
-    "The service returned a partial report. See the workflow for more details.",
-  "Prüfläufe in GitHub": "Checks on GitHub",
-  "GitHub prüft neue Änderungen und startet jede Woche einen weiteren Lauf.":
-    "GitHub runs a check for new changes and once a week.",
   hinzufügen: "add",
   "Team & Zugänge": "Team & access",
-  "Persönliche Zugänge für die Menschen, die mit Ihrer Website arbeiten.":
-    "Individual accounts for the people who work on your website.",
   "Zugang anlegen": "Add account",
   Redaktion: "Editorial team",
-  "Seiten, Beiträge und Bilder im Entwurf bearbeiten.": "Edit draft pages, posts and images.",
   "Shop-Team": "Shop team",
-  "Bestellungen bearbeiten, Belege öffnen und den Versand markieren.":
-    "Manage orders, open receipts and mark orders as shipped.",
-  "Persönliche Zugänge": "Individual accounts",
-  "Noch keine Teamzugänge": "No team accounts yet",
-  "Legen Sie für jedes Teammitglied einen eigenen Zugang an.": "Create an individual account for each team member.",
   Aktiv: "Active",
   Gesperrt: "Locked",
   "Passwort neu": "Reset password",
   Sperren: "Lock",
   Aktivieren: "Enable",
-  "Letzte Aktivitäten": "Recent activity",
-  "Erfolgreiche Änderungen erscheinen hier, sobald das Team mit dem CMS arbeitet.":
-    "Completed changes will appear here as your team uses the CMS.",
-  "Zugänge werden geladen …": "Loading accounts…",
-  "Persönlichen Zugang anlegen": "Add individual account",
   "Zugang erstellen": "Create account",
   "Buchstaben, Ziffern, Punkt, Bindestrich oder Unterstrich, 3 bis 64 Zeichen, ohne Leerzeichen":
     "Letters, digits, full stop, hyphen or underscore, 3 to 64 characters, no spaces",
   "Zum Beispiel anna.redaktion": "e.g. anna.editorial",
   Rolle: "Role",
-  "Neues Passwort erstellen?": "Create a new password?",
-  "Zugang sperren?": "Lock account?",
-  "Zugang wieder aktivieren?": "Re-enable account?",
   Bestätigen: "Confirm",
-  "Die Person kann sich wieder mit ihrem Passwort anmelden.": "This person can sign in again with their password.",
-  "Alle bestehenden Sitzungen dieses Zugangs werden ungültig.": "All existing sessions for this account will end.",
-  "Zugangsdaten teilen": "Share credentials",
   "Zugangsdaten kopieren": "Copy credentials",
-  "Das Passwort erscheint nur hier. Teilen Sie den Zugang über einen geschützten Weg. Die Person kann ihr Passwort unter „Mein Zugang“ ändern.":
-    "This is the only time the password is shown. Share it securely. The recipient can change it under My account.",
   Passwort: "Password",
   "Mein Zugang": "My account",
-  "Persönlicher Zugang": "Individual account",
   "Mindestens 12 Zeichen": "At least 12 characters",
   "Ihr Passwort wurde geändert.": "Your password was changed.",
   Markenfarbe: "Brand colour",
@@ -481,115 +279,45 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Unten links": "Bottom left",
   Unten: "Bottom",
   "Unten rechts": "Bottom right",
-  "Mitte links": "Centre left",
-  "Mitte rechts": "Centre right",
   Bilder: "Images",
   Auswählen: "Select",
   Ungelesen: "Unread",
   "In Bearbeitung": "In progress",
   Erledigt: "Done",
   Archiviert: "Archived",
-  "Zur Beitragsliste": "Back to posts",
   "Blog-Einstellungen": "Blog settings",
-  "Der Blog bleibt ausgeblendet, bis Sie ihn hier ausdrücklich freigeben.":
-    "Enable the blog here when it is ready to appear on the website.",
-  "Blog auf der Website anzeigen": "Show blog on website",
-  "Beiträge können auch bei ausgeblendetem Blog vorbereitet und gespeichert werden.":
-    "You can prepare and save posts while the blog is hidden.",
-  "Titel der Beitragsübersicht für Suche und Browser": "Blog title for search and browser tabs",
-  "Überschrift der Beitragsübersicht": "Blog index heading",
-  "Kurzbeschreibung für Suchmaschinen": "Short description for search engines",
-  Einführungstext: "Introduction",
   "Adresse der Beitragsübersicht": "Blog index URL",
-  "Die Beiträge sind unter /{0}/beitragsadresse erreichbar.": "Posts are available at /{0}/post-address.",
-  "Darstellung der Übersicht": "Index layout",
-  "Übersicht im Seiteneditor gestalten": "Design the index in the page editor",
-  "Blog-Darstellung auswählen": "Choose blog layout",
-  "Blog in die Hauptnavigation aufnehmen": "Add blog to main navigation",
-  "Der Menüpunkt ist nur bei freigegebenem Blog sichtbar.": "The menu item appears once the blog is enabled.",
-  "Bezeichnung im Menü": "Menu label",
-  "„Blog-Einstellungen übernehmen“ gibt nur diese Blog-Einstellungen frei. Änderungen an anderen Seiten bleiben als Entwurf erhalten.":
-    "Apply blog settings publishes these blog settings. Changes on other pages stay in the draft.",
-  "Blog-Einstellungen übernehmen": "Apply blog settings",
   Beiträge: "Posts",
-  "Texte aus Ihrem Unternehmen vorbereiten und einzeln veröffentlichen.":
-    "Draft stories from your organisation and publish each post when ready.",
   Seitenvorlagen: "Page templates",
   "Beitrag anlegen": "New post",
-  "Blog im Entwurf aktiviert": "Blog enabled in draft",
   "Blog im Entwurf ausgeblendet": "Blog hidden in draft",
-  "Öffentliche Freigabe und Navigation legen Sie unter Blog-Einstellungen fest.":
-    "Manage publishing and navigation in Blog settings.",
-  "Sie können Beiträge in Ruhe vorbereiten. Der Blog wird über die Blog-Einstellungen freigegeben.":
-    "Draft posts at your own pace. Enable the blog in Blog settings when ready.",
   "Einstellungen öffnen": "Open settings",
-  "Ihr erster Beitrag beginnt hier.": "Create your first post",
-  "Ersten Beitrag anlegen": "Create first post",
-  "Legen Sie einen eigenen Beitrag an. Er wird zuerst als Entwurf gespeichert und erst nach Ihrer Freigabe veröffentlicht.":
-    "Create a post and save it as a draft. Publish it when ready.",
-  "Titel, Text oder Autor suchen …": "Search title, text or author…",
-  "Beiträge nach Status filtern": "Filter posts by status",
   "Alle Beiträge": "All posts",
   Entwürfe: "Drafts",
   Veröffentlicht: "Published",
   Beitrag: "Post",
-  "Keine passenden Beiträge": "No matching posts",
-  "Versuchen Sie einen anderen Suchbegriff oder ändern Sie den Statusfilter.":
-    "Try another search term or change the status filter.",
   "Titelbild des Beitrags": "Post cover image",
   "Beitrag ohne Titel": "Untitled post",
   "Datum fehlt": "Date missing",
   Entwurf: "Draft",
   Bearbeiten: "Edit",
-  "Es gibt ungespeicherte Änderungen im Entwurf.": "The draft has unsaved changes.",
   "Beitrag löschen": "Delete post",
   Zurückziehen: "Unpublish",
   "Änderungen veröffentlichen": "Publish changes",
   "Beitrag veröffentlichen": "Publish post",
   "Es gibt ungespeicherte Änderungen. ": "You have unsaved changes. ",
-  "Entwurf gespeichert. ": "Draft saved. ",
-  "„Veröffentlichen“ gibt nur diesen Beitrag frei.": "Publish makes this post public.",
-  "Der Inhaber gibt den Beitrag frei.": "The owner can publish this post.",
-  "Der Blog ist im aktuellen Entwurf ausgeblendet.": "The blog is hidden in the current draft.",
-  "Beitrag bearbeiten": "Edit post",
-  Beitragsaufbau: "Post structure",
-  "Titel, Bild & Angaben": "Title, image & details",
-  "Beitragsabschnitt ausblenden": "Hide post section",
-  "Beitragsabschnitt einblenden": "Show post section",
-  "Beitragsabschnitt nach oben verschieben": "Move post section up",
-  "Beitragsabschnitt nach unten verschieben": "Move post section down",
   "Inhalt hinzufügen": "Add content",
-  "Suchmaschinen & Vorschau": "Search & preview",
-  "Live-Vorschau des Beitrags": "Live post preview",
-  "Gestaltung der Beitragsvorschau": "Post preview design",
-  "1 · Klarer Blick": "1 · Clear view",
-  "2 · Neue Perspektive": "2 · New perspective",
-  "3 · Klare Haltung": "3 · Confident",
-  "4 · Schwarz": "4 · Black",
-  Vorschaugröße: "Preview size",
   "Desktop-Vorschau": "Desktop preview",
   "Smartphone-Vorschau": "Mobile preview",
-  Beitragsfelder: "Post fields",
   Angaben: "Details",
   Inhalt: "Content",
-  "Inhalt auswählen": "Choose content",
-  "Wählen Sie einen Abschnitt oder ergänzen Sie einen neuen aus der Bibliothek.":
-    "Select a section or add a new one from the library.",
   Beitragsangaben: "Post details",
   Beitragstitel: "Post title",
-  "Titel Ihres Beitrags": "Title of your post",
   Beitragsadresse: "Post URL",
-  beitragsadresse: "post-address",
   Kurzbeschreibung: "Short description",
-  "Dieser Text erscheint in der Beitragsübersicht und unter dem Titel.":
-    "This text appears in the blog index and under the post title.",
   "Autorin oder Autor": "Author",
-  Beitragsdatum: "Post date",
-  "Angezeigtes Datum. Öffentlich wird der Beitrag erst über Veröffentlichen.":
-    "The displayed date. Select Publish to make the post public.",
   Titelbild: "Cover image",
   "Zuletzt bearbeitet:": "Last edited",
-  "Suche & Teilen": "Search & sharing",
   "SEO-Titel": "SEO title",
   "Leer lassen, um den Beitragstitel zu verwenden.": "Leave blank to use the post title.",
   "SEO-Beschreibung": "SEO description",
@@ -602,56 +330,23 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Eigenes Vorschaubild entfernen": "Remove custom preview image",
   "Ohne eigenes Vorschaubild wird das Titelbild des Beitrags verwendet.":
     "The post cover is used as the default preview image.",
-  "Ihre Beschreibung erscheint hier.": "Your description appears here.",
-  "Inhalt entfernen?": "Remove content?",
-  "Inhalt entfernen": "Remove content",
   "Dieser Abschnitt": "This section",
-  "“ wird aus dem Beitrag entfernt. Die Änderung bleibt bis zur Veröffentlichung im Entwurf.":
-    "” will be removed from the post. The change stays in the draft until publication.",
-  "Inhalt zum Beitrag hinzufügen": "Add content to the post",
   "Beitrag löschen?": "Delete post?",
-  "Beitrag zurückziehen?": "Unpublish post?",
-  "Veröffentlichung zurückziehen": "Unpublish",
-  "„{0}“ wird aus dem Entwurf und von der öffentlichen Website entfernt.":
-    "“{0}” will be removed from the draft and the public website.",
-  "„{0}“ wird von der öffentlichen Website genommen und bleibt als Entwurf zur weiteren Bearbeitung erhalten.":
-    "“{0}” will be removed from the public site and kept as a draft for further editing.",
-  "Originalgetreue PDF-Vorschau": "Full PDF preview",
-  "Vorschau wird aktualisiert …": "Updating preview…",
-  "PDF-Vorschau herunterladen": "Download PDF preview",
-  "Ihre Vorschau wird vorbereitet.": "Preparing your preview.",
-  "PDF-Vorschau, Seite {0} von {1}": "PDF preview, page {0} of {1}",
-  "Vorherige PDF-Seite": "Previous PDF page",
   Seite: "Page",
   von: "of",
-  "Nächste PDF-Seite": "Next PDF page",
   Vorlagen: "Templates",
-  "Ihre Vorlagen werden geladen …": "Loading your templates…",
   "E-Mail-Vorschau": "Email preview",
-  "Wird aktualisiert …": "Updating…",
-  "Beispieldaten · kein Versand": "Sample data · Preview only",
   "Gestaltete E-Mail-Vorschau": "Styled email preview",
-  "Logo, Belege und automatische E-Mails. Direkt mit Vorschau.":
-    "Customise your logo, receipts and automated emails with a live preview.",
-  "Vorlagen speichern": "Save templates",
-  Vorlagenbereiche: "Template sections",
-  "Nachricht auswählen": "Choose message",
   Vorschau: "Preview",
-  "Ihre Gestaltung": "Your design",
   Markenname: "Brand name",
   "Aktuelles Logo": "Current logo",
   "Logo hochladen": "Upload logo",
   "Logo entfernen": "Remove logo",
-  "PNG, JPEG oder WebP · bis 2 MB. Wird vor Verwendung sicher aufbereitet.":
-    "PNG, JPEG or WebP · Up to 2 MB. The file is processed before use.",
-  "Klar & großzügig": "Clean & spacious",
   Klassisch: "Classic",
   Kompakt: "Compact",
   "Schrift der PDFs": "PDF typeface",
   Abschlusstext: "Closing text",
   "Zusätzliche Fußzeile": "Additional footer",
-  "Die Anbieterangaben werden zusätzlich eingefügt.": "Your legal details are also included.",
-  "Weitere Gestaltung": "More design options",
   Papierfarbe: "Paper colour",
   "E-Mail-Hintergrund": "Email background",
   Logobreite: "Logo width",
@@ -661,25 +356,15 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Betreff: "Subject",
   Nachricht: "Message",
   "Platzhalter verwenden": "Use placeholders",
-  "Werte werden erst beim Versand sicher eingesetzt.": "Placeholder values are filled in when the email is sent.",
-  "Logo und Farben stammen aus „Dokumente“. Versandzugang und Empfänger bleiben in den E-Mail-Einstellungen.":
-    "The logo and colours come from Documents. Manage sender credentials and recipients in Email delivery.",
-  "Rechtlicher Absender": "Legal sender",
-  "Der Markenname und der rechtliche Anbieter können unterschiedlich sein.":
-    "The brand name and legal organisation name can differ.",
   "Vollständiger Anbietername": "Full legal name",
   "Vollständige Anschrift": "Full address",
   "E-Mail-Adresse": "Email address",
   "USt-IdNr. oder Steuernummer": "VAT ID or tax number",
-  "Optional, etwa wenn bereits online bezahlt wird.": "Optional, for example if payments are already taken online.",
   Steuerprofil: "Tax profile",
-  Umsatzsteuerpflichtig: "Subject to VAT",
-  "Kleinunternehmen · keine Umsatzsteuer": "Small business · VAT exempt",
   "Für neue bezahlte Shop-Bestellungen Rechnungen erstellen": "Create invoices for new paid orders",
   "Benötigt vollständigen Anbieter, Rechnungsadresse und ausdrücklich gewählte Steuerregeln. Ältere Bestellbelege bleiben erhalten.":
     "Requires full legal details, a billing address and selected tax rules. Previous order receipts are retained.",
   "Ungespeicherte Änderungen": "Unsaved changes",
-  "Gespeicherter Stand": "Saved version",
   "Werkzeug dieses Eintrags": "Tool for this item",
   "Der Post-Planer bringt eigene Beispieldaten mit. Andere Werkzeuge können einen vorhandenen Eintrag dieses Abschnitts als Vorlage verwenden.":
     "Post Planner includes sample data. Other tools can use an existing item from this section as a template.",
@@ -708,7 +393,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Symbole: "Icons",
   "Kein passendes Symbol": "No matching icon",
   "Versuchen Sie einen anderen Begriff oder wählen Sie „Alle“.": "Try a different term or select All.",
-  "Symbol ändern": "Change icon",
   "Produkt aus dem Sortiment": "Product from the catalogue",
   "Inaktive Produkte bleiben als Entwurf wählbar. Öffentlich erscheinen nur aktive veröffentlichte Produkte.":
     "You can select inactive products in the draft. The public site displays active, published products.",
@@ -730,8 +414,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Produkte, Preise, Bilder und Verfügbarkeit bearbeiten Sie im Shop-Bereich. Dieser Abschnitt bestimmt ihre Darstellung auf der Seite.":
     "Edit products, prices, images and availability in Shop. This section controls how they appear on the page.",
   "{panel} wird geladen …": "Loading {panel}…",
-  "Der Bereich konnte nicht geladen werden. Bitte die Seite neu laden.":
-    "Could not load this section. Reload the page to try again.",
   "Für diese Auswahl gibt es noch keine Daten.": "There is no data for this selection yet.",
   Unverändert: "Unchanged",
   "{0}{1} Pp.": "{0}{1} pp",
@@ -883,6 +565,8 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "{0} angenommen · {1} Empfänger beim Start": "{0} accepted · {1} recipients when started",
   "Versandstatus laden": "Load delivery status",
   "Versand fortsetzen": "Resume delivery",
+  "Der Mailserver nimmt gerade nichts an. Nächster Versuch: {0}. Prüfen Sie den E-Mail-Versand unter Einstellungen; „Versand fortsetzen“ versucht es sofort.":
+    "The mail server is not accepting messages right now. Next attempt: {0}. Check email delivery under Settings; “Resume delivery” tries again immediately.",
   "Versand angestoßen.": "Delivery started.",
   "Versand stoppen": "Stop delivery",
   "Ausstehende Zustellungen werden übersprungen. Bereits übergebene E-Mails bleiben zugestellt.":
@@ -992,7 +676,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "API-Schlüssel": "API key",
   "Er gehört nicht in öffentliche Chats, Screenshots oder ein Git-Repository. Bei Verlust einen neuen Schlüssel anlegen.":
     "Keep this key private. Generate a new key if you lose it.",
-  "Agent verbinden": "Connect agent",
   "Erlaubte Aufgaben": "Allowed tasks",
   "Schlüssel erstellen": "Create key",
   Gültigkeit: "Validity",
@@ -1088,6 +771,7 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Bild hochgeladen": "Image uploaded",
   "Bildangaben geändert": "Image details updated",
   "Bestellung ausgeliefert": "Order fulfilled",
+  "Offene Bestellung freigegeben": "Open order released",
   "Bestellmail erneut angestoßen": "Order email retried",
   "Assistentenaktion ausgeführt": "Assistant action completed",
   "Freigabelink erstellt": "Approval link created",
@@ -1095,14 +779,9 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Verwenden Sie 3 bis 64 Buchstaben, Zahlen, Punkte, Striche oder Unterstriche.":
     "Use 3 to 64 letters, digits, dots, hyphens or underscores.",
   "Die Daten konnten gerade nicht geladen werden.": "Could not load the data.",
-  "Produkte prüfen": "Review products",
   "E-Mail-Einstellungen öffnen": "Open email settings",
   Bestellungen: "Orders",
   "Produkte und Preise": "Products and prices",
-  "Bestellungen, Auslieferung und Belege an einem Ort.": "Manage orders, fulfilment and receipts in one place.",
-  "Ihre Änderungen gelten nur für dieses lokale Beispiel.": "Changes apply to this local demo.",
-  "Produkte als Entwurf bearbeiten. Bestellungen und private Dateien getrennt verwalten.":
-    "Edit products as drafts and manage orders and private files separately.",
   "Shop-Entwurf speichern": "Save shop draft",
   "Vorschau & veröffentlichen": "Preview & publish",
   "Lokales Shop-Beispiel. Es werden keine Zahlungen ausgelöst, Dateien ausgeliefert oder echten Bestellungen angelegt.":
@@ -1111,82 +790,36 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Der aktuelle Shopstatus konnte nicht geladen werden.": "Could not load the shop status.",
   "Erneut laden": "Reload",
   "Ihr Sortiment": "Your catalogue",
-  "Speichern sichert den Entwurf. Erst die Veröffentlichung ändert Produkte und Preise auf der Website.":
-    "Save to keep the draft. Publish to update products and prices on the website.",
   "Produkt hinzufügen": "Add product",
-  "Bitte prüfen Sie die markierten Angaben bei": "Check the marked details for",
   "einem Produkt": "one product",
   "{0} Produkten": "{0} products",
-  ", bevor Sie den Entwurf speichern.": "before saving the draft.",
   "Ihr erstes Produkt": "Create your first product",
-  "Legen Sie ein Produkt mit Preis, Bild und Beschreibung an. Es bleibt zunächst inaktiv und privat im Entwurf.":
-    "Create a product with a price, image and description. It starts as a private, inactive draft.",
-  "Produkte durchsuchen": "Browse products",
   "Produkt suchen …": "Search products…",
   "Neues Produkt": "New product",
   Inaktiv: "Inactive",
   "Digitaler Download": "Digital download",
   Dienstleistung: "Service",
   Versandprodukt: "Shipped product",
-  "Aktiv im Entwurf": "Active in draft",
   "Angaben prüfen": "Check details",
   Produktadresse: "Product URL",
   "Eindeutig, nur Kleinbuchstaben, Zahlen und Bindestriche, z. B. keramik-becher.":
     "Use a unique address with lowercase letters, numbers and hyphens, such as ceramic-mug.",
-  "Preis in EUR": "Price in euros",
-  "Endpreis inklusive gegebenenfalls enthaltener Steuer. Mindestens 0,50 €.":
-    "Final price including applicable tax. Minimum €0.50.",
-  Produkttyp: "Product type",
   Produktgruppe: "Product group",
   "Ohne Gruppe": "No group",
   Steuerregel: "Tax rule",
   "Die gewählte Steuer ist im Endpreis enthalten.": "The selected tax is included in the final price.",
-  "Unter Steuern können Sie Ihre Preisregeln anlegen.": "Use Taxes to create pricing rules.",
   "Bitte Regel wählen": "Choose a tax rule",
-  "Noch keine Steuerregeln": "No tax rules yet",
   Varianten: "Variants",
   "Durch Komma trennen, z. B. S, M, L. Ohne Varianten leer lassen.":
     "Separate variants with commas, such as S, M, L. Leave blank for a single product.",
-  Gesamtauflage: "Total stock",
-  "Inklusive bereits bestellter Stücke, gemeinsam für alle Varianten. Leer = unbegrenzt.":
-    "Includes units already ordered and applies across variants. Leave blank for unlimited stock.",
   Produktbild: "Product image",
-  "Unbegrenzte Auflage": "Unlimited stock",
-  "{0} von {1} Stück verfügbar": "{0} of {1} units available",
-  "reserviert oder bereits bestellt.": "reserved or already ordered.",
   "Produkt im Shop anbieten": "List product in shop",
-  "Wird erst nach dem Speichern und Veröffentlichen auf der Website wirksam.":
-    "Save and publish for this to take effect on the website.",
-  "Geschützte Download-Datei": "Protected download",
-  "Für dieses Produkt ist noch keine private Datei hinterlegt.": "This product needs a private file.",
-  "Hinterlegt:": "File",
   "Hochgeladen am {0}": "Uploaded on {0}",
   "Datei ersetzen": "Replace file",
   "Datei hochladen": "Upload file",
-  "Der geschützte Dateispeicher fehlt noch. Öffnen Sie „Einrichtung“ und lassen Sie ihn vor dem Upload verbinden.":
-    "Connect private file storage in Setup before uploading.",
-  "Speichern Sie das digitale Produkt zuerst als Entwurf. Danach können Sie die Datei vor der Veröffentlichung hochladen.":
-    "Save the digital product as a draft, then upload the file before publishing.",
-  "ZIP, PDF, PNG, JPG oder WebP bis 4 MB. Der Upload wird sofort privat gespeichert; ein Dateitausch gilt auch für bestehende Download-Zugänge.":
-    "ZIP, PDF, PNG, JPG or WebP up to 4 MB. Uploads are stored privately. A replacement also updates existing downloads.",
-  "Dateispeicher einrichten": "Set up file storage",
   "Upload erneut versuchen": "Retry upload",
   "Die Datei wird geprüft und privat hochgeladen …": "Checking the file and uploading it privately…",
-  "Vor dem Verkaufsstart eine private Datei hinterlegen. Ohne freigegebene Datei kann dieses Produkt nicht bezahlt werden.":
-    "Add and approve a private download before making this product available for payment.",
-  "Produktentwurf speichern": "Save product draft",
-  "Aus Produktentwurf entfernen": "Remove from product draft",
-  "Die Änderung wird erst veröffentlicht. Bestehende Bestellungen bleiben erhalten.":
-    "This change takes effect when published. Existing orders are retained.",
-  "Zahlungsstatus kommt vom Zahlungsanbieter. Auslieferung und E-Mail-Versand haben einen eigenen Status.":
-    "The payment provider supplies payment status. Fulfilment and email delivery have separate statuses.",
-  "Status aktualisieren": "Refresh status",
-  "Bestellungen werden geladen …": "Loading orders…",
-  "Noch keine Bestellungen": "No orders yet",
-  "Sobald eine Bestellung angelegt wurde, sehen Sie hier ihren Zahlungs- und Auslieferungsstatus. Auch bei ausgeschaltetem Verkauf bleiben Bestellungen zugänglich.":
-    "Payment and fulfilment status appear here when an order is placed. You can access existing orders while sales are disabled.",
   "Bestellungen suchen": "Search orders",
-  "Bestellnummer, E-Mail oder Produkt suchen": "Search by order number, email or product",
   "Bestellungen nach Zahlungsstatus filtern": "Filter orders by payment status",
   "Alle Zahlungsstände": "All payment statuses",
   "Zahlung offen": "Awaiting payment",
@@ -1198,135 +831,37 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Passen Sie Suchbegriff oder Zahlungsstatus an.": "Change your search term or payment status filter.",
   Bestellung: "Order",
   Produkte: "Products",
-  "Erstattet:": "Refunded",
-  " · Teilweise Erstattung": " · Partial refund",
-  "· Teilweise Erstattung": "· Partial refund",
-  "Diese Bestelldaten sind nur in der geschützten Verwaltung sichtbar.":
-    "These order details are visible in the private CMS.",
-  "Kontakt & Lieferung": "Contact & delivery",
   "Keine E-Mail-Adresse hinterlegt": "No email address",
-  "Keine Versandanschrift erforderlich oder hinterlegt.": "No shipping address is required or saved.",
   Auslieferung: "Fulfilment",
-  "Als ausgeliefert markiert": "Marked fulfilled",
-  "Noch nicht als ausgeliefert markiert": "Awaiting fulfilment",
-  "Sendungsverfolgung oder Lieferhinweis (optional)": "Tracking link or delivery note (optional)",
-  "Wird mit „Als ausgeliefert markieren“ gespeichert.": "Saved when you mark the order fulfilled.",
-  "Als ausgeliefert markieren": "Mark fulfilled",
-  "Beleg & Bestellmail": "Receipt & order email",
   "Beleg als PDF": "PDF receipt",
   "Versandstatus prüfen": "Check delivery status",
   "Bestellmail erneut versuchen": "Retry order email",
   "Weitere Bestellungen anzeigen": "Show more orders",
-  "Den Shop vorbereiten": "Prepare the shop",
-  "Produkte, Zahlungsanbindung und Auslieferung prüfen, bevor Sie neue Verkäufe freigeben.":
-    "Review products, payment setup and fulfilment before enabling sales.",
   "Neue Verkäufe auf der Website aktivieren": "Enable new sales on the website",
   "Als Entwurf speichern und anschließend die Website veröffentlichen. Eine eingerichtete Zahlungsanbindung ist zusätzlich erforderlich. Bestellungen bleiben auch nach dem Ausschalten verwaltbar.":
     "Save the draft and publish the website. Sales also require a configured payment provider. You can still manage orders when sales are disabled.",
-  "Neue Verkäufe sind im veröffentlichten Website-Stand aktiviert.": "New sales are enabled on the published website.",
-  "Neue Verkäufe sind im veröffentlichten Website-Stand ausgeschaltet.":
-    "New sales are disabled on the published website.",
-  "Ihre aktuellen Änderungen sind noch nicht gespeichert.": "Your changes are unsaved.",
-  "Vor dem Verkaufsstart prüfen": "Review before enabling sales",
-  "Voraussetzungen eingerichtet": "Requirements configured",
-  "Optional: Bestellmails und PayPal": "Optional · Order emails and PayPal",
-  "Einrichtungsstand wird geladen …": "Loading setup status…",
-  "Zahlungen über Stripe Checkout": "Payments with Stripe Checkout",
-  "Kartenzahlung und optional PayPal laufen über das eigene Stripe-Konto. Zahlungsdaten werden auf der gehosteten Stripe-Kasse eingegeben. Die serverseitige Einrichtung übernimmt Ihr technischer Ansprechpartner; Zugangsschlüssel gehören nicht in Website-Inhalte.":
-    "Card payments and optional PayPal use your Stripe account. Customers enter payment details in Stripe Checkout. Your technical contact handles server setup and stores credentials separately from website content.",
-  "„Eingerichtet“ bestätigt die vorhandene Konfiguration. Freigabe des Händlerkontos und Zahlungsarten müssen vor dem Verkaufsstart beim Anbieter geprüft werden.":
-    "Configured confirms that settings are present. Check your merchant account and payment methods with the provider before enabling sales.",
-  "Shop-Seiten und Warenkorb": "Shop pages and basket",
-  "Produktübersicht: {0}": "Product catalogue · {0}",
-  "Eine Produktübersicht fehlt noch.": "A product catalogue page is needed.",
-  "Warenkorb: {0}": "Basket · {0}",
-  "Eine Warenkorbseite fehlt noch.": "A basket page is needed.",
-  "Vorhandene Seiten bleiben erhalten. Fehlende Shop-Seiten und ihre Menülinks lassen sich im aktuellen Entwurf vorbereiten. Prüfen Sie anschließend Vorschau und Navigation, speichern Sie den Entwurf und veröffentlichen Sie die Website.":
-    "Prepare missing shop pages and their menu links in the current draft. Review the preview and navigation, then save and publish. Existing pages are retained.",
-  "Shop-Seiten im Entwurf vorbereiten": "Prepare shop pages in draft",
-  "Seitenvorschau öffnen": "Open page preview",
   Versand: "Shipping",
-  "Liefergebiete verwalten": "Manage delivery areas",
-  "Versandkosten gelten nur für Versandprodukte. Lieferländer, Preise und Freigrenzen verwalten Sie unter „Versand“. Ohne eigene Liefergebiete gilt die bisherige Pauschale.":
-    "Shipping charges apply to shipped products. Manage countries, rates and free-shipping thresholds under Shipping. The default flat rate applies until delivery areas are set.",
-  "Versandkosten in EUR": "Shipping cost in euros",
   "Bitte gültige Beträge verwenden. Versandkosten: 0 bis 1.000 €.": "Enter a shipping cost between €0 and €1,000.",
   "0 = kostenloser Versand.": "Use 0 for free shipping.",
-  "Kostenloser Versand ab EUR": "Free shipping from (EUR)",
-  "Optional. Leer lassen, um diese Schwelle auszuschalten.": "Optional. Leave blank to disable the threshold.",
-  "Dateien und Bestellmails": "Files and order emails",
-  "Digitale Produkte zuerst als Entwurf speichern, dann die geschützte Datei beim Produkt hochladen. Die Datei bleibt privat. Erst die bestätigte Zahlung gibt den persönlichen Download-Zugang frei.":
-    "Save digital products as drafts and upload the protected file. The file stays private. A confirmed payment grants personal download access.",
-  "Für Bestellmails muss der eigene E-Mail-Versand eingerichtet sein. Eine gespeicherte Bestellung bleibt auch bei fehlgeschlagenem Versand erhalten.":
-    "Set up email delivery for order emails. Orders stay saved if email delivery fails.",
-  "Produkte, Downloads oder Leistungen auf Ihrer Website anbieten. Die Gestaltung Ihrer Website bleibt erhalten.":
-    "Offer products, downloads or services within your current website design.",
-  "Shop vorbereiten": "Prepare shop",
-  "Ein eigenes Sortiment mit Stripe Checkout und optional PayPal über Stripe. Produkte und Bestellungen verwalten Sie im Shop-Bereich.":
-    "Use Stripe Checkout with optional PayPal through Stripe. Manage products and orders in Shop.",
-  "Speichern Sie den Entwurf und veröffentlichen Sie die Website. Die eigene Zahlungsanbindung muss zusätzlich serverseitig eingerichtet und geprüft sein.":
-    "Save the draft and publish the website. Configure and test your payment connection on the server.",
   "Zielgruppe für den Verkauf": "Sales audience",
   "Für Verbrauchershops erscheint „Vertrag widerrufen“ im Fußbereich. Testen Sie die Eingangsbestätigung vor dem Start.":
     "Consumer shops display a Cancel contract link in the footer. Test the confirmation email before launch.",
   "Bitte wählen": "Select an option",
   "Verbraucher (B2C)": "Consumers (B2C)",
   "Geschäftskunden (B2B)": "Business customers (B2B)",
-  "Das Ausschalten entfernt keine Produkte oder Bestellungen. Im Shop bleiben Einrichtung und bisherige Bestellungen erreichbar.":
-    "Shop setup, products and existing orders remain available when sales are disabled.",
-  "Shop einrichten und verwalten": "Set up and manage shop",
   Produktgruppen: "Product groups",
   Steuerregeln: "Tax rules",
   Liefergebiete: "Delivery areas",
-  "Ordnen Sie Ihr Sortiment. Kunden können die Gruppen im Shop auswählen.":
-    "Organise your catalogue into groups that customers can select in the shop.",
-  "Wählen Sie pro Produkt eine klare Preisregel. Alle Shop-Preise sind Endpreise.":
-    "Assign a clear tax rule to each product. Shop prices include applicable tax.",
-  "Länder, Versandkosten und Versandfreigrenzen direkt hier verwalten.":
-    "Manage delivery countries, shipping rates and free-shipping thresholds here.",
   "Gruppe anlegen": "Add group",
-  "Regel anlegen": "Add rule",
-  "Liefergebiet anlegen": "Add delivery area",
-  "Noch vervollständigen:": "Needs attention",
-  "Produktgruppe auswählen": "Choose product group",
-  "Steuerregel auswählen": "Choose tax rule",
-  "Liefergebiet auswählen": "Choose delivery area",
   "Ohne Namen": "Untitled",
   "{0} Produkte": "{0} products",
-  "Länder auswählen": "Choose countries",
-  "Mehr Übersicht im Sortiment.": "Organise your catalogue",
-  "Steuern bewusst festlegen.": "Define tax rules",
-  "Passende Liefergebiete anlegen.": "Add delivery areas",
-  "Eine Regel enthält einen Namen, den gewählten Steuersatz und bei Bedarf einen Hinweis. Sobald Regeln eingerichtet sind, braucht jedes aktive Produkt eine Auswahl.":
-    "A rule includes a name, a tax rate and an optional note. Once rules are configured, assign one to each active product.",
-  "Zum Beispiel Deutschland mit einer Versandpauschale und ein weiteres Gebiet für Österreich und die Schweiz. Regeln gelten erst nach Speichern und Veröffentlichen.":
-    "For example, add a flat rate for Germany and another area for Austria and Switzerland. Rules take effect after saving and publishing.",
   "Legen Sie zum Beispiel Merch, Downloads und persönliche Leistungen als Gruppen an.":
     "For example, add groups for merchandise, downloads and services.",
-  "Name der Produktgruppe": "Product group name",
-  "Optional. Hilft bei der Einordnung des Sortiments.": "Optional. Helps customers understand the catalogue.",
-  "Leere Gruppe entfernen": "Remove empty group",
-  "Ordnen Sie die Produkte zuerst einer anderen Gruppe zu.": "Move the products to another group first.",
-  "Name der Steuerregel": "Tax rule name",
-  "Umsatzsteuer in Prozent": "VAT percentage",
-  "Der Satz ist im Endpreis enthalten, er wird nicht aufgeschlagen.": "The rate is included in the final price.",
-  Steuerhinweis: "Tax note",
   "Optional, zum Beispiel die für Ihr Unternehmen zutreffende Steuerbefreiung.":
     "Optional, for example a VAT exemption that applies to your business.",
-  "Diese feste Regel wird den ausgewählten Produkten zugeordnet. Eine automatische länderabhängige Steuerbestimmung ist damit nicht aktiviert.":
-    "This fixed rule applies to selected products. Configure any country-specific tax rules separately.",
-  "Ungenutzte Regel entfernen": "Remove unused rule",
-  "Name des Liefergebiets": "Delivery area name",
   "Land hinzufügen": "Add country",
   "Jedes Land gehört zu höchstens einem aktiven Gebiet.": "Each country can belong to one active delivery area.",
-  "Land auswählen": "Choose country",
-  "Kostenlos ab EUR": "Free shipping from (EUR)",
-  "Optional. Leer = keine Versandfreigrenze.": "Optional. Leave blank to disable free shipping.",
-  "Steuerregel für Versandkosten": "Tax rule for shipping",
   "Steuerregel wählen": "Choose tax rule",
-  "Liefergebiet anbieten": "Offer delivery to this area",
-  "Das Lieferland wird vor der Kasse gewählt. Die Kasse lässt anschließend ausschließlich dieses Land zu. Bereits begonnene Bestellungen behalten ihren bestätigten Preis.":
-    "The customer chooses a country before checkout. Checkout then accepts that country only. Orders in progress retain their confirmed price.",
   "Liefergebiet entfernen": "Remove delivery area",
   "Post-Planer wird geöffnet …": "Opening Post Planner…",
   "Planungen laden …": "Loading scheduled posts…",
@@ -1350,7 +885,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "Use a public audio file path on this website, such as /assets/sample.mp3.",
   "Eigener MP4- oder WebM-Dateipfad dieser Website, zum Beispiel /assets/clip.mp4. Kein Plattform-Link.":
     "Use an MP4 or WebM file path on this website, such as /assets/clip.mp4.",
-  "Zeichenfläche wird geladen …": "Loading canvas…",
   "Ihre Entwürfe konnten gerade nicht geladen werden.": "Could not load your drafts.",
   "Social-Studio wird geöffnet …": "Opening Social Studio…",
   "Assistent schließen": "Close assistant",
@@ -1419,37 +953,14 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Vorschau nicht verfügbar": "Preview unavailable",
   "Design-Zeichenfläche. Objekte können auch über Ebenen und numerische Eigenschaften bearbeitet werden.":
     "Design canvas. Edit objects through layers or numeric properties.",
-  "Freiraum für Caption und Video-Controls · Richtwert": "Safe area for caption and video controls · Approximate",
   Sicherheitsabstand: "Safe area",
-  "Wählen Sie das Medium erneut aus Ihrer Mediathek.": "Select the file again from your media library.",
   "Fertigen Beitrag hochladen": "Upload finished post",
-  "Gespeicherte Caption und Termine bleiben erhalten. Die neue Datei braucht anschließend eine neue Freigabe.":
-    "The saved caption and schedule are retained. Approve the new file after replacing it.",
-  "Eine fertige Bilddatei oder ein kurzes Reel wird als privater Entwurf gespeichert. Es wird nichts gesendet.":
-    "Save a finished image or short reel as a private draft.",
-  "Anfrage abbrechen": "Cancel request",
-  "Datei prüfen und ersetzen": "Check and replace file",
-  "Prüfen und als Entwurf speichern": "Check and save as draft",
-  "JPEG oder PNG: 4:5, quadratisch bis 1,91:1. Reel: H.264-MP4, 9:16, 3–90 Sekunden.":
-    "JPEG or PNG from 4:5 through square to 1.91:1. Reel in H.264 MP4, 9:16, 3–90 seconds.",
-  "Maximal 4 MB pro Datei.": "Up to 4 MB per file.",
-  "Bilder werden als JPEG vorbereitet, ohne Zuschnitt. Eine fertige Videodatei wird nicht neu komprimiert.":
-    "Images are prepared as JPEGs at their original crop. Finished video files retain their encoding.",
   "Andere Datei wählen": "Choose another file",
-  "Datei vom Gerät auswählen": "Choose file from device",
-  "JPEG · PNG · MP4 · bis 4 MB": "JPEG · PNG · MP4 · Up to 4 MB",
   "Fertigen Beitrag auswählen": "Choose finished post",
-  "MB · wird erst nach Serverprüfung übernommen": "MB · Added after server validation",
-  "Ausgewählte Datei vor der Prüfung": "Selected file before validation",
   "Titel im Planer": "Planner title",
-  "Hilft Ihnen, den Beitrag später wiederzufinden. Der Titel ist kein Instagram-Text.":
-    "Helps you find the post later. This title appears only in the planner.",
   "Zum Beispiel: Neues Angebot im November": "e.g. New offer in November",
-  "Datei hochladen, prüfen und geschützt speichern …": "Uploading, checking and saving privately…",
-  "Sie veröffentlichen diesen Beitrag selbst": "You publish this post yourself",
   Manuell: "Manual",
   Beitragskalender: "Post calendar",
-  "Beiträge nach Bearbeitungsstand": "Posts by status",
   "Kanal verbinden": "Connect channel",
   "Vorheriger Monat": "Previous month",
   "Vorherige Woche": "Previous week",
@@ -1460,70 +971,35 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Woche: "Week",
   Monat: "Month",
   Beitragsliste: "Post list",
-  "Filter und Zeitzone": "Filters and time zone",
-  "Kalender exportieren": "Export calendar",
-  "Auswahl exportieren": "Export selection",
-  "Tabelle · CSV": "Table · CSV",
-  "Kalender · ICS": "Calendar · ICS",
-  "Übersicht · Text": "Summary · Text",
   "Beiträge durchsuchen": "Browse posts",
-  "Beiträge suchen …": "Search posts…",
   "Suche löschen": "Clear search",
-  "Marke filtern": "Filter by brand",
   "Alle Marken": "All brands",
-  "Kanal filtern": "Filter by channel",
   "Alle Kanäle": "All channels",
-  "Zeitzone des Kalenders": "Calendar time zone",
   "Ohne Termin": "Unscheduled",
-  "Keine passenden Beiträge.": "No matching posts.",
   "Platz für Ihre nächste Idee.": "Room for your next idea",
-  "Passen Sie die Suche oder Filter an.": "Adjust your search or filters.",
-  "Planen Sie einen Beitrag aus dem Studio, laden Sie eine Datei hoch oder halten Sie eine Textidee fest.":
-    "Schedule a studio post, upload a file or capture an idea.",
   "Filter zurücksetzen": "Reset filters",
   "Beitrag planen": "Schedule post",
-  "Beitrag für diesen Tag planen": "Schedule post for this day",
-  "Noch kein Beitrag für diesen Tag.": "No posts for this day yet.",
-  "Ideen ohne Termin": "Unscheduled ideas",
-  "Bereit, wenn Sie es sind.": "Schedule when ready.",
-  "Erledigte & abgebrochene Beiträge ohne Termin": "Completed and cancelled posts without a date",
   "Zeiten in": "Times in",
   "Eigene Farbe": "Custom colour",
   "{0}: eigene Farbe": "{0} · Custom colour",
   "{0}: transparent": "{0} · Transparent",
   "{0} Ebenen": "{0} layers",
   Eigenschaften: "Properties",
-  "Slide gestalten": "Design slide",
   Form: "Shape",
-  "Hintergrund & Ablauf": "Background & timing",
-  Ebenenname: "Layer name",
-  "Position & Größe": "Position & size",
   Breite: "Width",
   Höhe: "Height",
   "Drehung °": "Rotation °",
   "Deckkraft %": "Opacity %",
   Ausrichten: "Align",
-  "Links ausrichten": "Align left",
-  "Horizontal zentrieren": "Centre horizontally",
-  "Rechts ausrichten": "Align right",
-  "Vertikal zentrieren": "Centre vertically",
   Größe: "Size",
   Schnitt: "Weight",
   Zeilenabstand: "Line spacing",
-  Zeichenabstand: "Letter spacing",
-  "Text linksbündig": "Align text left",
-  "Text zentriert": "Centre text",
-  "Text rechtsbündig": "Align text right",
   Kursiv: "Italic",
   Unterstrichen: "Underline",
   Bildausschnitt: "Image crop",
   "Fläche füllen": "Fill frame",
   "Ganzes Bild": "Fit image",
-  "Ausschnitt horizontal": "Horizontal crop",
-  "Ausschnitt vertikal": "Vertical crop",
-  "Logo-Ansicht": "Logo variant",
   Wortmarke: "Wordmark",
-  "Bildmarke / Initialen": "Symbol / initials",
   Füllung: "Fill",
   Farbe: "Colour",
   Eckenradius: "Corner radius",
@@ -1533,33 +1009,13 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Keiner: "None",
   "Zweite Farbe": "Second colour",
   Schatten: "Shadow",
-  "Startpunkt im Video (Sek.)": "Video start (sec)",
-  "Die Slide-Dauer bestimmt, wie lange der Ausschnitt zu sehen ist.":
-    "The slide duration sets how long the clip is visible.",
   Bewegung: "Motion",
-  "Bildschwenks bewegen einen langen oder breiten Screenshot im festen Rahmen. Sie nutzen „Fläche füllen“. Die Standbild-Vorschau zeigt den Start.":
-    "Pan a tall or wide screenshot inside a fixed frame with Fill frame. The still preview shows the starting position.",
-  "Dauer (ms)": "Duration (ms)",
   "Ganz nach vorne": "Bring to front",
   "Ganz nach hinten": "Send to back",
-  "Ebenen duplizieren": "Duplicate layers",
-  "Ebenen entsperren": "Unlock layers",
-  "Ebenen sperren": "Lock layers",
-  "Ebenen löschen": "Delete layers",
-  "Ebenen einblenden": "Show layers",
-  "Ebenen ausblenden": "Hide layers",
-  "Name der Slide": "Slide name",
-  "Klicken Sie auf eine Ebene oder wählen Sie sie im Ebenen-Panel aus. Position, Größe und Drehung lassen sich auch hier eingeben.":
-    "Select a layer on the canvas or in the Layers panel to enter its position, size and rotation.",
-  "Slide & Übergang": "Slide & transition",
-  "Slide-Dauer (Sekunden)": "Slide duration (seconds)",
-  "Übergang zur nächsten Slide": "Transition to next slide",
-  "Übergang (ms)": "Transition (ms)",
   "Social-Arbeitsbereich": "Social workspace",
   Planer: "Planner",
   "Social-Kanäle verbinden": "Connect social channels",
   Kanäle: "Channels",
-  "Schritt für Schritt · mit Bildern erklärt": "Illustrated setup guide",
   "Vereinfachte Beispielansicht ohne echte Zugangsdaten": "Simplified example with sample data",
   Beispielansicht: "Example view",
   "Anbieter → Ihr CMS": "Provider → Your CMS",
@@ -1582,7 +1038,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Konfigurations-ID": "Configuration ID",
   "Im geschützten Formular speichern": "Save in the protected form",
   "Ihr Konto. Ihre Freigabe.": "Approve access to your account",
-  "Business-Portfolio · Ihr Unternehmen": "Business portfolio · Your organisation",
   "Ihr Profil auswählen": "Select your profile",
   "Im CMS verbinden und prüfen": "Connect and verify in the CMS",
   "Ein Inhalt. Ein Termin.": "One post and its schedule",
@@ -1593,7 +1048,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Nach Freigabe: Geplant": "Scheduled after approval",
   "Inhalt prüfen und freigeben": "Review and approve the post",
   Schritt: "Step",
-  "von 5 ·": "of 5 ·",
   "Daran erkennen Sie den fertigen Schritt:": "How to confirm this step is complete",
   öffnen: "open",
   "Die Grafik erklärt den Ablauf. Die tatsächlichen Eingaben und Statusmeldungen finden Sie im Formular darunter. Anbieter können ihre Menüs ändern.":
@@ -1601,9 +1055,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Zurück: "Back",
   Weiter: "Next",
   "Kanäle verbinden": "Connect channels",
-  "Wählen Sie Ihren Kanal. Wir führen Sie durch die Einrichtung. Beiträge können Sie auch ohne Verbindung planen.":
-    "Choose a channel to follow its setup guide. You can plan posts before connecting.",
-  "Kanaleinrichtung schließen": "Close channel setup",
   "Kontoverbindungen richtet die Inhaberin oder der Inhaber ein. Ihre manuelle Planung bleibt verfügbar.":
     "The owner connects accounts. Manual planning remains available.",
   Kanal: "Channel",
@@ -1630,8 +1081,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "App-Einstellungen bearbeiten": "Edit app settings",
   "App-Daten hinterlegen": "Add app details",
   "Instagram-Anmeldung": "Instagram sign-in",
-  "Unified Login · neue Meta-Apps": "Unified Login · New Meta apps",
-  "Bisheriger Instagram-Login · bestehende Apps": "Instagram Login · Existing apps",
   "Wählen Sie den Weg, den Ihr Meta-Dashboard anbietet. Bestehende Verbindungen werden nicht automatisch umgestellt.":
     "Choose the method shown in your Meta dashboard. Existing connections keep their current method.",
   "In Facebook Login for Business eine Konfiguration mit Instagram-Konten, Systemnutzer-Token und den oben genannten Rechten anlegen. Die ID dieser Konfiguration hier eintragen.":
@@ -1706,81 +1155,30 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Manuell planen und exportieren funktioniert bereits.": "Manual planning and export are available now.",
   "App gespeichert, Anmeldung offen und Konto verbunden sind unterschiedliche Zustände. Erst Identität und Zielprüfung bestätigen die Verbindung.":
     "After saving the app and signing in, verify the account and destination to complete the connection.",
-  "Designs verwalten": "Manage designs",
-  "Meine Designs": "My designs",
   "Neues Design": "New design",
-  "Name des Entwurfs": "Draft name",
   Ungespeichert: "Unsaved",
   Gespeichert: "Saved",
   "Rückgängig (Strg+Z)": "Undo (Ctrl+Z)",
-  "Wiederholen (Strg+Umschalt+Z)": "Redo (Ctrl+Shift+Z)",
-  "Design bei Bedarf speichern und danach einen Termin planen": "Save the design before scheduling a date",
   Planen: "Schedule",
   "Vollbild schließen": "Exit full screen",
   "Vollbild öffnen": "Enter full screen",
   "Meldung schließen": "Dismiss message",
-  "Ihr lokaler Entwurf ist unverändert. Laden Sie den gespeicherten Stand oder sichern Sie Ihre Änderungen als neue Kopie.":
-    "Your local draft is intact. Load the saved version or keep your changes as a new copy.",
-  "Als neue Kopie behalten": "Keep as new copy",
-  "Design-Werkzeuge": "Design tools",
-  "Panel schließen": "Close panel",
-  "Werkzeug-Panel schließen": "Close tools panel",
   "Designs suchen": "Search designs",
-  "Vorlagen suchen": "Search templates",
   "Suchen …": "Search…",
-  "Art filtern": "Filter by type",
-  "Posts & Reels": "Posts & reels",
-  "Gespeicherte Designs dieser Website.": "Saved designs for this website.",
-  "Neutrale Startpunkte. Ersetzen Sie Texte und Platzhalter durch Ihre eigenen Inhalte.":
-    "Neutral starting points. Replace the sample copy and images with your own content.",
   "{0} s Reel": "{0} s reel",
-  "· Vorlage": "· Template",
   "Keine Treffer": "No matches",
-  "Noch keine gespeicherten Designs": "No saved designs yet",
-  "Ändern Sie Suchbegriff oder Filter.": "Change the search term or filter.",
-  "Über „Neues Design“ starten und anschließend speichern.": "Select New design, then save your draft.",
-  "Projekt importieren": "Import project",
-  "Worte mit Wirkung": "Typography",
-  "16 selbst gehostete Schriften": "16 self-hosted typefaces",
-  "Überschrift hinzufügen": "Add heading",
   Zwischenüberschrift: "Add subheading",
-  "Fließtext hinzufügen": "Add body copy",
-  "Text auswählen, rechts bearbeiten. Mit gedrückter Umschalttaste mehrere Ebenen auswählen.":
-    "Select text and edit it in the inspector. Hold Shift to select multiple layers.",
-  "Schriften entdecken": "Browse typefaces",
-  "Formen & Artworks": "Shapes & artwork",
-  "Frei skalierbar und einfärbbar": "Scale and recolour freely",
   "Eigene Medien": "Your media",
-  "Bilder und Videos dieser Website": "Images and videos from this website",
   "Bild hochladen": "Upload image",
   "Video hochladen": "Upload video",
   "Video wird geprüft …": "Checking video…",
   "Bilder als JPEG, PNG oder WebP. Videos als MP4 oder WebM bis 60 MB und 90 Sekunden.":
     "Images in JPEG, PNG or WebP. Videos in MP4 or WebM, up to 60 MB and 90 seconds.",
-  "Platz für Ihre Bilder": "Your images will appear here",
-  "Laden Sie ein eigenes Bild hoch oder ergänzen Sie Bilder in der Website-Mediathek.":
-    "Upload an image or add images to the website media library.",
-  "Ihr Markenprofil": "Your brand profile",
-  "Gehört zu diesem Entwurf": "Applies to this draft",
   "Vollständige Adresse mit https:// oder leer lassen.": "Enter the full HTTPS URL or leave blank.",
-  "Überschrift-Schrift": "Heading typeface",
-  "Text-Schrift": "Body typeface",
-  "Eigenes Logo": "Custom logo",
-  "Ausgewähltes Logo": "Selected logo",
-  "Ohne Bild verwenden Logos den Namen oder die Initialen Ihres Markenprofils.":
-    "With an empty image field, the logo uses your brand name or initials.",
   "Aus vorhandenen Bildern wählen": "Choose from existing images",
-  "Wortmarke einfügen": "Insert wordmark",
-  Bildmarke: "Brand symbol",
-  "Als Standardprofil speichern": "Save as default profile",
-  "Der Standard gilt für neue Designs und Vorlagen. Bereits gespeicherte Entwürfe behalten ihr eigenes Profil. Bestehende Texte und Farben ändern Sie gezielt im Design.":
-    "The default applies to new designs and templates. Saved drafts keep their own profiles. Edit existing copy and colours in the design.",
-  "Standardprofil in diesen Entwurf übernehmen": "Apply default profile to this draft",
   Ebenen: "Layers",
-  "/ 100 · vorne nach hinten": "/ 100 · Front to back",
   Gruppieren: "Group",
   "Gruppierung lösen": "Ungroup",
-  "Horizontal gleichmäßig verteilen": "Distribute horizontally",
   Ebene: "Layer",
   Gruppe: "Group",
   "Einblenden: {0}": "Show {0}",
@@ -1789,74 +1187,21 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Sperren: {0}": "Lock {0}",
   "Nach vorne: {0}": "Move {0} forward",
   "Nach hinten: {0}": "Move {0} backward",
-  "Text zum Post": "Post copy",
-  "Wird als Caption-Datei mit exportiert": "Included as a caption file",
-  "/ 2.200 Zeichen": "/ 2,200 characters",
   Kopieren: "Copy",
   Stichworte: "Tags",
-  "Mit Kommas trennen. Nur zur Suche in Ihren Entwürfen.": "Separate with commas. Used to search drafts.",
-  "Das Studio veröffentlicht nichts auf Social Media. Prüfen Sie Text, Bildrechte und Links vor dem Posten.":
-    "Review copy, image rights and links before publishing through your channel.",
   "Design bearbeiten": "Edit design",
-  "Design-Format": "Design format",
   Ränder: "Margins",
-  Einrasten: "Snap",
-  "Entwurf wird geladen …": "Loading draft…",
   "{0} Ebene{1} ausgewählt": "{0} layer{1} selected",
-  "Text oder Objekt auswählen": "Select text or object",
-  "Vorschau pausieren": "Pause preview",
-  "Bewegte Vorschau abspielen": "Play motion preview",
-  "Slide nach links": "Move slide left",
-  "Slide nach rechts": "Move slide right",
-  "Slide duplizieren": "Duplicate slide",
-  "Slide löschen": "Delete slide",
   Abspielposition: "Playback position",
   "Slide {0}: {1}": "Slide {0} · {1}",
-  "Eigenschaften bearbeiten": "Edit properties",
-  "Eigenschaften schließen": "Close properties",
-  "Als Kopie bearbeiten": "Edit a copy",
   "Entwurf archivieren": "Archive draft",
-  "Wählen Sie das Format für Ihren Entwurf.": "Choose the format for your draft.",
-  "Ein Bild · 4:5": "One image · 4:5",
-  "Zwei Slides zum Start · 4:5": "Two starting slides · 4:5",
-  "Video im Hochformat · 9:16": "Portrait video · 9:16",
   "Vorlage wählen": "Choose template",
-  "Ein Layout als neues Design öffnen": "Open a layout as a new design",
   "Änderungen behalten?": "Keep changes?",
-  "Dieser Entwurf enthält ungespeicherte Änderungen.": "This draft has unsaved changes.",
-  "Ohne Speichern wechseln": "Switch without saving",
-  "Speichern & wechseln": "Save & switch",
   "Hier bleiben": "Stay here",
-  "Speichern Sie Ihren Entwurf, bevor Sie wechseln. Bei einem Speicherfehler bleiben Ihre Änderungen hier erhalten.":
-    "Save the draft before switching. If saving fails, your changes stay here.",
-  "Design exportieren": "Export design",
   Dateiformat: "File format",
-  "PNG · scharfes Bild": "PNG · Sharp image",
-  "JPEG · kompaktes Bild": "JPEG · Compact image",
-  "MP4 · animiertes Video": "MP4 · Animated video",
-  "Social-Projekt · weiterbearbeiten": "Social project · Editable",
-  "Hintergrund transparent exportieren": "Export with transparent background",
-  "{0} Sekunden · 30 Bilder pro Sekunde · ohne Ton. Falls H.264 in Ihrem Browser nicht verfügbar ist, erhalten Sie eine echte WebM-Datei.":
-    "{0} seconds · 30 frames per second · Silent. If H.264 is unavailable in your browser, the export uses WebM.",
-  "Enthält bearbeitbare Ebenen, Slides, Markenprofil und Caption. Hochgeladene Bilder bleiben mit dieser Website verknüpft.":
-    "Includes editable layers, slides, brand profile and caption. Uploaded images remain linked to this website.",
-  "Alle Slides als ZIP, inklusive Caption und bearbeitbarer Projektdatei.":
-    "A ZIP with every slide, the caption and the editable project file.",
-  "Ihr Design wird in voller Auflösung exportiert.": "Exports your design at full resolution.",
-  "Aktuellen Entwurf exportieren": "Export current draft",
-  "Gespeicherte Serie": "Saved series",
-  "Exportiert gespeicherte Entwürfe dieser Website. Ungespeicherte Änderungen sind nur im Export des aktuellen Entwurfs enthalten.":
-    "Exports saved drafts from this website. Export the current draft to include unsaved changes.",
   Inhalte: "Content",
-  "Serie als ZIP exportieren": "Export series as ZIP",
-  "Export abbrechen": "Cancel export",
   "Ohne Datum": "No date",
-  "Konten verbinden und bestehende Zugänge verwalten.": "Connect accounts and manage existing access.",
-  "Ihre Inhalte. Ihr Kalender. Alles an einem Ort.": "Plan posts across all your channels.",
   "Zum Kalender": "Back to calendar",
-  "Übersicht aktualisieren": "Refresh overview",
-  "Hilfe zum Post-Planer": "Post Planner help",
-  "Instagram · erweitertes Token-Setup": "Instagram · Advanced token setup",
   "Instagram-Zugänge": "Instagram credentials",
   "Zugang hinzufügen": "Add credentials",
   "Kontoverbindung noch prüfen": "Account connection needs verification",
@@ -1867,215 +1212,59 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "JPEG-Bilder und H.264-MP4 bis 4 MB. Freigaben gelten für genau einen Inhalt, eine Datei, ein Konto und einen Zeitpunkt. Die Warteschlange arbeitet auch bei geschlossenem Browser.":
     "JPEG and H.264 MP4 up to 4 MB. Each approval applies to one post, file, account and time. The queue runs when the browser is closed.",
   "Was möchten Sie planen?": "What would you like to schedule?",
-  "Jeder Kanal bekommt eine eigene Planung. Text und Termin bleiben unabhängig bearbeitbar.":
-    "Each channel gets a separate schedule. Edit copy and timing independently.",
-  "Weiter zur Planung": "Continue to schedule",
-  "Aus dem Studio": "From Studio",
-  "Gespeichertes Design": "Saved design",
-  "Fertiges Bild oder MP4": "Finished image or MP4",
   "Text oder Idee": "Text or idea",
-  "Zunächst vormerken": "Save for later",
   "Design aus dem Studio": "Studio design",
-  "Bild oder fertiger Beitrag als Link": "Image or finished post link",
-  "Originalvideo als Link": "Original video link",
   "Studio-Design": "Studio design",
-  "Titel der Planung": "Schedule title",
   "Zum Beispiel: Einblick ins nächste Projekt": "e.g. A look at the next project",
   "Zum Beispiel: Neues Video zur Produktidee": "e.g. New video about a product idea",
-  "HTTPS-Link zur Originaldatei oder eigenen Ablage": "HTTPS link to the original file or your storage",
-  "Wir merken uns nur den Link. Die Datei wird weder abgerufen noch zu einer Plattform hochgeladen.":
-    "The planner saves the link as a reference. Use Upload finished post to prepare a file for publishing.",
   "Text oder erste Notizen": "Copy or initial notes",
-  "Fertige JPG-, PNG- oder MP4-Dateien bis 4 MB können Sie über „Beitrag hochladen“ privat ablegen. Größere Videos bleiben als Medien-Link in Ihrer eigenen Ablage.":
-    "Use Upload post for private JPG, PNG or MP4 files up to 4 MB. Keep larger videos in your own storage and add a link.",
-  "Vom Entwurf zum Beitrag.": "From draft to post",
   "Inhalt wählen": "Choose content",
   "Ein Design aus dem Studio, eine fertige Datei oder eine neue Textidee.":
     "Use a Studio design, a finished file or a text idea.",
-  "Text & Termin ergänzen": "Add copy & timing",
-  "Kanal wählen, Caption prüfen und Datum festlegen. Sie können die Planung zunächst als Entwurf speichern.":
-    "Choose a channel, review the caption and set a date. Save the schedule as a draft first if needed.",
-  "Bewusst freigeben": "Review & approve",
-  "Für automatisches Senden ein verbundenes Konto auswählen, die Medien vorbereiten und die Veröffentlichung freigeben. TikTok wird zur abschließenden Veröffentlichung an Ihre TikTok-Inbox übergeben.":
-    "For automatic publishing, select a connected account, prepare the media and approve the post. Finish publishing TikTok posts from your TikTok inbox.",
-  "Was bedeuten die Statuswerte?": "What do the statuses mean?",
-  "Entwurf: noch in Arbeit. Freigegeben: Versand vorgemerkt. Geplant: von der Warteschlange übernommen. Veröffentlicht: vom Anbieter bestätigt. Manuelle Abschlüsse sind separat gekennzeichnet.":
-    "Draft means work in progress. Approved means ready to send. Scheduled means accepted by the queue. Published means confirmed by the provider. Manually completed posts have a separate label.",
-  "Ein unklarer, bereits begonnener Versand wird zur Prüfung angehalten und nicht blind wiederholt.":
-    "If a delivery is already in progress and its result is unclear, the planner pauses it for review.",
-  "Kanäle verwalten": "Manage channels",
-  "Planung bearbeiten": "Edit schedule",
-  "Neue Planung": "New schedule",
-  "Planung gespeichert": "Schedule saved",
-  "Noch nicht gespeichert": "Unsaved",
-  "Planung speichern": "Save schedule",
   "Vorbereiteter Beitrag": "Prepared post",
-  "Text und Idee": "Copy and idea",
-  "Originaldatei in eigener Ablage": "Original file in your storage",
   "Original öffnen": "Open original",
   "Hier ist Platz für Ihren Beitrag.": "Your post preview will appear here.",
   "Fertiger Beitrag": "Finished post",
-  "Eingefrorener Quellentwurf": "Saved source snapshot",
-  "Quellentwurf laden …": "Loading source draft…",
-  "Carousel-Folien prüfen": "Review carousel slides",
-  "Folien vorbereitet · ein gemeinsamer Beitrag.": "Slides prepared · One carousel post.",
-  "Text und Verweis bleiben in dieser Planung. Es wird kein Inhalt von der verlinkten Website geladen.":
-    "The schedule saves the copy and link for reference.",
-  "Die geprüfte Datei bleibt unverändert gespeichert. Caption und Termin bearbeiten Sie daneben.":
-    "The checked file stays as saved. Edit the caption and timing separately.",
   "Quelle:": "Source",
-  ". Änderungen im Studio verändern diesen gespeicherten Planungsstand nicht.":
-    ". This schedule uses the saved Studio version.",
   "Im Studio bearbeiten": "Edit in Studio",
   "Geprüfte Datei": "Validated file",
   "Datei herunterladen": "Download file",
   Beitragstext: "Post copy",
-  "{0} / 2.200 Zeichen im Planer. Die Grenzen des Zielkanals vor dem Veröffentlichen prüfen.":
-    "{0} / 2,200 characters in the planner. Check the channel's limit before publishing.",
   Veröffentlichung: "Publishing",
-  "Selbst veröffentlichen": "Publish manually",
   "TikTok · zur Inbox übergeben": "TikTok · Send to inbox",
-  "Hinweise zum Versand auf": "Publishing guidance for",
   "Nach Ihrer Freigabe wird das Video zum Termin an die TikTok-Inbox übergeben. Sie veröffentlichen abschließend in TikTok.":
     "After approval, the planner sends the video to your TikTok inbox at the scheduled time. Finish publishing in TikTok.",
   "Erst eine ausdrückliche Freigabe mit geprüftem Konto, Inhalt und Termin startet den Versand.":
     "Approve the verified account, post and schedule to start delivery.",
-  "Was ist bei": "What can I publish on",
-  "möglich?": "?",
   "Unter „Kanäle verbinden“ eigene App, Konto und Ziel einrichten.":
     "Use Connect channels to set up your app, account and destination.",
-  "Zielkonto oder Kanalbezeichnung": "Destination account or channel label",
-  "Zum Beispiel @IhrName, Ihre Unternehmensseite oder eine Pinterest-Pinnwand. Das ist eine Notiz, keine Kontoverbindung.":
-    "Use this note for a handle such as @YourName, a business page or a Pinterest board.",
   "Später auswählen": "Choose later",
   verbunden: "connected",
-  "noch nicht sendebereit": "setup required",
-  "Noch kein passendes Ziel verbunden. Unter „Kanäle verbinden“ einrichten; die Planung können Sie bereits speichern.":
-    "Save the schedule now and set up a destination under Connect channels when ready.",
-  "Design & Format": "Design & format",
-  "· eingefrorener Stand": "· Saved snapshot",
-  "Aktuellen Quellstand übernehmen": "Use latest source version",
   Einzelbild: "Single image",
-  "Reel · gesamte Timeline": "Reel · Full timeline",
-  Beitragsformat: "Post format",
-  "Carousel · alle": "Carousel · All",
   Folien: "slides",
   Folie: "Slide",
   Fertiger: "Finished",
-  "MP4-Beitrag": "MP4 post",
   Bildbeitrag: "image post",
-  "Die Datei ist privat gespeichert und geprüft. Der Planer nimmt JPEG und H.264-MP4 bis 4 MB an. Die Eignung für den gewählten Anbieter wird vor der Freigabe zusätzlich geprüft.":
-    "The file is stored privately and has been checked. The planner accepts JPEG and H.264 MP4 up to 4 MB and checks provider requirements before approval.",
   "Vor dem Ersetzen bitte Änderungen speichern.": "Save changes before replacing the file.",
   "Bildbeschreibungen für": "Image descriptions for",
-  "Beschreiben Sie die Aussage jeder Folie. Das hilft Menschen, die einen Screenreader nutzen.":
-    "Describe what each slide communicates for people using screen readers.",
-  "Beschreiben Sie den wesentlichen Bildinhalt. Die Zielplattform kann andere Textgrenzen haben.":
-    "Describe the main content of the image. The channel may have a different character limit.",
-  "· Beitragsangaben": "· Post details",
-  "Videotitel · erforderlich": "Video title · Required",
-  "Pin-Titel": "Pin title",
   "Ist dieses Video speziell für Kinder bestimmt?": "Is this video made for children?",
-  "Wählen Sie ausdrücklich eine Antwort. Diese Angabe wird an YouTube übergeben.":
-    "Select an answer. The planner sends it to YouTube.",
-  "Bitte ausdrücklich auswählen …": "Choose an answer…",
   "Nein, nicht speziell für Kinder": "No, it is not made for children",
   "Ja, speziell für Kinder": "Yes, it is made for children",
-  "YouTube-Kategorie-ID · optional": "YouTube category ID · Optional",
-  "Der Upload wird privat vorbereitet. Die Freigabe gilt für den gewählten Veröffentlichungszeitpunkt und diese Zielgruppenangabe.":
-    "The upload is prepared privately. Approval applies to the selected time and audience setting.",
-  "Ziel-Link · optional": "Destination link · Optional",
-  "Eine HTTPS-Adresse zum Beitrag. Dieser Link wird nicht als Mediendatei geladen.":
-    "An HTTPS link to include with the post.",
-  "Caption, Musik, Sichtbarkeit und Veröffentlichung prüfen und bestätigen Sie später in TikTok. Die Übergabe ist noch keine öffentliche Veröffentlichung.":
-    "Review the caption, music and visibility in TikTok, then publish there.",
   Zeitzone: "Time zone",
-  "Diese Ortszeit ist ungültig oder liegt in einer Zeitumstellung. Bitte eine andere Uhrzeit wählen.":
-    "This local time is invalid or falls in a daylight saving gap. Choose another time.",
   "Diese Uhrzeit kommt zweimal vor. Welcher Zeitpunkt ist gemeint?":
     "This local time occurs twice. Choose the intended occurrence.",
-  "UTC-Abstand ausdrücklich wählen": "Choose UTC offset",
-  "Die tatsächliche Datei vorbereiten.": "Prepare the file for publishing",
-  "Das Studio rendert die gewählte Slide als JPEG. Transparente Flächen erhalten einen weißen Hintergrund. Es wird nicht automatisch beschnitten.":
-    "Studio renders the selected slide as a JPEG at its current crop, with white behind transparent areas.",
-  "Das Studio rendert die gesamte Timeline als H.264-MP4, wenn Ihr Browser das unterstützt. WebM wird nicht an den Anbieter gesendet.":
-    "Studio renders the full timeline as H.264 MP4 when supported by your browser. Publishing requires MP4.",
-  "Maximal 4 MB.": "Up to 4 MB.",
-  "Medien neu vorbereiten": "Prepare media again",
-  "Aus Studio vorbereiten": "Prepare from Studio",
   "Eigene Datei wählen": "Choose your file",
-  "Bitte zuerst die Planung speichern.": "Save the schedule first.",
-  "Weitere Aktionen & Export": "More actions & export",
   "Text kopieren": "Copy text",
   "Design herunterladen": "Download design",
-  "Planung exportieren": "Export schedule",
-  "Für weiteren Kanal kopieren": "Copy to another channel",
-  "Eine eigene Planung für einen anderen Kanal legen Sie mit einem erneuten Upload an. So bleibt jede Datei ihrem geprüften Stand zugeordnet.":
-    "Upload the file again to create a separate schedule for another channel. This keeps each file linked to its validated version.",
-  "Kanal der Kopie": "Channel for copy",
-  "Zielkonto der Kopie": "Destination account for copy",
-  "Eigene Kopie anlegen": "Create separate copy",
-  "Die Kopie bekommt keinen Termin und keine Versandfreigabe. Das Original bleibt unverändert.":
-    "The copy starts as an unscheduled draft and needs its own publishing approval.",
-  "Von Ihnen als veröffentlicht markiert.": "You marked this as published.",
-  "Veröffentlichen Sie den Beitrag selbst.": "Publish this post manually.",
-  "· Manueller Abschluss, keine API-Bestätigung.": "· Marked complete manually.",
-  "Wieder als offen markieren": "Mark open again",
-  "Text und Medien in": "Review copy and media in",
-  "prüfen und dort veröffentlichen. Erst danach den Beitrag hier abschließen. Der Termin löst keinen Versand aus.":
-    "and publish there. Then mark the post complete here. This is a manual schedule.",
-  "Als von mir veröffentlicht markieren": "Mark as published by me",
-  "Bitte zuerst die Änderungen speichern.": "Save changes first.",
-  "An die TikTok-Inbox übergeben.": "Sent to the TikTok inbox.",
-  "Die Upload-Übergabe wurde bestätigt. Öffnen Sie TikTok, prüfen Sie Caption, Musik und Sichtbarkeit und schließen Sie die Veröffentlichung dort ab. Dies ist keine Bestätigung einer öffentlichen Veröffentlichung.":
-    "The handoff was confirmed. Open TikTok, review the caption, music and visibility, then publish there.",
   "Von Ihnen am": "You confirmed on",
-  "als in TikTok veröffentlicht bestätigt. Keine öffentliche API-Bestätigung.": "that you published it in TikTok.",
-  "In TikTok selbst veröffentlicht bestätigen": "Confirm you published in TikTok",
-  "Sie geben die TikTok-Übergabe frei.": "Approve TikTok inbox delivery",
-  "Sie geben den Versand frei.": "Approve publishing",
-  ". Dieser Veröffentlichungsversuch bleibt unverändert erhalten.":
-    ". This publishing attempt is retained as recorded.",
-  "Die Freigabe startet zum Termin die Übergabe in Ihre TikTok-Inbox. Die öffentliche Veröffentlichung schließen Sie selbst in TikTok ab.":
-    "Approval sends the video to your TikTok inbox at the scheduled time. Finish publishing in TikTok.",
-  "Ein Termin allein sendet nichts. Ein geprüftes Zielkonto, geeigneter Inhalt und die eingerichtete Warteschlange sind nötig. Änderungen heben eine bisherige Freigabe auf.":
-    "Automatic publishing requires a verified account, eligible content, a working queue and explicit approval. Editing the schedule clears its approval.",
-  "Als Entwurf neu prüfen": "Review again as draft",
   "Freigabe prüfen": "Review approval",
-  "Queue erneut vormerken": "Queue again",
   "-Status prüfen": " status",
-  "Planung stoppen": "Stop schedule",
-  "Zuerst die Änderungen speichern.": "Save changes first.",
-  "Dieses Format wird für den gewählten Kanal manuell geplant. Verlinkte Medien werden nicht geladen.":
-    "This format uses manual scheduling for the selected channel. Media links are kept for reference.",
-  "Bitte Videotitel und die ausdrückliche YouTube-Zielgruppenangabe ergänzen.":
-    "Add a video title and choose a YouTube audience setting.",
-  "Der Versand ist noch nicht vollständig eingerichtet.": "Finish publishing setup first.",
-  "Bitte alle Carousel-Folien vorbereiten und die Reihenfolge prüfen.":
-    "Prepare every carousel slide and review their order.",
-  "Bitte die tatsächlichen Medien vorbereiten.": "Prepare the media for publishing.",
-  "Bitte ein verbundenes Zielkonto für diesen Kanal auswählen.": "Choose a connected account for this channel.",
-  "Bitte Datum, Uhrzeit und Zeitzone festlegen.": "Set a date, time and time zone.",
-  "Dieser bereits begonnene Versuch muss zuerst geprüft werden. Er wird nicht wiederholt.":
-    "Review the publishing attempt in progress before trying again.",
-  "Diese Planung ist bereits freigegeben oder muss bewusst neu vorbereitet werden.":
-    "This schedule is approved or needs to be prepared again.",
-  "Es sind noch Eingaben oder eine Dateiauswahl offen.": "Some fields or file selections are still open.",
-  "Ihre Planung enthält ungespeicherte Änderungen.": "This schedule has unsaved changes.",
-  "Verwerfen & wechseln": "Discard & switch",
-  "Zugänge, Uploads und noch nicht übernommene Ideen werden nicht stillschweigend gespeichert. Bleiben Sie hier, um diese Eingaben abzuschließen.":
-    "Stay here to finish saving credentials, uploads and ideas.",
-  "Bei einem Speicherfehler bleiben Ihre Eingaben erhalten.": "If saving fails, your input stays here.",
   "Video an die TikTok-Inbox übergeben?": "Send video to the TikTok inbox?",
   "Die Freigabe gilt nur für diesen Inhalt, das gewählte Ziel und diesen Zeitpunkt.":
     "Approval applies to this post, destination and time.",
-  "Inbox-Übergabe freigeben": "Approve inbox delivery",
-  "Verbindlich freigeben": "Approve publishing",
   Zielkonto: "Destination account",
   Zeitpunkt: "Scheduled time",
   Textbeitrag: "Text post",
-  "Geprüftes JPEG-Einzelbild": "Validated JPEG image",
-  "Geprüftes MP4-Video": "Validated MP4 video",
   Sichtbarkeit: "Visibility",
   Öffentlich: "Public",
   "auf der gewählten Facebook-Seite": "on the selected Facebook Page",
@@ -2083,16 +1272,8 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   Ja: "Yes",
   Nein: "No",
   "Ziel-Link": "Destination link",
-  "Ohne Caption": "No caption",
   "Die Übergabe endet in der TikTok-Inbox. Sie prüfen und veröffentlichen den Beitrag anschließend selbst in TikTok.":
     "The planner delivers to your TikTok inbox. Review and publish the post in TikTok.",
-  "Inhalt, TikTok-Konto und Zeitpunkt stimmen. Ich gebe die Inbox-Übergabe frei.":
-    "I confirm the post, TikTok account and time and approve inbox delivery.",
-  "Inhalt, Zielkonto und Zeitpunkt stimmen. Ich gebe diese Veröffentlichung frei.":
-    "I confirm the post, destination account and time and approve publishing.",
-  "Ein bereits an den Anbieter übergebener Vorgang kann hier nicht zurückgeholt werden.":
-    "Manage posts already sent to the provider directly with that provider.",
-  "Eigener Instagram-Zugang": "Your Instagram credentials",
   "Erweiterte Einrichtung für den Betreiber. Der Zugang bleibt verschlüsselt auf dem Server.":
     "Advanced setup for the owner. Credentials are encrypted on the server.",
   "Verschlüsselt speichern": "Save encrypted",
@@ -2102,11 +1283,9 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Eigener langlebiger Zugriffstoken": "Your long-lived access token",
   "Der Token wird nach dem Speichern nicht wieder angezeigt. Zum Ersetzen einen neuen eigenen Zugang eintragen.":
     "The token is hidden after saving. Enter a new token to replace it.",
-  "Ablaufdatum und Uhrzeit · UTC": "Expiry date and time · UTC",
   "Die tatsächliche UTC-Ablaufzeit aus Meta übernehmen. Der Zugang muss mindestens eine Stunde über den geplanten Beitrag hinaus gültig sein.":
     "Enter the UTC expiry from Meta. The token must remain valid for at least one hour after the scheduled post.",
   "Offizielle Meta-Anleitung öffnen": "Open official Meta guide",
-  "· Tokens vor Ablauf manuell ersetzen.": "· Replace tokens manually before they expire.",
   "Berechtigungen und Kundenkonten": "Permissions and client accounts",
   "Ihre Meta-App benötigt instagram_business_basic und instagram_business_content_publish. Für fremde Kundenkonten kann eine Meta-App-Prüfung erforderlich sein.":
     "Your Meta app needs instagram_business_basic and instagram_business_content_publish. Third-party client accounts may require Meta app review.",
@@ -2195,8 +1374,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Pfeil nach rechts oben": "Up-right arrow",
   "Pfeil nach rechts": "Right arrow",
   "Pfeil nach unten": "Down arrow",
-  "Oben mittig": "Top centre",
-  "Unten mittig": "Bottom centre",
   Bestellbestätigung: "Order confirmation",
   "Vollständige Rückerstattung": "Full refund",
   Teilrückerstattung: "Partial refund",
@@ -2204,26 +1381,17 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Das neue Passwort muss mindestens 12 Zeichen enthalten.": "The new password must have at least 12 characters.",
   "Die neuen Passwörter stimmen nicht überein.": "The new passwords do not match.",
   "Der Versand der Bestellmail wurde bestätigt.": "The order email was sent.",
-  "Ungespeicherte Vorlagen zurücksetzen?": "Reset unsaved templates?",
-  "Gespeichert. Neue Belege und E-Mails verwenden Ihre Vorlagen. Bestehende Bestellbelege bleiben unverändert.":
-    "Saved. New documents and emails use your templates. Existing order documents keep their original design.",
   "Die Vorschau konnte nicht erstellt werden.": "Could not generate the preview.",
   "Bitte ein Logo bis 2 MB wählen.": "Choose a logo up to 2 MB.",
   "Das Logo konnte nicht geladen werden.": "Could not load the logo.",
   "Markieren Sie den Link und kopieren Sie ihn manuell.": "Select the link and copy it manually.",
   "Bestätigt am": "Confirmed on",
-  Spracheinstellungen: "Language settings",
   "Standardsprache der Website": "Default website language",
   "Standardsprache des CMS": "Default CMS language",
   "CMS-Standardsprache für diesen Browser verwenden": "Use the CMS default in this browser",
   "Gilt für die Startseite nach der nächsten Veröffentlichung.": "Applies to the homepage after the next publication.",
   "Gilt nach dem Speichern in Browsern ohne eigene Sprachauswahl.":
     "Applies after saving in browsers without a personal language preference.",
-  "Website-Änderungen veröffentlichen Sie unter „Seiten bearbeiten“.": "Publish website changes in Edit pages.",
-  "Bitte geben Sie einen Titel und eine Beitragsadresse an.": "Enter a title and URL slug.",
-  "Diese Beitragsadresse wird bereits verwendet. Bitte wählen Sie eine andere.":
-    "This URL slug is already in use. Choose another.",
-  "Bitte geben Sie ein Beitragsdatum an.": "Enter a post date.",
   "Öffentlich auf der gewählten Facebook-Seite": "Public on the selected Facebook Page",
   "In Arbeit": "In progress",
   Übernommen: "Converted",
@@ -2471,7 +1639,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Skript hinzufügen": "Add script",
   "Aktivieren Sie das Einwilligungsbanner, um diese Skripte nach Zustimmung zu laden.":
     "Enable the consent banner to load these scripts after consent.",
-  "Fügen Sie eine HTTPS-Skriptadresse oder JavaScript-Code hinzu.": "Add an HTTPS script URL or JavaScript code.",
   "Unbenanntes Skript": "Untitled script",
   "Externe Medien": "External media",
   "{name} nach oben verschieben": "Move {name} up",
@@ -2500,21 +1667,24 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Geben Sie den JavaScript-Code für das aktive Skript ein.": "Enter JavaScript for the enabled script.",
   "Jedes Skript benötigt eine eindeutige Kennung.": "Each script needs a unique ID.",
   "Die Reihenfolge gilt je Ausführungskontext.": "Scripts run in this order within each execution context.",
-  "Bannertexte, optionale Skripte und Statistikdienste für die veröffentlichte Website.":
-    "Banner copy, optional scripts and analytics for the published website.",
+  "Design Studio wird geöffnet …": "Opening Design Studio …",
+  "Design Studio aktivieren": "Enable Design Studio",
+  "Neues Design gestalten": "Create a new design",
+  "Social Posts, Videos, Flyer und Plakate gestalten.": "Design social posts, videos, flyers and posters.",
+  "Wählen Sie ein Format aus dem Katalog und eine Vorlage oder starten Sie leer. Name, Kontaktdaten, Öffnungszeiten, Logo, Farben und Schriften kommen aus Ihrer Website, Bilder aus der Medienbibliothek.":
+    "Choose a format from the catalogue and a template, or start blank. Name, contact details, opening hours, logo, colours and fonts come from your website, images from the media library.",
+  "„Exportieren“ erzeugt PNG, JPG, SVG, PDF oder ein Video (MP4/WebM). Die Druckprüfung achtet auf Ränder, Bildschärfe und QR-Codes.":
+    "“Export” creates PNG, JPG, SVG, PDF or a video (MP4/WebM). The print check looks at margins, image sharpness and QR codes.",
+  "Design angelegt": "Design created",
+  "Design gelöscht": "Design deleted",
+  "Design-Vorlage gespeichert": "Design template saved",
+  "Design-Vorlage gelöscht": "Design template deleted",
   Präsentationen: "Presentations",
   "Präsentationen werden geöffnet …": "Opening presentations …",
   "Neue Präsentation erstellen": "Create a new presentation",
   "In der Präsentation gibt es Änderungen, die gerade gespeichert werden. Den Bereich trotzdem verlassen?":
     "Changes to the presentation are still being saved. Leave this area anyway?",
   "Präsentations-Studio": "Presentation Studio",
-  "Präsentationen im Look Ihrer Website online erstellen, gemeinsam bearbeiten, kommentieren, teilen und als PDF, PowerPoint oder Offline-Datei laden. Mit KI über „Mit KI erstellen“ oder den MCP-Zugang.":
-    "Create presentations online in your website's look, edit, comment and share them together and download them as PDF, PowerPoint or an offline file. With AI through “Create with AI” or the MCP access.",
-  "Präsentations-Studio aktivieren": "Enable Presentation Studio",
-  "Präsentationen, Bilder und Kommentare bleiben privat im CMS. Farben, Schriften und Logo kommen aus dem Design.":
-    "Presentations, pictures and comments stay private in the CMS. Colours, fonts and logo come from the design settings.",
-  "„Präsentationen“ steht im Hauptmenü unter „Tagesgeschäft“ bereit.":
-    "“Presentations” is available in the main menu under “Daily work”.",
   "Präsentationen im Markenlook.": "Presentations in your brand's look.",
   "Starten Sie mit der Startfolge, einem Folienskript, einer PowerPoint-Datei oder „Mit KI erstellen“. Farben, Schriften und Logo kommen aus dem Design; mehrere Personen arbeiten gleichzeitig daran.":
     "Start with the starter deck, a deck script, a PowerPoint file or “Create with AI”. Colours, fonts and logo come from the design settings; several people can work on it at the same time.",
@@ -2549,38 +1719,26 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "The connection appears above as “Connected via OAuth”. You can revoke it at any time; it ends with the chosen validity.",
   "Neue Social-Entwürfe anlegen": "Create new social drafts",
   "Webanalyse lesen": "Read web analytics",
-  "Eigenes KI-Konto verbinden": "Connect your own AI account",
-  "Hier bestätigen Sie die Verbindung Ihres eigenen Claude-, ChatGPT-, Gemini- oder Copilot-Kontos mit diesem CMS. Erlauben Sie den Zugriff nur, wenn Sie die Verbindung gerade selbst in Ihrem KI-Konto gestartet haben.":
-    "Here you confirm the connection of your own Claude, ChatGPT, Gemini or Copilot account to this CMS. Allow access only if you have just started the connection yourself in your AI account.",
   "Die Freigabe wird geöffnet …": "Opening the approval page…",
   "Weiter zur Freigabe": "Continue to the approval page",
   "Zu „KI & Agenten“": "Go to AI & agents",
-  "möchte mit den unten gewählten Rechten auf das CMS von {site} zugreifen.":
-    "wants to access the CMS of {site} with the permissions selected below.",
   "Die Anfrage wird nicht automatisch zurückgeleitet. Wenn Sie diese Verbindung selbst gestartet haben, können Sie die Fehlermeldung an {0} übergeben:":
     "The request is not redirected automatically. If you started this connection yourself, you can pass the error back to {0}:",
   "Zurück zu {0}": "Back to {0}",
-  "Weiterleitung an": "Redirects to",
   Anwendung: "Application",
   "Name laut {0}, Angaben von dort geladen": "Name as stated by {0}; details loaded from there",
   "Selbst registriert, Name und Angaben nicht bestätigt": "Self-registered; name and details not verified",
   "nicht bestätigt": "not verified",
   "Der Name nennt {vendor}, die Adresse {host} gehört aber nicht zu {vendor} ({hosts}). Erlauben Sie den Zugriff nur, wenn Sie diese Anwendung sicher kennen.":
     "The name mentions {vendor}, but the address {host} does not belong to {vendor} ({hosts}). Only allow access if you are sure you know this application.",
-  "Vom Client angefragt": "Requested by the client",
   "Ich kenne diese Anwendung ({0}) und habe die Verbindung gerade selbst gestartet.":
     "I know this application ({0}) and just started this connection myself.",
-  "Schutz vor untergeschobenen Klicks: „Zugriff erlauben“ wird aktiv, sobald Sie diese Seite kurz benutzt haben (Maus bewegen, tippen oder eine Taste drücken).":
-    "Protection against hijacked clicks: “Allow access” becomes available once you have used this page briefly (move the mouse, tap or press a key).",
   "Die Freigabe geht an ein Programm auf diesem Gerät ({0}). Erlauben Sie sie nur, wenn Sie die Verbindung gerade selbst gestartet haben.":
     "The approval goes to a program on this device ({0}). Only allow it if you just started this connection yourself.",
   "Kennung ({0}) und Weiterleitung ({1}) gehören zu verschiedenen Adressen. Erlauben Sie die Freigabe nur, wenn Sie beiden vertrauen.":
     "The client ID ({0}) and the redirect ({1}) belong to different addresses. Only allow access if you trust both.",
-  "Name unter „KI & Agenten“": "Name in AI & agents",
-  "Die Verbindung erscheint unter „KI & Agenten“ und lässt sich dort jederzeit widerrufen. Der Agent arbeitet in Entwürfen; veröffentlicht wird weiterhin im CMS.":
-    "The connection appears under AI & agents, where you can revoke it at any time. The agent works on drafts; publishing still happens in the CMS.",
-  "Nur die Inhaberin oder der Inhaber kann eine KI verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.":
-    "Only the owner can connect an AI. Sign in with the owner account or decline the request.",
+  "Nur der Inhaber kann Agenten verbinden. Melden Sie sich mit dem Inhaber-Zugang an oder lehnen Sie ab.":
+    "Only the owner can connect agents. Sign in with the owner account or decline the request.",
   "Die Freigabe konnte nicht gespeichert werden. Bitte erneut versuchen.":
     "The approval could not be saved. Please try again.",
   "Weiter zu {0} …": "Continuing to {0}…",
@@ -2625,10 +1783,9 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "There are already 20 active OAuth apps. Revoke one you no longer need first.",
   "Diese OAuth-App wurde nicht gefunden.": "This OAuth app was not found.",
   "Diese OAuth-App wurde nicht gefunden oder ist widerrufen.": "This OAuth app was not found or has been revoked.",
-  "Im CMS angelegte OAuth-App": "OAuth app created in the CMS",
   "KI verbinden": "Connect AI",
-  "Verbinden Sie Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto mit Ihrer Website. Sie schalten den Zugang frei und bestätigen jede Verbindung hier im CMS. Die KI arbeitet nur mit den Rechten, die Sie freigeben, und veröffentlicht nie selbst.":
-    "Connect your own Claude, ChatGPT, Gemini or Copilot account to your website. You switch access on and confirm every connection here in the CMS. The AI works only with the permissions you grant and never publishes anything itself.",
+  "Verbinden Sie Claude, ChatGPT, Gemini oder Copilot mit Ihrer Website. Die KI arbeitet nur mit den Rechten, die Sie freigeben, und veröffentlicht nie selbst.":
+    "Connect Claude, ChatGPT, Gemini or Copilot to your website. The AI works only with the permissions you grant and never publishes anything itself.",
   "KI-Verbindungen erlauben": "Allow AI connections",
   "An: Verbundene KIs arbeiten mit den freigegebenen Rechten. Ausschalten pausiert alle Verbindungen sofort.":
     "On: connected AIs work with the permissions you granted. Switching off pauses all connections immediately.",
@@ -2640,7 +1797,7 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Erlauben Sie zuerst KI-Verbindungen. Erst dann kann sich eine KI anmelden.":
     "Allow AI connections first. Only then can an AI sign in.",
   "Erlauben und fortfahren": "Allow and continue",
-  "Welches KI-Konto möchten Sie verbinden?": "Which AI account would you like to connect?",
+  "Mit welcher KI arbeiten Sie?": "Which AI do you use?",
   "Wählen Sie Ihre KI. Sie sehen dann genau die Schritte für dieses Produkt.":
     "Choose your AI to see the exact steps for that product.",
   Claude: "Claude",
@@ -2655,10 +1812,10 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Claude Code, API, eigene Agenten": "Claude Code, API, your own agents",
   Serveradresse: "Server URL",
   "Claude verbinden": "Connect Claude",
-  "Sie verbinden Ihr eigenes Claude-Konto: claude.ai im Browser, die Desktop-App und die Smartphone-App. Sie brauchen keinen Schlüssel.":
-    "You connect your own Claude account: claude.ai on the web, the desktop app and the mobile app. You don't need a key.",
-  "Melden Sie sich mit Ihrem eigenen Konto bei claude.ai an und wählen Sie „Anpassen“ → „Connectors“ (claude.ai/customize/connectors).":
-    "Sign in to claude.ai with your own account and choose “Customize” → “Connectors” (claude.ai/customize/connectors).",
+  "Für claude.ai im Browser, die Desktop-App und die Smartphone-App. Sie brauchen keinen Schlüssel.":
+    "For claude.ai on the web, the desktop app and the mobile app. You don't need a key.",
+  "Öffnen Sie claude.ai und wählen Sie „Anpassen“ → „Connectors“ (claude.ai/customize/connectors).":
+    "Open claude.ai and choose “Customize” → “Connectors” (claude.ai/customize/connectors).",
   "Wählen Sie „+“ bzw. „Hinzufügen“ → „Benutzerdefinierten Connector hinzufügen“.":
     "Choose “+” or “Add” → “Add custom connector”.",
   "Geben Sie einen Namen ein, zum Beispiel den Ihrer Website, und fügen Sie diese Adresse ein. Client-ID und Secret bleiben leer.":
@@ -2672,10 +1829,10 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Team- und Enterprise-Tarife: Ein Inhaber fügt den Connector unter „Organisationseinstellungen“ → „Connectors“ hinzu, danach verbindet sich jede Person selbst. Claude Code: siehe „Für Entwickler“.":
     "Team and Enterprise plans: an owner adds the connector under “Organization settings” → “Connectors”; then each person connects themselves. Claude Code: see “For developers”.",
   "ChatGPT verbinden": "Connect ChatGPT",
-  "Sie verbinden Ihr eigenes ChatGPT-Konto. Eigene Verbindungen gibt es in ChatGPT im Browser, je nach Tarif im Entwicklermodus. Bezeichnungen können sich ändern; maßgeblich sind die Angaben von OpenAI.":
-    "You connect your own ChatGPT account. Custom connections are available in ChatGPT on the web, depending on the plan in developer mode. Names may change; OpenAI's documentation is authoritative.",
-  "Melden Sie sich mit Ihrem eigenen Konto bei chatgpt.com an. Falls nötig: „Einstellungen“ → „Apps“ → „Erweiterte Einstellungen“ → „Entwicklermodus“ einschalten.":
-    "Sign in to chatgpt.com with your own account. If needed, switch on “Settings” → “Apps” → “Advanced settings” → “Developer mode”.",
+  "Eigene Verbindungen gibt es in ChatGPT im Browser, je nach Tarif im Entwicklermodus. Bezeichnungen können sich ändern; maßgeblich sind die Angaben von OpenAI.":
+    "Custom connections are available in ChatGPT on the web, depending on the plan in developer mode. Names may change; OpenAI's documentation is authoritative.",
+  "Öffnen Sie chatgpt.com im Browser. Falls nötig: „Einstellungen“ → „Apps“ → „Erweiterte Einstellungen“ → „Entwicklermodus“ einschalten.":
+    "Open chatgpt.com in your browser. If needed, switch on “Settings” → “Apps” → “Advanced settings” → “Developer mode”.",
   "Legen Sie eine eigene App mit MCP-Server an („+“ bzw. „App erstellen“, je nach Oberfläche auch unter chatgpt.com/plugins).":
     "Create your own app with an MCP server (“+” or “Create app”; depending on the interface also at chatgpt.com/plugins).",
   "Geben Sie einen Namen ein und als Server-Adresse diese Adresse. Authentifizierung: „OAuth“. Client-ID und Secret bleiben leer.":
@@ -2687,8 +1844,8 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "ChatGPT fragt vor Änderungen nach Ihrer Bestätigung. Programme über die OpenAI-API: siehe „Für Entwickler“.":
     "ChatGPT asks for your confirmation before changes. Programs using the OpenAI API: see “For developers”.",
   "Gemini verbinden": "Connect Gemini",
-  "Sie verbinden Ihr eigenes Gemini-Konto (Gemini Enterprise); die Verbindung richtet ein Administrator Ihres Google-Kontos in der Google-Konsole ein. Gemini CLI und Gemini-API: siehe „Für Entwickler“.":
-    "You connect your own Gemini account (Gemini Enterprise); an administrator of your Google account sets up the connection in the Google console. Gemini CLI and Gemini API: see “For developers”.",
+  "Eigene Verbindungen richtet bei Gemini Enterprise ein Administrator in der Google-Konsole ein. Gemini CLI und Gemini-API: siehe „Für Entwickler“.":
+    "For Gemini Enterprise, an administrator sets up custom connections in the Google console. Gemini CLI and Gemini API: see “For developers”.",
   "Öffnen Sie in der Google-Konsole die Einrichtung eigener Apps bzw. MCP-Server für Gemini.":
     "In the Google console, open the setup of custom apps or MCP servers for Gemini.",
   "Legen Sie eine Verbindung mit dieser Adresse an.": "Create a connection with this URL.",
@@ -2699,8 +1856,7 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Beim ersten Verknüpfen öffnet sich dieses CMS: Rechte wählen und „Zugriff erlauben“. Fertig. Die Verbindung erscheint unter „Verbundene KIs“ und lässt sich dort jederzeit trennen.":
     "When you link for the first time, this CMS opens: choose the permissions and “Allow access”. Done. The connection appears under Connected AIs, where you can disconnect it at any time.",
   "Microsoft Copilot verbinden": "Connect Microsoft Copilot",
-  "Sie verbinden Ihr eigenes Microsoft-Konto: über Copilot Studio in einem eigenen Agenten.":
-    "You connect your own Microsoft account: through Copilot Studio, in your own agent.",
+  "Über Microsoft Copilot Studio in einem eigenen Agenten.": "Through Microsoft Copilot Studio, in your own agent.",
   "Öffnen Sie in Copilot Studio Ihren Agenten → „Tools“ → „Tool hinzufügen“ → „Neues Tool“ → „Model Context Protocol“.":
     "In Copilot Studio, open your agent → “Tools” → “Add a tool” → “New tool” → “Model Context Protocol”.",
   "Geben Sie Name und Beschreibung ein und als Server-URL diese Adresse.":
@@ -2796,9 +1952,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Wird versendet": "Sending",
   "Versand bestätigt": "Email sent",
   "Versand fehlgeschlagen": "Email failed",
-  "Die Bestellung ist als ausgeliefert markiert.": "The order is marked fulfilled.",
-  "Die Bestellung wurde verarbeitet. Bitte den aktuellen Stand prüfen.":
-    "The order was processed. Please check its current state.",
   "Die Bestellmail wurde nicht versendet. Richten Sie zuerst den E-Mail-Versand ein.":
     "The order email was not sent. Set up email delivery first.",
   "Die Bestellmail konnte nicht versendet werden. Prüfen Sie die E-Mail-Verbindung und versuchen Sie es erneut.":
@@ -2806,21 +1959,32 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Der Versand ist noch nicht bestätigt. Aktualisieren Sie den Bestellstatus.":
     "Sending is not confirmed yet. Refresh the order status.",
   "Bitte wählen Sie eine ZIP-, PDF- oder Bilddatei bis 4 MB.": "Please choose a ZIP, PDF or image file up to 4 MB.",
+  "„{0}“ ist im privaten Speicher hinterlegt. Die Datei wird sofort für dieses Produkt verwendet.":
+    "“{0}” is stored in private storage. The file is used for this product right away.",
   "Die Verbindung ist unterbrochen. Bitte erneut versuchen.": "The connection was interrupted. Please try again.",
   "Die Shop-Seiten sind im Browser-Entwurf vorbereitet. Bitte prüfen, speichern und anschließend veröffentlichen.":
     "The shop pages are prepared in your browser draft. Review, save and then publish them.",
   "Die Auslieferung ist zurückgenommen. Die Bestellung gilt wieder als noch nicht ausgeliefert.":
     "Fulfilment was taken back. The order counts as not fulfilled again.",
-  "Auslieferung zurücknehmen": "Mark as not fulfilled",
+  "Bestellung freigeben": "Release order",
+  "Die Bestellung ist freigegeben. Die reservierten Artikel sind wieder verfügbar.":
+    "The order has been released. The reserved items are available again.",
+  "Nur Bestellungen mit offener Zahlung können freigegeben werden.":
+    "Only orders with an open payment can be released.",
+  "Diese Kasse ist bei Stripe noch offen und kann bezahlt werden. Neue Kassen enden drei Stunden nach der Bestellung von selbst.":
+    "This checkout is still open at Stripe and can be paid. New checkouts end by themselves three hours after the order.",
+  "Im Archiv suchen": "Search the archive",
+  "Weitere aus dem Archiv laden": "Load more from the archive",
+  "Im Archiv gibt es keine passende Bestellung.": "No matching order in the archive.",
+  "Offene und abgelaufene Bestellungen werden nicht archiviert.": "Open and expired orders are not archived.",
   "Auslieferung zurückgenommen": "Fulfilment taken back",
   Zwischensumme: "Subtotal",
   "Enthaltene Umsatzsteuer {0} %": "VAT included at {0}%",
   Gesamt: "Total",
   "Bestellnummer:": "Order number:",
-  "Belegnummer:": "Document number:",
-  Rechnungsanschrift: "Billing address",
-  "„{0}“ ist aus dem Entwurf entfernt. Bis zum Speichern können Sie das zurücknehmen.":
-    "“{0}” was removed from the draft. You can undo this until you save.",
+  "Rechnungskorrektur {0}": "Credit note {0}",
+  "Für {0} der Erstattung gibt es keine automatische Rechnungskorrektur. Bitte erstellen Sie den Korrekturbeleg selbst.":
+    "There is no automatic credit note for {0} of the refund. Please create the correction document yourself.",
   "Satz prüfen": "Check rate",
   "Bitte einen Produktnamen eingeben.": "Please enter a product name.",
   "Bitte Kleinbuchstaben, Zahlen und Bindestriche verwenden.": "Please use lowercase letters, numbers and hyphens.",
@@ -2847,10 +2011,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Die Versandfreigrenze ist ungültig.": "The free-shipping threshold is not valid.",
   "Ein Lieferland darf nur einem aktiven Liefergebiet zugeordnet sein.":
     "A delivery country may belong to only one active delivery area.",
-  "Diese leere Produktgruppe entfernen?": "Remove this empty product group?",
-  "Diese ungenutzte Steuerregel entfernen?": "Remove this unused tax rule?",
-  "Dieses Liefergebiet aus dem Entwurf entfernen? Bestehende Bestellungen bleiben erhalten.":
-    "Remove this delivery area from the draft? Existing orders are kept.",
   "{0} aus dem Liefergebiet entfernen": "Remove {0} from the delivery area",
   "Shop veröffentlicht": "Shop published",
   "Der veröffentlichte Shop kann neue Bestellungen annehmen.": "The published shop can take new orders.",
@@ -2969,6 +2129,9 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "Es können bis zu 180 kommende Termine freigegeben werden.": "You can open up to 180 upcoming time slots.",
   "Dieses Zeitfenster überschneidet sich mit einem anderen Termin.": "This time slot overlaps another appointment.",
   "Dieser Termin ist bereits gebucht.": "This appointment is already booked.",
+  "Diese Buchung wurde nicht gefunden.": "This booking was not found.",
+  "Diese Buchung hat sich geändert oder liegt in der Vergangenheit. Laden Sie die Liste neu.":
+    "This booking has changed or is in the past. Reload the list.",
   "Aktivieren Sie zuerst die Terminbuchung.": "Enable appointment booking first.",
   // Social Studio and post planner: notices, confirmations, export progress and the names of shapes, artworks,
   // animations, transitions, formats and planning states.
@@ -2979,10 +2142,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "The connection could not be refreshed. Please try again.",
   "Der Vorgang konnte nicht abgeschlossen werden. Bitte erneut versuchen.":
     "The action could not be completed. Please try again.",
-  "Die noch nicht gespeicherten Verbindungsdaten verwerfen und den Kanal wechseln?":
-    "Discard the unsaved connection details and switch the channel?",
-  "Die noch nicht gespeicherten Verbindungsdaten verwerfen und die Marke wechseln?":
-    "Discard the unsaved connection details and switch the brand?",
   "Rücksprungadresse kopiert. Fügen Sie sie unverändert beim Anbieter ein.":
     "Redirect address copied. Paste it unchanged at the provider.",
   "Kopieren ist in diesem Browser nicht verfügbar. Markieren und kopieren Sie die Rücksprungadresse im Feld.":
@@ -3002,136 +2161,36 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
     "System user checked. Now choose the Instagram profile you want.",
   "Bluesky-Konto verbunden und geprüft. Das App-Passwort wird hier nicht wieder angezeigt.":
     "Bluesky account connected and checked. The app password is not shown here again.",
-  "Diese Verbindung lokal trennen und künftige Versandfreigaben stoppen? Bereits übergebene Beiträge bleiben beim Anbieter.":
-    "Disconnect this connection locally and stop future publishing approvals? Posts already handed over stay with the provider.",
   "Verbindung lokal getrennt. Die App-Freigabe können Sie zusätzlich beim Anbieter widerrufen.":
     "Connection disconnected locally. You can also revoke the app's access at the provider.",
   "Identität und Kontozugriff wurden geprüft.": "Identity and account access were checked.",
   "Der Zugang braucht eine neue Autorisierung.": "The access needs a new authorisation.",
-  "Die noch nicht gespeicherten Verbindungsdaten verwerfen und die Einrichtung schließen?":
-    "Discard the unsaved connection details and close the setup?",
-  "Diese noch nicht gespeicherte Dateiauswahl verwerfen?": "Discard this unsaved file selection?",
-  "Diese Datei ist größer als 4 MB. Bitte einen kleineren Export wählen; Videos werden hier nicht automatisch komprimiert.":
-    "This file is larger than 4 MB. Please choose a smaller export; videos are not compressed automatically here.",
-  "Bitte JPEG, PNG oder ein H.264-MP4 auswählen. WebM, HEIC und MOV werden hier nicht umgewandelt.":
-    "Please choose a JPEG, a PNG or an H.264 MP4. WebM, HEIC and MOV are not converted here.",
-  "Die Anfrage wurde abgebrochen. Datei und Titel bleiben erhalten. Erneut versuchen prüft denselben Upload, ohne einen zweiten Beitrag anzulegen.":
-    "The request was cancelled. File and title are kept. Trying again checks the same upload without creating a second post.",
   "Die Datei konnte nicht gespeichert werden. Bitte erneut versuchen.":
     "The file could not be saved. Please try again.",
-  "1 Kanal verbunden": "1 channel connected",
-  "{0} Kanäle verbunden": "{0} channels connected",
-  "Die noch nicht übernommenen Eingaben verwerfen und eine Datei wählen?":
-    "Discard the entries you have not applied yet and choose a file?",
-  "Dieser Quellentwurf ist nicht mehr verfügbar. Wählen Sie einen anderen gespeicherten Entwurf oder legen Sie einen Textbeitrag an.":
-    "This source design is no longer available. Choose another saved design or create a text post.",
-  "Bitte den laufenden Vorgang abschließen oder die Medienvorbereitung abbrechen.":
-    "Please finish the running action or cancel the media preparation.",
   "Bitte zuerst die aktuellen Änderungen speichern, bevor Sie die Datei ersetzen.":
     "Please save the current changes before you replace the file.",
-  "Die noch nicht übernommene Idee verwerfen?": "Discard the idea you have not applied yet?",
-  "Bitte einen gespeicherten Entwurf auswählen.": "Please choose a saved design.",
   "Es gibt weitere Änderungen. Bitte speichern Sie den aktuellen Stand erneut.":
     "There are further changes. Please save the current state again.",
-  "Planung gespeichert. Es wurde noch nichts veröffentlicht.": "Plan saved. Nothing has been published yet.",
-  "Den gespeicherten Entwurf rendern …": "Rendering the saved design …",
-  "Die Planung wurde inzwischen geändert. Bitte neu laden.":
-    "The plan has been changed in the meantime. Please reload.",
-  "Folie {0} von {1} rendern …": "Rendering slide {0} of {1} …",
   "Folie {0} ist größer als 4 MB. Bitte die Bilder im Studio verkleinern.":
     "Slide {0} is larger than 4 MB. Please make the images smaller in the studio.",
-  "Alle Folien sind geprüft und privat gespeichert. Prüfen Sie die Reihenfolge und geben Sie anschließend den gesamten Beitrag frei.":
-    "All slides are checked and stored privately. Check the order, then approve the whole post.",
-  "Dieser Browser hat WebM erzeugt. Für Instagram bitte in einem Browser mit H.264-MP4-Export vorbereiten oder ein fertiges MP4 hochladen.":
-    "This browser produced WebM. For Instagram, please prepare the media in a browser with H.264 MP4 export or upload a finished MP4.",
-  "Die Datei ist größer als 4 MB. Exportieren Sie größere Originalmedien im Studio und planen Sie sie als Medien-Link.":
-    "The file is larger than 4 MB. Export larger original media in the studio and plan them as a media link.",
-  "Diese Mediendatei wurde geprüft und privat gespeichert. Es wurde nichts veröffentlicht.":
-    "This media file was checked and stored privately. Nothing was published.",
-  "Medien prüfen und geschützt speichern …": "Checking the media and storing them privately …",
-  "Folie {0} von {1} geschützt speichern …": "Storing slide {0} of {1} privately …",
-  "Bitte eine Datei bis 4 MB auswählen oder die Originaldatei als Medien-Link planen.":
-    "Please choose a file of up to 4 MB or plan the original file as a media link.",
-  "Noch nicht begonnene Veröffentlichungsschritte stoppen? Bereits an den Anbieter übergebene Beiträge werden dadurch nicht zurückgeholt.":
-    "Stop the publishing steps that have not started yet? Posts already handed to the provider are not taken back by this.",
-  "Von Ihnen als in TikTok veröffentlicht bestätigt. Keine öffentliche API-Bestätigung.":
-    "Confirmed by you as published in TikTok. No public API confirmation.",
-  "Als von Ihnen veröffentlicht markiert. Es wurde nichts über eine API gesendet.":
-    "Marked as published by you. Nothing was sent through an API.",
-  "Die manuelle Planung ist wieder offen.": "The manual plan is open again.",
-  "Freigabe und Warteschlange bestätigt. Der Versand erfolgt zum geplanten Zeitpunkt.":
-    "Approval and queue confirmed. The post is sent at the planned time.",
-  "Die Planung wurde gestoppt.": "The plan was stopped.",
   "Der aktuelle Stand wurde geprüft.": "The current state was checked.",
-  "Eigene Kopie angelegt. Caption und Termin können Sie für diesen Kanal unabhängig ändern.":
-    "Separate copy created. You can change caption and date for this channel independently.",
-  "Export heruntergeladen. Es wurde nichts veröffentlicht.": "Export downloaded. Nothing was published.",
   "Die geschützte Datei konnte nicht geladen werden. Bitte erneut versuchen.":
     "The protected file could not be loaded. Please try again.",
-  "Die Planung wurde inzwischen geändert. Bitte den aktuellen Stand neu laden.":
-    "The plan has been changed in the meantime. Please reload the current state.",
-  "Design mit Ihrer aktuellen Planungs-Caption heruntergeladen. Der Export wird nicht an eine Plattform gesendet.":
-    "Design downloaded with your current planning caption. The export is not sent to any platform.",
-  "Die Zwischenablage ist nicht verfügbar. Markieren und kopieren Sie den Text im Caption-Feld.":
-    "The clipboard is not available. Select and copy the text in the caption field.",
-  "Bitte zuerst speichern oder die offenen Änderungen bewusst schließen. Ihr lokaler Stand bleibt erhalten.":
-    "Please save first or deliberately close the open changes. Your local state is kept.",
-  "Den noch nicht gespeicherten Zugang verwerfen?": "Discard the unsaved access?",
   "Der Zugang wurde gespeichert. Die Übersicht konnte gerade nicht aktualisiert werden. Bitte den aktuellen Stand erneut laden.":
     "The access was saved. The overview could not be refreshed just now. Please load the current state again.",
   "Bitte das tatsächliche Ablaufdatum und die Uhrzeit in UTC auswählen.":
     "Please choose the actual expiry date and time in UTC.",
   "Zugang verschlüsselt gespeichert. Prüfen Sie jetzt die Kontoverbindung. Betroffene Beiträge brauchen danach eine neue Freigabe.":
     "Access stored encrypted. Now check the account connection. Affected posts need a new approval afterwards.",
-  "Diese Verbindung trennen und bisherige Veröffentlichungsfreigaben stoppen?":
-    "Disconnect this connection and stop the existing publishing approvals?",
   "Die Verbindung wurde getrennt.": "The connection was disconnected.",
   "Der Kontostatus wurde geprüft.": "The account status was checked.",
   "Von {0} bestätigt.": "Confirmed by {0}.",
-  "Datei geprüft und privat gespeichert. Ergänzen Sie Kanal, Caption und Termin. Es wurde nichts gesendet.":
-    "File checked and stored privately. Add channel, caption and date. Nothing was sent.",
-  "Carousel · alle {0} geprüften Folien in der angezeigten Reihenfolge":
-    "Carousel · all {0} checked slides in the order shown",
-  "Design exportieren …": "Exporting the design …",
   "Die Verbindung ist gerade unterbrochen. Ihr Entwurf bleibt erhalten. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.":
     "The connection is interrupted at the moment. Your design is kept. Check your connection and try again.",
-  "Eine Slide kann höchstens 100 Ebenen enthalten. Legen Sie eine weitere Slide an.":
-    "A slide can hold at most 100 layers. Add another slide.",
-  "Die Kopie passt nicht mehr auf diese Slide (maximal 100 Ebenen).":
-    "The copy no longer fits on this slide (100 layers at most).",
-  "Gespeichert · Version {0}": "Saved · version {0}",
-  "KI-Vorschlag als neuer ungespeicherter Post geöffnet. Prüfen und bearbeiten Sie die Inhalte.":
-    "AI suggestion opened as a new unsaved post. Check and edit the content.",
-  "Vorlage als eigene Kopie geöffnet. Passen Sie die Inhalte an und speichern Sie Ihren Entwurf.":
-    "Template opened as your own copy. Adapt the content and save your design.",
-  "Eigene Kopie angelegt. Speichern Sie den Entwurf.": "Your own copy was created. Save the design.",
-  "Diesen gespeicherten Social-Entwurf archivieren?": "Archive this saved social design?",
   "Entwurf archiviert.": "Design archived.",
-  "Diese Slide enthält bereits zwei Videos. Verwenden Sie eine weitere Slide.":
-    "This slide already contains two videos. Use another slide.",
-  "Video eingefügt. Mit der Wiedergabe sehen Sie den Clip in Bewegung.":
-    "Video inserted. Press play to see the clip in motion.",
-  "Die Projektdatei ist zu groß. Importieren Sie einen einzelnen Social-Entwurf mit maximal 1,2 MB.":
-    "The project file is too large. Import a single social design of at most 1.2 MB.",
-  "Projekt importiert. Eigene Bilder müssen in dieser Website-Mediathek vorhanden sein. Speichern Sie den Entwurf als eigene Kopie.":
-    "Project imported. Your own images have to exist in this website's media library. Save the design as your own copy.",
-  "Diese Datei enthält kein gültiges Social-Projekt. Wählen Sie eine exportierte .social.json-Datei.":
-    "This file does not contain a valid social project. Choose an exported .social.json file.",
-  "Markenprofil gespeichert. Neue Entwürfe und Vorlagen verwenden es ab jetzt; bestehende Entwürfe behalten ihr Profil.":
-    "Brand profile saved. New designs and templates use it from now on; existing designs keep their profile.",
   "Reels dürfen höchstens 90 Sekunden lang sein.": "Reels may be at most 90 seconds long.",
-  "Die Zwischenablage ist gerade nicht verfügbar. Markieren und kopieren Sie den Text im Caption-Feld.":
-    "The clipboard is not available at the moment. Select and copy the text in the caption field.",
-  "Gespeicherte Entwürfe laden · {0}/{1}": "Loading saved designs · {0}/{1}",
   "Für diese Auswahl gibt es noch keine gespeicherten Entwürfe.": "There are no saved designs for this selection yet.",
-  "Datei erstellt. Download wurde gestartet.": "File created. The download has started.",
-  "Export erstellt. Falls kein Download erscheint, prüfen Sie die Download-Freigabe Ihres Browsers.":
-    "Export created. If no download appears, check your browser's download permission.",
-  "Export abgebrochen. Ihr Entwurf bleibt erhalten.": "Export cancelled. Your design is kept.",
   "Export vorbereiten": "Preparing the export",
-  "aktueller ungespeicherter Stand": "current unsaved state",
-  "Lokale Änderungen als neue Kopie geöffnet. Diese können jetzt gespeichert werden.":
-    "Local changes opened as a new copy. You can save it now.",
   "{0} ist bereit": "{0} is ready",
   "Die Zeichenfläche konnte nicht geöffnet werden. Bitte die Seite neu laden.":
     "The canvas could not be opened. Please reload the page.",
@@ -3237,8 +2296,6 @@ export const adminModuleEnglish: Readonly<Record<string, string>> = {
   "In TikTok freigeben": "Approve in TikTok",
   Abgebrochen: "Cancelled",
   Freigegeben: "Approved",
-  "Freigabe gespeichert. Bitte den aktuellen Status beachten.": "Approval saved. Please check the current status.",
-  "Caption kopiert.": "Caption copied.",
   "Der Textinhalt fehlt.": "The text content is missing.",
   "Eine Slide kann bis zu zwei Videoebenen enthalten.": "A slide can hold up to two video layers.",
   "Ungültiges Kalenderdatum.": "Invalid calendar date.",

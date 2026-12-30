@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, Link2, LoaderCircle, RefreshCw, Unplug, X, MessageSquareText } from "lucide-react";
+import { ArrowUpRight, Check, Link2, LoaderCircle, RefreshCw, Unplug, MessageSquareText } from "lucide-react";
 import {
   CONNECTOR_PROVIDERS,
   CONNECTOR_SPECS,
@@ -25,6 +25,7 @@ import { ConnectionWalkthrough } from "./connection-walkthrough";
 import { INSTAGRAM_PORTFOLIO_SETUP as portfolioSetup } from "@/lib/social/connectors/portfolio-setup";
 import { AssistantLoader } from "@/components/assistant/assistant-loader";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+import { useQuestion } from "@/components/admin/studio/question";
 
 type Props = {
   active: boolean;
@@ -36,7 +37,6 @@ type Props = {
   onBusyChange: (busy: boolean) => void;
   onChanged: () => Promise<void> | void;
   onGuard: (action: () => void) => void;
-  onClose: () => void;
   onResetReady?: (reset: (() => void) | null) => void;
 };
 const uid = () => crypto.randomUUID();
@@ -81,10 +81,11 @@ export function ConnectorSetup({
   onBusyChange,
   onChanged,
   onGuard,
-  onClose,
   onResetReady,
 }: Props) {
-  const { t } = useAdminLanguage();
+  const { t, language } = useAdminLanguage();
+  const locale = language === "en" ? "en-GB" : "de-DE";
+  const [ask, question] = useQuestion();
   const [assistantOpen, setAssistantOpen] = useState(false),
     [assistantSignal, setAssistantSignal] = useState(0);
   const [workspace, setWorkspace] = useState<ConnectorWorkspace | null>(null),
@@ -240,6 +241,7 @@ export function ConnectorSetup({
         report(reason);
       })
       .finally(() => setBusy(""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once; refresh() is new on every render
   }, [active, canManage]);
   useEffect(() => {
     const complete = (event: MessageEvent) => {
@@ -269,10 +271,19 @@ export function ConnectorSetup({
       popup.current = null;
       expectedFlow.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh() gets the flow as an argument; running again would close the sign-in window
   }, []);
-  function switchProvider(value: ConnectorProvider) {
-    if (locked) return;
-    if (dirty && !window.confirm(t("Die noch nicht gespeicherten Verbindungsdaten verwerfen und den Kanal wechseln?")))
+  /** Entries that are not saved yet are dropped only when the person agrees. */
+  const mayDrop = async (description: string) =>
+    !dirty || (await ask({ title: t("Eingaben verwerfen?"), description, action: t("Verwerfen"), danger: true }));
+  async function switchProvider(value: ConnectorProvider) {
+    // The channel that is already chosen keeps what has been typed.
+    if (locked || (dirty && value === provider)) return;
+    if (
+      !(await mayDrop(
+        t("Die Verbindungsdaten sind noch nicht gespeichert und gehen beim Wechsel des Kanals verloren."),
+      ))
+    )
       return;
     reset();
     setProvider(value);
@@ -282,9 +293,11 @@ export function ConnectorSetup({
     setOrganizationsEnabled(workspace?.apps.find(item => item.platform === value)?.organizationsEnabled ?? false);
     setNotice("");
   }
-  function switchBrand(value: string) {
+  async function switchBrand(value: string) {
     if (locked) return;
-    if (dirty && !window.confirm(t("Die noch nicht gespeicherten Verbindungsdaten verwerfen und die Marke wechseln?")))
+    if (
+      !(await mayDrop(t("Die Verbindungsdaten sind noch nicht gespeichert und gehen beim Wechsel der Marke verloren.")))
+    )
       return;
     reset();
     setBrand(value);
@@ -463,15 +476,17 @@ export function ConnectorSetup({
     }
   }
   async function accountAction(action: "check" | "disconnect", account: ConnectorAccountView) {
+    if (locked || dirty) return;
     if (
-      locked ||
-      dirty ||
-      (action === "disconnect" &&
-        !window.confirm(
-          t(
-            "Diese Verbindung lokal trennen und künftige Versandfreigaben stoppen? Bereits übergebene Beiträge bleiben beim Anbieter.",
-          ),
-        ))
+      action === "disconnect" &&
+      !(await ask({
+        title: t("Verbindung trennen?"),
+        description: t(
+          "Freigegebene Beiträge für dieses Konto gehen dann nicht mehr raus. Was schon beim Anbieter liegt, bleibt dort.",
+        ),
+        action: t("Trennen"),
+        danger: true,
+      }))
     )
       return;
     setBusy(action + account.id);
@@ -498,726 +513,728 @@ export function ConnectorSetup({
       setBusy("");
     }
   }
-  function close() {
-    if (locked) return;
-    if (
-      dirty &&
-      !window.confirm(t("Die noch nicht gespeicherten Verbindungsdaten verwerfen und die Einrichtung schließen?"))
-    )
-      return;
-    reset();
-    onClose();
-  }
-
   return (
-    <section className="connector-setup" hidden={!active} aria-label={t("Kanäle verbinden")} aria-busy={Boolean(busy)}>
-      <header className="connector-heading">
-        <div>
-          <h2>{t("Kanäle verbinden")}</h2>
+    <>
+      <section
+        className="connector-setup"
+        hidden={!active}
+        aria-label={t("Kanäle verbinden")}
+        aria-busy={Boolean(busy)}
+      >
+        {!canManage ? (
           <p>
-            {t(
-              "Wählen Sie Ihren Kanal. Wir führen Sie durch die Einrichtung. Beiträge können Sie auch ohne Verbindung planen.",
-            )}
+            {t("Kontoverbindungen richtet die Inhaberin oder der Inhaber ein. Ihre manuelle Planung bleibt verfügbar.")}
           </p>
-        </div>
-        <button
-          type="button"
-          className="connector-icon"
-          aria-label={t("Kanaleinrichtung schließen")}
-          disabled={locked}
-          onClick={close}
-        >
-          <X size={19} />
-        </button>
-      </header>
-      {!canManage ? (
-        <p>
-          {t("Kontoverbindungen richtet die Inhaberin oder der Inhaber ein. Ihre manuelle Planung bleibt verfügbar.")}
-        </p>
-      ) : (
-        <>
-          <div className="connector-selectors">
-            <label>
-              {t("Kanal")}
-              <select
-                value={provider}
-                disabled={locked}
-                onChange={event => switchProvider(event.target.value as ConnectorProvider)}
-              >
-                {CONNECTOR_PROVIDERS.map(value => (
-                  <option value={value} key={value}>
-                    {CONNECTOR_SPECS[value].label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {brands.length > 1 && (
-              <label>
-                {t("Marke")}
-                <select value={brand} disabled={locked} onChange={event => switchBrand(event.target.value)}>
-                  {brands.map(value => (
-                    <option value={value.key} key={value.key}>
-                      {value.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <p>
-              {provider === "instagram"
-                ? t("Für Instagram brauchen Sie ein Business- oder Creator-Konto.")
-                : provider === "bluesky"
-                  ? t("Für Bluesky reicht ein eigenes App-Passwort.")
-                  : t("Die Anmeldung bestätigen Sie direkt bei {0}.", { 0: spec.label })}
-            </p>
-          </div>
-          <div className="connector-overview">
-            <ol className="connector-progress" aria-label={t("Schritte zur Kontoverbindung")}>
-              {steps.map((step, index) => (
-                <li
-                  key={step.key}
-                  aria-current={stage === step.key ? "step" : undefined}
-                  className={index < stepIndex ? "connector-progress--done" : undefined}
-                >
-                  <span aria-hidden="true">{index < stepIndex ? <Check size={14} /> : index + 1}</span>
-                  {step.label}
-                </li>
-              ))}
-            </ol>
-            <div className="connector-next">
-              <div>
-                <h3>{nextStep.title}</h3>
-                <p>{nextStep.text}</p>
+        ) : (
+          <>
+            <div className="connector-selectors">
+              <div className="connector-channels" role="radiogroup" aria-label={t("Kanal")}>
+                {CONNECTOR_PROVIDERS.map(value => {
+                  const linked = workspace?.accounts.some(
+                    item => item.platform === value && item.brandKey === brand && item.status === "connected",
+                  );
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={provider === value}
+                      disabled={locked}
+                      onClick={() => void switchProvider(value)}
+                    >
+                      <strong>{CONNECTOR_SPECS[value].label}</strong>
+                      <span data-ok={linked ? "" : undefined}>
+                        {linked ? t("Verbunden") : t("Noch nicht verbunden")}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <button
-                type="button"
-                aria-expanded={assistantOpen}
-                disabled={locked}
-                onClick={() => {
-                  setAssistantOpen(value => !value);
-                  setAssistantSignal(value => value + 1);
-                }}
-              >
-                <MessageSquareText size={17} />
-                {assistantOpen ? t("Hilfe schließen") : t("Mit Assistenten einrichten")}
-              </button>
+              {brands.length > 1 && (
+                <label>
+                  {t("Marke")}
+                  <select value={brand} disabled={locked} onChange={event => void switchBrand(event.target.value)}>
+                    {brands.map(value => (
+                      <option value={value.key} key={value.key}>
+                        {value.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <p>
+                {provider === "instagram"
+                  ? t("Für Instagram brauchen Sie ein Business- oder Creator-Konto.")
+                  : provider === "bluesky"
+                    ? t("Für Bluesky reicht ein eigenes App-Passwort.")
+                    : t("Die Anmeldung bestätigen Sie direkt bei {0}.", { 0: spec.label })}
+              </p>
             </div>
-          </div>
-          {assistantOpen && (
-            <section className="connector-assistant" aria-label={t("Hilfe zur Kanaleinrichtung")}>
-              <AssistantLoader
-                key={provider + ":" + stage}
-                mode="real"
-                presentation="inline"
-                initialTask="help"
-                taskControls={false}
-                context={{
-                  brandName: brands.find(value => value.key === brand)?.label || "Eigene Website",
-                  pageTitle: spec.label + " verbinden",
-                  helpTopic: "social",
-                  connectionHelp: { platform: provider, step: stage },
-                }}
-                preset={{ kind: "help", prompt: nextStep.prompt, signal: assistantSignal }}
-              />
-            </section>
-          )}
-          <ConnectionWalkthrough key={provider} platform={provider} step={stage} />
-          <div className="connector-guidance">
-            <details>
-              <summary>
-                {t("So geht die Vorbereitung bei") + " "}
-                {spec.label}
-              </summary>
-              <p>{spec.hint}</p>
-              <ol>
-                {setup.steps.map(step => (
-                  <li key={step}>{step}</li>
+            <div className="connector-overview">
+              <ol className="connector-progress" aria-label={t("Schritte zur Kontoverbindung")}>
+                {steps.map((step, index) => (
+                  <li
+                    key={step.key}
+                    aria-current={stage === step.key ? "step" : undefined}
+                    className={index < stepIndex ? "connector-progress--done" : undefined}
+                  >
+                    <span aria-hidden="true">{index < stepIndex ? <Check size={14} /> : index + 1}</span>
+                    {step.label}
+                  </li>
                 ))}
               </ol>
-              <p>{setup.review}</p>
-            </details>
-            <details>
-              <summary>{APP_OWNERSHIP_HELP.heading}</summary>
-              <p>{APP_OWNERSHIP_HELP.app}</p>
-              <p>{APP_OWNERSHIP_HELP.customer}</p>
-              <p>{APP_OWNERSHIP_HELP.installation}</p>
-              <p>{APP_OWNERSHIP_HELP.external}</p>
-            </details>
-          </div>
-          {error && (
-            <div className="connector-message connector-message--error" role="alert">
-              {t(error)}
-              <button
-                type="button"
-                disabled={locked}
-                onClick={() => {
-                  setBusy("load");
-                  void refresh()
-                    .catch(report)
-                    .finally(() => setBusy(""));
-                }}
-              >
-                {t("Aktuellen Stand laden")}
-              </button>
+              <div className="connector-next">
+                <div>
+                  <h3>{nextStep.title}</h3>
+                  <p>{nextStep.text}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-expanded={assistantOpen}
+                  disabled={locked}
+                  onClick={() => {
+                    setAssistantOpen(value => !value);
+                    setAssistantSignal(value => value + 1);
+                  }}
+                >
+                  <MessageSquareText size={17} />
+                  {assistantOpen ? t("Hilfe schließen") : t("Mit Assistenten einrichten")}
+                </button>
+              </div>
             </div>
-          )}
-          {notice && (
-            <p className="connector-message" role="status">
-              {t(notice)}
-            </p>
-          )}
-          {!workspace && busy ? (
-            <p className="connector-loading" role="status">
-              <LoaderCircle size={17} className="connector-spin" />
-              {t("Verbindungsstatus laden …")}
-            </p>
-          ) : (
-            workspace && (
-              <div className="connector-layout">
-                <div className="connector-steps">
-                  {spec.appRequired ? (
-                    <>
-                      <section className="connector-step">
-                        <div className="connector-step-title">
-                          <h3>{t("Einmalige Vorbereitung")}</h3>
-                          <span className={app?.configured ? "connector-state connector-state--ok" : "connector-state"}>
-                            {app?.configured ? (
-                              <>
-                                <Check size={13} />
-                                {t("App gespeichert")}
-                              </>
-                            ) : (
-                              t("Noch nicht eingerichtet")
-                            )}
-                          </span>
-                        </div>
-                        <p>
-                          {provider === "instagram" && effectiveLoginMode === "instagram"
-                            ? t(
-                                "Bestehende Meta-App mit Instagram Login. Die Instagram App-ID und das zugehörige Instagram App-Secret verwenden.",
-                              )
-                            : setup.product}
-                        </p>
-                        <div className="connector-app-links">
-                          <a href={setup.url} target="_blank" rel="noopener noreferrer">
-                            {t("Einrichtung bei") + " "}
-                            {spec.label}
-                            {" " + t("öffnen") + " "}
-                            <ArrowUpRight size={14} />
-                          </a>
-                          <a href={spec.documentation} target="_blank" rel="noopener noreferrer">
-                            {t("Einrichtung nachlesen") + " "}
-                            <ArrowUpRight size={14} />
-                          </a>
-                        </div>
-                        <details className="connector-scopes">
-                          <summary>{t("Benötigte Berechtigungen")}</summary>
-                          <ul>
-                            {scopes.map(scope => (
-                              <li key={scope}>
-                                <code>{scope}</code>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                        {app?.redirectUri && (
-                          <div className="connector-callback">
-                            <label>
-                              {t("Rücksprungadresse")}
-                              <input readOnly value={app.redirectUri} onFocus={event => event.currentTarget.select()} />
-                              <small>
-                                {t(
-                                  "Diese Adresse beim Anbieter eintragen. Dort heißt das Feld meist „Redirect URI“ oder „Callback URL“.",
-                                )}
-                              </small>
-                            </label>
-                            <button type="button" disabled={locked} onClick={() => void copyCallback()}>
-                              {t("Adresse kopieren")}
-                            </button>
-                          </div>
-                        )}
-                        <details
-                          open={!app?.configured || appEditing}
-                          onToggle={event => {
-                            if (event.currentTarget.open && !appEditing) {
-                              setClientId(app?.clientId ?? "");
-                              setOrganizationsEnabled(app?.organizationsEnabled ?? false);
-                              setLoginMode(savedLoginMode(app));
-                              setConfigurationId(app?.configurationId ?? "");
-                              setAppEditing(true);
-                            }
-                          }}
-                        >
-                          <summary>
-                            {app?.configured ? t("App-Einstellungen bearbeiten") : t("App-Daten hinterlegen")}
-                          </summary>
-                          <form
-                            onSubmit={event => {
-                              event.preventDefault();
-                              void saveApp();
-                            }}
-                          >
-                            <fieldset disabled={locked}>
-                              {provider === "instagram" && (
-                                <>
-                                  <label>
-                                    {t("Instagram-Anmeldung")}
-                                    <select
-                                      value={loginMode}
-                                      onChange={event => {
-                                        setLoginMode(event.target.value as InstagramLoginMode);
-                                        setAppEditing(true);
-                                        if (event.target.value === "instagram") setConfigurationId("");
-                                      }}
-                                    >
-                                      <option value="unified">{t("Unified Login · neue Meta-Apps")}</option>
-                                      <option value="instagram">
-                                        {t("Bisheriger Instagram-Login · bestehende Apps")}
-                                      </option>
-                                    </select>
-                                    <small>
-                                      {t(
-                                        "Wählen Sie den Weg, den Ihr Meta-Dashboard anbietet. Bestehende Verbindungen werden nicht automatisch umgestellt.",
-                                      )}
-                                    </small>
-                                  </label>
-                                  {loginMode === "unified" && (
-                                    <label>
-                                      {t("Konfigurations-ID")}
-                                      <input
-                                        value={configurationId}
-                                        onChange={event => {
-                                          setConfigurationId(event.target.value);
-                                          setAppEditing(true);
-                                        }}
-                                        inputMode="numeric"
-                                        pattern="[0-9]{5,40}"
-                                        required
-                                        maxLength={40}
-                                        autoComplete="off"
-                                      />
-                                      <small>
-                                        {t(
-                                          "In Facebook Login for Business eine Konfiguration mit Instagram-Konten, Systemnutzer-Token und den oben genannten Rechten anlegen. Die ID dieser Konfiguration hier eintragen.",
-                                        )}
-                                      </small>
-                                    </label>
-                                  )}
-                                </>
-                              )}
-                              <label>
-                                {provider === "instagram"
-                                  ? loginMode === "unified"
-                                    ? t("Meta App-ID")
-                                    : t("Instagram App-ID")
-                                  : setup.clientIdLabel}
-                                <input
-                                  value={clientId}
-                                  autoComplete="off"
-                                  required
-                                  maxLength={300}
-                                  onChange={event => {
-                                    setClientId(event.target.value);
-                                    setAppEditing(true);
-                                  }}
-                                />
-                              </label>
-                              <label>
-                                {provider === "instagram" && loginMode === "unified"
-                                  ? t("Meta App-Secret")
-                                  : t("App-Secret")}
-                                <input
-                                  type="password"
-                                  value={clientSecret}
-                                  autoComplete="new-password"
-                                  required={secretRequired}
-                                  maxLength={3000}
-                                  placeholder={app?.secretSet ? t("Gespeichertes Secret beibehalten") : ""}
-                                  onChange={event => setClientSecret(event.target.value)}
-                                />
-                                <small>
-                                  {secretRequired && app?.secretSet
-                                    ? t(
-                                        "Für eine andere App-ID oder Anmeldeart bitte das passende Secret neu eingeben.",
-                                      )
-                                    : app?.secretSet
-                                      ? t("Ein Secret ist verschlüsselt gespeichert. Leer lassen, um es beizubehalten.")
-                                      : t(
-                                          "Das Secret bleibt verschlüsselt auf dem Server und wird nicht wieder angezeigt.",
-                                        )}
-                                </small>
-                              </label>
-                              {provider === "linkedin" && (
-                                <label className="connector-checkbox">
-                                  <input
-                                    type="checkbox"
-                                    checked={organizationsEnabled}
-                                    onChange={event => {
-                                      setOrganizationsEnabled(event.target.checked);
-                                      setAppEditing(true);
-                                    }}
-                                  />
-                                  <span>
-                                    {t("Auch Unternehmensseiten verbinden")}
-                                    <small>
-                                      {t(
-                                        "Erfordert genehmigte Community-Management-Rechte und eine passende Seitenrolle.",
-                                      )}
-                                    </small>
-                                  </span>
-                                </label>
-                              )}
-                              <button
-                                type="submit"
-                                className="connector-primary"
-                                disabled={
-                                  locked ||
-                                  invalidConfiguration ||
-                                  !clientId.trim() ||
-                                  (secretRequired && !clientSecret)
-                                }
-                              >
-                                <Link2 size={15} />
-                                {busy === "app" ? t("App speichern …") : t("App-Daten speichern")}
-                              </button>
-                            </fieldset>
-                          </form>
-                        </details>
-                      </section>
-                      <section className="connector-step">
-                        <h3>{t("Beim Anbieter anmelden")}</h3>
-                        <p>
-                          {provider === "instagram" && effectiveLoginMode === "unified"
-                            ? t(
-                                "Bei Meta mit Facebook oder Instagram anmelden. Prüfen Sie, dass Ihr eigenes Business-Portfolio und Ihr Instagram-Profil ausgewählt sind.",
-                              )
-                            : t("Das Passwort geben Sie nur bei {0} ein.", { 0: spec.label })}
-                          {" " + t("Danach kehren Sie hierher zurück und wählen Ihr Konto aus.")}
-                        </p>
-                        <button
-                          type="button"
-                          className="connector-primary"
-                          disabled={locked || dirty || !app?.configured}
-                          onClick={requestAuthorization}
-                        >
-                          <ArrowUpRight size={15} />
-                          {busy === "authorize" ? t("Anmeldung öffnen …") : t("Bei {0} anmelden", { 0: spec.label })}
-                        </button>
-                        {dirty && (
-                          <p className="connector-small">
-                            {t("Offene Verbindungsdaten zuerst speichern oder verwerfen.")}
-                          </p>
-                        )}
-                        {fallback && (
-                          <p className="connector-fallback">
-                            <a
-                              href={fallback.url}
-                              onClick={event => {
-                                event.preventDefault();
-                                onGuard(() => window.location.assign(fallback.url));
-                              }}
+            {assistantOpen && (
+              <section className="connector-assistant" aria-label={t("Hilfe zur Kanaleinrichtung")}>
+                <AssistantLoader
+                  key={provider + ":" + stage}
+                  mode="real"
+                  presentation="inline"
+                  initialTask="help"
+                  taskControls={false}
+                  context={{
+                    brandName: brands.find(value => value.key === brand)?.label || "Eigene Website",
+                    pageTitle: spec.label + " verbinden",
+                    helpTopic: "social",
+                    connectionHelp: { platform: provider, step: stage },
+                  }}
+                  preset={{ kind: "help", prompt: nextStep.prompt, signal: assistantSignal }}
+                />
+              </section>
+            )}
+            <ConnectionWalkthrough key={provider} platform={provider} step={stage} />
+            <div className="connector-guidance">
+              <details>
+                <summary>
+                  {t("So geht die Vorbereitung bei") + " "}
+                  {spec.label}
+                </summary>
+                <p>{spec.hint}</p>
+                <ol>
+                  {setup.steps.map(step => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <p>{setup.review}</p>
+              </details>
+              <details>
+                <summary>{APP_OWNERSHIP_HELP.heading}</summary>
+                <p>{APP_OWNERSHIP_HELP.app}</p>
+                <p>{APP_OWNERSHIP_HELP.customer}</p>
+                <p>{APP_OWNERSHIP_HELP.installation}</p>
+                <p>{APP_OWNERSHIP_HELP.external}</p>
+              </details>
+            </div>
+            {error && (
+              <div className="connector-message connector-message--error" role="alert">
+                {t(error)}
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => {
+                    setBusy("load");
+                    void refresh()
+                      .catch(report)
+                      .finally(() => setBusy(""));
+                  }}
+                >
+                  {t("Aktuellen Stand laden")}
+                </button>
+              </div>
+            )}
+            {notice && (
+              <p className="connector-message" role="status">
+                {t(notice)}
+              </p>
+            )}
+            {!workspace && busy ? (
+              <p className="connector-loading" role="status">
+                <LoaderCircle size={17} className="connector-spin" />
+                {t("Verbindungsstatus laden …")}
+              </p>
+            ) : (
+              workspace && (
+                <div className="connector-layout">
+                  <div className="connector-steps">
+                    {spec.appRequired ? (
+                      <>
+                        <section className="connector-step">
+                          <div className="connector-step-title">
+                            <h3>{t("Einmalige Vorbereitung")}</h3>
+                            <span
+                              className={app?.configured ? "connector-state connector-state--ok" : "connector-state"}
                             >
-                              {t("Anmeldung in diesem Tab fortsetzen") + " "}
+                              {app?.configured ? (
+                                <>
+                                  <Check size={13} />
+                                  {t("App gespeichert")}
+                                </>
+                              ) : (
+                                t("Noch nicht eingerichtet")
+                              )}
+                            </span>
+                          </div>
+                          <p>
+                            {provider === "instagram" && effectiveLoginMode === "instagram"
+                              ? t(
+                                  "Bestehende Meta-App mit Instagram Login. Die Instagram App-ID und das zugehörige Instagram App-Secret verwenden.",
+                                )
+                              : setup.product}
+                          </p>
+                          <div className="connector-app-links">
+                            <a href={setup.url} target="_blank" rel="noopener noreferrer">
+                              {t("Einrichtung bei") + " "}
+                              {spec.label}
+                              {" " + t("öffnen") + " "}
                               <ArrowUpRight size={14} />
                             </a>
-                            <small>{t("Verlässt den Planer. Ungespeicherte Eingaben werden vorher geprüft.")}</small>
-                          </p>
-                        )}
-                        {flow?.status === "pending" && (
-                          <div className="connector-wait">
-                            <p>{t("Autorisierung beim Anbieter noch offen.")}</p>
-                            <button
-                              type="button"
-                              disabled={locked}
-                              onClick={() => {
-                                setBusy("return");
-                                void refresh(flow.id)
-                                  .catch(report)
-                                  .finally(() => setBusy(""));
-                              }}
-                            >
-                              <RefreshCw size={14} />
-                              {t("Rückkehr prüfen")}
-                            </button>
+                            <a href={spec.documentation} target="_blank" rel="noopener noreferrer">
+                              {t("Einrichtung nachlesen") + " "}
+                              <ArrowUpRight size={14} />
+                            </a>
                           </div>
-                        )}
-                        {flow && ["failed", "expired"].includes(flow.status) && (
-                          <p className="connector-message" role="status">
-                            {flow.message || t("Die Anmeldung ist abgelaufen. Bitte erneut autorisieren.")}
-                          </p>
-                        )}
-                      </section>
-                      {provider === "instagram" && effectiveLoginMode === "unified" && (
-                        <section className="connector-step">
-                          <details>
-                            <summary>
-                              {portfolioSetup.title}
-                              {" " + t("Systemnutzer verwenden")}
-                            </summary>
-                            <p>{portfolioSetup.intro}</p>
-                            <ol>
-                              {portfolioSetup.steps.map(step => (
-                                <li key={step}>{step}</li>
+                          <details className="connector-scopes">
+                            <summary>{t("Benötigte Berechtigungen")}</summary>
+                            <ul>
+                              {scopes.map(scope => (
+                                <li key={scope}>
+                                  <code>{scope}</code>
+                                </li>
                               ))}
-                            </ol>
-                            <div className="connector-app-links">
-                              <a
-                                href="https://business.facebook.com/latest/settings/system_users"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {t("Systemnutzer bei Meta öffnen") + " "}
-                                <ArrowUpRight size={14} />
-                              </a>
-                              <a
-                                href="https://developers.facebook.com/docs/business-management-apis/system-users/install-apps-and-generate-tokens"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {t("Offizielle Anleitung") + " "}
-                                <ArrowUpRight size={14} />
-                              </a>
+                            </ul>
+                          </details>
+                          {app?.redirectUri && (
+                            <div className="connector-callback">
+                              <label>
+                                {t("Rücksprungadresse")}
+                                <input
+                                  readOnly
+                                  value={app.redirectUri}
+                                  onFocus={event => event.currentTarget.select()}
+                                />
+                                <small>
+                                  {t(
+                                    "Diese Adresse beim Anbieter eintragen. Dort heißt das Feld meist „Redirect URI“ oder „Callback URL“.",
+                                  )}
+                                </small>
+                              </label>
+                              <button type="button" disabled={locked} onClick={() => void copyCallback()}>
+                                {t("Adresse kopieren")}
+                              </button>
                             </div>
+                          )}
+                          <details
+                            open={!app?.configured || appEditing}
+                            onToggle={event => {
+                              if (event.currentTarget.open && !appEditing) {
+                                setClientId(app?.clientId ?? "");
+                                setOrganizationsEnabled(app?.organizationsEnabled ?? false);
+                                setLoginMode(savedLoginMode(app));
+                                setConfigurationId(app?.configurationId ?? "");
+                                setAppEditing(true);
+                              }
+                            }}
+                          >
+                            <summary>
+                              {app?.configured ? t("App-Einstellungen bearbeiten") : t("App-Daten hinterlegen")}
+                            </summary>
                             <form
+                              method="post"
                               onSubmit={event => {
                                 event.preventDefault();
-                                void connectPortfolio();
+                                void saveApp();
                               }}
                             >
                               <fieldset disabled={locked}>
-                                <label>
-                                  {t("Instagram-Konto-ID")}
-                                  <input
-                                    value={portfolioAccountId}
-                                    onChange={event => setPortfolioAccountId(event.target.value)}
-                                    required
-                                    inputMode="numeric"
-                                    pattern="[0-9]{5,40}"
-                                    maxLength={40}
-                                    autoComplete="off"
-                                  />
-                                  <small>
-                                    {t(
-                                      "Die numerische Konto-ID Ihres Professional-Profils aus Meta kopieren. Keine App-ID oder Systemnutzer-ID verwenden. Wir prüfen Profilname und Veröffentlichungszugriff direkt bei Meta.",
+                                {provider === "instagram" && (
+                                  <>
+                                    <label>
+                                      {t("Instagram-Anmeldung")}
+                                      <select
+                                        value={loginMode}
+                                        onChange={event => {
+                                          setLoginMode(event.target.value as InstagramLoginMode);
+                                          setAppEditing(true);
+                                          if (event.target.value === "instagram") setConfigurationId("");
+                                        }}
+                                      >
+                                        <option value="unified">{t("Neue Meta-Apps (Unified Login)")}</option>
+                                        <option value="instagram">{t("Bestehende Apps (Instagram-Login)")}</option>
+                                      </select>
+                                      <small>
+                                        {t(
+                                          "Wählen Sie den Weg, den Ihr Meta-Dashboard anbietet. Bestehende Verbindungen werden nicht automatisch umgestellt.",
+                                        )}
+                                      </small>
+                                    </label>
+                                    {loginMode === "unified" && (
+                                      <label>
+                                        {t("Konfigurations-ID")}
+                                        <input
+                                          value={configurationId}
+                                          onChange={event => {
+                                            setConfigurationId(event.target.value);
+                                            setAppEditing(true);
+                                          }}
+                                          inputMode="numeric"
+                                          pattern="[0-9]{5,40}"
+                                          required
+                                          maxLength={40}
+                                          autoComplete="off"
+                                        />
+                                        <small>
+                                          {t(
+                                            "In Facebook Login for Business eine Konfiguration mit Instagram-Konten, Systemnutzer-Token und den oben genannten Rechten anlegen. Die ID dieser Konfiguration hier eintragen.",
+                                          )}
+                                        </small>
+                                      </label>
                                     )}
-                                  </small>
+                                  </>
+                                )}
+                                <label>
+                                  {provider === "instagram"
+                                    ? loginMode === "unified"
+                                      ? t("Meta App-ID")
+                                      : t("Instagram App-ID")
+                                    : setup.clientIdLabel}
+                                  <input
+                                    value={clientId}
+                                    autoComplete="off"
+                                    required
+                                    maxLength={300}
+                                    onChange={event => {
+                                      setClientId(event.target.value);
+                                      setAppEditing(true);
+                                    }}
+                                  />
                                 </label>
                                 <label>
-                                  {t("Eigenes Meta-Systemnutzer-Token")}
+                                  {provider === "instagram" && loginMode === "unified"
+                                    ? t("Meta App-Secret")
+                                    : t("App-Secret")}
                                   <input
                                     type="password"
-                                    value={portfolioToken}
-                                    onChange={event => setPortfolioToken(event.target.value)}
-                                    required
-                                    minLength={20}
-                                    maxLength={8000}
+                                    value={clientSecret}
                                     autoComplete="new-password"
-                                    spellCheck={false}
+                                    required={secretRequired}
+                                    maxLength={3000}
+                                    placeholder={app?.secretSet ? t("Gespeichertes Secret beibehalten") : ""}
+                                    onChange={event => setClientSecret(event.target.value)}
                                   />
-                                  <small>{portfolioSetup.note}</small>
+                                  <small>
+                                    {secretRequired && app?.secretSet
+                                      ? t(
+                                          "Für eine andere App-ID oder Anmeldeart bitte das passende Secret neu eingeben.",
+                                        )
+                                      : app?.secretSet
+                                        ? t(
+                                            "Ein Secret ist verschlüsselt gespeichert. Leer lassen, um es beizubehalten.",
+                                          )
+                                        : t(
+                                            "Das Secret bleibt verschlüsselt auf dem Server und wird nicht wieder angezeigt.",
+                                          )}
+                                  </small>
                                 </label>
+                                {provider === "linkedin" && (
+                                  <label className="connector-checkbox">
+                                    <input
+                                      type="checkbox"
+                                      checked={organizationsEnabled}
+                                      onChange={event => {
+                                        setOrganizationsEnabled(event.target.checked);
+                                        setAppEditing(true);
+                                      }}
+                                    />
+                                    <span>
+                                      {t("Auch Unternehmensseiten verbinden")}
+                                      <small>
+                                        {t(
+                                          "Erfordert genehmigte Community-Management-Rechte und eine passende Seitenrolle.",
+                                        )}
+                                      </small>
+                                    </span>
+                                  </label>
+                                )}
                                 <button
                                   type="submit"
                                   className="connector-primary"
                                   disabled={
                                     locked ||
-                                    !app?.configured ||
-                                    !/^\d{5,40}$/.test(portfolioAccountId) ||
-                                    !portfolioToken.trim() ||
-                                    appEditing ||
-                                    Boolean(clientSecret || identifier || password || label || choice)
+                                    invalidConfiguration ||
+                                    !clientId.trim() ||
+                                    (secretRequired && !clientSecret)
                                   }
                                 >
                                   <Link2 size={15} />
-                                  {busy === "portfolio"
-                                    ? t("Zugang prüfen …")
-                                    : t("Systemnutzer prüfen und Profil auswählen")}
+                                  {busy === "app" ? t("App speichern …") : t("App-Daten speichern")}
                                 </button>
                               </fieldset>
                             </form>
                           </details>
                         </section>
-                      )}
-                      {flow?.status === "ready" && (
                         <section className="connector-step">
-                          <h3>{t("Das gewünschte Konto auswählen")}</h3>
-                          <p>{t("Nur dieses vom Anbieter bestätigte Ziel wird verbunden.")}</p>
-                          <label>
-                            {t("Profil, Seite, Pinnwand oder Kanal")}
-                            <select value={choice} disabled={locked} onChange={event => setChoice(event.target.value)}>
-                              <option value="">{t("Ziel auswählen …")}</option>
-                              {flow.choices.map(value => (
-                                <option key={value.choiceId} value={value.choiceId}>
-                                  {value.target.label} · {targetLabel[value.target.kind]}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <button
-                            type="button"
-                            className="connector-primary"
-                            disabled={locked || !choice}
-                            onClick={() => void choose()}
-                          >
-                            <Check size={15} />
-                            {busy === "choose" ? t("Ziel prüfen …") : t("Ausgewähltes Konto verbinden")}
-                          </button>
-                        </section>
-                      )}
-                    </>
-                  ) : (
-                    <section className="connector-step">
-                      <h3>{t("Bluesky mit App-Passwort verbinden")}</h3>
-                      <p>
-                        {t(
-                          "Erstellen Sie in Bluesky unter Einstellungen → Datenschutz und Sicherheit ein eigenes App-Passwort für diesen Planer. Verwenden Sie Ihr Konto bei bsky.social.",
-                        )}
-                      </p>
-                      <a href={setup.url} target="_blank" rel="noopener noreferrer">
-                        {t("Bluesky-App-Passwort erstellen") + " "}
-                        <ArrowUpRight size={14} />
-                      </a>
-                      <form
-                        onSubmit={event => {
-                          event.preventDefault();
-                          void connectBluesky();
-                        }}
-                      >
-                        <fieldset disabled={locked}>
-                          <label>
-                            {t("Bluesky-Handle")}
-                            <input
-                              value={identifier}
-                              autoComplete="off"
-                              required
-                              maxLength={250}
-                              placeholder="ihrname.bsky.social"
-                              onChange={event => setIdentifier(event.target.value)}
-                            />
-                          </label>
-                          <label>
-                            {t("Eigenes App-Passwort")}
-                            <input
-                              type="password"
-                              value={password}
-                              autoComplete="new-password"
-                              required
-                              pattern="[a-zA-Z0-9]{4}(-[a-zA-Z0-9]{4}){3}"
-                              placeholder="xxxx-xxxx-xxxx-xxxx"
-                              onChange={event => setPassword(event.target.value)}
-                            />
-                            <small>
-                              {t("Das App-Passwort wird nach dem Verbindungsversuch aus dem Formular entfernt.")}
-                            </small>
-                          </label>
-                          <label>
-                            {t("Bezeichnung im Planer")}
-                            <input
-                              value={label}
-                              required
-                              maxLength={100}
-                              onChange={event => setLabel(event.target.value)}
-                            />
-                          </label>
-                          <button
-                            className="connector-primary"
-                            type="submit"
-                            disabled={locked || !identifier.trim() || !password || !label.trim()}
-                          >
-                            <Link2 size={15} />
-                            {busy === "bluesky" ? t("Konto prüfen …") : t("Bluesky verbinden und prüfen")}
-                          </button>
-                        </fieldset>
-                      </form>
-                    </section>
-                  )}
-                </div>
-                <aside className="connector-accounts">
-                  <h3>{t("Ihre verbundenen Konten")}</h3>
-                  <p className="connector-small">{t("Ein geprüftes Konto gibt noch keinen Beitrag frei.")}</p>
-                  {accounts.length ? (
-                    accounts.map(account => (
-                      <article key={account.id}>
-                        <div className="connector-account-heading">
-                          <strong>{account.label}</strong>
-                          <span
-                            className={
-                              account.status === "connected" ? "connector-state connector-state--ok" : "connector-state"
-                            }
-                          >
-                            {account.status === "connected"
-                              ? t("Verbunden")
-                              : account.status === "expired"
-                                ? t("Abgelaufen")
-                                : t("Getrennt")}
-                          </span>
-                        </div>
-                        <p>
-                          {account.username ? "@" + account.username : account.accountId} ·{" "}
-                          {targetLabel[account.targetKind]}
-                        </p>
-                        <small>
-                          {account.nonExpiring
-                            ? t("Kein festes Ablaufdatum")
-                            : account.expiresAt
-                              ? t("Gültig bis") +
-                                " " +
-                                new Intl.DateTimeFormat("de-DE", { dateStyle: "medium" }).format(
-                                  new Date(account.expiresAt),
+                          <h3>{t("Beim Anbieter anmelden")}</h3>
+                          <p>
+                            {provider === "instagram" && effectiveLoginMode === "unified"
+                              ? t(
+                                  "Bei Meta mit Facebook oder Instagram anmelden. Prüfen Sie, dass Ihr eigenes Business-Portfolio und Ihr Instagram-Profil ausgewählt sind.",
                                 )
-                              : t("Gültigkeit beim Anbieter prüfen")}
-                        </small>
-                        {account.checkedAt && (
-                          <small>
-                            {t("Geprüft am") + " "}
-                            {new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" }).format(
-                              new Date(account.checkedAt),
-                            )}
-                          </small>
+                              : t("Das Passwort geben Sie nur bei {0} ein.", { 0: spec.label })}
+                            {" " + t("Danach kehren Sie hierher zurück und wählen Ihr Konto aus.")}
+                          </p>
+                          <button
+                            type="button"
+                            className="connector-primary"
+                            disabled={locked || dirty || !app?.configured}
+                            onClick={requestAuthorization}
+                          >
+                            <ArrowUpRight size={15} />
+                            {busy === "authorize" ? t("Anmeldung öffnen …") : t("Bei {0} anmelden", { 0: spec.label })}
+                          </button>
+                          {dirty && (
+                            <p className="connector-small">
+                              {t("Offene Verbindungsdaten zuerst speichern oder verwerfen.")}
+                            </p>
+                          )}
+                          {fallback && (
+                            <p className="connector-fallback">
+                              <a
+                                href={fallback.url}
+                                onClick={event => {
+                                  event.preventDefault();
+                                  onGuard(() => window.location.assign(fallback.url));
+                                }}
+                              >
+                                {t("Anmeldung in diesem Tab fortsetzen") + " "}
+                                <ArrowUpRight size={14} />
+                              </a>
+                              <small>{t("Verlässt den Planer. Ungespeicherte Eingaben werden vorher geprüft.")}</small>
+                            </p>
+                          )}
+                          {flow?.status === "pending" && (
+                            <div className="connector-wait">
+                              <p>{t("Autorisierung beim Anbieter noch offen.")}</p>
+                              <button
+                                type="button"
+                                disabled={locked}
+                                onClick={() => {
+                                  setBusy("return");
+                                  void refresh(flow.id)
+                                    .catch(report)
+                                    .finally(() => setBusy(""));
+                                }}
+                              >
+                                <RefreshCw size={14} />
+                                {t("Rückkehr prüfen")}
+                              </button>
+                            </div>
+                          )}
+                          {flow && ["failed", "expired"].includes(flow.status) && (
+                            <p className="connector-message" role="status">
+                              {flow.message || t("Die Anmeldung ist abgelaufen. Bitte erneut autorisieren.")}
+                            </p>
+                          )}
+                        </section>
+                        {provider === "instagram" && effectiveLoginMode === "unified" && (
+                          <section className="connector-step">
+                            <details>
+                              <summary>
+                                {portfolioSetup.title}
+                                {" " + t("Systemnutzer verwenden")}
+                              </summary>
+                              <p>{portfolioSetup.intro}</p>
+                              <ol>
+                                {portfolioSetup.steps.map(step => (
+                                  <li key={step}>{step}</li>
+                                ))}
+                              </ol>
+                              <div className="connector-app-links">
+                                <a
+                                  href="https://business.facebook.com/latest/settings/system_users"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {t("Systemnutzer bei Meta öffnen") + " "}
+                                  <ArrowUpRight size={14} />
+                                </a>
+                                <a
+                                  href="https://developers.facebook.com/docs/business-management-apis/system-users/install-apps-and-generate-tokens"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {t("Offizielle Anleitung") + " "}
+                                  <ArrowUpRight size={14} />
+                                </a>
+                              </div>
+                              <form
+                                method="post"
+                                onSubmit={event => {
+                                  event.preventDefault();
+                                  void connectPortfolio();
+                                }}
+                              >
+                                <fieldset disabled={locked}>
+                                  <label>
+                                    {t("Instagram-Konto-ID")}
+                                    <input
+                                      value={portfolioAccountId}
+                                      onChange={event => setPortfolioAccountId(event.target.value)}
+                                      required
+                                      inputMode="numeric"
+                                      pattern="[0-9]{5,40}"
+                                      maxLength={40}
+                                      autoComplete="off"
+                                    />
+                                    <small>
+                                      {t(
+                                        "Die numerische Konto-ID Ihres Professional-Profils aus Meta kopieren. Keine App-ID oder Systemnutzer-ID verwenden. Wir prüfen Profilname und Veröffentlichungszugriff direkt bei Meta.",
+                                      )}
+                                    </small>
+                                  </label>
+                                  <label>
+                                    {t("Eigenes Meta-Systemnutzer-Token")}
+                                    <input
+                                      type="password"
+                                      value={portfolioToken}
+                                      onChange={event => setPortfolioToken(event.target.value)}
+                                      required
+                                      minLength={20}
+                                      maxLength={8000}
+                                      autoComplete="new-password"
+                                      spellCheck={false}
+                                    />
+                                    <small>{portfolioSetup.note}</small>
+                                  </label>
+                                  <button
+                                    type="submit"
+                                    className="connector-primary"
+                                    disabled={
+                                      locked ||
+                                      !app?.configured ||
+                                      !/^\d{5,40}$/.test(portfolioAccountId) ||
+                                      !portfolioToken.trim() ||
+                                      appEditing ||
+                                      Boolean(clientSecret || identifier || password || label || choice)
+                                    }
+                                  >
+                                    <Link2 size={15} />
+                                    {busy === "portfolio"
+                                      ? t("Zugang prüfen …")
+                                      : t("Systemnutzer prüfen und Profil auswählen")}
+                                  </button>
+                                </fieldset>
+                              </form>
+                            </details>
+                          </section>
                         )}
-                        {account.lastError && <p role="status">{account.lastError}</p>}
-                        <div className="connector-account-actions">
-                          <button
-                            type="button"
-                            disabled={locked || dirty || account.status === "disconnected"}
-                            onClick={() => void accountAction("check", account)}
-                          >
-                            <RefreshCw size={14} />
-                            {t("Verbindung prüfen")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={locked || dirty || account.status === "disconnected"}
-                            onClick={() => void accountAction("disconnect", account)}
-                          >
-                            <Unplug size={14} />
-                            {t("Trennen")}
-                          </button>
-                        </div>
-                      </article>
-                    ))
-                  ) : (
-                    <div className="connector-empty">
-                      <Link2 size={23} />
-                      <p>
-                        {t("Für") + " "}
-                        {spec.label}
-                        {" " + t("ist hier noch kein Ziel verbunden.")}
-                      </p>
-                      <small>{t("Manuell planen und exportieren funktioniert bereits.")}</small>
-                    </div>
-                  )}
-                  <p className="connector-small connector-account-note">
-                    {t(
-                      "App gespeichert, Anmeldung offen und Konto verbunden sind unterschiedliche Zustände. Erst Identität und Zielprüfung bestätigen die Verbindung.",
+                        {flow?.status === "ready" && (
+                          <section className="connector-step">
+                            <h3>{t("Das gewünschte Konto auswählen")}</h3>
+                            <p>{t("Nur dieses vom Anbieter bestätigte Ziel wird verbunden.")}</p>
+                            <label>
+                              {t("Profil, Seite, Pinnwand oder Kanal")}
+                              <select
+                                value={choice}
+                                disabled={locked}
+                                onChange={event => setChoice(event.target.value)}
+                              >
+                                <option value="">{t("Ziel auswählen …")}</option>
+                                {flow.choices.map(value => (
+                                  <option key={value.choiceId} value={value.choiceId}>
+                                    {value.target.label} ({targetLabel[value.target.kind]})
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              className="connector-primary"
+                              disabled={locked || !choice}
+                              onClick={() => void choose()}
+                            >
+                              <Check size={15} />
+                              {busy === "choose" ? t("Ziel prüfen …") : t("Ausgewähltes Konto verbinden")}
+                            </button>
+                          </section>
+                        )}
+                      </>
+                    ) : (
+                      <section className="connector-step">
+                        <h3>{t("Bluesky mit App-Passwort verbinden")}</h3>
+                        <p>
+                          {t(
+                            "Erstellen Sie in Bluesky unter Einstellungen → Datenschutz und Sicherheit ein eigenes App-Passwort für diesen Planer. Verwenden Sie Ihr Konto bei bsky.social.",
+                          )}
+                        </p>
+                        <a href={setup.url} target="_blank" rel="noopener noreferrer">
+                          {t("Bluesky-App-Passwort erstellen") + " "}
+                          <ArrowUpRight size={14} />
+                        </a>
+                        <form
+                          method="post"
+                          onSubmit={event => {
+                            event.preventDefault();
+                            void connectBluesky();
+                          }}
+                        >
+                          <fieldset disabled={locked}>
+                            <label>
+                              {t("Bluesky-Handle")}
+                              <input
+                                value={identifier}
+                                autoComplete="off"
+                                required
+                                maxLength={250}
+                                placeholder="ihrname.bsky.social"
+                                onChange={event => setIdentifier(event.target.value)}
+                              />
+                            </label>
+                            <label>
+                              {t("Eigenes App-Passwort")}
+                              <input
+                                type="password"
+                                value={password}
+                                autoComplete="new-password"
+                                required
+                                pattern="[a-zA-Z0-9]{4}(-[a-zA-Z0-9]{4}){3}"
+                                placeholder="xxxx-xxxx-xxxx-xxxx"
+                                onChange={event => setPassword(event.target.value)}
+                              />
+                              <small>
+                                {t("Das App-Passwort wird nach dem Verbindungsversuch aus dem Formular entfernt.")}
+                              </small>
+                            </label>
+                            <label>
+                              {t("Bezeichnung im Planer")}
+                              <input
+                                value={label}
+                                required
+                                maxLength={100}
+                                onChange={event => setLabel(event.target.value)}
+                              />
+                            </label>
+                            <button
+                              className="connector-primary"
+                              type="submit"
+                              disabled={locked || !identifier.trim() || !password || !label.trim()}
+                            >
+                              <Link2 size={15} />
+                              {busy === "bluesky" ? t("Konto prüfen …") : t("Bluesky verbinden und prüfen")}
+                            </button>
+                          </fieldset>
+                        </form>
+                      </section>
                     )}
-                  </p>
-                </aside>
-              </div>
-            )
-          )}
-        </>
-      )}
-    </section>
+                  </div>
+                  <aside className="connector-accounts">
+                    <h3>{t("Ihre verbundenen Konten")}</h3>
+                    <p className="connector-small">{t("Ein geprüftes Konto gibt noch keinen Beitrag frei.")}</p>
+                    {accounts.length ? (
+                      accounts.map(account => (
+                        <article key={account.id}>
+                          <div className="connector-account-heading">
+                            <strong>{account.label}</strong>
+                            <span
+                              className={
+                                account.status === "connected"
+                                  ? "connector-state connector-state--ok"
+                                  : "connector-state"
+                              }
+                            >
+                              {account.status === "connected"
+                                ? t("Verbunden")
+                                : account.status === "expired"
+                                  ? t("Abgelaufen")
+                                  : t("Getrennt")}
+                            </span>
+                          </div>
+                          <p>
+                            {account.username ? "@" + account.username : account.accountId},{" "}
+                            {targetLabel[account.targetKind]}
+                          </p>
+                          <small>
+                            {account.nonExpiring
+                              ? t("Kein festes Ablaufdatum")
+                              : account.expiresAt
+                                ? t("Gültig bis") +
+                                  " " +
+                                  new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+                                    new Date(account.expiresAt),
+                                  )
+                                : t("Gültigkeit beim Anbieter prüfen")}
+                          </small>
+                          {account.checkedAt && (
+                            <small>
+                              {t("Geprüft am") + " "}
+                              {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+                                new Date(account.checkedAt),
+                              )}
+                            </small>
+                          )}
+                          {account.lastError && <p role="status">{account.lastError}</p>}
+                          <div className="connector-account-actions">
+                            <button
+                              type="button"
+                              disabled={locked || dirty || account.status === "disconnected"}
+                              onClick={() => void accountAction("check", account)}
+                            >
+                              <RefreshCw size={14} />
+                              {t("Verbindung prüfen")}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={locked || dirty || account.status === "disconnected"}
+                              onClick={() => void accountAction("disconnect", account)}
+                            >
+                              <Unplug size={14} />
+                              {t("Trennen")}
+                            </button>
+                          </div>
+                        </article>
+                      ))
+                    ) : (
+                      <div className="connector-empty">
+                        <Link2 size={23} />
+                        <p>
+                          {t("Für") + " "}
+                          {spec.label}
+                          {" " + t("ist hier noch kein Ziel verbunden.")}
+                        </p>
+                        <small>{t("Manuell planen und exportieren funktioniert bereits.")}</small>
+                      </div>
+                    )}
+                    <p className="connector-small connector-account-note">
+                      {t(
+                        "App gespeichert, Anmeldung offen und Konto verbunden sind unterschiedliche Zustände. Erst Identität und Zielprüfung bestätigen die Verbindung.",
+                      )}
+                    </p>
+                  </aside>
+                </div>
+              )
+            )}
+          </>
+        )}
+      </section>
+      {/* Outside the section: its styles for buttons and paragraphs are not meant for the dialog. */}
+      {question}
+    </>
   );
 }

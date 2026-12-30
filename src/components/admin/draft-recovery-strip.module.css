@@ -1,0 +1,103 @@
+/* One line on the ground of the frame (draft-recovery-strip.tsx). It takes its height from the view below it and never
+   pushes the page editor out of the window. */
+.strip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  margin: 12px 16px 0;
+  padding: 6px 6px 6px 20px;
+  border-radius: 14px;
+  background: var(--cms-ground);
+  color: var(--cms-on-ground);
+  font: 500 15px / 21px var(--cms-font);
+}
+.strip > p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-wrap: pretty;
+}
+.strip > button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  font: 600 15px / 20px var(--cms-font);
+  cursor: pointer;
+}
+.strip > .main {
+  margin-left: 12px;
+  background: var(--cms-on-ground);
+  color: var(--cms-ground);
+}
+.strip > :is(.quiet, .more) {
+  background: none;
+  color: var(--cms-on-ground);
+}
+.strip > .more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+}
+.strip > button:focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: 2px;
+}
+.explain {
+  max-width: 300px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  color: var(--cms-ink-2);
+  font: 400 14px / 20px var(--cms-font);
+  text-wrap: pretty;
+}
+@media (hover: hover) and (pointer: fine) {
+  .strip > :is(.quiet, .more):hover {
+    background: var(--cms-ground-active);
+  }
+}
+:global(.cms-app--focus) .strip {
+  margin: 8px 12px 0;
+}
+@media (max-width: 760px) {
+  .strip {
+    flex-wrap: wrap;
+    margin: 10px 12px 0;
+    padding: 12px 8px 8px 16px;
+  }
+  .strip > p {
+    flex-basis: calc(100% - 60px);
+  }
+  .strip > button {
+    min-height: 44px;
+  }
+  .strip > .main {
+    order: 1;
+    flex: 1;
+    margin-left: -8px;
+  }
+  .strip > .quiet {
+    order: 2;
+    flex: 1;
+  }
+  .strip > .more {
+    width: 44px;
+  }
+  /* The page editor covers the window there; the strip lies on top of it, above its bar. */
+  :global(.cms-app--focus) .strip {
+    position: fixed;
+    z-index: 66;
+    inset: auto 12px calc(80px + env(safe-area-inset-bottom));
+    margin: 0;
+    box-shadow: var(--cms-shadow-3);
+  }
+}
+@media (forced-colors: active) {
+  .strip {
+    border: 1px solid CanvasText;
+  }
+}

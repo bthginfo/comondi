@@ -3,11 +3,10 @@
 import { useState } from "react";
 import { Check, Palette, RotateCcw } from "lucide-react";
 import type { ColorPalette, DesignVariant, SectionDesign, SiteConfig } from "@/lib/types";
-import { contrastRatio, defaultPalettes, paletteFor, readableText, variantNames } from "@/lib/theme";
+import { contrastRatio, defaultPalettes, DESIGN_VARIANTS, paletteFor, readableText, variantNames } from "@/lib/theme";
 import { Button, Field, Notice, Select, Toggle } from "./admin-ui";
 import { LiquidGlassEditor } from "./liquid-glass-editor";
 import { ColorField } from "./color-field";
-import { ComondiMotionEditor } from "./comondi-motion-editor";
 import { useAdminLanguage } from "@/components/admin/admin-language";
 
 const labels: Record<keyof ColorPalette, string> = {
@@ -56,7 +55,7 @@ export function ThemeEditor({ config, onChange }: { config: SiteConfig; onChange
               setVariant(next);
             }}
           >
-            {([1, 2, 3, 4, 5] as DesignVariant[]).map(value => (
+            {DESIGN_VARIANTS.map(value => (
               <option value={value} key={value}>
                 {value} · {variantNames[value]}
               </option>
@@ -64,8 +63,7 @@ export function ThemeEditor({ config, onChange }: { config: SiteConfig; onChange
           </Select>
         </Field>
       </div>
-      {config.comondiMotion && <ComondiMotionEditor config={config} onChange={onChange} />}
-      {!config.comondiMotion && !config.modules?.creator?.enabled && (
+      {!config.modules?.creator?.enabled && (
         <LiquidGlassEditor
           config={config}
           onChange={next => {
@@ -86,7 +84,7 @@ export function ThemeEditor({ config, onChange }: { config: SiteConfig; onChange
         </p>
         <Field label={t("Farben dieses Entwurfs bearbeiten")}>
           <Select value={variant} onChange={event => setVariant(Number(event.target.value) as DesignVariant)}>
-            {([1, 2, 3, 4, 5] as DesignVariant[]).map(value => (
+            {DESIGN_VARIANTS.map(value => (
               <option value={value} key={value}>
                 {value} · {variantNames[value]}
               </option>
@@ -94,7 +92,7 @@ export function ThemeEditor({ config, onChange }: { config: SiteConfig; onChange
           </Select>
         </Field>
         <div className="cms-palette-presets" role="group" aria-label={t("Farbpalette übernehmen")}>
-          {([1, 2, 3, 4, 5] as DesignVariant[]).map(value => (
+          {DESIGN_VARIANTS.map(value => (
             <button
               type="button"
               key={value}
@@ -211,7 +209,7 @@ export function SectionColorEditor({
           if (value) setExpanded(true);
           else reset();
         }}
-        hint={t("Ausgeschaltet übernimmt der Abschnitt die globalen Farben seines Farbschemas.")}
+        hint={t("Ausgeschaltet gelten die Farben aus Ihrem Design.")}
       />
       {expanded && (
         <>

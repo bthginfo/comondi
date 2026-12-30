@@ -1,0 +1,123 @@
+/* Reservations (reservations-manager.tsx). The evening and its parts have their own styles in ./day. */
+.failed {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.loading {
+  display: grid;
+  gap: 24px;
+}
+.board {
+  margin-top: 32px;
+}
+.day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin-bottom: 16px;
+}
+.day > :is(h2, p) {
+  margin: 0;
+}
+.day > p {
+  color: var(--a-ink-2);
+}
+.over,
+.back {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.over {
+  gap: 6px;
+  min-height: 32px;
+  margin: -12px 0 8px;
+  padding: 0;
+  color: var(--a-ink-2);
+}
+.over[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.over:hover {
+  color: var(--a-ink);
+}
+.back {
+  gap: 4px;
+  min-height: 44px;
+  margin: -12px 0 6px -8px;
+  padding: 0 12px 0 4px;
+  border-radius: var(--cms-r-sm);
+  color: var(--a-link);
+  font-size: 15px;
+}
+@media (hover: hover) {
+  .back:hover {
+    background: var(--cms-fill);
+  }
+}
+.nothing.nothing {
+  margin: 0;
+  padding: 18px 0 22px;
+  border-block: 1px solid var(--a-line);
+  font-size: 15px;
+  color: var(--a-ink-2);
+}
+.off {
+  display: grid;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.off button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-ink-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.off button:hover {
+  color: var(--a-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .over,
+  .off button {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Tables and times ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px 64px;
+}
+.form {
+  min-width: 0;
+}
+.online {
+  padding-bottom: 26px;
+}
+.visitors {
+  max-width: 420px;
+}
+@media (min-width: 1180px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  }
+  .visitors {
+    position: sticky;
+    top: calc(var(--cms-sticky, 8px) + 24px);
+    align-self: start;
+  }
+}

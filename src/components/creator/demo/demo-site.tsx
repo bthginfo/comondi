@@ -6,6 +6,7 @@ import { ContentLink, SiteInteractionContext } from "@/components/site/editable"
 // Like a public creator page: the creator entry and its stylesheets load beside the renderer, not as part of it.
 import { PublicSiteClient } from "@/components/site/public-site-client";
 import { demoStorageKey, readDemoState } from "@/lib/creator/demo-state";
+import { languageForSlug } from "@/lib/site-languages";
 export function DemoCreatorSite({ initialContent, pageSlug }: { initialContent: WebsiteContent; pageSlug: string }) {
   const [content, setContent] = useState(() => isolateWebsiteMedia(initialContent));
   const key = demoStorageKey(initialContent);
@@ -52,6 +53,7 @@ export function DemoCreatorSite({ initialContent, pageSlug }: { initialContent: 
       );
   }, [key, pageSlug]);
   const page = content.pages.find(p => p.slug === pageSlug);
+  const english = languageForSlug(pageSlug) === "en";
   return page ? (
     <SiteInteractionContext.Provider value={{ isolated: true, localMediaOnly: true }}>
       <PublicSiteClient page={page} site={content.config} />
@@ -59,9 +61,15 @@ export function DemoCreatorSite({ initialContent, pageSlug }: { initialContent: 
   ) : (
     <main className="system-page">
       <div>
-        <h1>Diese Demo-Seite ist noch nicht verfügbar.</h1>
-        <p>Veröffentliche deinen lokalen Entwurf im Demo-CMS oder kehre zum Beispiel zurück.</p>
-        <ContentLink href={initialContent.config.modules?.creator?.demoBasePath}>Zur Beispielwebsite</ContentLink>
+        <h1>{english ? "This demo page is not available yet." : "Diese Demo-Seite ist noch nicht verfügbar."}</h1>
+        <p>
+          {english
+            ? "Publish your local draft in the demo CMS or go back to the example."
+            : "Veröffentliche deinen lokalen Entwurf im Demo-CMS oder kehre zum Beispiel zurück."}
+        </p>
+        <ContentLink href={initialContent.config.modules?.creator?.demoBasePath}>
+          {english ? "Go to the example website" : "Zur Beispielwebsite"}
+        </ContentLink>
       </div>
     </main>
   );

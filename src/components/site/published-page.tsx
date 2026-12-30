@@ -1,17 +1,16 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import { cookies } from "next/headers";
-import { SESSION_COOKIE } from "@/lib/auth";
 import { consentLegalLinks, consentScriptDefinitionKey, publicConsentScriptPage } from "@/lib/consent/model";
 import { digest } from "@/lib/security";
 import { analyticsPrivacy } from "@/lib/analytics/model";
 import { resolvePage } from "@/lib/blog";
 import { alternateShopPage } from "@/lib/commerce/route-pages";
 import { hideInactiveCommerceLinks } from "@/lib/commerce/pages";
-import { hasBilingualHomepage, languageForSlug, languageSwitchSlugs } from "@/lib/site-languages";
+import { hasBilingualHomepage, languageForSlug, languageSwitchSlugs, publishedPagePath } from "@/lib/site-languages";
 import { publishedContent, publicPageSnapshot } from "@/lib/content";
+import { faceRowPeople, faceRowSources } from "@/lib/people-and-topics";
 import { clubTimelineItems } from "@/lib/club/fixtures";
-import { publicClubFixtures } from "@/lib/club/public-fixtures";
+import { fixtureHour, publicClubFixtures } from "@/lib/club/public-fixtures";
 import { pageMetadata } from "@/lib/metadata";
 import { createSection } from "@/lib/section-library";
 import { cachedAnalyticsConfig, cachedNewsletterDisclosure } from "@/lib/server/analytics/public";
@@ -19,15 +18,18 @@ import { StructuredData } from "@/components/structured-data";
 import { PublicSiteView } from "./public-site-view";
 import { withResponsiveImages } from "@/lib/responsive-image";
 import { preloadSiteFonts } from "@/lib/font-preload";
+import { headerColor } from "@/lib/theme";
 import { pageIcons } from "@/lib/page-icons";
 import { DocumentLanguage } from "./document-language";
+import { EditLink } from "./edit-link";
+import { cmsBrand, deriveCmsAccent } from "@/lib/cms-accent";
 
 async function publishedRoute(path: string, query?: string) {
   const index = await publishedContent();
   const germanHomeAlias = path === "de" && !index.pages.some(page => page.slug === "de");
   const slug = germanHomeAlias ? "" : path;
-  // Unknown addresses are answered from the shared published index, so probes for random URLs
-  // never query the database or add an entry to the page cache.
+  // Unknown addresses (scanners, /wp-login.php …) are answered from the shared published index, so they never
+  // query the database or add an entry to the page cache.
   if (!resolvePage(index, slug, query)) return null;
   return { ...(await publicPageSnapshot(slug)), index, slug, germanHomeAlias };
 }
@@ -44,14 +46,12 @@ export async function publishedPageMetadata(path: string) {
 
 /**
  * Browser chrome on phones (address bar, status bar) takes the colour of the page's own header instead of one fixed
- * colour for every website. Only the default design is known to open on the paper colour; the other designs keep the
- * root layout's value.
+ * colour for every website (headerColor in src/lib/theme.ts). Designs that do not name one keep the root layout's value.
  */
 export async function publishedViewport(): Promise<{ themeColor?: string }> {
   const { config } = await publishedContent();
-  const paper = config.theme.background;
-  const standard = (config.designVariant ?? 1) === 1 && (config.theme.aesthetic ?? "standard") === "standard";
-  return standard && /^#[0-9a-f]{6}$/i.test(paper) ? { themeColor: paper } : {};
+  const color = headerColor(config);
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? { themeColor: color } : {};
 }
 
 export async function PublishedPage({ path, query }: { path: string; query?: string }) {
@@ -60,13 +60,15 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
   const { content, siteUrl, cartHref, index, slug, germanHomeAlias } = route;
   const bilingual = hasBilingualHomepage(index.pages);
   if (germanHomeAlias && !bilingual) redirect("/");
-  const page = resolvePage(content, slug, query);
-  if (!page) notFound();
+  const stored = resolvePage(content, slug, query);
+  if (!stored) notFound();
+  // Hidden sections are drafts: visitors receive none of their texts or pictures, not even in the page data.
+  const page = { ...stored, sections: stored.sections.filter(section => section.visible) };
   const club = content.config.modules?.clubManagement;
   const hasFixtures =
     club?.enabled &&
     page.sections.some(section => section.type === "timeline" && section.visible && section.content.clubFixtures);
-  const fixtures = hasFixtures ? await publicClubFixtures() : undefined;
+  const fixtures = hasFixtures ? (await Promise.all([publicClubFixtures(), fixtureHour()]))[0] : undefined;
   const language = languageForSlug(page.slug);
   const sections = page.sections.map(section =>
     fixtures && section.type === "timeline" && section.content.clubFixtures
@@ -79,12 +81,25 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
         }
       : section,
   );
+  // Face rows show the people of the page they link to (the team page). Those pages come from the same published
+  // cache (tag ws-published), so the page stays static and is renewed with every publication.
+  const sources = faceRowSources(page).filter(source => index.pages.some(candidate => candidate.slug === source));
+  const people = page.sections.some(section => section.type === "face-row")
+    ? faceRowPeople(
+        page,
+        (await Promise.all(sources.map(source => publicPageSnapshot(source)))).flatMap(
+          snapshot => snapshot.content.pages,
+        ),
+      )
+    : undefined;
   const post = content.posts?.find(post => page.id === "post-" + post.id);
   const { scripts = [], ...banner } = content.config.consent;
   const tracking = publicConsentScriptPage(page);
-  // The public statistics settings are rendered with the page instead of being requested on every visit, and read
-  // from the Data Cache (tag ws-public-settings) so rendering a page does not wake the database either. Changing them
-  // expires the tag and revalidates all pages (api/admin/analytics); measurement itself still starts only after consent.
+  // This module reads no request data (cookies, headers, search params), so pages are prerendered and served from
+  // the CDN; publishing, settings and statistics/newsletter changes revalidate them (src/lib/publishing-cache.ts,
+  // api/admin/analytics, api/admin/newsletter). The public statistics settings are rendered with the page instead
+  // of being requested on every visit; they come from the Data Cache (tag ws-public-settings), so rendering does not
+  // wake the database either. Measurement itself still starts only after consent.
   // German and English privacy pages (the consent banner links /en/privacy on English pages) get the disclosures.
   const privacyPage = page.slug === "datenschutz" || page.slug === "en/privacy",
     privacyLanguage = page.slug === "en/privacy" ? "en" : "de";
@@ -105,25 +120,46 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
         });
     }
   }
-  const enabled = tracking && banner.enabled ? scripts.filter(script => script.enabled) : [];
-  // Page-context code runs with this document's origin. Keep it out of signed-in CMS sessions.
-  const cmsSession = enabled.some(script => script.context === "page") && (await cookies()).has(SESSION_COOKIE);
-  const items = cmsSession ? enabled.filter(script => script.context === "sandbox") : enabled;
+  // Page-context scripts are rendered for everyone; the consent runtime keeps them out of signed-in CMS sessions in
+  // the browser (pageContextScripts in src/lib/consent/runtime.ts), so the page needs no session cookie.
+  const items = tracking && banner.enabled ? scripts.filter(script => script.enabled) : [];
   const consent = {
     tracking,
     analytics: tracking ? statistics : undefined,
     legalLinks: consentLegalLinks(content.config, language, index.pages),
     scripts: items.length ? { items, generation: digest(consentScriptDefinitionKey(items)) } : undefined,
   };
-  const site = { ...hideInactiveCommerceLinks(content.config, index.pages), consent: banner };
+  const config = hideInactiveCommerceLinks(content.config, index.pages);
+  const commerce = config.modules?.commerce;
+  const site = {
+    ...config,
+    consent: banner,
+    ...(commerce
+      ? {
+          modules: { ...config.modules, commerce: { ...commerce, products: withResponsiveImages(commerce.products) } },
+        }
+      : {}),
+  };
+  const home =
+    language === "en"
+      ? publishedPagePath(index.pages.some(candidate => candidate.slug === "en") ? "en" : "")
+      : publishedPagePath("", bilingual);
   // co:mondi pages name their own face (comondi.tsx: Manrope for Kosmos, none for Atlas, which sets Syne and Archivo).
   if (!sections.some(section => section.type.startsWith("comondi-"))) preloadSiteFonts(content.config);
   const alternate = alternateShopPage(page, index);
   const switchPages = alternate ? [...index.pages, page, alternate] : index.pages;
+  const { ground, onGround } = deriveCmsAccent(cmsBrand(content.config)).light;
   return (
     <>
       {language !== "de" && <DocumentLanguage lang={language} />}
-      <StructuredData page={page} site={content.config} base={siteUrl} post={post} bilingual={bilingual} />
+      <StructuredData
+        page={page}
+        site={content.config}
+        base={siteUrl}
+        post={post}
+        bilingual={bilingual}
+        pages={index.pages}
+      />
       {/* Pictures get widths for phones here, in the public rendering only (src/lib/responsive-image.ts). */}
       <PublicSiteView
         cartHref={cartHref}
@@ -131,8 +167,12 @@ export async function PublishedPage({ path, query }: { path: string; query?: str
         site={site}
         consent={consent}
         translations={languageSwitchSlugs(page, switchPages)}
+        home={home}
+        year={new Date().getFullYear()}
+        people={people}
         icons={pageIcons(sections)}
       />
+      <EditLink page={page.id} tone={[ground, onGround]} />
     </>
   );
 }

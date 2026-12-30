@@ -97,3 +97,30 @@ test("correct sign-ins never use up the account allowance", async () => {
   for (let attempt = 0; attempt < 10; attempt++)
     assert.equal(await login("203.0.113.30", owner), 200, `sign-in ${attempt}`);
 });
+
+test("a refused sign-in says when the next one is possible", async () => {
+  const attempt = (password: string) =>
+    route.POST(
+      new Request("http://localhost/api/admin/login", {
+        method: "POST",
+        body: JSON.stringify({ password }),
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost",
+          "x-forwarded-for": "203.0.113.77",
+        },
+      }) as Parameters<AdminRoute["POST"]>[0],
+    );
+  for (let failure = 0; failure < 5; failure++) assert.equal((await attempt(`falsch-${failure}`)).status, 401);
+  const waits: number[] = [];
+  for (let refusal = 0; refusal < 2; refusal++) {
+    const refused = await attempt("falsch-noch-einmal");
+    assert.equal(refused.status, 429);
+    const answer = (await refused.json()) as { error: string; retryAfter: number };
+    assert.equal(refused.headers.get("retry-after"), String(answer.retryAfter));
+    waits.push(answer.retryAfter);
+  }
+  // The window of 15 minutes started with the first wrong password; trying again does not make it longer.
+  assert.ok(waits[0] > 14 * 60 && waits[0] <= 15 * 60, String(waits));
+  assert.ok(waits[1] <= waits[0], String(waits));
+});

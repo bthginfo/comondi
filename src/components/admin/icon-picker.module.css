@@ -1,0 +1,133 @@
+/* The symbols: one large drawing each, found by motif or word. */
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0 18px;
+}
+.categories > button {
+  min-height: 34px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: var(--cms-r-pill, 999px);
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 500 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.categories > button:hover {
+  background: var(--cms-fill-2);
+}
+.categories > button[aria-pressed="true"] {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+}
+.categories > button:focus-visible,
+.grid > button:focus-visible,
+.field:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.grid > button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 98px;
+  padding: 20px 6px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  cursor: pointer;
+}
+.grid > button:hover {
+  background: var(--cms-fill-2);
+}
+.grid > button[aria-pressed="true"] {
+  background: var(--cms-surface);
+  box-shadow: 0 0 0 2px var(--cms-accent);
+}
+.grid > button > span {
+  max-width: 100%;
+  font: 450 13px/17px var(--cms-font);
+  color: var(--cms-ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.current {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 14px/20px var(--cms-font);
+  color: var(--cms-ink-2);
+}
+
+/* ---------- The field ---------- */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--cms-line);
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-sunken);
+  box-shadow: inset 0 -1px 0 var(--cms-edge);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.field:hover {
+  border-color: var(--cms-line-strong);
+}
+.field > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--cms-surface);
+  box-shadow: 0 0 0 1px var(--cms-line);
+}
+.field > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.field > small {
+  font: 550 13px/18px var(--cms-font);
+  color: var(--cms-accent-text);
+}
+@media (pointer: coarse) {
+  .categories > button {
+    min-height: 44px;
+  }
+  .field {
+    font-size: 16px;
+  }
+}

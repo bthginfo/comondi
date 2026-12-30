@@ -10,6 +10,7 @@ import { useSectionHeadingLevel } from "@/components/site/heading-level";
 import { useEditorialMotion } from "../motion/creator-motion";
 import { CreatorEditorial } from "./creator-editorial";
 import styles from "./sections.module.css";
+import { useSiteLanguage } from "@/components/site/site-language";
 
 export function CreatorMediaKit(props: CreatorSectionProps) {
   return ["statement", "drop-story", "program", "community", "chapters", "partnership"].includes(
@@ -22,6 +23,7 @@ export function CreatorMediaKit(props: CreatorSectionProps) {
 }
 
 function MediaKitBody({ section, editable = false, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const root = useRef<HTMLDivElement>(null);
   const { isolated } = useContext(SiteInteractionContext);
   useEditorialMotion(root, editable, section.id);
@@ -88,7 +90,7 @@ function MediaKitBody({ section, editable = false, onChange }: CreatorSectionPro
                       onChange={value => updateItem(item.id, "meta", value)}
                     />
                     {isolated || item.placeholder ? (
-                      <small>Beispielwert</small>
+                      <small>{say("Beispielwert", "Sample figure")}</small>
                     ) : (
                       <EditableText
                         as="p"
@@ -154,17 +156,22 @@ function MediaKitBody({ section, editable = false, onChange }: CreatorSectionPro
         </div>
       )}
       {c.creatorPartnership && (
-        <section className={styles.kitContact} aria-label="Kooperation anfragen">
-          <h2>Kooperation anfragen</h2>
-          <p>Was hast du vor? Ein paar Infos zu Marke, Format und Zeitraum reichen für den Anfang.</p>
+        <section className={styles.kitContact} aria-label={say("Kooperation anfragen", "Request a partnership")}>
+          <h2>{say("Kooperation anfragen", "Request a partnership")}</h2>
+          <p>
+            {say(
+              "Was hast du vor? Ein paar Infos zu Marke, Format und Zeitraum reichen für den Anfang.",
+              "What do you have in mind? A few details about brand, format and timing are enough to start.",
+            )}
+          </p>
           <ContactForm
             editable={editable}
             informal
             kind="partnership"
             copy={{
-              subjectLabel: "Marke und Idee",
-              messageLabel: "Dein Vorhaben",
-              submitLabel: "Kooperation anfragen",
+              subjectLabel: say("Marke und Idee", "Brand and idea"),
+              messageLabel: say("Dein Vorhaben", "Your project"),
+              submitLabel: say("Kooperation anfragen", "Request a partnership"),
             }}
           />
         </section>
@@ -174,6 +181,7 @@ function MediaKitBody({ section, editable = false, onChange }: CreatorSectionPro
 }
 
 export function CreatorLinks({ section, editable = false, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const root = useRef<HTMLDivElement>(null);
   useEditorialMotion(root, editable, section.id);
   const c = section.content;
@@ -249,7 +257,7 @@ export function CreatorLinks({ section, editable = false, onChange }: CreatorSec
                 />
               </div>
               <span className={styles.linkEnd}>
-                {item.platform && <small>Platzhalter</small>}
+                {item.platform && <small>{say("Platzhalter", "Placeholder")}</small>}
                 <ArrowUpRight size={22} />
               </span>
             </ContentLink>

@@ -21,7 +21,7 @@
 }
 .statement .statementCopy h1,
 .statement .statementCopy h2 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-weight: 700;
   font-size: clamp(62px, 8.6vw, 124px);
   line-height: 0.86;
@@ -69,7 +69,7 @@
   padding: 22px 25px;
   max-width: 260px;
   transform: rotate(-6deg);
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 27px;
   font-weight: 700;
   line-height: 0.95;
@@ -100,7 +100,7 @@
   color: var(--n);
 }
 .topicLinks span > span {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 29px;
   line-height: 1;
   font-weight: 700;
@@ -165,7 +165,7 @@
 }
 .sectionTop h1,
 .sectionTop h2 {
-  font-family: "Barlow Condensed", sans-serif !important;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif !important;
   font-size: clamp(59px, 7.2vw, 105px);
   line-height: 0.9;
   font-weight: 700 !important;
@@ -220,7 +220,7 @@
   min-width: 55px;
 }
 .dayDate b {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 40px;
   line-height: 1;
   font-weight: 700;
@@ -303,7 +303,7 @@
   margin-bottom: 22px;
 }
 .programDetails h3 {
-  font-family: "Barlow Condensed", sans-serif !important;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif !important;
   font-size: 37px;
   line-height: 0.98;
   letter-spacing: -0.02em;
@@ -388,7 +388,7 @@
 }
 .community .communityIntro h1,
 .community .communityIntro h2 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: clamp(64px, 7.5vw, 108px);
   line-height: 0.88;
   font-weight: 700;
@@ -494,7 +494,7 @@
   color: #354826;
 }
 .pollPercent {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 32px;
   line-height: 1;
   font-weight: 700;
@@ -622,7 +622,7 @@
   color: #465a43;
 }
 .chapters .chapterText h3 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: clamp(44px, 4.7vw, 70px);
   line-height: 0.96;
   font-weight: 700;
@@ -678,7 +678,7 @@
   flex: 1;
 }
 .format > span > span {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 40px;
   line-height: 1;
   font-weight: 700;
@@ -719,7 +719,7 @@
   font-weight: 700;
 }
 .partnership .briefPreview h3 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 45px;
   line-height: 1;
   font-weight: 700;

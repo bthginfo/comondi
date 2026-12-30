@@ -6,6 +6,7 @@ export const frontendExamples = {
   'material-studio': { name: 'TONWERK', profile: 'portfolio' },
   'night-programme': { name: 'NACHTFUNK', profile: 'services' },
   'field-notes': { name: 'GRATLINIE', profile: 'editorial' },
+  'tax-office': { name: 'LINDENKONTOR', profile: 'services' },
 };
 
 export async function readFrontendExample(source, id) {

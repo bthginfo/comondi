@@ -63,7 +63,8 @@ test("section heading scale stays scoped to headings and resets to the saved sec
   assert.equal(changed.design.bodyScale, 0.9);
   assert.equal(changed.design.headingScale, 1.05);
   const css = cmsAppearanceCss("canvas", [changed]);
-  assert(css.includes("[data-cms-role=heading]){zoom:1.05!important}"));
+  // The heading, and the second drawing of it in the openings that have one.
+  assert.match(css, /\[data-cms-role=heading\][^{}]*\{zoom:1\.05!important\}/);
   assert(css.includes("[data-cms-role=body]){zoom:0.9!important}"));
   assert(!css.includes("[data-cms-role=body]){zoom:1.05!important}"));
   const reset = updateCanvasAppearance(changed, undefined, "headingScale", undefined);

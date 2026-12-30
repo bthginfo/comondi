@@ -2,8 +2,8 @@ import { z } from "zod";
 import { CMS_TYPEFACES, type CmsTypeface } from "./cms-typefaces";
 
 /**
- * Validation of the site-wide style presets (see site-style.ts). It lives in its own module so that the public
- * website, which only reads the presets, does not load the validation library in the browser.
+ * Validation of the site-wide style presets (see site-style.ts). Kept apart from site-style.ts,
+ * which the public renderer imports, so that zod stays out of the public JavaScript.
  */
 const typeface = z.enum(Object.keys(CMS_TYPEFACES) as [CmsTypeface, ...CmsTypeface[]]);
 const hex = z.string().regex(/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/);
@@ -12,6 +12,7 @@ export const siteStyleSchema = z.object({
   bodyFont: typeface.optional(),
   typeScale: z.enum(["compact", "balanced", "generous"]).optional(),
   buttonShape: z.enum(["rounded", "pill", "square"]).optional(),
+  corners: z.enum(["square", "round"]).optional(),
   density: z.enum(["compact", "balanced", "airy"]).optional(),
   imageStyle: z.enum(["natural", "rounded", "framed"]).optional(),
   logo: z

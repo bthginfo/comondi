@@ -1,0 +1,443 @@
+/* Besuche (visits.tsx): one curve over the whole sheet, below it five short lists that answer one question each. */
+.visits {
+  --v-line: var(--cms-accent-text);
+  --v-before: var(--cms-faint);
+}
+.visits .head {
+  margin-bottom: 26px;
+}
+/* The later page, empty: a sentence, a line below it and the curve. */
+.visits .loading > span:first-child {
+  width: min(64%, 680px);
+  height: 38px;
+  border-radius: 12px;
+}
+.visits .loading > span:nth-child(2) {
+  width: min(46%, 460px);
+}
+.visits .loading > [data-shape="block"] {
+  height: clamp(250px, 40vh, 380px);
+  margin-top: 72px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 14px;
+}
+.spacer {
+  flex: 1;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  min-height: var(--a-field);
+  padding: 0 10px 0 13px;
+  border: 0;
+  border-radius: var(--cms-r-pill);
+  background: var(--cms-accent-tint);
+  color: var(--a-ink);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip > svg {
+  flex: none;
+  color: var(--a-ink-3);
+}
+.chip:hover {
+  background: var(--cms-accent-tint-strong);
+}
+.visit {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--a-link);
+  font: inherit;
+  font-weight: 560;
+  text-decoration: none;
+  cursor: pointer;
+}
+.visit:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.problem {
+  margin: 0 0 12px;
+  color: var(--cms-danger);
+}
+.problem > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-link);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.key::before {
+  content: "";
+  width: 18px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--v-line);
+}
+.key[data-before]::before {
+  background: var(--v-before);
+}
+
+/* ---------- The lists ---------- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 44px clamp(32px, 5vw, 76px);
+  margin-top: 52px;
+  transition: opacity 180ms;
+}
+.columns[data-even] {
+  margin-top: 44px;
+}
+.columns[data-faded] {
+  opacity: 0.5;
+}
+.stack {
+  display: grid;
+  align-content: start;
+  gap: 40px;
+}
+.block {
+  min-width: 0;
+}
+.block > header {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-height: 32px;
+  margin-bottom: 12px;
+}
+.block.block h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.block > header > span {
+  color: var(--a-ink-3);
+  font-size: 13px;
+}
+.block > header > button {
+  margin: -6px -10px -6px auto;
+}
+.nothing {
+  margin: 0;
+  color: var(--a-ink-3);
+}
+.bars,
+.devices {
+  display: grid;
+  gap: 2px;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.bars > li > *,
+.devices > li > * {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.bars button,
+.devices button {
+  cursor: pointer;
+}
+.bars + button {
+  margin-top: 8px;
+  margin-left: -10px;
+}
+.bars .thumb {
+  flex: none;
+  width: 92px;
+  border-radius: 9px;
+}
+.barText {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+.barName {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The longest bar leaves room for its number. */
+.barLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 52px;
+}
+.barLine > i {
+  flex: none;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--v-line);
+}
+.barLine > b {
+  margin-right: -52px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .bars button:hover,
+  .devices button:hover {
+    background: var(--cms-fill);
+  }
+}
+.split {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 4px 0 10px;
+}
+.split > i {
+  min-width: 4px;
+}
+.split > i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.split > i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.split > i:only-child {
+  border-radius: 4px;
+}
+:is(.split, .devices) i[data-step="0"],
+.example [data-step="0"] {
+  background: var(--v-line);
+}
+:is(.split, .devices) i[data-step="1"] {
+  background: color-mix(in oklab, var(--v-line) 52%, var(--a-sheet));
+}
+:is(.split, .devices) i:is([data-step="2"], [data-step="3"]) {
+  background: color-mix(in oklab, var(--v-line) 26%, var(--a-sheet));
+}
+.devices > li > * {
+  gap: 10px;
+  min-height: 36px;
+  padding-block: 4px;
+}
+.devices i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.devices svg {
+  flex: none;
+  color: var(--a-ink-3);
+}
+.devices b {
+  margin-left: auto;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+/* Numbers stand under numbers: all rows share the columns of the list. */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 16px;
+  margin: 0;
+}
+.facts > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--a-line);
+}
+.facts > div:first-child {
+  border-top: 0;
+}
+.facts dt {
+  color: var(--a-ink-2);
+}
+.facts dd {
+  display: contents;
+}
+.facts dd > b {
+  grid-column: 2;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.facts dd > span {
+  grid-column: 3;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* On a phone the comparison moves below its number. */
+@media (max-width: 480px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .facts dd > span {
+    grid-column: 2;
+  }
+}
+.goal {
+  padding: 10px 0 0;
+}
+.facts + .goal {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--a-line);
+}
+.goal > p {
+  max-width: 54ch;
+  margin: 0 0 14px;
+  color: var(--a-ink-2);
+}
+.columns ~ .block {
+  max-width: 760px;
+  margin-top: 48px;
+}
+.more {
+  margin-top: 16px;
+}
+.foot.foot {
+  max-width: 70ch;
+  margin: 44px 0 0;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- The curve as a table ---------- */
+.table {
+  max-height: clamp(260px, 50vh, 460px);
+  overflow: auto;
+  border-block: 1px solid var(--a-line);
+}
+.table > table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table :is(th, td) {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--a-line);
+  text-align: right;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--a-sheet);
+  color: var(--a-ink-3);
+  font-size: 13px;
+}
+
+/* ---------- Before the first visit ---------- */
+.example {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.example path {
+  fill: none;
+}
+.example [data-grid] {
+  stroke: var(--a-line);
+}
+.example [data-area] {
+  fill: var(--v-line);
+  opacity: 0.08;
+}
+.example [data-line] {
+  stroke: var(--v-line);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.example circle {
+  fill: color-mix(in oklab, var(--v-line) 30%, var(--a-sheet));
+  stroke: var(--a-sheet);
+  stroke-width: 3;
+}
+
+@media (max-width: 860px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .tools {
+    gap: 6px;
+  }
+  .spacer {
+    display: none;
+  }
+  .filterWord {
+    display: none;
+  }
+  .bars .thumb {
+    width: 76px;
+  }
+  .bars > li > * {
+    gap: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .bars > li > *,
+  .devices > li > * {
+    min-height: 48px;
+  }
+  .visit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .columns {
+    transition: none;
+  }
+}

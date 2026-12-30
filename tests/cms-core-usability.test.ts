@@ -1,23 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import seed from "../src/data/content.json";
 import { DIALOG_FIELDS, DIALOG_SEARCH, DIALOG_WISH, dialogReturn, dialogStart } from "../src/lib/dialog-focus";
 import { parseRecovery, recoveryDecision, recoveryRecord, restoreRecovery } from "../src/lib/draft-recovery";
 import { signDraft } from "../src/lib/draft-merge";
 import { DEFAULT_INQUIRY_SUBJECT, inquirySubject } from "../src/lib/inquiry-subject";
-import { LAUNCHER_EDGE, LAUNCHER_TYPING, launcherScroll } from "../src/lib/launcher-tuck";
 import { MCP_CAPABILITIES } from "../src/lib/agents/model";
-import { adminCoreEnglish } from "../src/lib/admin-i18n/core.en";
-import { adminModuleEnglish } from "../src/lib/admin-i18n/modules.en";
+import { adminWorkspaceEnglish } from "../src/lib/admin-i18n/workspace.en";
 import { SHEET_TAP_SLOP, sheetDragOutcome } from "../src/components/admin/sheet-gesture";
 import type { WebsiteContent } from "../src/lib/types";
 
+// Styles are read as text below; a component only needs its class names.
+createRequire(import.meta.url).extensions[".css"] = module => {
+  module.exports = new Proxy({}, { get: (_, name) => (name === "__esModule" ? false : String(name)) });
+};
+
 // Usability of the workspace core: where a dialog starts and what its focus returns to, finger-sized controls on
-// phones, the floating assistant button, the recovery copy after a save elsewhere and texts of the English workspace.
+// phones, the assistant in the command field, the recovery copy after a save elsewhere and texts of the English
+// workspace.
 
 const source = (file: string) => readFileSync(file, "utf8");
-const english: Record<string, string> = { ...adminModuleEnglish, ...adminCoreEnglish };
+// The first dictionary that knows a text wins, as in the workspace.
+const english: Record<string, string> = Object.assign({}, ...[...adminWorkspaceEnglish].reverse());
 
 /* ---------- Dialogs --------------------------------------------------------------------------------------------- */
 
@@ -79,12 +87,15 @@ test("on a phone a dialog only focuses a field the content asks for, so the keyb
   assert.equal(dialogStart(dialog({ fields }), true), null);
   assert.equal(dialogStart(dialog({ search: { name: "search" }, fields }), true), null, "a library to choose from");
   assert.equal(dialogStart(dialog({ wish: { name: "wish" }, search: { name: "search" }, fields }), true)?.name, "wish");
-  // The workspace search is opened to type; the section library is not.
+  // The command field is opened to type, so it takes the focus in the step of the tap; the section library does not.
   assert.match(
     source("src/components/admin/admin-ui.tsx"),
     /type="search"[\s\S]{0,80}data-autofocus=\{autoFocus \|\| undefined\}/,
   );
-  assert.match(source("src/components/admin/workspace-search.tsx"), /<SearchField[^>]*\sautoFocus\s/);
+  assert.match(
+    source("src/components/admin/command/command-panel.tsx"),
+    /useLayoutEffect\(\(\) => \{[\s\S]{0,240}element\.showModal\(\);\s*input\.current\?\.focus\(\{ preventScroll: true \}\);/,
+  );
   assert.doesNotMatch(source("src/components/admin/section-library-dialog.tsx"), /autoFocus/);
 });
 
@@ -111,14 +122,15 @@ test("the shared dialog uses these rules and can hold the focus itself", () => {
     /dialog\.showModal\(\);[\s\S]{0,200}dialogStart<HTMLElement>\(dialog, window\.matchMedia\("\(pointer: coarse\)"\)\.matches\)/,
   );
   assert.match(ui, /\(start \?\? dialog\)\.focus\(\{ preventScroll: true \}\)/);
-  assert.match(ui, /dialogReturn\(opener\.current, document\.getElementById\("cms-main"\)\)\?\.focus/);
+  assert.match(ui, /dialogReturn\(returnTo, document\.getElementById\("cms-main"\)\)\?\.focus/);
   assert.match(ui, /<dialog[^>]*tabIndex=\{-1\}/);
   assert.match(source("src/styles/admin.css"), /\.cms-modal:focus,\s*\.cms-modal:focus-visible \{\s*outline: none;/);
   // The workspace's general focus ring is more specific than that rule.
   assert.match(source("src/styles/cms-glass.css"), /\.cms-app--glass \.cms-modal:focus-visible \{\s*outline: none;/);
   // Dialogs whose first field is the point of the dialog say so; React's autoFocus does nothing in a closed dialog.
   assert.match(source("src/components/admin/new-page-dialog.tsx"), /data-autofocus/);
-  assert.match(source("src/components/admin/media-manager.tsx"), /data-autofocus=\{fresh \|\| undefined\}/);
+  // A picture opened to be described starts in the field for its description.
+  assert.match(source("src/components/admin/area/media-view.tsx"), /data-autofocus=\{describing \|\| undefined\}/);
   const session = source("src/components/admin/session-dialog.tsx");
   assert.match(session, /data-autofocus=\{staffLogin === "" \|\| undefined\}/);
   assert.match(session, /data-autofocus=\{staffLogin !== "" \|\| undefined\}/);
@@ -131,21 +143,23 @@ test("signing in again sends the user name that was typed into the dialog", () =
   assert.doesNotMatch(session, /login: staffLogin \? login/);
 });
 
-test("a failed sign-in puts the focus back into the password field", () => {
+test("a failed sign-in puts the focus back into the field that has to be typed again", () => {
   for (const file of ["src/components/admin/admin-login.tsx", "src/components/admin/session-dialog.tsx"]) {
     const code = source(file);
     assert.match(
       code,
-      /const field = event\.currentTarget\.elements\.namedItem\("password"\);\s*setBusy\(true\);/,
+      /const field = event\.currentTarget\.elements\.namedItem\(needCode \? "code" : "password"\);\s*setBusy\(true\);/,
       file,
     );
     assert.match(
       code,
-      /setBusy\(false\);[\s\S]{0,160}if \(field instanceof HTMLInputElement\) \{\s*field\.focus\(\);\s*field\.select\(\);/,
+      /setBusy\(false\);[\s\S]{0,560}if \(field instanceof HTMLInputElement\) \{\s*field\.focus\(\);\s*field\.select\(\);/,
       file,
     );
     assert.match(code, /name="password"/, file);
+    assert.match(code, /<SignInCode\b/, file);
   }
+  assert.match(source("src/components/admin/sign-in-code.tsx"), /name="code"/);
 });
 
 /* ---------- Phone sheets and touch targets ---------------------------------------------------------------------- */
@@ -165,57 +179,64 @@ test("a sheet's header drag closes, shrinks or enlarges; small movements stay ta
   assert.match(gesture, /Math\.abs\(current\.dy\) < SHEET_TAP_SLOP/);
 });
 
-test("the page outline sheet on phones takes the focus and gives it back", () => {
+test("the page outline on phones takes the focus and gives it back", () => {
   const editor = source("src/components/admin/page-editor.tsx");
-  assert.match(editor, /const outlineSheetOpen = compact && mobileTab === "outline";/);
-  assert.match(editor, /trigger\.matches\("\.cms-editor-outline-button"\)/);
-  assert.match(editor, /sheet\.querySelector<HTMLElement>\("\.cms-sheet-done"\)\?\.focus/);
-  assert.match(editor, /ref=\{outlinePane\}\s+className="cms-outline"/);
+  // It lies over the whole editor: the page and its tools wait below it.
+  assert.match(editor, /const covering = phone && phoneOutline;/);
+  assert.match(editor, /<header className=\{styles\.head\} inert=\{covering\}>/);
+  assert.match(editor, /<div ref=\{stage\} className=\{styles\.stage\} inert=\{covering\}/);
+  assert.match(
+    editor,
+    /move\("\[data-outline-done\]"\);[^}]*return \(\) => move\('\[data-help="editor-outline-toggle"\]'\);/,
+  );
+  const outline = source("src/components/admin/editor/outline.tsx");
+  assert.match(outline, /className=\{styles\.done\} data-outline-done="" onClick=\{onClose\}/);
+  // The back button of the phone closes it as well.
+  assert.match(outline, /useCloseRequest\(phone, onClose\);/);
+  assert.match(
+    source("src/components/admin/editor/context-bar.tsx"),
+    /label=\{t\("Aufbau"\)\} help="editor-outline-toggle" onSelect=\{commands\.openOutline\}/,
+  );
 });
 
 test("controls of the workspace give a finger 44 px", () => {
   const glass = source("src/styles/cms-glass.css");
-  const block = glass.slice(glass.indexOf("/* 1.59 · Touch"), glass.indexOf("/* 1.60"));
+  const block = glass.slice(glass.indexOf("/* 1.59 · Touch"), glass.indexOf("/* 1.61"));
   assert(block.includes("@media (pointer: coarse)"));
-  for (const selector of [
-    ".cms-sidebar nav[aria-label] button",
-    ".cms-sidebar .cms-workspace-search",
-    ".cms-sidebar-bottom > :is(a, button)",
-    ".cms-settings-nav > button",
-    ":is(.cms-tabs, .cms-segmented) > button",
-    ".cms-design-tabs > button",
-    ".cms-outline-bottom > button",
-    ".cms-filter-chip",
-    ".cms-inquiry-contact a",
-  ])
-    assert(block.includes(selector), selector);
-  assert.match(block, /\.cms-inquiry-contact a \{\s*min-height: 44px;/);
+  for (const selector of [".cms-segmented", ".cms-design-tabs > button"]) assert(block.includes(selector), selector);
+  // The areas bring their own: the tools of the editor, the parts every area shares, the addresses of a message.
+  for (const file of ["editor/editor", "editor/canvas", "editor/outline", "editor/library", "area/area"])
+    assert.match(source(`src/components/admin/${file}.module.css`), /[^-]height: 44px;/, file);
+  assert.match(
+    source("src/components/admin/inquiry-inbox.module.css"),
+    /@media \(pointer: coarse\) \{[^@]*\.address > a \{\s*padding-block: 12px;[^}]*line-height: 20px;[^@]*\.address > button::after \{[^}]*height: 44px;/,
+  );
+  // The frame brings its own styles: rail, state and publishing, tabs, the bar and the sheet of a phone.
+  const frame = source("src/components/admin/workspace-frame.module.css");
+  assert.match(
+    frame,
+    /@media \(pointer: coarse\) \{\s*\.footLink,\s*\.state,\s*\.save,\s*\.publishButton,\s*\.tabs > button \{\s*min-height: 44px;/,
+  );
+  assert.match(frame, /\.close \{\s*width: 44px;\s*height: 44px;/);
+  assert.match(frame, /\.topbar \.brand \{\s*min-height: 44px;/);
+  assert.match(frame, /\.dock \{[^}]*height: 62px;/);
+  // In the bar at the top the coloured button stays 38 px high; three more above and below make 44.
+  assert.match(
+    frame,
+    /\.topbar \.publishButton::after,\s*\.topbar \.save::after \{\s*content: "";\s*position: absolute;\s*inset: -4px 0;/,
+  );
+  const navigation = source("src/components/admin/workspace-navigation.module.css");
+  assert.match(navigation, /@media \(pointer: coarse\) and \(min-width: 761px\) \{\s*\.link \{\s*min-height: 44px;/);
+  assert.match(source("src/components/admin/command/command.module.css"), /\.row \{[^}]*min-height: 54px;/);
   // The guided tour is attached to the document, outside the workspace frame: its rule cannot hang on the frame.
   assert.doesNotMatch(block, /\.cms-app--glass \.cms-tour-skip/);
   assert.match(
     source("src/styles/guided-tour.css"),
     /@media \(pointer: coarse\) \{\s*\.cms-tour-skip \{\s*min-height: 44px;/,
   );
-  assert.match(block, /\.cms-icon-button \{\s*min-width: 44px;\s*min-height: 44px;/);
-  assert.match(block, /\.cms-focus-grid button \{\s*width: 44px;\s*height: 44px;/);
-  assert.match(block, /\.cms-library-filters > button \{\s*position: relative;\s*min-height: 40px;/);
-  assert.match(block, /\.cms-library-filters > button::after \{\s*content: "";\s*position: absolute;\s*inset: -2px 0;/);
   // Controls that stay small get a hit area that reaches beyond them.
-  for (const selector of [
-    ".cms-device-switch > button::after",
-    ".cms-editor-subbar > button::after",
-    ".ws-section-select::after",
-    ".ws-image-edit-button::after",
-    ".cms-canvas-insert::after",
-    ".cms-app-header .cms-icon-button::after",
-  ])
+  for (const selector of [".ws-section-select::after", ".ws-image-edit-button::after"])
     assert(block.includes(selector), selector);
-  // 38 px header buttons at 320 px: three more above and below make 44. Only there, so that on wider phones the
-  // buttons do not paint over the touch area of the language switch next to them.
-  assert.match(
-    block,
-    /@media \(pointer: coarse\) and \(max-width: 380px\) \{\s*\.cms-app\.cms-app--glass \.cms-app-header \.cms-icon-button \{\s*position: relative;\s*\}\s*\.cms-app\.cms-app--glass \.cms-app-header \.cms-icon-button::after \{\s*content: "";\s*position: absolute;\s*inset: -3px -1px;/,
-  );
   // The name chip of a section stays positioned over its section: only its hit area grows.
   assert.doesNotMatch(block, /\.ws-section-select \{\s*position: relative;/);
   assert.doesNotMatch(block, /\.ws-section-select,?\s[^{]*\{\s*position: relative;/);
@@ -224,16 +245,29 @@ test("controls of the workspace give a finger 44 px", () => {
   assert.match(admin, /@media \(pointer: coarse\) \{\s*\.cms-language-switch button \{\s*position: relative;/);
   assert.match(admin, /\.cms-language-switch button::after \{\s*content: "";\s*position: absolute;\s*inset: -8px 0;/);
   assert.match(admin, /\.cms-search button::after \{\s*content: "";\s*position: absolute;\s*inset: -11px;/);
+  // The bar with the tools of a page on a phone, and the menu on the picture of a page.
   assert.match(
-    source("src/components/admin/private-canvas-tools.module.css"),
-    /@media \(pointer: coarse\) \{\s*\.tab,\s*\.icon,\s*\.settings \{\s*min-height: 44px;\s*min-width: 44px;/,
+    source("src/components/admin/editor/context-bar.module.css"),
+    /\.phone > button,\s*\.phone > span > button \{\s*height: 44px;/,
   );
   assert.match(
     source("src/components/admin/page-overview.module.css"),
-    /@media \(pointer: coarse\) \{\s*\.draftBar :global\(\.cms-button\) \{\s*min-height: 44px;/,
+    /@media \(pointer: coarse\) \{\s*\.menu > :global\(button\) \{\s*width: 44px;\s*height: 44px;/,
   );
-  assert.match(source("src/lib/workspace/analytics.css"), /@media \(pointer: coarse\) \{[\s\S]*?min-height: 44px;/);
-  assert.match(source("src/lib/workspace/agents.css"), /@media \(pointer: coarse\) \{[\s\S]*?min-height: 44px;/);
+  // The visitor statistics: rows of the lists, and the small pictures on the curve reach beyond themselves.
+  assert.match(
+    source("src/components/admin/area/visits.module.css"),
+    /@media \(pointer: coarse\) \{\s*\.bars > li > \*,\s*\.devices > li > \* \{\s*min-height: 48px;/,
+  );
+  assert.match(
+    source("src/components/admin/area/visit-curve.module.css"),
+    /\.event::before \{\s*content: "";\s*position: absolute;\s*inset: -7px;/,
+  );
+  // The AI connections: the small copy buttons beside addresses and commands.
+  assert.match(
+    source("src/components/admin/connections/connections.module.css"),
+    /@media \(pointer: coarse\) \{\s*\.snippet > :global\(\.cms-button\),\s*\.copyLine > :global\(\.cms-icon-button\) \{\s*min-height: 44px;/,
+  );
   assert.match(
     source("src/components/workspace-app/workspace-app-settings.module.css"),
     /@media \(pointer: coarse\) \{\s*\.secondary,\s*\.primary \{\s*min-height: 44px;/,
@@ -241,10 +275,7 @@ test("controls of the workspace give a finger 44 px", () => {
   // The sign-in page carries the language switch and its own link; its style sheet is generated from the CMS styles.
   const login = source("src/styles/admin-login.css");
   assert.match(login, /\.cms-language-switch button::after/);
-  assert.match(
-    login,
-    /@media \(pointer: coarse\) \{\s*\.cms-login\.cms-app--glass \.cms-login-panel > :is\(a, button\)\.cms-text-link \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 44px;/,
-  );
+  assert.match(login, /\.cms-login-panel \.cms-text-link \{[^}]*display: inline-flex;[^}]*min-height: 44px;/);
 });
 
 test("a click on the hero heading reaches the heading, also on the lines that lie over the picture", () => {
@@ -270,72 +301,45 @@ test("an empty heading on the canvas has a name for screen readers", () => {
 });
 
 test("the inbox and the inquiries on the overview take their colours from the scheme", () => {
-  const glass = source("src/styles/cms-glass.css");
   // No fixed white under the light text of the dark scheme, no fixed dark green on its dark cards.
-  assert.match(
-    glass,
-    /\.cms-app--glass :is\(\.cms-inbox-list, \.cms-inquiry-detail\) \{\s*background: var\(--cms-surface\);/,
-  );
-  assert.match(
-    glass,
-    /\.cms-app--glass \.cms-inquiry-row \{\s*border-color: var\(--cms-line\);\s*background: transparent;\s*color: var\(--cms-ink\);/,
-  );
-  assert.match(glass, /\.cms-app--glass \.cms-inquiry-work \{\s*background: var\(--cms-surface-2\);/);
-  assert.match(glass, /\.cms-app--glass \.cms-recent-inquiries strong \{\s*color: var\(--cms-ink\);/);
-  assert.match(glass, /\.cms-inquiry-row-top time, \.cms-inquiry-sender time\) \{\s*color: var\(--cms-muted\);/);
-  // The selected row keeps its tint, also under the pointer: the hover is no stronger and comes first.
-  assert(
-    glass.indexOf(".cms-app--glass .cms-inquiry-row--active {") >
-      glass.indexOf(".cms-app--glass .cms-inquiry-row:where(:hover) {"),
-  );
-  assert.doesNotMatch(glass, /\.cms-app--glass \.cms-inquiry-row:hover \{/);
+  for (const file of ["inquiry-inbox", "area/inquiry-empty"]) {
+    const css = source(`src/components/admin/${file}.module.css`);
+    assert.match(css, /var\(--(?:a|cms)-/, file);
+    assert.doesNotMatch(css.replace(/box-shadow:[^;]*;/g, ""), /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, file);
+  }
+  // The rules of the earlier inbox are gone, no older layer paints over the new one.
+  for (const file of ["admin", "admin-refinements", "cms-saas", "cms-glass"])
+    assert.doesNotMatch(source(`src/styles/${file}.css`), /\.cms-(?:inbox|inquiry|recent-inquiries)/, file);
 });
 
-/* ---------- Floating assistant button --------------------------------------------------------------------------- */
+/* ---------- The assistant in the command field ------------------------------------------------------------------ */
 
-test("the assistant button steps aside while the page moves down and returns on the way up and at both ends", () => {
-  const max = 3000;
-  let state = { top: 0, tucked: false };
-  state = launcherScroll(state, 10, max);
-  assert.equal(state.tucked, false, "at the top");
-  state = launcherScroll(state, 200, max);
-  assert.equal(state.tucked, true, "reading on");
-  const resting = launcherScroll(state, 203, max);
-  assert.equal(resting, state, "a resting finger changes nothing");
-  state = launcherScroll(state, 600, max);
-  state = launcherScroll(state, 560, max);
-  assert.equal(state.tucked, false, "on the way back up");
-  state = launcherScroll(state, 900, max);
-  assert.equal(state.tucked, true);
-  // Slow movement adds up: the direction is measured from the last position that counted.
-  let slow = { top: 900, tucked: true };
-  for (const top of [897, 894, 891]) slow = launcherScroll(slow, top, max);
-  assert.equal(slow.tucked, false);
-  assert.equal(launcherScroll(state, max - LAUNCHER_EDGE, max).tucked, false, "the end of the page keeps room for it");
-  assert.equal(launcherScroll(state, max + 40, max).tucked, false, "overscroll at the end");
-  assert.equal(launcherScroll(state, -30, max).tucked, false, "overscroll at the top");
-  assert.equal(launcherScroll({ top: 0, tucked: true }, 0, 0).tucked, false, "a page that does not scroll");
+test("nothing floats over the workspace: the assistant is reached through the command field, also on a phone", () => {
+  for (const gone of ["src/components/admin/cms-assistant-loader.tsx", "src/lib/launcher-tuck.ts"])
+    assert(!existsSync(gone), gone);
+  const app = source("src/components/admin/admin-app.tsx");
+  assert.doesNotMatch(app, /assistant-launcher|CmsAssistantLoader|cmsFab/);
+  assert.doesNotMatch(source("src/styles/cms-glass.css"), /data-cms-fab/);
+  // Its last row takes the question along; Escape leads back to the search, and a second one closes.
+  const panel = source("src/components/admin/command/command-panel.tsx");
+  assert.match(panel, /if \(command\.id === ASK\) return converse\(typed\);/);
+  assert.match(
+    panel,
+    /function escape\(\) \{\s*if \(talk\) search\(\);\s*else if \(edited\) back\(\);\s*else onClose\(\);/,
+  );
+  // Another area asks for it by an event and hands over the text that is selected there.
+  assert.match(source("src/components/admin/workspace-search.tsx"), /ASSISTANT_EVENT/);
+  // The bar of a phone has a button of its own for the field.
+  assert.match(
+    source("src/components/admin/workspace-frame.tsx"),
+    /data-help="workspace-search-button-phone"\s*onClick=\{onSearch\}/,
+  );
 });
 
-test("the assistant button is marked for phones only and stays reachable with the keyboard", () => {
-  const loader = source("src/components/admin/cms-assistant-loader.tsx");
-  assert.match(loader, /window\.addEventListener\("scroll", onScroll, \{ passive: true \}\)/);
-  assert.match(loader, /requestAnimationFrame/);
-  assert.match(loader, /target\.matches\(LAUNCHER_TYPING\) && !target\.closest\("\.assistant-host"\)/);
-  assert.match(loader, /delete root\.dataset\.cmsFab;\s*\};\s*\}, \[\]\);/, "the mark goes with the button");
-  assert.doesNotMatch(loader, /setInterval/);
-  for (const type of ["checkbox", "radio", "range", "file"]) assert(LAUNCHER_TYPING.includes(`[type="${type}"]`), type);
-  const glass = source("src/styles/cms-glass.css");
-  const block = glass.slice(glass.indexOf("/* 1.60"));
-  assert.match(block, /@media \(max-width: 760px\) \{/);
+test("the command field names its keyboard shortcut only where there is a keyboard", () => {
   assert.match(
-    block,
-    /:root\[data-cms-fab="tucked"\][\s\S]{0,260}\.assistant-launcher:not\(:focus-visible\) \{\s*opacity: 0;[\s\S]{0,80}pointer-events: none;/,
-  );
-  assert.match(block, /prefers-reduced-motion: reduce\) \{[\s\S]{0,260}transition: none;\s*transform: none;/);
-  assert.match(
-    block,
-    /@media \(hover: none\) and \(pointer: coarse\) \{\s*\.cms-app--glass \.cms-command-hint,\s*\.cms-app--glass \.cms-workspace-search > kbd \{\s*display: none;/,
+    source("src/styles/cms-glass.css"),
+    /@media \([^{]*(?:hover: none|pointer: coarse)[^{]*\) \{\s*\.cms-app--glass \.cms-kbd \{\s*display: none;/,
   );
 });
 
@@ -399,7 +403,7 @@ test("a recovery copy without a usable starting point is never merged", () => {
   }
 });
 
-test("the workspace stores the starting point with the copy and restores through the merge", () => {
+test("the workspace stores the starting point with the copy and restores through the merge", async () => {
   const app = source("src/components/admin/admin-app.tsx");
   assert.match(app, /recoveryRecord\(content, data\.state\.revision, new Date\(\), base\)/);
   assert.match(
@@ -410,10 +414,26 @@ test("the workspace stores the starting point with the copy and restores through
   assert.match(app, /const restored = restoreRecovery\(recovery\.record, data\.state\.draft\);/);
   assert.match(app, /if \(restored\.base\) baseRef\.current = restored\.base;/);
   assert.match(app, /if \(restored\.conflicts\.length\) showCollisions\(restored\.conflicts\);/);
-  assert.match(app, /recovery\.kind !== "outdated" && \(\s*<Button/);
-  for (const text of app.matchAll(/"(In diesem Browser liegen ungespeicherte Änderungen vom \{p1\}\.[^"]+)"/g))
-    assert(english[text[1]], text[1]);
-  assert.equal([...app.matchAll(/"In diesem Browser liegen ungespeicherte Änderungen vom \{p1\}\./g)].length, 3);
+  // A copy that can no longer be merged only offers the file; every other one goes on where it stopped.
+  const { DraftRecoveryStrip } = await import("../src/components/admin/draft-recovery-strip");
+  const strip = (kind: "restore" | "merge" | "outdated", savedAt: string) =>
+    renderToStaticMarkup(
+      createElement(DraftRecoveryStrip, {
+        kind,
+        savedAt,
+        now: new Date("2027-01-12T12:00:00Z"),
+        onContinue() {},
+        onExport() {},
+        onDiscard() {},
+      }),
+    );
+  assert.match(strip("restore", "2027-01-12T11:04:00Z"), /ein neuerer Stand von 12:04 Uhr\..*Weitermachen.*Verwerfen/s);
+  assert.match(strip("merge", "2027-01-11T11:04:00Z"), /noch Änderungen von gestern, 12:04 Uhr\..*Weitermachen/s);
+  const outdated = strip("outdated", "2027-01-08T11:04:00Z");
+  assert.match(outdated, /noch Änderungen vom 8\. Januar, 12:04 Uhr\. .*Als Datei sichern.*Verwerfen/s);
+  assert.doesNotMatch(outdated, /Weitermachen/);
+  for (const [, text] of source("src/components/admin/draft-recovery-strip.tsx").matchAll(/\bt\(\s*"([^"]+)"/g))
+    assert(english[text], text);
 });
 
 /* ---------- Texts of the English workspace ---------------------------------------------------------------------- */
@@ -430,24 +450,34 @@ test("the default subject of an inquiry is shown in the language of the workspac
   );
   assert.match(source("src/lib/validation.ts"), new RegExp(`"${DEFAULT_INQUIRY_SUBJECT}"`));
   assert.match(source("src/components/admin/inquiry-inbox.tsx"), /inquirySubject\(selected\.subject, t\)/);
-  assert.match(source("src/components/admin/dashboard-help.tsx"), /inquirySubject\(inquiry\.subject, adminText\)/);
+  // The command field names the subject; the start says what the person wrote instead of the form's own subject.
+  assert.match(source("src/components/admin/command/commands.ts"), /hint: inquirySubject\(inquiry\.subject, t\)/);
+  assert.match(
+    source("src/components/admin/start/start-view.tsx"),
+    /inquiry\.subject && inquiry\.subject !== DEFAULT_INQUIRY_SUBJECT \? inquiry\.subject : inquiry\.message/,
+  );
 });
 
 test("the inbox, the security overview and the agent panel have no German leftovers in English", () => {
   const inbox = source("src/components/admin/inquiry-inbox.tsx");
+  // The note saves itself when the field is left; only a note that could not be saved says so, next to a way to retry.
+  assert.doesNotMatch(inbox, /window\.confirm/);
   assert.match(
     inbox,
-    /window\.confirm\(t\("Die interne Notiz ist noch nicht gespeichert\. Notiz verwerfen und wechseln\?"\)\)/,
+    /setError\] = useState\(waiting === undefined \? "" : t\("Diese Notiz ist noch nicht gespeichert\."\)\)/,
   );
+  assert.match(inbox, /t\("Erneut speichern"\)/);
   assert.match(inbox, /t\("Eingangsbestätigung"\)/);
   assert.doesNotMatch(inbox, /`Eingangsbestätigung/);
-  const security = source("src/components/admin/security-center.tsx");
-  assert.match(security, /t\("Zuletzt geprüft am \{p1\}", \{ p1: checked \}\)/);
-  assert.match(security, /language === "en" \? "en-GB" : "de-DE"/);
+  // The time of the last check is spoken in the language of the workspace.
+  const security = source("src/components/admin/safety/safety-view.tsx");
+  assert.match(security, /t\("Zuletzt geprüft \{time\}\.", \{ time: spokenTime\(report\.checkedAt, language\) \}\)/);
+  assert.match(security, /toLocaleString\(localeOf\(language\)\)/);
   for (const text of [
-    "Die interne Notiz ist noch nicht gespeichert. Notiz verwerfen und wechseln?",
+    "Diese Notiz ist noch nicht gespeichert.",
+    "Erneut speichern",
     "Eingangsbestätigung",
-    "Zuletzt geprüft am {p1}",
+    "Zuletzt geprüft {time}.",
     "Speichern und veröffentlichen. Freie Zeitfenster und Buchungen finden Sie unter Termine.",
     "Partner und Affiliate-Links",
     "Empfehlungen, Beispiele und gekennzeichnete Werbung mit eigenen Links.",
@@ -457,7 +487,7 @@ test("the inbox, the security overview and the agent panel have no German leftov
 });
 
 test("a user name that does not fit says next to the field what is allowed", () => {
-  const team = source("src/components/admin/team-panel.tsx");
+  const team = source("src/components/admin/people/new-access.tsx");
   const rule = "Buchstaben, Ziffern, Punkt, Bindestrich oder Unterstrich, 3 bis 64 Zeichen, ohne Leerzeichen";
   assert.match(team, new RegExp(`title=\\{t\\(\\s*"${rule}",?\\s*\\)\\}`));
   assert(english[rule]);
@@ -471,47 +501,35 @@ test("a user name that does not fit says next to the field what is allowed", () 
 
 test("opening an inquiry on a phone moves the focus to it and back to its row", () => {
   const inbox = source("src/components/admin/inquiry-inbox.tsx");
-  assert.match(inbox, /getComputedStyle\(list\)\.display === "none"/, "only where the list gives way to the detail");
+  assert.match(
+    inbox,
+    /useLayoutEffect\(\(\) => \{\s*if \(!single\) return;/,
+    "only where the list gives way to the detail",
+  );
   assert.match(inbox, /detail\?\.querySelector<HTMLElement>\("h2"\)\?\.focus\(\{ preventScroll: true \}\)/);
   assert.match(inbox, /\[data-inquiry-id="\$\{CSS\.escape\(lastOpened\.current\)\}"\]/);
-  assert.match(inbox, /<h2 tabIndex=\{-1\}>/);
-  // The detail scrolls to the top of the screen; the way back must not end up under the fixed header.
-  assert.match(inbox, /detail\?\.scrollIntoView\(\{ block: "start" \}\)/);
-  assert.match(source("src/styles/admin.css"), /\.cms-inquiry-detail \{\s*scroll-margin-top: 72px;/);
+  assert.match(inbox, /<h2 tabIndex=\{-1\}/);
+  // The message covers the screen and starts at its top; the way back shows the row somebody came from.
+  assert.match(inbox, /pane\.current\?\.querySelector\("\[data-scroll\]"\)\?\.scrollTo\(\{ top: 0 \}\);/);
+  assert.match(inbox, /row\?\.focus\(\{ preventScroll: true \}\);\s*row\?\.scrollIntoView\(\{ block: "nearest" \}\);/);
 });
 
 /* ---------- Dark scheme ------------------------------------------------------------------------------------------ */
 
-test("panels of the blog editor, the link picker and removed text in the review follow the scheme", () => {
+test("panels of a post, the link picker and removed text in the review follow the scheme", () => {
+  // The panels around a post are painted with the tokens of the workspace, so there is one set of rules for both
+  // schemes. A shadow and the soft edge of a picture have no scheme; the post itself wears the colours of the website.
+  for (const name of ["side-panel", "post-details", "post-outlines", "post-overview", "blog-setup", "../link-picker"]) {
+    const css = source(`src/components/admin/area/${name}.module.css`).replace(/(?:box-shadow|mask-image):[^;]*;/g, "");
+    assert.match(css, /var\(--(?:a|cms)-/, name);
+    assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, name);
+  }
+  // The chosen view of a post is marked with aria-pressed; the rule hangs on that state.
+  assert.match(source("src/components/admin/area/post-writer.tsx"), /aria-pressed=\{/);
+  assert.match(source("src/components/admin/area/post-writer.module.css"), /\.text\[aria-pressed="true"\] \{/);
   const glass = source("src/styles/cms-glass.css");
   const block = glass.slice(glass.indexOf("1.61 · Dark scheme"));
   assert(block.length > 200, "the block exists");
-  // Older layers paint these white; with light text of the dark scheme they were unreadable.
-  assert.match(
-    block,
-    /:is\(\.cms-blog-editor-heading, \.cms-blog-outline, \.cms-blog-inspector, \.cms-blog-title-select\) \{\s*background: var\(--cms-surface\);/,
-  );
-  assert.match(
-    block,
-    /:is\(\.cms-blog-publish-hint, \.cms-blog-preview-toolbar\) \{\s*background: var\(--cms-surface-2\);\s*border-color: var\(--cms-line\);\s*color: var\(--cms-muted\);/,
-  );
-  assert.match(
-    block,
-    /\.cms-link-picker-trigger \{\s*border-color: var\(--cms-line-strong\);\s*background: var\(--cms-surface\);/,
-  );
-  assert.match(block, /\.cms-publication-review del \{\s*background: var\(--cms-danger-tint\);/);
-  // Phone tabs of the blog editor, the head of a footer column and the contrast note of the palette.
-  assert.match(block, /\.cms-blog-editor-mobile-tabs \{\s*background: var\(--cms-surface\);/);
-  // The chosen tab is marked with aria-pressed (blog-manager.tsx); the rule has to hang on that state.
-  assert.match(source("src/components/admin/blog-manager.tsx"), /aria-pressed=\{mobileTab === tab\.value\}/);
-  assert.match(
-    block,
-    /\.cms-blog-editor-mobile-tabs > button\[aria-pressed="true"\] \{[^}]*background: var\(--cms-accent-tint\);\s*color: var\(--cms-ink\);/,
-  );
-  assert.match(
-    block,
-    /\.cms-footer-column > summary \{\s*background: var\(--cms-surface-2\);\s*color: var\(--cms-ink-2\);/,
-  );
   assert.match(block, /\.cms-palette-contrast \{\s*color: var\(--cms-accent-text\) !important;/);
   // No fixed colour: the same rules serve the light scheme.
   assert.doesNotMatch(block, /#[0-9a-f]{3,8}\b/i);
@@ -532,15 +550,17 @@ test("the app settings and the public icons are readable in the dark scheme, the
     app,
     /@media \(prefers-color-scheme: dark\) \{\s*:global\(\.cms-app--glass\[data-scheme="auto"\]\) \.settings/,
   );
-  // The card is dark in every scheme; the heading colour of the workspace made its title vanish in the light one.
-  assert.match(app, /:global\(\.cms-app--glass\) \.settings \.installCard h2 \{\s*color: #fff;/);
+  // In the workspace the card has no dark ground of its own any more, so its heading takes the ink of the sheet. A
+  // white heading left over from the old card was invisible in the light scheme.
+  assert.match(app, /\.settings\[data-scope="cms"\] > section \{[^}]*background: none;[^}]*color: var\(--app-ink\);/);
+  assert.match(app, /\.settings\[data-scope="cms"\] h2 \{\s*color: var\(--app-ink\);/);
+  assert.doesNotMatch(app, /\.cms-app--glass[^{]*\bh2 \{\s*color: #fff/);
+  // The rows of the public icons lie on the sheet and take every colour from the tokens, in both schemes alike.
   const icons = source("src/components/admin/brand-icon-settings.module.css");
-  assert.match(
+  assert.match(icons, /\.item \{[^}]*border-top: 1px solid var\(--cms-line\);/);
+  assert.match(icons, /\.section\.section h3 \{[^}]*color: var\(--cms-ink\);/);
+  assert.doesNotMatch(
     icons,
-    /:global\(\.cms-app--glass\[data-scheme="dark"\]\) \.item \{\s*border-color: var\(--cms-line\);\s*background: var\(--cms-surface-2\);/,
-  );
-  assert.match(
-    icons,
-    /@media \(prefers-color-scheme: dark\) \{\s*:global\(\.cms-app--glass\[data-scheme="auto"\]\) \.item/,
+    /(?:^|[;{\s])(?:color|background|border(?:-color)?): [^;]*(?:#[0-9a-f]{3,8}\b|\brgba?\()/i,
   );
 });

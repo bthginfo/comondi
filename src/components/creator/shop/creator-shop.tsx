@@ -20,16 +20,23 @@ import type { ContentItem, ImageValue, SectionContent } from "@/lib/types";
 import type { CreatorSectionProps } from "@/lib/creator/types";
 import { ContentLink, EditableImage, EditableText, SiteInteractionContext } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { creatorBase, creatorMoney, useCreatorCart } from "./cart-state";
 import { useActionMotion, useEditorialMotion, useFlipMotion } from "../motion/creator-motion";
 import styles from "./shop.module.css";
 
 export function CreatorShop(props: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const { isolated } = useContext(SiteInteractionContext);
   if (!isolated && !props.editable)
     return (
       <div className={styles.shop}>
-        <p>Dieses Shop-Beispiel ist nur im isolierten Demo-Modus verfügbar.</p>
+        <p>
+          {say(
+            "Dieses Shop-Beispiel ist nur im isolierten Demo-Modus verfügbar.",
+            "This shop example is only available in the isolated demo mode.",
+          )}
+        </p>
       </div>
     );
   const mode = props.section.content.caption;
@@ -46,8 +53,11 @@ export function CreatorShop(props: CreatorSectionProps) {
 
 function useCopy({ section, onChange }: CreatorSectionProps) {
   const c = section.content;
+  const { language, say } = useSiteLanguage();
   return {
     c,
+    say,
+    money: (cents: number) => creatorMoney(cents, language),
     heading: useSectionHeadingLevel(section.id),
     set: (key: keyof SectionContent, value: string) => onChange?.({ ...section, content: { ...c, [key]: value } }),
     item: (next: ContentItem) =>
@@ -58,7 +68,7 @@ function useCopy({ section, onChange }: CreatorSectionProps) {
 function Catalog(props: CreatorSectionProps) {
   const root = useRef<HTMLDivElement>(null);
   const { site, editable = false } = props;
-  const { c, heading, set, item: changeItem } = useCopy(props);
+  const { c, heading, set, item: changeItem, say, money } = useCopy(props);
   const products = site.modules?.commerce?.products.filter(p => p.active) ?? [];
   const base = creatorBase(site);
   useEditorialMotion(root, editable, props.section.id);
@@ -68,7 +78,7 @@ function Catalog(props: CreatorSectionProps) {
         <div>
           <span className={styles.demoLabel}>
             <ShoppingBag size={13} />
-            Demo-Shop · kein echter Kauf
+            {say("Demo-Shop · kein echter Kauf", "Demo shop · no real purchase")}
           </span>
           <EditableText as={heading} value={c.heading} editable={editable} onChange={value => set("heading", value)} />
         </div>
@@ -102,7 +112,10 @@ function Catalog(props: CreatorSectionProps) {
               <div className={styles.productMeta}>
                 <div>
                   <span className={styles.productKind}>
-                    {entry?.meta || (product.kind === "digital" ? "Digitaler Download" : "Creator-Merch")}
+                    {entry?.meta ||
+                      (product.kind === "digital"
+                        ? say("Digitaler Download", "Digital download")
+                        : say("Creator-Merch", "Creator merch"))}
                   </span>
                   <EditableText
                     as="h3"
@@ -111,7 +124,7 @@ function Catalog(props: CreatorSectionProps) {
                     onChange={title => entry && changeItem({ ...entry, title })}
                   />
                 </div>
-                <span className={styles.price}>{creatorMoney(product.priceCents)}</span>
+                <span className={styles.price}>{money(product.priceCents)}</span>
               </div>
               <div className={styles.productBottom}>
                 <EditableText
@@ -131,7 +144,7 @@ function Catalog(props: CreatorSectionProps) {
       {products.length === 0 && (
         <div className={styles.empty}>
           <Package size={35} />
-          <p>Für diesen Demo-Shop sind noch keine Produkte angelegt.</p>
+          <p>{say("Für diesen Demo-Shop sind noch keine Produkte angelegt.", "This demo shop has no products yet.")}</p>
         </div>
       )}
       <div className={styles.shopNote}>
@@ -146,7 +159,7 @@ function Product(props: CreatorSectionProps) {
   const root = useRef<HTMLDivElement>(null);
   const galleryStage = useRef<HTMLDivElement>(null);
   const { site, editable = false } = props;
-  const { c, heading, set, item: changeItem } = useCopy(props);
+  const { c, heading, set, item: changeItem, say, money } = useCopy(props);
   const product = site.modules?.commerce?.products.find(product => product.id === c.items?.[0]?.productId);
   const entry = c.items?.[0];
   const [variant, setVariant] = useState(product?.variants?.[0] || "");
@@ -169,9 +182,9 @@ function Product(props: CreatorSectionProps) {
       <div className={styles.shop}>
         <div className={styles.empty}>
           <Package size={35} />
-          <h1>Dieses Produkt ist nicht verfügbar.</h1>
+          <h1>{say("Dieses Produkt ist nicht verfügbar.", "This product is not available.")}</h1>
           <ContentLink href={`${base}/shop`} editable={editable}>
-            Zurück zum Demo-Shop
+            {say("Zurück zum Demo-Shop", "Back to the demo shop")}
             <ArrowLeft size={17} />
           </ContentLink>
         </div>
@@ -184,9 +197,9 @@ function Product(props: CreatorSectionProps) {
       <div className={styles.breadcrumb}>
         <ContentLink href={`${base}/shop`} editable={editable}>
           <ArrowLeft size={15} />
-          Zurück zum Drop
+          {say("Zurück zum Drop", "Back to the drop")}
         </ContentLink>
-        <span>Demo-Produkt</span>
+        <span>{say("Demo-Produkt", "Demo product")}</span>
       </div>
       <div className={styles.productDetail}>
         <div className={styles.detailMedia}>
@@ -210,13 +223,17 @@ function Product(props: CreatorSectionProps) {
             </div>
           </div>
           {gallery.length > 1 && (
-            <div className={styles.galleryThumbs} role="group" aria-label="Produktbilder auswählen">
+            <div
+              className={styles.galleryThumbs}
+              role="group"
+              aria-label={say("Produktbilder auswählen", "Choose a product photo")}
+            >
               {gallery.map((image, index) => (
                 <button
                   type="button"
                   key={`${index}-${image.src}`}
                   aria-pressed={activeIndex === index}
-                  aria-label={`Produktbild ${index + 1}: ${image.alt}`}
+                  aria-label={`${say("Produktbild", "Product photo")} ${index + 1}: ${image.alt}`}
                   onClick={() => setImageIndex(index)}
                 >
                   <img src={image.src} alt="" width={100} height={75} loading="lazy" />
@@ -226,12 +243,18 @@ function Product(props: CreatorSectionProps) {
             </div>
           )}
           <div className={styles.imageNote}>
-            <span>{product.kind === "digital" ? "Sofort als Demo-Download" : "Fiktiver Creator-Merch"}</span>
+            <span>
+              {product.kind === "digital"
+                ? say("Sofort als Demo-Download", "Instant demo download")
+                : say("Fiktiver Creator-Merch", "Fictional creator merch")}
+            </span>
             <span>{site.name}</span>
           </div>
         </div>
         <div className={styles.detailCopy}>
-          <span className={styles.demoLabel}>Demo-Shop · kein echter Kauf</span>
+          <span className={styles.demoLabel}>
+            {say("Demo-Shop · kein echter Kauf", "Demo shop · no real purchase")}
+          </span>
           <EditableText
             as={heading}
             value={c.heading || product.title}
@@ -239,8 +262,8 @@ function Product(props: CreatorSectionProps) {
             onChange={value => set("heading", value)}
           />
           <div className={styles.detailPrice}>
-            {creatorMoney(product.priceCents)}
-            <span>Illustrativer Beispielpreis</span>
+            {money(product.priceCents)}
+            <span>{say("Illustrativer Beispielpreis", "Illustrative sample price")}</span>
           </div>
           <EditableText
             value={c.text || product.description}
@@ -251,7 +274,7 @@ function Product(props: CreatorSectionProps) {
           {Boolean(product.variants?.length) && (
             <fieldset className={styles.variants}>
               <legend>
-                Größe auswählen <span>{variant}</span>
+                {say("Größe auswählen", "Choose a size")} <span>{variant}</span>
               </legend>
               <div>
                 {product.variants?.map(size => (
@@ -274,7 +297,7 @@ function Product(props: CreatorSectionProps) {
             <div className={styles.stepper}>
               <button
                 type="button"
-                aria-label="Menge verringern"
+                aria-label={say("Menge verringern", "Decrease quantity")}
                 disabled={quantity <= 1}
                 onClick={() => {
                   setQuantity(n => Math.max(1, n - 1));
@@ -283,10 +306,10 @@ function Product(props: CreatorSectionProps) {
               >
                 <Minus size={15} />
               </button>
-              <output aria-label="Menge">{quantity}</output>
+              <output aria-label={say("Menge", "Quantity")}>{quantity}</output>
               <button
                 type="button"
-                aria-label="Menge erhöhen"
+                aria-label={say("Menge erhöhen", "Increase quantity")}
                 disabled={quantity >= max}
                 onClick={() => {
                   setQuantity(n => Math.min(max, n + 1));
@@ -316,7 +339,11 @@ function Product(props: CreatorSectionProps) {
                   setAdded(true);
                 }}
               >
-                {added ? "Im Demo-Warenkorb" : available ? c.primaryLabel : "Im Demo-Shop vergriffen"}
+                {added
+                  ? say("Im Demo-Warenkorb", "In the demo cart")
+                  : available
+                    ? c.primaryLabel
+                    : say("Im Demo-Shop vergriffen", "Sold out in the demo shop")}
                 {added ? <Check size={19} /> : <ShoppingBag size={18} />}
               </button>
             )}
@@ -329,7 +356,7 @@ function Product(props: CreatorSectionProps) {
                 {variant ? ` · ${variant}` : ""}
               </span>
               <ContentLink href={`${base}/warenkorb`}>
-                {c.secondaryLabel || "Zum Warenkorb"}
+                {c.secondaryLabel || say("Zum Warenkorb", "Go to cart")}
                 <ArrowRight size={15} />
               </ContentLink>
             </div>
@@ -337,19 +364,19 @@ function Product(props: CreatorSectionProps) {
           <div className={styles.productAssurances}>
             <span>
               <ShieldCheck size={17} />
-              Kein Geld. Keine persönlichen Daten.
+              {say("Kein Geld. Keine persönlichen Daten.", "No money. No personal data.")}
             </span>
             <span>
               {product.kind === "digital" ? <Download size={17} /> : <Truck size={17} />}
               {product.kind === "digital"
-                ? "Illustrative Dateien zum Ausprobieren"
-                : "Versand wird im Warenkorb simuliert"}
+                ? say("Illustrative Dateien zum Ausprobieren", "Illustrative files to try out")
+                : say("Versand wird im Warenkorb simuliert", "Shipping is simulated in the cart")}
             </span>
           </div>
           {entry && (
             <details className={styles.productDetails} open={editable || undefined}>
               <summary>
-                {c.subheading || "Was drinsteckt"}
+                {c.subheading || say("Was drinsteckt", "What’s inside")}
                 <Plus size={17} />
               </summary>
               <div>
@@ -389,7 +416,7 @@ function Product(props: CreatorSectionProps) {
                         editable={editable}
                         onChange={title => changeItem({ ...item, title })}
                       />
-                      <b>{creatorMoney(match?.priceCents || 0)}</b>
+                      <b>{money(match?.priceCents || 0)}</b>
                       <ArrowUpRight size={22} />
                     </span>
                   </ContentLink>
@@ -405,7 +432,7 @@ function Product(props: CreatorSectionProps) {
 
 function Cart(props: CreatorSectionProps) {
   const { site, editable = false } = props;
-  const { c, heading, set } = useCopy(props);
+  const { c, heading, set, say, money } = useCopy(props);
   const { state, ready, quantity, coupon, shipping, order, reset } = useCreatorCart();
   const [code, setCode] = useState(state.coupon);
   const [couponMessage, setCouponMessage] = useState("");
@@ -451,22 +478,27 @@ function Cart(props: CreatorSectionProps) {
   return (
     <div className={styles.shop}>
       <div className={styles.cartIntro}>
-        <span className={styles.demoLabel}>Demo-Shop · kein echter Kauf</span>
+        <span className={styles.demoLabel}>{say("Demo-Shop · kein echter Kauf", "Demo shop · no real purchase")}</span>
         <EditableText as={heading} value={c.heading} editable={editable} onChange={value => set("heading", value)} />
         <EditableText value={c.text} editable={editable} onChange={value => set("text", value)} />
       </div>
       {!ready ? (
         <div className={styles.empty} role="status">
           <ShoppingBag size={35} />
-          <p>Dein Demo-Warenkorb wird geladen …</p>
+          <p>{say("Dein Demo-Warenkorb wird geladen …", "Loading your demo cart …")}</p>
         </div>
       ) : lines.length === 0 ? (
         <div className={styles.empty}>
           <ShoppingBag size={40} />
-          <h2>Hier ist noch Platz für deinen Drop.</h2>
-          <p>Wähle etwas aus dem fiktiven Shop. Ausprobieren kostet nichts.</p>
+          <h2>{say("Hier ist noch Platz für deinen Drop.", "There is still room for your drop.")}</h2>
+          <p>
+            {say(
+              "Wähle etwas aus dem fiktiven Shop. Ausprobieren kostet nichts.",
+              "Pick something from the fictional shop. Trying it out is free.",
+            )}
+          </p>
           <ContentLink href={`${base}/shop`} editable={editable} className={styles.primaryLink}>
-            Zum Demo-Shop
+            {say("Zum Demo-Shop", "Go to the demo shop")}
             <ArrowRight size={18} />
           </ContentLink>
         </div>
@@ -474,8 +506,8 @@ function Cart(props: CreatorSectionProps) {
         <div className={styles.cartLayout}>
           <div className={styles.cartItems}>
             <div className={styles.listHeader}>
-              <span>Produkt</span>
-              <span>Menge & Preis</span>
+              <span>{say("Produkt", "Product")}</span>
+              <span>{say("Menge & Preis", "Quantity & price")}</span>
             </div>
             {lines.map(line => (
               <article key={`${line.productId}-${line.variant}`} className={styles.cartLine}>
@@ -492,22 +524,24 @@ function Cart(props: CreatorSectionProps) {
                   </ContentLink>
                   <span>
                     {line.variant
-                      ? `Größe ${line.variant}`
+                      ? `${say("Größe", "Size")} ${line.variant}`
                       : line.product!.kind === "digital"
-                        ? "Digitaler Demo-Download"
-                        : "Einheitsgröße"}
+                        ? say("Digitaler Demo-Download", "Digital demo download")
+                        : say("Einheitsgröße", "One size")}
                   </span>
-                  <span>{creatorMoney(line.product!.priceCents)} / Stück</span>
+                  <span>
+                    {money(line.product!.priceCents)} / {say("Stück", "item")}
+                  </span>
                   <button type="button" onClick={() => quantity(line.productId, line.variant, 0)}>
                     <Trash2 size={12} />
-                    Entfernen
+                    {say("Entfernen", "Remove")}
                   </button>
                 </div>
                 <div className={styles.lineTotal}>
                   <div className={styles.stepper}>
                     <button
                       type="button"
-                      aria-label={`${line.product!.title}: Menge verringern`}
+                      aria-label={`${line.product!.title}: ${say("Menge verringern", "Decrease quantity")}`}
                       onClick={() => quantity(line.productId, line.variant, line.quantity - 1)}
                     >
                       <Minus size={13} />
@@ -515,30 +549,30 @@ function Cart(props: CreatorSectionProps) {
                     <output>{line.quantity}</output>
                     <button
                       type="button"
-                      aria-label={`${line.product!.title}: Menge erhöhen`}
+                      aria-label={`${line.product!.title}: ${say("Menge erhöhen", "Increase quantity")}`}
                       disabled={line.quantity >= Math.min(20, line.product!.stock ?? 20)}
                       onClick={() => quantity(line.productId, line.variant, line.quantity + 1)}
                     >
                       <Plus size={13} />
                     </button>
                   </div>
-                  <strong>{creatorMoney(line.product!.priceCents * line.quantity)}</strong>
+                  <strong>{money(line.product!.priceCents * line.quantity)}</strong>
                 </div>
               </article>
             ))}
             <div className={styles.cartContinue}>
               <ContentLink href={`${base}/shop`} editable={editable}>
                 <ArrowLeft size={15} />
-                Weiter stöbern
+                {say("Weiter stöbern", "Keep browsing")}
               </ContentLink>
               <button type="button" onClick={reset}>
                 <RotateCcw size={13} />
-                Demo-Warenkorb leeren
+                {say("Demo-Warenkorb leeren", "Empty demo cart")}
               </button>
             </div>
           </div>
           <aside className={styles.summary}>
-            <h2>Dein Demo-Drop</h2>
+            <h2>{say("Dein Demo-Drop", "Your demo drop")}</h2>
             <form
               className={styles.coupon}
               onSubmit={event => {
@@ -547,12 +581,18 @@ function Cart(props: CreatorSectionProps) {
                 coupon(normalized === demoCode ? normalized : "");
                 setCouponMessage(
                   normalized === demoCode
-                    ? `${demoCode} ist aktiv: ${discountPercent} % Demo-Rabatt.`
-                    : `Dieser Demo-Code ist nicht gültig. Probiere ${demoCode}.`,
+                    ? say(
+                        `${demoCode} ist aktiv: ${discountPercent} % Demo-Rabatt.`,
+                        `${demoCode} is active: ${discountPercent}% demo discount.`,
+                      )
+                    : say(
+                        `Dieser Demo-Code ist nicht gültig. Probiere ${demoCode}.`,
+                        `This demo code is not valid. Try ${demoCode}.`,
+                      ),
                 );
               }}
             >
-              <label htmlFor="mika-coupon">Gutscheincode</label>
+              <label htmlFor="mika-coupon">{say("Gutscheincode", "Discount code")}</label>
               <div>
                 <input
                   id="mika-coupon"
@@ -562,59 +602,70 @@ function Cart(props: CreatorSectionProps) {
                   autoComplete="off"
                   maxLength={24}
                 />
-                <button type="submit">Einlösen</button>
+                <button type="submit">{say("Einlösen", "Apply")}</button>
               </div>
               <p role="status">
                 {couponMessage ||
                   (state.coupon
-                    ? `${demoCode} ist aktiv: ${discountPercent} % Demo-Rabatt.`
-                    : `Teste ${demoCode} für ${discountPercent} % Beispielrabatt.`)}
+                    ? say(
+                        `${demoCode} ist aktiv: ${discountPercent} % Demo-Rabatt.`,
+                        `${demoCode} is active: ${discountPercent}% demo discount.`,
+                      )
+                    : say(
+                        `Teste ${demoCode} für ${discountPercent} % Beispielrabatt.`,
+                        `Try ${demoCode} for a ${discountPercent}% sample discount.`,
+                      ))}
               </p>
             </form>
             {physical && (
               <div className={styles.shipping}>
-                <label htmlFor="mika-shipping">Lieferoption simulieren</label>
+                <label htmlFor="mika-shipping">{say("Lieferoption simulieren", "Simulate a delivery option")}</label>
                 <select id="mika-shipping" value={state.shipping} onChange={event => shipping(event.target.value)}>
                   <option value="standard">
-                    Standardversand · {creatorMoney(site.modules?.commerce?.shippingCents ?? 490)}
+                    {say("Standardversand", "Standard shipping")} ·{" "}
+                    {money(site.modules?.commerce?.shippingCents ?? 490)}
                   </option>
-                  <option value="pickup">Demo-Abholung · kostenlos</option>
+                  <option value="pickup">{say("Demo-Abholung · kostenlos", "Demo pickup · free")}</option>
                 </select>
               </div>
             )}
             <dl className={styles.totals}>
               <div>
-                <dt>Zwischensumme</dt>
-                <dd>{creatorMoney(subtotal)}</dd>
+                <dt>{say("Zwischensumme", "Subtotal")}</dt>
+                <dd>{money(subtotal)}</dd>
               </div>
               {discount > 0 && (
                 <div className={styles.discount}>
-                  <dt>Demo-Rabatt · {demoCode}</dt>
-                  <dd>−{creatorMoney(discount)}</dd>
+                  <dt>
+                    {say("Demo-Rabatt", "Demo discount")} · {demoCode}
+                  </dt>
+                  <dd>−{money(discount)}</dd>
                 </div>
               )}
               <div>
-                <dt>{physical ? "Versand" : "Digitaler Download"}</dt>
-                <dd>{shippingCents ? creatorMoney(shippingCents) : "Kostenlos"}</dd>
+                <dt>{physical ? say("Versand", "Shipping") : say("Digitaler Download", "Digital download")}</dt>
+                <dd>{shippingCents ? money(shippingCents) : say("Kostenlos", "Free")}</dd>
               </div>
               <div className={styles.total}>
-                <dt>Beispielsumme</dt>
-                <dd>{creatorMoney(total)}</dd>
+                <dt>{say("Beispielsumme", "Sample total")}</dt>
+                <dd>{money(total)}</dd>
               </div>
               <div className={styles.realTotal}>
-                <dt>Jetzt zu zahlen</dt>
-                <dd>0,00 €</dd>
+                <dt>{say("Jetzt zu zahlen", "To pay now")}</dt>
+                <dd>{money(0)}</dd>
               </div>
             </dl>
             <p className={styles.checkoutNote}>
               <ShieldCheck size={17} />
               <span>
-                Du testest einen fiktiven Einkauf. Es wird nichts abgebucht oder verschickt. Du brauchst keine Adresse
-                oder Zahlungsdaten.
+                {say(
+                  "Du testest einen fiktiven Einkauf. Es wird nichts abgebucht oder verschickt. Du brauchst keine Adresse oder Zahlungsdaten.",
+                  "You are testing a fictional purchase. Nothing is charged or shipped. You don’t need an address or payment details.",
+                )}
               </span>
             </p>
             <button type="button" className={styles.checkout} disabled={placing || editable} onClick={place}>
-              {placing ? "Demo-Bestellung wird erstellt …" : c.primaryLabel}
+              {placing ? say("Demo-Bestellung wird erstellt …", "Creating your demo order …") : c.primaryLabel}
               <ArrowRight size={19} />
             </button>
             <EditableText
@@ -633,7 +684,7 @@ function Cart(props: CreatorSectionProps) {
 
 function Confirmation(props: CreatorSectionProps) {
   const { site, editable = false } = props;
-  const { c, heading, set } = useCopy(props);
+  const { c, heading, set, say, money } = useCopy(props);
   const { state, ready } = useCreatorCart();
   const catalog = site.modules?.commerce?.products ?? [];
   const base = creatorBase(site);
@@ -643,10 +694,16 @@ function Confirmation(props: CreatorSectionProps) {
       <div className={styles.confirmIcon}>
         <Check size={45} strokeWidth={1.5} />
       </div>
-      <span className={styles.demoLabel}>Demo abgeschlossen · 0,00 € bezahlt</span>
+      <span className={styles.demoLabel}>
+        {say("Demo abgeschlossen · 0,00 € bezahlt", "Demo completed · €0.00 paid")}
+      </span>
       <EditableText
         as={heading}
-        value={state.order || editable ? c.heading : "Deine Demo-Bestellung wartet noch."}
+        value={
+          state.order || editable
+            ? c.heading
+            : say("Deine Demo-Bestellung wartet noch.", "Your demo order is still waiting.")
+        }
         editable={editable}
         onChange={value => set("heading", value)}
       />
@@ -654,7 +711,7 @@ function Confirmation(props: CreatorSectionProps) {
       {ready && state.order ? (
         <div className={styles.receipt}>
           <div className={styles.receiptHead}>
-            <span>Demo-Bestellnummer</span>
+            <span>{say("Demo-Bestellnummer", "Demo order number")}</span>
             <strong>{state.order.id}</strong>
           </div>
           {state.order.lines.map((line, i) => {
@@ -665,25 +722,31 @@ function Confirmation(props: CreatorSectionProps) {
                   {line.quantity} × {product?.title || line.productId}
                   {line.variant ? ` · ${line.variant}` : ""}
                 </span>
-                <span>{creatorMoney((product?.priceCents || 0) * line.quantity)}</span>
+                <span>{money((product?.priceCents || 0) * line.quantity)}</span>
               </div>
             );
           })}
           <div className={styles.receiptTotal}>
-            <span>Tatsächlich bezahlt</span>
-            <strong>0,00 €</strong>
+            <span>{say("Tatsächlich bezahlt", "Actually paid")}</span>
+            <strong>{money(0)}</strong>
           </div>
           <p>
             <ShieldCheck size={14} />
-            Keine echte Bestellung. Kein Versand. Keine Datenübermittlung.
+            {say(
+              "Keine echte Bestellung. Kein Versand. Keine Datenübermittlung.",
+              "No real order. No shipping. No data sent.",
+            )}
           </p>
         </div>
       ) : (
         <div className={styles.noOrder}>
           <p>
             {ready
-              ? "Lege ein Produkt in den Warenkorb und schließe den kostenlosen Demo-Einkauf ab."
-              : "Dein Demo-Status wird geladen …"}
+              ? say(
+                  "Lege ein Produkt in den Warenkorb und schließe den kostenlosen Demo-Einkauf ab.",
+                  "Add a product to the cart and complete the free demo purchase.",
+                )
+              : say("Dein Demo-Status wird geladen …", "Loading your demo status …")}
           </p>
         </div>
       )}
@@ -700,7 +763,7 @@ function Confirmation(props: CreatorSectionProps) {
         </ContentLink>
       )}
       <ContentLink href={`${base}/shop`} editable={editable} className={styles.confirmContinue}>
-        {c.secondaryLabel || "Zurück zum Demo-Shop"}
+        {c.secondaryLabel || say("Zurück zum Demo-Shop", "Back to the demo shop")}
         <ArrowRight size={17} />
       </ContentLink>
       <EditableText

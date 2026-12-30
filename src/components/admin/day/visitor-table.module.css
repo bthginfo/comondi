@@ -1,0 +1,37 @@
+/* The form for a table as guests see it, beside the settings (visitor-table.tsx). */
+.window {
+  margin: 0;
+}
+.page {
+  container-type: inline-size;
+  overflow: clip;
+  max-height: 560px;
+  padding: 16px;
+  border-radius: var(--cms-r-lg);
+  box-shadow: var(--cms-shadow-page);
+  font-family: var(--site-body, var(--cms-font));
+  font-size: 15px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.submit {
+  justify-self: start;
+  padding: 11px 18px;
+  border-radius: var(--section-radius, 0);
+  background: var(--visitor-button);
+  color: var(--section-bg);
+  font-weight: 650;
+}
+.window > figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-3);
+  text-wrap: pretty;
+}

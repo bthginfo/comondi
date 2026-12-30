@@ -3,16 +3,29 @@ import { after } from "next/server";
 import { handler, ipKey, json, readJson, sameOrigin } from "@/lib/http";
 import { AppError, rateLimit, setRecord, updateExistingRecord } from "@/lib/db";
 import { inquirySchema } from "@/lib/validation";
-import { notifyInquiry } from "@/lib/mail";
+import { isRepeatedContact } from "@/lib/contact-limits";
+import { mailEnabled, notifyInquiry } from "@/lib/mail";
 import { cachedSettings } from "@/lib/settings-cache";
 import type { Inquiry } from "@/lib/types";
 import { outcomeProof } from "@/lib/server/analytics/outcome-proof";
 import { publishedContent } from "@/lib/content";
 import { notifyWorkspaceAccounts } from "@/lib/workspace-push/store";
-import { isRepeatedContact } from "@/lib/contact-limits";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
+/**
+ * The page the message was sent from, so the inbox can show what the person was looking at. Browsers name it within the
+ * website itself (Referrer-Policy strict-origin-when-cross-origin); the path only, never the query.
+ */
+function sentFrom(request: Request) {
+  try {
+    const referrer = new URL(request.headers.get("referer") ?? "");
+    const path = decodeURI(referrer.pathname);
+    return referrer.origin === request.headers.get("origin") && path.length <= 200 ? path : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export const POST = handler(async (request: Request) => {
   sameOrigin(request);
   const body = await readJson(request, 20000);
@@ -28,7 +41,6 @@ export const POST = handler(async (request: Request) => {
   )
     return json({ ok: true });
   const data = inquirySchema.parse(body);
-  // Per network only: a site-wide limit would let whoever used it up block every real customer's inquiry.
   await rateLimit(ipKey(request, "contact"), 5, 15 * 60);
   const now = new Date().toISOString();
   const settings = await cachedSettings();
@@ -46,24 +58,21 @@ export const POST = handler(async (request: Request) => {
     status: "new",
     note: "",
     consentAt: now,
-    emailStatus: settings.smtp.enabled ? "pending" : "not-configured",
+    page: sentFrom(request),
+    emailStatus: mailEnabled(settings.smtp) ? "pending" : "not-configured",
   };
   if (await isRepeatedContact(rateLimit, inquiry))
     throw new AppError("Diese Nachricht ist bereits bei uns eingegangen. Wir melden uns bei Ihnen.", 409);
   await setRecord("inquiries", inquiry.id, inquiry);
   after(() => notifyWorkspaceAccounts("cms", ["cms-owner"], "inquiries"));
-  // The inquiry is stored first; the notification is sent after the response, so a slow or failing mail server never delays the visitor.
-  if (settings.smtp.enabled)
+  // The inquiry is stored; a slow mail server must not hold back the visitor's confirmation.
+  if (inquiry.emailStatus === "pending")
     after(async () => {
-      let emailStatus: Inquiry["emailStatus"];
-      try {
-        emailStatus = await notifyInquiry(inquiry, settings);
-      } catch {
-        emailStatus = "failed";
-      }
-      await updateExistingRecord<Inquiry>("inquiries", inquiry.id, current => ({ ...current, emailStatus })).catch(
-        () => undefined,
-      );
+      const emailStatus = await notifyInquiry(inquiry, settings).catch(() => {
+        console.warn("Inquiry notification could not be delivered");
+        return "failed" as const;
+      });
+      await updateExistingRecord<Inquiry>("inquiries", inquiry.id, current => ({ ...current, emailStatus }));
     });
   return json(
     {

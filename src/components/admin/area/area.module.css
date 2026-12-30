@@ -1,0 +1,349 @@
+/*
+ * The common parts of the areas behind the navigation (src/components/admin/area/area.tsx).
+ * An area lies on the sheet: no frame of its own, one heading, lines instead of boxes.
+ */
+.area {
+  --a-ink: var(--cms-ink);
+  --a-ink-2: var(--cms-ink-2);
+  --a-ink-3: var(--cms-muted);
+  --a-line: var(--cms-line);
+  --a-line-strong: var(--cms-line-strong);
+  --a-sheet: var(--cms-sheet);
+  --a-sunken: var(--cms-sunken);
+  --a-raised: var(--cms-surface);
+  --a-solid: var(--cms-ink-solid);
+  --a-on-solid: var(--cms-on-ink);
+  --a-link: var(--cms-accent-text);
+  --a-pad: clamp(20px, 2.8vw, 40px);
+  --a-field: 36px;
+  --a-ease: var(--cms-ease);
+  color: var(--a-ink);
+  font-size: 14px;
+  line-height: 20px;
+  padding: calc(var(--a-pad) * 0.8) var(--a-pad) calc(var(--a-pad) + var(--cms-dock-space, 72px));
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.wide {
+  max-width: none;
+}
+@media (pointer: coarse) {
+  .area {
+    --a-field: 48px;
+  }
+}
+@media (max-width: 860px) {
+  .area {
+    --a-pad: 20px;
+  }
+}
+
+/* ---------- Heading ---------- */
+.head {
+  display: grid;
+  grid-template: "title actions" auto "state actions" auto / minmax(0, 1fr) auto;
+  column-gap: 24px;
+  margin-bottom: 28px;
+}
+/* Titles speak in the website's own heading face; the size follows the frame's title. */
+.area.area .title {
+  grid-area: title;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.state {
+  grid-area: state;
+  margin-top: 10px;
+  max-width: 64ch;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--a-ink-2);
+}
+.state > p {
+  margin: 0;
+}
+.area .state :is(button, a) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 560;
+  color: var(--a-link);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.area .state :is(button, a):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A finger needs more than the height of a line. The words keep their place: a link in a sentence takes this room
+   without moving the lines, a button gives back what it takes. */
+@media (pointer: coarse) {
+  .area .state :is(button, a) {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+}
+.headActions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .head {
+    grid-template: "title" auto "state" auto "actions" auto / minmax(0, 1fr);
+    margin-bottom: 20px;
+  }
+  .headActions {
+    justify-content: flex-start;
+    margin-top: 16px;
+  }
+  .head[data-inline] {
+    grid-template: "title actions" auto "state state" auto / minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .head[data-inline] > .headActions {
+    align-items: center;
+    align-self: center;
+    flex-wrap: nowrap;
+    gap: 2px;
+    margin: -4px 0;
+  }
+}
+
+/* ---------- Row above a list ---------- */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+}
+.spacer {
+  flex: 1;
+}
+.search {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- One choice out of a few (the look comes from .cms-segmented) ---------- */
+.area.area .segments {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segments::-webkit-scrollbar {
+  display: none;
+}
+.segments > button {
+  flex: none;
+}
+.segments > button small {
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-ink-3);
+}
+.segments > button:disabled {
+  opacity: 0.55;
+}
+.segments .short {
+  display: none;
+}
+@media (max-width: 480px) {
+  .segments .long {
+    display: none;
+  }
+  .segments .short {
+    display: inline;
+  }
+}
+/* On the narrowest phones every choice stays in sight. */
+@media (max-width: 359.9px) {
+  .area.area.area .segments > button {
+    padding-inline: 8px;
+  }
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Confirmation at the control ---------- */
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 550;
+  color: var(--cms-muted);
+}
+.saved[data-state="saved"] {
+  color: var(--cms-success);
+  animation: saved-in 200ms var(--cms-ease-out);
+}
+.saved[data-state="saving"] > svg {
+  animation: turn 0.9s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes saved-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* ---------- Undo ---------- */
+.undoPlace {
+  position: fixed;
+  z-index: 95;
+  inset: auto calc(12px + var(--cms-frame, 0px)) calc(16px + var(--cms-dock-space, 0px) + env(safe-area-inset-bottom))
+    calc(12px + var(--cms-rail, 0px));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.undo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 4px 6px 4px 18px;
+  border-radius: 14px;
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: 0 16px 40px -14px rgb(10 16 24 / 0.5);
+  pointer-events: auto;
+  animation: undo-in 260ms var(--cms-ease);
+}
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.undo > span {
+  padding-block: 6px;
+  margin-right: 10px;
+}
+.undo > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.undo > button:hover {
+  background: color-mix(in srgb, currentcolor 22%, transparent);
+}
+.undo > .undoClose {
+  padding: 0 10px;
+  background: none;
+  opacity: 0.75;
+}
+.undo > button:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .undo > button {
+    height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ---------- Nothing here yet ---------- */
+.empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px 56px;
+  align-items: center;
+  max-width: 920px;
+  padding: clamp(20px, 5vh, 64px) 0;
+}
+.emptyText {
+  max-width: 46ch;
+}
+.area.area .emptyTitle {
+  margin: 0;
+  font-size: calc(clamp(26px, 1.2vw + 15px, 34px) * var(--cms-title-scale, 1));
+  line-height: 1.1;
+}
+.emptyBody {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 25px;
+  color: var(--a-ink-2);
+}
+.emptyBody > p {
+  margin: 0;
+}
+.emptyBody > p + p {
+  margin-top: 10px;
+}
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+/* On a narrow phone a long label takes two lines instead of leaving the window. */
+.area.area .emptyActions > * {
+  max-width: 100%;
+  white-space: normal;
+}
+@media (min-width: 900px) {
+  .emptyWithFigure {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 1.1fr);
+  }
+}
+/* Nothing in the whole area yet: the words and what will stand here share the sheet, in the middle of the window. */
+@media (min-width: 641px) {
+  .empty.whole {
+    align-content: center;
+    min-height: min(720px, 80dvh);
+    max-width: none;
+  }
+}
+@media (min-width: 1240px) {
+  .empty.whole.emptyWithFigure {
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    column-gap: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saved[data-state="saved"],
+  .undo {
+    animation: none;
+  }
+  .saved[data-state="saving"] > svg {
+    animation-duration: 2s;
+  }
+}

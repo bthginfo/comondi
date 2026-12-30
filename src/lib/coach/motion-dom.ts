@@ -1,7 +1,53 @@
 import { coachMotionProgress, coachTracks, sampleCoachTrack, type CoachTrack } from "./motion";
-import { frameAt, frameTimes, type CoachPlay } from "./model";
+import { frameAt, frameTimes, type CoachPiece, type CoachPlay } from "./model";
+import { applyLinear, type CoachView } from "./view";
 
 type Sampler = typeof sampleCoachTrack;
+
+/** A ball at a player's feet is drawn beside the shirt, where it covers no number. In units of a figure. */
+export function besideCarrier(ball: CoachPiece, items: CoachPiece[], view: CoachView): readonly [number, number] {
+  const reach = 23 * view.figure;
+  const players = items
+    .filter(piece => piece.kind === "attack" || piece.kind === "defence")
+    .map(piece => applyLinear(view.board, piece.x - ball.x, piece.y - ball.y));
+  const near = [...players].sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
+  const distance = near ? Math.hypot(near.x, near.y) : reach;
+  if (!near || distance >= reach) return [0, 0];
+  const start = distance > 6 * view.figure ? Math.atan2(-near.y, -near.x) : 0.6;
+  let best: readonly [number, number] = [0, 0];
+  let room = -1;
+  // The side it already lies on, or the nearest one where nobody else stands.
+  for (const turn of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) {
+    const x = near.x + Math.cos(start + turn) * reach;
+    const y = near.y + Math.sin(start + turn) * reach;
+    const free = Math.min(
+      reach,
+      ...players.filter(player => player !== near).map(player => Math.hypot(player.x - x, player.y - y)),
+    );
+    if (free <= room + 0.5) continue;
+    room = free;
+    best = [x / view.figure, y / view.figure];
+  }
+  return best;
+}
+
+/** Tracks run in board units; trails are drawn in the picture, where up is up. */
+export function viewTracks(tracks: CoachTrack[], view: CoachView, play: CoachPlay, index: number): CoachTrack[] {
+  const round = (value: number) => Math.round(value * 1e4) / 1e4;
+  const rest = (step: number, id: string) => {
+    const items = play.frames[step]?.items ?? [];
+    const ball = items.find(item => item.id === id);
+    return ball ? besideCarrier(ball, items, view).map(round) : [0, 0];
+  };
+  return tracks.map(track => ({
+    ...track,
+    view: view.board.map(round),
+    size: round(view.figure * (view.rise ?? 1)),
+    ...(track.kind === "ball" && {
+      rest: [...rest(index, track.id), ...rest(index + 1, track.id)] as unknown as [number, number, number, number],
+    }),
+  }));
+}
 
 /** Shared by live SVG playback and the standalone HTML file. */
 export function describeCoachTrack(track: CoachTrack, progress: number, sample: Sampler, effects = true) {
@@ -10,7 +56,17 @@ export function describeCoachTrack(track: CoachTrack, progress: number, sample: 
     number(value: number) {
       return Math.round(value * 100) / 100;
     },
+    // Trails lie in the picture: board units go through the camera, and height is always up.
+    place(x: number, y: number, altitude: number) {
+      const view = track.view;
+      const across = view ? view[0] * x + view[2] * y + view[4] : x;
+      const down = view ? view[1] * x + view[3] * y + view[5] : y;
+      return format.number(across) + " " + format.number(down - altitude * (track.size ?? 1));
+    },
   };
+  const rest = track.rest ?? [0, 0, 0, 0];
+  const besideX = rest[0] + (rest[2] - rest[0]) * progress;
+  const besideY = rest[1] + (rest[3] - rest[1]) * progress;
   const airborne = track.mode === "pass" || track.mode === "kick";
   const showTrail = effects && progress > 0.02 && progress < 1 && (airborne || track.mode === "runner");
   const tailSpan = airborne ? 0.28 : 0.18;
@@ -19,7 +75,7 @@ export function describeCoachTrack(track: CoachTrack, progress: number, sample: 
   if (showTrail) {
     for (let index = 0; index <= 5; index++) {
       const past = sample(track, Math.max(0, progress - tailSpan * (1 - index / 5)));
-      const point = format.number(past.x) + " " + format.number(past.y - past.altitude);
+      const point = format.place(past.x, past.y, past.altitude);
       trail += (index === 0 ? "M" : "L") + point;
       if (index >= 3) tail += (index === 3 ? "M" : "L") + point;
     }
@@ -29,15 +85,24 @@ export function describeCoachTrack(track: CoachTrack, progress: number, sample: 
     transform: "translate(" + format.number(pose.x) + " " + format.number(pose.y) + ")",
     gear: "rotate(" + format.number(pose.angle) + ")",
     ball:
-      "translate(0 " +
-      format.number(-pose.altitude) +
+      "translate(" +
+      format.number(besideX) +
+      " " +
+      format.number(besideY - pose.altitude) +
       ") rotate(" +
       format.number(pose.rotation) +
       ") scale(" +
       format.number(1 + pose.altitude / 225) +
       ")",
     shadow: format.number(Math.max(0.16, 0.48 - pose.altitude / 200)),
-    shadowSize: format.number(1 + pose.altitude / 185),
+    ground:
+      "translate(" +
+      format.number(1 + besideX) +
+      " " +
+      format.number(4 + besideY) +
+      ") scale(" +
+      format.number(1 + pose.altitude / 185) +
+      ")",
     trail,
     tail,
     opacity: format.number(glow * (airborne ? 0.48 : 0.24)),
@@ -103,7 +168,7 @@ export function paintCoachTracks(
     gear?.setAttribute("transform", pose.gear);
     ball?.setAttribute("transform", pose.ball);
     shadow?.setAttribute("opacity", String(pose.shadow));
-    shadow?.setAttribute("transform", "translate(1 4) scale(" + pose.shadowSize + ")");
+    shadow?.setAttribute("transform", pose.ground);
     trail?.setAttribute("d", pose.trail);
     trail?.setAttribute("opacity", String(pose.opacity));
     tail?.setAttribute("d", pose.tail);
@@ -112,17 +177,27 @@ export function paintCoachTracks(
   }
 }
 
-const bindings = new WeakMap<SVGSVGElement, { play: CoachPlay; phase: number; start: number; nodes: TrackNodes[] }>();
+const bindings = new WeakMap<
+  SVGSVGElement,
+  { play: CoachPlay; view?: CoachView; phase: number; start: number; nodes: TrackNodes[] }
+>();
 
-export function paintCoachBoard(container: ParentNode, play: CoachPlay, time: number) {
+export function paintCoachBoard(container: ParentNode, play: CoachPlay, time: number, view?: CoachView) {
   const svg = container.querySelector<SVGSVGElement>("svg[data-coach-pitch]");
   if (!svg) return;
   const phase = frameAt(play, time);
   const frame = play.frames[phase];
   if (!frame) return;
   let cached = bindings.get(svg);
-  if (!cached || cached.play !== play || cached.phase !== phase) {
-    cached = { play, phase, start: frameTimes(play)[phase], nodes: bindCoachTracks(svg, coachTracks(play, phase)) };
+  if (!cached || cached.play !== play || cached.phase !== phase || cached.view !== view) {
+    const tracks = coachTracks(play, phase);
+    cached = {
+      play,
+      view,
+      phase,
+      start: frameTimes(play)[phase],
+      nodes: bindCoachTracks(svg, view ? viewTracks(tracks, view, play, phase) : tracks),
+    };
     bindings.set(svg, cached);
   }
   const progress = coachMotionProgress(time, cached.start, frame.hold ?? 0, frame.seconds);

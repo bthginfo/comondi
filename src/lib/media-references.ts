@@ -1,10 +1,20 @@
 export type MediaReferenceAsset = { id: string; url: string };
 
+/** Collections with designs or texts that show library images by address. */
+const REFERENCING_COLLECTIONS = [
+  "social-projects",
+  "social-brand",
+  "social-publications",
+  "flyers",
+  "flyer-templates",
+  "newsletter",
+];
+
 /** Retained revisions are queried directly: the admin snapshot contains only metadata on Neon. */
 export const MEDIA_REFERENCE_QUERY = `SELECT (
  EXISTS(SELECT 1 FROM ws_site WHERE strpos(draft::text,$1)>0 OR strpos(published::text,$1)>0)
  OR EXISTS(SELECT 1 FROM ws_revisions WHERE strpos(content::text,$1)>0)
- OR EXISTS(SELECT 1 FROM ws_records WHERE collection IN ('social-projects','social-brand','social-publications')
+ OR EXISTS(SELECT 1 FROM ws_records WHERE collection IN (${REFERENCING_COLLECTIONS.map(name => `'${name}'`).join(",")})
    AND (strpos(data::text,$1)>0 OR strpos(data::text,$2)>0))
 ) AS referenced`;
 
@@ -24,11 +34,7 @@ export function hasLocalMediaReference(
   const needles = mediaReferenceNeedles(asset);
   if (contains(store.state, needles)) return true;
   return Object.entries(store.records).some(
-    ([key, value]) =>
-      (key.startsWith("social-projects:") ||
-        key.startsWith("social-brand:") ||
-        key.startsWith("social-publications:")) &&
-      contains(value, needles),
+    ([key, value]) => REFERENCING_COLLECTIONS.includes(key.slice(0, key.indexOf(":"))) && contains(value, needles),
   );
 }
 export async function hasRemoteMediaReference(

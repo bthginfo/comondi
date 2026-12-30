@@ -5,11 +5,14 @@ import path from 'node:path';
 
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const managed =
-  /^(?:(?:src|public|scripts|tests|docs|profiles|skills|\.github)\/|(?:package(?:-lock)?\.json|template\.manifest\.json|tsconfig\.json|next\.config\.ts|next-env\.d\.ts|vercel\.json|\.env\.example|\.gitignore|\.gitattributes|\.vercelignore|\.prettierrc|\.prettierignore|eslint\.config\.mjs|AGENTS\.md|START-HERE\.md)$)/;
+  /^(?:(?:src|public|scripts|tests|docs|profiles|skills|\.github)\/|(?:package(?:-lock)?\.json|template\.manifest\.json|tsconfig\.json|next\.config\.ts|next-env\.d\.ts|vercel\.json|\.env\.example|\.gitignore|\.gitattributes|\.vercelignore|\.prettierrc|\.prettierignore|eslint\.config\.mjs|AGENTS\.md|CLAUDE\.md|START-HERE\.md)$)/;
 const runtimePaths = /(?:^|\/)(?:\.env(?!\.example$)|\.data|\.local|\.git|\.vercel|node_modules)(?:[./]|$)/;
-const privatePaths = /^(?:src\/data\/)/;
-// Package updates are opened in the starter only; websites receive them through starter releases.
-const starterOnlyPaths = /^\.github\/dependabot\.yml$/;
+// The content of a website and its own pictures (project/motifs.json) are never replaced by those of the starter.
+const privatePaths = /^(?:src\/data\/|public\/media\/motifs\/)/;
+// Package updates are opened in the starter only; websites receive them through starter releases. Its dated test records
+// stay there as well: new websites are created without them, so a change to one is nothing to merge.
+const starterOnlyPaths =
+  /^(?:\.github\/dependabot\.yml|docs\/verification\/.+|docs\/[\w-]+-verification-\d{4}-\d{2}-\d{2}\.md)$/;
 const originPath = 'project/origin.json';
 
 function git(cwd, args, allowed = [0]) {

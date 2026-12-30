@@ -1,0 +1,44 @@
+/* What happened since somebody last looked (appointment-news.tsx). */
+.news {
+  margin-top: 4px;
+}
+.news > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+.news h2 {
+  margin: 0;
+}
+.name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.news li[data-kind="off"] .name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.problem {
+  color: var(--cms-danger);
+  font-weight: 550;
+}
+/* The whole line around the name can be touched; the rows keep their height. */
+@media (max-width: 860px), (pointer: coarse) {
+  .name {
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+}

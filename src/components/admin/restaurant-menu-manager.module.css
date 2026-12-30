@@ -1,0 +1,176 @@
+/* The card of the house (restaurant-menu-manager.tsx). The paper itself has its styles in ./day/menu-paper. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.dialog {
+  min-width: 0;
+}
+.paper {
+  min-width: 0;
+}
+.none {
+  margin: 0 0 16px;
+  color: var(--cms-ink-2);
+}
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- The register: a row above the paper, a column beside it where there is room ---------- */
+.register > h2 {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.register {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.register > ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.register li {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.register li > button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 40px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.register li small {
+  color: var(--cms-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.register li[data-off] > button {
+  color: var(--cms-muted);
+}
+.register li > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.grip {
+  display: none;
+}
+.register > :global(.cms-button) {
+  flex: none;
+}
+@media (hover: hover) {
+  .register li > button:hover {
+    background: var(--cms-fill-2);
+  }
+}
+@media (pointer: coarse) {
+  .register li > button {
+    min-height: 44px;
+    line-height: 44px;
+  }
+}
+@media (max-width: 760px) {
+  .register {
+    margin-inline: calc(var(--a-pad, 0px) * -1);
+    padding-inline: var(--a-pad, 0);
+  }
+}
+@media (min-width: 1240px) {
+  .layout[data-beside] {
+    grid-template-columns: minmax(0, 760px) minmax(220px, 1fr);
+    gap: 48px;
+  }
+  .layout[data-beside] > .paper {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .layout[data-beside] > .register {
+    position: sticky;
+    top: calc(var(--cms-sticky, 8px) + 24px);
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 280px;
+    overflow: visible;
+  }
+  .layout[data-beside] > .register > h2 {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    margin: 0 0 2px;
+  }
+  .layout[data-beside] > .register > ul {
+    flex-direction: column;
+    gap: 0;
+    border-block: 1px solid var(--cms-line);
+  }
+  .layout[data-beside] > .register li + li {
+    border-top: 1px solid var(--cms-line);
+  }
+  .layout[data-beside] > .register li > button {
+    flex: 1;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 6px 0 0;
+    border-radius: 0;
+    background: none;
+    line-height: 48px;
+    text-align: left;
+  }
+  .layout[data-beside] > .register li > button > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .layout[data-beside] > .register .grip {
+    position: absolute;
+    right: -24px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 32px;
+    color: var(--cms-muted);
+    opacity: 0;
+    cursor: grab;
+  }
+  .layout[data-beside] > .register li:hover .grip {
+    opacity: 1;
+  }
+  .layout[data-beside] > .register > :global(.cms-button) {
+    align-self: flex-start;
+    margin-left: -12px;
+  }
+}
+/* Between phone and wide screen the panel takes the right side: the paper makes room, so every change stays visible. */
+@media (min-width: 861px) and (max-width: 1239.9px) {
+  .layout[data-panel] {
+    padding-right: 404px;
+  }
+}

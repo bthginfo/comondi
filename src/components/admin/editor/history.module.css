@@ -1,0 +1,213 @@
+.trail {
+  margin: -4px -6px 0;
+  max-height: 312px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.step {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px 8px 32px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.step::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 11px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cms-surface);
+  box-shadow: inset 0 0 0 1.5px var(--cms-muted);
+}
+.step::after {
+  content: "";
+  position: absolute;
+  left: 14.5px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--cms-line-strong);
+}
+.trail > div:first-child .step::after {
+  top: 14px;
+}
+.trail > div:last-child .step::after {
+  bottom: calc(100% - 18px);
+}
+.trail > div:only-child .step::after {
+  display: none;
+}
+.step > span {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.step > time {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--cms-muted);
+}
+.step:hover:not(:disabled) {
+  background: var(--cms-fill);
+}
+.step:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.step[aria-current] {
+  font-weight: 620;
+}
+.step[aria-current]::before {
+  background: var(--cms-accent);
+  box-shadow: 0 0 0 4px var(--cms-accent-tint-strong);
+}
+.step[data-ahead] {
+  color: var(--cms-muted);
+}
+.step[data-ahead]::before {
+  box-shadow: inset 0 0 0 1.5px var(--cms-line-strong);
+}
+.versions {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cms-line);
+}
+.versions > h3 {
+  margin: 0 0 10px;
+  font: 550 13px/18px var(--cms-font);
+  color: var(--cms-ink-2);
+}
+.strip {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 2px 16px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  scroll-padding: 16px;
+}
+.strip > button {
+  flex: 0 0 132px;
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-ink-2);
+  font: 400 13px/18px var(--cms-font);
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+.picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--cms-sunken);
+  color: var(--cms-muted);
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+.picture > div {
+  width: 100%;
+}
+.strip > button:hover .picture {
+  box-shadow: 0 0 0 1.5px var(--cms-ink-2);
+}
+.strip > button:focus-visible {
+  outline: none;
+}
+.strip > button:focus-visible .picture {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.export {
+  margin: 12px 0 0;
+  font: 400 13px/18px var(--cms-font);
+}
+.export > * {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.version {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px;
+  gap: 18px;
+}
+.large {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+.pages {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.pages > button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cms-ink-2);
+  font: 500 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.pages > button:hover {
+  background: var(--cms-fill);
+}
+.pages > button[aria-pressed="true"] {
+  background: var(--cms-fill-2);
+  color: var(--cms-ink);
+}
+@media (max-width: 760px) {
+  .version {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pages {
+    display: flex;
+    overflow-x: auto;
+  }
+  .pages > button {
+    flex: 0 0 auto;
+  }
+  .step {
+    min-height: 44px;
+    padding-block: 12px;
+  }
+  .step::before {
+    top: 18px;
+  }
+}
+@media (forced-colors: active) {
+  .step[aria-current]::before {
+    background: Highlight;
+  }
+  .pages > button[aria-pressed="true"]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -1,14 +1,10 @@
-import { starterArtwork } from '../../src/lib/starter-visuals.mjs';
+import { personImage } from '../../src/lib/motif/images.mjs';
+import { createTopicSearchContent, starterArtwork } from '../../src/lib/starter-visuals.mjs';
 
 // Complete starting homepages for the four standard profiles. Every section comes from the
 // existing library and stays editable in the CMS. Copy is written from the provider's point of
 // view; people, projects and values are visibly marked as examples until real content replaces them.
 
-const portrait = {
-  src: '/media/placeholder-portrait.svg',
-  alt: 'Porträtplatzhalter; durch ein freigegebenes Foto der Ansprechperson ersetzen',
-  position: '50% 50%',
-};
 const art = name => ({ ...starterArtwork[name] });
 const entries = (prefix, list) => list.map((entry, index) => ({ id: `${prefix}-${index + 1}`, ...entry }));
 
@@ -29,7 +25,7 @@ function contactPerson(id, config, { heading, text, role, about, href, design = 
           title: 'Vorname Nachname',
           meta: role,
           text: about,
-          image: { ...portrait },
+          image: personImage(0),
           email: config.email,
           phone: config.phone,
           href,
@@ -60,7 +56,7 @@ const closing = {
   editorial: {
     heading: 'Ein Thema für uns?',
     text: 'Schreiben Sie uns, worüber wir berichten sollten, oder fragen Sie nach einer Kooperation.',
-    primaryLabel: 'Redaktion schreiben',
+    primaryLabel: 'Eine Geschichte vorschlagen',
   },
   creator: {
     heading: 'Lass uns etwas zusammen machen.',
@@ -68,11 +64,34 @@ const closing = {
   },
 };
 
+/**
+ * People of the consulting team page: four example roles with the portrait placeholder. The face row on the start page
+ * shows them until real, approved portraits replace the placeholders. Personal e-mail addresses come with the real
+ * people; the office address stays in the contact person card and the contact section.
+ */
+export function exampleTeam() {
+  return entries(
+    'team',
+    [
+      ['Beratung und Erstgespräch', 'Führt das Erstgespräch und begleitet Ihr Vorhaben bis zum Abschluss.'],
+      ['Analyse und Zahlen', 'Rechnet Kosten und Varianten durch und bereitet Entscheidungen vor.'],
+      ['Umsetzung und Termine', 'Plant die Etappen und hält Termine und Zuständigkeiten im Blick.'],
+      ['Büro und Organisation', 'Nimmt Anfragen entgegen und vereinbart Termine.'],
+    ].map(([role, text], index) => ({
+      title: 'Vorname Nachname',
+      meta: role + ' · Beispielprofil',
+      text,
+      image: personImage(index),
+    })),
+  );
+}
+
 /** Closing call to action per profile; each asks for a concrete next step. */
 export function closingCopy(profile) {
   return closing[profile];
 }
 
+/** Services: the lit windows of a street. Every service is a window of its own, the work wipes past a standing title. */
 function services({ config, cover, cta, feature, look }) {
   return [
     cover,
@@ -81,92 +100,105 @@ function services({ config, cover, cta, feature, look }) {
       'services',
       'Leistungen',
       {
-        heading: 'Was wir für Sie übernehmen.',
-        text: 'Drei Beispiele für Leistungsbereiche, jeweils mit Umfang und Ergebnis.',
+        heading: 'Damit kommen Sie zu uns.',
+        text: 'Beispiele für einen Handwerksbetrieb. Jede Leistung führt direkt zur passenden Anfrage.',
         items: entries('offer', [
           {
-            title: 'Beratung vor Ort',
+            title: 'Beraten',
             icon: 'MessagesSquare',
             image: art('planning'),
-            href: '/leistungen',
-            label: 'Mehr zur Beratung',
-            text: 'Wir sehen uns die Ausgangslage an, klären Wünsche und Rahmenbedingungen und sagen offen, was sinnvoll ist.',
-            details: ['Termin vor Ort oder per Video', 'Kurzes Protokoll mit den nächsten Schritten'],
+            href: '/kontakt?thema=Termin%20vor%20Ort',
+            label: 'Termin vereinbaren',
+            text: 'Wir kommen vorbei, messen aus und sagen Ihnen offen, was sich lohnt und was nicht.',
           },
           {
-            title: 'Planung und Angebot',
-            icon: 'FileText',
-            image: art('editorial'),
-            href: '/leistungen',
-            label: 'Mehr zur Planung',
-            text: 'Aus dem Gespräch entsteht ein nachvollziehbares Angebot mit Leistungen, Zeitrahmen und offenen Punkten.',
-            details: ['Jede Position einzeln aufgeführt', 'Varianten, wenn es mehrere Wege gibt'],
+            title: 'Bauen',
+            icon: 'Hammer',
+            image: art('sparks'),
+            href: '/kontakt?thema=Neues%20Vorhaben',
+            label: 'Vorhaben schildern',
+            text: 'Zuschnitt und Vormontage in der Werkstatt, Einbau bei Ihnen. So bleibt die Baustelle klein.',
           },
           {
-            title: 'Umsetzung und Übergabe',
+            title: 'Reparieren',
             icon: 'Wrench',
-            image: art('architecture'),
-            href: '/leistungen',
-            label: 'Mehr zur Umsetzung',
-            text: 'Wir setzen die vereinbarten Arbeiten um, halten Sie auf dem Laufenden und übergeben das Ergebnis mit allen Unterlagen.',
-            details: ['Feste Ansprechperson während der Arbeiten', 'Übergabe mit Dokumentation'],
+            image: art('toolWall'),
+            href: '/kontakt?thema=Reparatur',
+            label: 'Schaden melden',
+            text: 'Was noch gut ist, bleibt. Wir ersetzen die Teile, die wirklich verschlissen sind.',
+          },
+          {
+            title: 'Warten',
+            icon: 'CalendarCheck2',
+            image: art('glassCorridor'),
+            href: '/kontakt?thema=Wartung',
+            label: 'Wartung anfragen',
+            text: 'Prüfen, nachstellen, dokumentieren. Wie oft wir kommen, legen wir gemeinsam fest.',
           },
         ]),
       },
       look({ theme: 'light', spacing: 'normal' }),
     ),
-    feature,
     block(
-      'home-work',
-      'project-stage',
-      'Projektgalerie',
+      'home-process',
+      'steps',
+      'Ablauf',
       {
-        heading: 'Arbeitsproben.',
-        text: 'Drei Beispielprojekte mit Ausgangslage und Ergebnis.',
+        heading: 'Vom Anruf bis zur Übergabe.',
+        text: 'Sie haben die ganze Zeit dieselbe Ansprechperson.',
+        items: entries('process', [
+          {
+            title: 'Anruf',
+            text: 'Sie sagen, was ansteht. Wir fragen nach Maßen, Fotos und dem Wunschtermin.',
+          },
+          {
+            title: 'Termin vor Ort',
+            text: 'Wir sehen uns alles an und klären, was möglich ist und was es braucht.',
+          },
+          {
+            title: 'Angebot',
+            text: 'Sie bekommen jede Position schriftlich, dazu Beginn und Dauer.',
+          },
+          {
+            title: 'Ausführung',
+            text: 'Wir arbeiten wie besprochen und gehen das Ergebnis zum Schluss mit Ihnen durch.',
+          },
+        ]),
+      },
+      look({ theme: 'light', spacing: 'normal', columns: 4 }),
+    ),
+    {
+      ...feature,
+      content: {
+        heading: 'Zuletzt fertig geworden.',
+        text: 'Beispielprojekte.',
         items: entries('work', [
           {
-            meta: 'Beispielprojekt · Innenausbau',
+            meta: 'Beispielprojekt, Innenausbau',
             title: 'Treppenhaus im Altbau',
             image: art('architecture'),
-            text: 'Ausgangslage war ein dunkler Aufgang. Neue Stufen aus Naturstein, eine Wand aus Holzlamellen und mehr Tageslicht verändern den Raum.',
+            text: 'Neue Stufen aus Naturstein, eine Wand aus Holzlamellen und deutlich mehr Tageslicht.',
           },
           {
-            meta: 'Beispielprojekt · Werkstatt',
-            title: 'Bemusterung für einen Ladenbau',
-            image: art('workshop'),
-            text: 'Vor der Entscheidung standen Hölzer, Oberflächen und Beschläge im direkten Vergleich an der Werkbank.',
+            meta: 'Beispielprojekt, Umbau',
+            title: 'Besprechung in der alten Halle',
+            image: art('loft'),
+            text: 'Glas statt Mauer: Der Raum bleibt offen, Gespräche bleiben drinnen.',
           },
           {
-            meta: 'Beispielprojekt · Planung',
-            title: 'Abstimmung mit der Bauherrschaft',
-            image: art('planning'),
-            text: 'Skizzen und Varianten am Tisch: So wird aus mehreren Ideen ein gemeinsamer Plan.',
+            meta: 'Beispielprojekt, Möbel',
+            title: 'Empfang aus Holz und Glas',
+            image: art('lounge'),
+            text: 'Einbauten nach Maß, in der Werkstatt gefertigt und in zwei Etappen montiert.',
           },
         ]),
       },
-      look({ theme: 'light', spacing: 'normal', imageSide: 'right' }),
-    ),
-    block(
-      'home-numbers',
-      'stats',
-      'Kennzahlen',
-      {
-        heading: 'Womit Sie planen können.',
-        text: 'Beispielwerte für einen typischen Ablauf.',
-        items: entries('number', [
-          { title: '1', text: 'feste Ansprechperson', meta: 'vom Erstgespräch bis zur Übergabe' },
-          { title: '5 Tage', text: 'bis zum schriftlichen Angebot', meta: 'Beispielwert' },
-          { title: '3', text: 'Abstimmungstermine', meta: 'Beispiel für ein mittleres Vorhaben' },
-        ]),
-      },
-      look({ theme: 'dark', spacing: 'compact', columns: 3 }),
-    ),
+    },
     contactPerson('home-person', config, {
-      heading: 'Ihre Ansprechperson.',
-      text: 'Eine Person begleitet Ihr Vorhaben vom ersten Gespräch bis zur Übergabe.',
-      role: 'Projektleitung · Beispielprofil',
-      about:
-        'Ich nehme Ihre Anfrage entgegen, komme zum Termin vor Ort und bin während der Arbeiten für Sie erreichbar.',
+      heading: 'Wer ans Telefon geht.',
+      text: 'Und auch auf der Baustelle steht.',
+      role: 'Projektleitung, Beispielprofil',
+      about: 'Ich nehme Ihre Anfrage an, komme zum ersten Termin und bin während der Arbeiten für Sie da.',
       href: '/ueber-uns',
       design: look({ theme: 'light', spacing: 'normal' }),
     }),
@@ -175,126 +207,96 @@ function services({ config, cover, cta, feature, look }) {
       'faq',
       'Häufige Fragen',
       {
-        heading: 'Fragen vor dem ersten Termin.',
-        text: 'Preis, Dauer und Ablauf im Überblick.',
+        heading: 'Vor dem ersten Termin.',
         items: entries('faq', [
           {
             title: 'Wie setzt sich der Preis zusammen?',
-            text: 'Der Preis richtet sich nach Umfang, Material und Aufwand vor Ort. Nach dem Erstgespräch erhalten Sie ein schriftliches Angebot, in dem jede Position einzeln aufgeführt ist.',
+            text: 'Aus Umfang, Material und Aufwand vor Ort. Nach dem ersten Termin erhalten Sie ein schriftliches Angebot, in dem jede Position einzeln steht.',
           },
           {
             title: 'Wie lange dauert ein Vorhaben?',
-            text: 'Das hängt von Umfang und Vorlauf ab. Im Angebot nennen wir einen Zeitrahmen mit Start- und Übergabetermin.',
+            text: 'Das hängt vom Umfang und vom Vorlauf ab. Im Angebot stehen Beginn und voraussichtliche Dauer.',
           },
           {
-            title: 'Wie läuft die Zusammenarbeit ab?',
-            text: 'Erstgespräch, Angebot, Umsetzung und Übergabe. Vor jedem Schritt wissen Sie, was als Nächstes passiert und wer Ihre Ansprechperson ist.',
+            title: 'Was sollte ich bereithalten?',
+            text: 'Fotos, Maße, vorhandene Pläne oder eine kurze Beschreibung genügen. Den Rest klären wir vor Ort.',
           },
           {
-            title: 'Was hilft uns beim ersten Gespräch?',
-            text: 'Fotos, Maße, vorhandene Pläne oder eine kurze Beschreibung genügen. Was noch fehlt, klären wir gemeinsam.',
+            title: 'Übernehmen Sie auch kleine Reparaturen?',
+            text: 'Ja. Schicken Sie am besten ein Foto mit, dann können wir das passende Material gleich mitbringen.',
           },
         ]),
       },
       look({ theme: 'soft', spacing: 'normal' }),
     ),
-    cta,
+    ...cta,
   ].map(section => ({ ...section, design: { ...look(), ...section.design } }));
 }
 
+/** Portfolio: the works are the page. One line each, the picture stands behind the line that is read. */
 function portfolio({ config, cover, cta, feature, look }) {
   return [
     cover,
     feature,
     block(
-      'home-statement',
-      'statement',
-      'Große Aussage',
-      {
-        heading: 'Ich gestalte Räume, Bilder und Publikationen.',
-        text: 'Mich interessiert, wie Material, Licht und Form zusammenwirken. Jedes Projekt beginnt deshalb mit genauem Hinsehen: Was ist schon da, und was braucht eine neue Form?',
-        primaryLabel: 'Über mich',
-        primaryHref: '/ueber-uns',
-      },
-      look({ theme: 'dark', spacing: 'airy' }),
-    ),
-    block(
       'home-fields',
       'editorial-index',
-      'Themenverzeichnis',
+      'Leistungen',
       {
-        heading: 'Wobei ich unterstütze.',
-        text: 'Drei Arbeitsfelder, einzeln oder kombiniert.',
+        heading: 'Wobei ich helfe.',
+        text: 'Einzeln beauftragt oder zusammen.',
         items: entries('field', [
           {
-            meta: 'Raum',
-            title: 'Raumkonzepte',
-            image: art('architecture'),
-            href: '/projekte',
-            label: 'Beispiele ansehen',
-            text: 'Von der Bestandsaufnahme bis zum Entwurf für Licht, Material und Möblierung.',
+            title: 'Räume',
+            image: art('lounge'),
+            href: '/kontakt?thema=Raumkonzept',
+            label: 'Raum besprechen',
+            text: 'Von der Bestandsaufnahme bis zum Entwurf für Licht, Material und Möbel.',
           },
           {
-            meta: 'Bild',
-            title: 'Fotografie',
-            image: art('workshop'),
-            href: '/projekte',
-            label: 'Beispiele ansehen',
-            text: 'Aufnahmen von Räumen, Objekten und Arbeitsprozessen für Website, Druck und Presse.',
+            title: 'Objekte',
+            image: art('materials'),
+            href: '/kontakt?thema=Objekt',
+            label: 'Objekt besprechen',
+            text: 'Gefäße, Leuchten und Möbel in kleiner Auflage. Erst das Muster, dann die Serie.',
           },
           {
-            meta: 'Druck',
-            title: 'Publikationen',
-            image: art('editorial'),
-            href: '/projekte',
-            label: 'Beispiele ansehen',
-            text: 'Konzept, Gestaltung und Produktionsbegleitung für Bücher, Kataloge und Broschüren.',
+            title: 'Bücher',
+            image: art('planning'),
+            href: '/kontakt?thema=Buch',
+            label: 'Buch besprechen',
+            text: 'Kataloge, Bildbände und Broschüren: Bildfolge, Satz, Papier und Andruck.',
           },
         ]),
       },
       look({ theme: 'light', spacing: 'normal' }),
     ),
-    contactPerson('home-person', config, {
-      heading: 'Wer hinter den Arbeiten steht.',
-      text: 'Von der ersten Idee bis zur Übergabe sprechen Sie direkt mit mir.',
-      role: 'Gestaltung und Fotografie · Beispielprofil',
-      about:
-        'Ich arbeite an der Schnittstelle von Raum, Bild und Publikation und übernehme Konzept, Gestaltung und Abstimmung selbst.',
-      href: '/ueber-uns',
-      design: look({ theme: 'soft', spacing: 'normal' }),
-    }),
     block(
-      'home-steps',
-      'steps',
-      'Ablauf',
+      'home-statement',
+      'statement',
+      'Große Aussage',
       {
-        heading: 'So entsteht ein Projekt.',
-        text: 'Vier Schritte, die sich bei jedem Auftrag wiederholen.',
-        items: entries('step', [
-          {
-            title: 'Kennenlernen',
-            text: 'Sie erzählen, worum es geht. Ich frage nach Ziel, Zeitrahmen und vorhandenem Material.',
-          },
-          {
-            title: 'Konzept',
-            text: 'Ein erster Entwurf zeigt die Richtung. Gemeinsam entscheiden wir, was weiterverfolgt wird.',
-          },
-          { title: 'Ausarbeitung', text: 'Ich arbeite das Konzept aus und stimme Zwischenstände mit Ihnen ab.' },
-          {
-            title: 'Übergabe',
-            text: 'Sie erhalten alle vereinbarten Dateien. Nutzungsrechte halten wir schriftlich fest.',
-          },
-        ]),
+        heading: 'Zuerst sehe ich nach, was schon da ist.',
+        text: 'Mich interessiert, wie Material, Licht und Form zusammenwirken und wie etwas nach zehn Jahren aussieht. Deshalb beginnt jedes Projekt mit genauem Hinsehen.',
+        primaryLabel: 'Über mich',
+        primaryHref: '/ueber-uns',
       },
-      look({ theme: 'light', spacing: 'compact', columns: 4 }),
+      look({ theme: 'dark', spacing: 'airy' }),
     ),
+    contactPerson('home-person', config, {
+      heading: 'Mit wem Sie sprechen.',
+      text: 'Von der ersten Idee bis zur Übergabe direkt mit mir.',
+      role: 'Gestaltung und Fotografie, Beispielprofil',
+      about: 'Ich übernehme Konzept, Gestaltung und Abstimmung selbst und hole für Bau und Druck Betriebe dazu.',
+      href: '/kontakt',
+      design: look({ theme: 'light', spacing: 'normal' }),
+    }),
     block(
       'home-faq',
       'faq',
       'Häufige Fragen',
       {
-        heading: 'Häufige Fragen.',
-        text: 'Zu Kosten, Zeitplan und Zusammenarbeit.',
+        heading: 'Vor dem ersten Gespräch.',
         items: entries('faq', [
           {
             title: 'Was kostet ein Projekt?',
@@ -302,120 +304,98 @@ function portfolio({ config, cover, cta, feature, look }) {
           },
           {
             title: 'Wie lange dauert es?',
-            text: 'Den Zeitplan legen wir zu Beginn gemeinsam fest. Er hängt vor allem davon ab, wie viele Abstimmungsrunden und Termine vor Ort nötig sind.',
+            text: 'Den Zeitplan legen wir zu Beginn gemeinsam fest. Er hängt vor allem davon ab, wie viele Abstimmungen und Termine vor Ort nötig sind.',
           },
           {
-            title: 'Wie läuft die Zusammenarbeit ab?',
-            text: 'Nach dem Kennenlernen entwickle ich ein Konzept. Sie geben Rückmeldung, ich arbeite es aus und übergebe die Ergebnisse mit allen vereinbarten Dateien.',
-          },
-          {
-            title: 'Wo sehe ich weitere Arbeiten?',
-            text: 'Unter Projekte finden Sie Arbeiten mit Ausgangslage und Ergebnis. Im Gespräch zeige ich gern Beispiele, die zu Ihrem Vorhaben passen.',
+            title: 'Was brauchen Sie von mir?',
+            text: 'Ein paar Sätze zum Vorhaben, vorhandene Pläne oder Fotos und den Wunschtermin. Alles Weitere frage ich nach.',
           },
         ]),
       },
-      look({ theme: 'dark', spacing: 'normal' }),
+      look({ theme: 'soft', spacing: 'normal' }),
     ),
-    cta,
+    ...cta,
   ].map(section => ({ ...section, design: { ...look(), ...section.design } }));
 }
 
-function consulting({ config, cover, cta, feature, look }) {
+/**
+ * Consulting: the start page asks first. Its opening is a sentence to complete, the topics below it are the offer.
+ * In design 1 (looks "liquid-glass" and "photo-atlas") a picture opens the page and the topics follow it.
+ */
+function consulting({ cover, cta, feature, look }) {
   return [
     cover,
-    block(
-      'home-topics',
-      'editorial-index',
-      'Themenverzeichnis',
-      {
-        heading: 'Wobei wir beraten.',
-        text: 'Drei typische Ausgangslagen als Beispiel.',
-        items: entries('topic', [
-          {
-            meta: 'Orientierung',
-            title: 'Standort bestimmen',
-            image: art('planning'),
-            href: '/leistungen',
-            label: 'Mehr erfahren',
-            text: 'Wenn vieles gleichzeitig ansteht, ordnen wir Themen, Abhängigkeiten und Prioritäten.',
-          },
-          {
-            meta: 'Entscheidung',
-            title: 'Optionen vergleichen',
-            image: art('editorial'),
-            href: '/leistungen',
-            label: 'Mehr erfahren',
-            text: 'Wenn mehrere Wege möglich sind, machen wir Kosten, Aufwand und Folgen vergleichbar.',
-          },
-          {
-            meta: 'Umsetzung',
-            title: 'Vorhaben begleiten',
-            image: art('architecture'),
-            href: '/leistungen',
-            label: 'Mehr erfahren',
-            text: 'Wenn die Richtung steht, begleiten wir die Umsetzung in klaren Etappen.',
-          },
+    ...(cover.type === 'topic-search'
+      ? []
+      : [
+          block(
+            'home-topics',
+            'topic-search',
+            'Themen-Suche',
+            createTopicSearchContent(),
+            look({ theme: 'soft', spacing: 'normal' }),
+          ),
         ]),
-      },
-      look({ theme: 'light', spacing: 'normal' }),
-    ),
     feature,
     block(
       'home-formats',
       'comparison',
       'Gegenüberstellung',
       {
-        heading: 'Drei Formate, klar abgerechnet.',
-        text: 'Beispielformate. Der Umfang bestimmt den Preis; vor Beginn erhalten Sie ein schriftliches Angebot.',
+        heading: 'Klar umrissen, klar abgerechnet.',
+        text: 'Beispiele für die Zusammenarbeit. Der Umfang bestimmt den Preis, vor Beginn erhalten Sie ein schriftliches Angebot.',
         items: entries('format', [
           {
             title: 'Standortbestimmung',
             meta: 'Festpreis',
-            href: '/kontakt',
+            href: '/kontakt?thema=Standortbestimmung',
             label: 'Anfragen',
-            text: 'Ein bis zwei Termine, in denen wir die Ausgangslage aufnehmen und Optionen ordnen.',
-            details: ['Ergebnis: schriftliche Zusammenfassung', 'Beispiel: zwei bis drei Wochen'],
+            text: 'Ein bis zwei Termine, in denen wir die Ausgangslage aufnehmen und Ihre Möglichkeiten ordnen.',
+            details: ['Schriftliche Zusammenfassung', 'Beispiel: zwei bis drei Wochen'],
           },
           {
-            title: 'Projektbegleitung',
+            title: 'Begleitung',
             meta: 'Nach Aufwand',
-            href: '/kontakt',
+            href: '/kontakt?thema=Begleitung',
             label: 'Anfragen',
-            text: 'Wir arbeiten in vereinbarten Etappen mit und rechnen auf Basis eines Tagessatzes ab.',
-            details: ['Aufwandsschätzung vorab', 'Übersicht zu jeder Etappe'],
+            text: 'Wir arbeiten in vereinbarten Etappen mit und rechnen nach Tagessatz ab.',
+            details: ['Schätzung des Aufwands vorab', 'Übersicht nach jeder Etappe'],
           },
           {
-            title: 'Sparring',
+            title: 'Rücksprache',
             meta: 'Monatliche Pauschale',
-            href: '/kontakt',
+            href: '/kontakt?thema=R%C3%BCcksprache',
             label: 'Anfragen',
-            text: 'Regelmäßige Termine für Entscheidungen im laufenden Betrieb.',
+            text: 'Feste Termine für Entscheidungen im laufenden Betrieb.',
             details: ['Umfang und Laufzeit nach Absprache', 'Kurze Notiz nach jedem Termin'],
           },
         ]),
       },
       look({ theme: 'light', spacing: 'normal', columns: 3 }),
     ),
-    contactPerson('home-person', config, {
-      heading: 'Ihr Gegenüber im Gespräch.',
-      text: 'Sie sprechen von Anfang an mit der Person, die Ihr Vorhaben begleitet.',
-      role: 'Beratung · Beispielprofil',
-      about:
-        'Ich führe das Erstgespräch, bereite die Optionen auf und bleibe während der Begleitung Ihre Ansprechperson.',
-      href: '/ueber-uns',
-      design: look({ theme: 'soft', spacing: 'normal' }),
-    }),
+    // The people come from the team page; the row only links there.
+    block(
+      'home-faces',
+      'face-row',
+      'Gesichterreihe',
+      {
+        heading: 'Mit wem Sie sprechen.',
+        text: 'Wer das Erstgespräch führt, bleibt bis zum Schluss für Sie da.',
+        primaryLabel: 'Team kennenlernen',
+        primaryHref: '/team',
+      },
+      look({ theme: 'soft', spacing: 'normal' }),
+    ),
     block(
       'home-faq',
       'faq',
       'Häufige Fragen',
       {
-        heading: 'Was Sie vor dem ersten Termin wissen sollten.',
-        text: '',
+        heading: 'Vor dem ersten Termin.',
         items: entries('faq', [
           {
             title: 'Wie wird abgerechnet?',
-            text: 'Je nach Format zum Festpreis, nach Aufwand auf Basis eines Tagessatzes oder als monatliche Pauschale. Vor Beginn erhalten Sie ein schriftliches Angebot.',
+            text: 'Je nach Auftrag zum Festpreis, nach Tagessatz oder als monatliche Pauschale. Vor Beginn erhalten Sie ein schriftliches Angebot.',
           },
           {
             title: 'Wie lange dauert eine Beratung?',
@@ -423,7 +403,7 @@ function consulting({ config, cover, cta, feature, look }) {
           },
           {
             title: 'Wie läuft das Erstgespräch ab?',
-            text: 'Sie schildern Ihre Ausgangslage, wir stellen Fragen und schätzen ein, welches Format passt. Danach erhalten Sie eine kurze Zusammenfassung.',
+            text: 'Sie schildern Ihre Ausgangslage, wir stellen Fragen und schätzen ein, was zu Ihnen passt. Danach erhalten Sie eine kurze Zusammenfassung.',
           },
           {
             title: 'Wer arbeitet an meinem Vorhaben mit?',
@@ -433,11 +413,14 @@ function consulting({ config, cover, cta, feature, look }) {
       },
       look({ theme: 'light', spacing: 'normal' }),
     ),
-    cta,
+    ...cta,
   ].map(section => ({ ...section, design: { ...look(), ...section.design } }));
 }
 
-function editorial({ config, cover, cta, feature, look, blogSlug }) {
+/** Editorial: a pile of coloured paper. The newest post is the cover, the others follow as sheets of their own. */
+function editorial(parts) {
+  if (parts.modern) return magazine(parts);
+  const { cover, cta, feature, look } = parts;
   return [
     cover,
     block(
@@ -451,170 +434,284 @@ function editorial({ config, cover, cta, feature, look, blogSlug }) {
       look({ theme: 'light', spacing: 'normal' }),
     ),
     feature,
+    ...editorialRest(parts, 'cards'),
+    ...cta,
+  ].map(section => ({ ...section, design: { ...look(), ...section.design } }));
+}
+
+function magazine({ look, blogSlug, ...parts }) {
+  return [
+    block(
+      'home-magazine',
+      'blog-editorial',
+      'Titelgeschichte und Beiträge',
+      {
+        heading: 'Ein Magazin über Arbeit, Räume und Dinge, die bleiben.',
+        blogFeed: { limit: 5, archiveLink: true },
+        primaryLabel: 'Alle Geschichten',
+        primaryHref: '/' + blogSlug,
+      },
+      look({ theme: 'light', spacing: 'normal', width: 'full' }),
+    ),
+    block(
+      'home-place',
+      'split',
+      'Bild und Text',
+      {
+        heading: 'Jede Geschichte beginnt an einem Ort.',
+        text: 'Wir fahren hin, sehen zu und fragen nach. Erst danach wird geschrieben. Deshalb erscheinen hier wenige Beiträge, und jeder hat einen Anlass.',
+        image: art('readingRoom'),
+        primaryLabel: 'Über die Redaktion',
+        primaryHref: '/ueber-uns',
+      },
+      look({ theme: 'light', spacing: 'normal', imageSide: 'right' }),
+    ),
+    ...editorialRest({ look, blogSlug, ...parts }, 'editorial-index'),
+  ].map(section => ({ ...section, design: { ...look(), ...section.design } }));
+}
+
+/** Topics and questions. Each topic leads to a story that belongs to it. */
+function editorialRest({ look, blogSlug }, type) {
+  return [
     block(
       'home-sections',
-      'cards',
-      'Themenkarten',
+      type,
+      type === 'cards' ? 'Themenkarten' : 'Themenverzeichnis',
       {
-        heading: 'Rubriken.',
-        text: 'Worüber wir regelmäßig schreiben.',
+        heading: 'Worüber wir schreiben.',
         items: entries('rubric', [
           {
-            meta: 'Rubrik',
+            title: 'Garten',
+            icon: 'Leaf',
+            href: '/' + blogSlug + '/erde-ist-kein-dreck',
+            label: 'Erde ist kein Dreck',
+            text: 'Böden, Pflanzen und Leute, die mehr davon verstehen als wir.',
+          },
+          {
+            title: 'Werkstatt',
+            icon: 'Hammer',
+            href: '/' + blogSlug + '/zwei-haende-eine-scheibe',
+            label: 'Zwei Hände, eine Scheibe',
+            text: 'Handgriffe, Material und Werkzeug, aus der Nähe betrachtet.',
+          },
+          {
             title: 'Räume',
-            image: art('architecture'),
-            href: '/' + blogSlug,
-            label: 'Beiträge lesen',
-            text: 'Wohnungen, Ateliers und öffentliche Orte und die Entscheidungen hinter ihrer Gestaltung.',
-          },
-          {
-            meta: 'Rubrik',
-            title: 'Handwerk',
-            image: art('workshop'),
-            href: '/' + blogSlug,
-            label: 'Beiträge lesen',
-            text: 'Werkstätten, Materialien und Arbeitsschritte, aus der Nähe betrachtet.',
-          },
-          {
-            meta: 'Rubrik',
-            title: 'Gespräche',
-            image: art('planning'),
-            href: '/' + blogSlug,
-            label: 'Beiträge lesen',
-            text: 'Menschen, die gestalten, bauen oder sammeln, erzählen von ihrer Arbeit.',
+            icon: 'Building2',
+            href: '/' + blogSlug + '/drei-vasen-ein-fehler',
+            label: 'Drei Vasen, ein Fehler',
+            text: 'Wohnungen, Ateliers und Gegenstände und warum sie so geworden sind.',
           },
         ]),
       },
       look({ theme: 'light', spacing: 'normal', columns: 3 }),
     ),
     block(
-      'home-statement',
-      'statement',
-      'Große Aussage',
-      {
-        heading: 'Wir schreiben über Dinge, die man anfassen kann.',
-        text: 'Jede Geschichte beginnt an einem Ort, bei einem Material oder einer Person. Wir besuchen, fragen nach und zeigen, was wir gesehen haben.',
-      },
-      look({ theme: 'soft', spacing: 'airy' }),
-    ),
-    contactPerson('home-person', config, {
-      heading: 'Die Redaktion.',
-      text: 'Themenvorschläge und Anfragen zu Kooperationen landen direkt bei uns.',
-      role: 'Redaktionsleitung · Beispielprofil',
-      about: 'Ich plane die Themen, nehme Vorschläge entgegen und beantworte Fragen zu Kooperationen.',
-      href: '/ueber-uns',
-      design: look({ theme: 'light', spacing: 'normal' }),
-    }),
-    block(
       'home-faq',
       'faq',
       'Häufige Fragen',
       {
         heading: 'Fragen an die Redaktion.',
-        text: 'Für Leserinnen, Autoren und Partner.',
         items: entries('faq', [
           {
             title: 'Wie kann ich ein Thema vorschlagen?',
-            text: 'Schreiben Sie uns über das Kontaktformular, worum es geht und warum es unsere Leserinnen und Leser interessieren könnte. Wir melden uns, wenn das Thema zu unserer Planung passt.',
+            text: 'Schreiben Sie uns, worum es geht und warum es andere interessieren könnte. Wir melden uns, wenn das Thema in unsere Planung passt.',
           },
           {
             title: 'Was kostet eine Kooperation?',
-            text: 'Kooperationen kennzeichnen wir als Anzeige. Der Preis richtet sich nach Format, Umfang und Laufzeit; vorab erhalten Sie ein Angebot.',
+            text: 'Der Preis richtet sich nach Format, Umfang und Laufzeit. Sie erhalten vorab ein Angebot, und jede Kooperation ist als Anzeige gekennzeichnet.',
           },
           {
             title: 'Wie lange dauert es bis zur Veröffentlichung?',
-            text: 'Das hängt von Recherche, Terminen vor Ort und unserer Themenplanung ab. Den voraussichtlichen Termin nennen wir mit der Zusage.',
+            text: 'Das hängt von der Recherche und den Terminen vor Ort ab. Den voraussichtlichen Termin nennen wir mit der Zusage.',
           },
           {
-            title: 'Wie läuft ein Besuch für eine Reportage ab?',
-            text: 'Wir vereinbaren einen Termin, sprechen vor Ort mit den Beteiligten und fotografieren. Vor der Veröffentlichung prüfen Sie die Fakten im Text.',
+            title: 'Wie läuft ein Besuch ab?',
+            text: 'Wir vereinbaren einen Termin, sprechen mit den Beteiligten und fotografieren. Vor der Veröffentlichung prüfen Sie die Fakten im Text.',
           },
         ]),
       },
-      look({ theme: 'dark', spacing: 'normal' }),
+      look({ theme: 'soft', spacing: 'normal' }),
     ),
-    cta,
-  ].map(section => ({ ...section, design: { ...look(), ...section.design } }));
+  ];
 }
 
 const compositions = { services, portfolio, consulting, editorial };
 
 /**
  * @param {string} profile
- * @param {{config: object, cover: object, cta: object, feature: object, look: (overrides?: object) => object, blogSlug: string}} parts
+ * @param {{config: object, cover: object, cta: object, feature: object, look: (overrides?: object) => object, blogSlug: string, modern?: boolean}} parts
  */
 export function homeSections(profile, parts) {
   return compositions[profile](parts);
 }
 
-/** Example magazine posts so the editorial start page shows a working magazine. */
+/**
+ * Example posts, so that a new magazine starts as one: a report, a visit, a conversation, some advice and the portrait
+ * of a thing. Every teaser says that it is an example, and so does the first section of each text.
+ */
 export function examplePosts(author = 'Redaktion') {
-  const post = (slug, date, title, excerpt, image, paragraphs) => ({
+  const design = {
+    theme: 'light',
+    headingFont: 'display',
+    fontScale: 1,
+    radius: 10,
+    border: 0,
+    spacing: 'normal',
+    width: 'normal',
+    imageSide: 'right',
+    columns: 3,
+    animation: 'none',
+    align: 'left',
+  };
+  const post = (slug, date, title, excerpt, image, parts) => ({
     id: 'example-' + slug,
     slug,
     title,
-    excerpt,
+    excerpt: 'Beispielbeitrag: ' + excerpt,
     author,
     date,
     updatedAt: date + 'T09:00:00.000Z',
     status: 'published',
-    cover: art(image),
-    sections: [
-      {
-        id: 'example-' + slug + '-text',
-        type: 'richtext',
-        name: 'Fließtext',
-        visible: true,
-        content: { heading: title, text: paragraphs.join('\n\n') },
-        design: {
-          theme: 'light',
-          headingFont: 'display',
-          fontScale: 1,
-          radius: 10,
-          border: 0,
-          spacing: 'normal',
-          width: 'normal',
-          imageSide: 'right',
-          columns: 3,
-          animation: 'none',
-          align: 'left',
-        },
-      },
-    ],
-    seo: { title: title + ' · Beispielbeitrag', description: excerpt },
+    ...(image ? { cover: art(image) } : {}),
+    sections: parts.map((part, index) =>
+      Array.isArray(part)
+        ? {
+            id: `example-${slug}-text-${index + 1}`,
+            type: 'richtext',
+            name: part[0] || 'Fließtext',
+            visible: true,
+            content: { heading: part[0], text: part.slice(1).join('\n\n') },
+            design,
+          }
+        : {
+            id: `example-${slug}-picture-${index + 1}`,
+            type: 'gallery',
+            name: 'Bild in voller Breite',
+            visible: true,
+            content: { heading: '', images: [art(part.picture)] },
+            design: { ...design, width: 'full' },
+          },
+    ),
+    seo: { title: title + ' · Beispielbeitrag', description: 'Beispielbeitrag: ' + excerpt },
   });
   return [
     post(
-      'treppenhaus-aus-stein-und-holz',
+      'was-am-feldrand-blueht',
+      '2026-11-26',
+      'Was am Feldrand blüht',
+      'Ein Morgen mit einem Landwirt, der einen Streifen Acker für den Mohn stehen lässt.',
+      'poppyField',
+      [
+        [
+          '',
+          'Kurz nach sechs liegt noch Tau auf der Gerste. Der Landwirt stellt den Motor ab, steigt vom Trecker und geht die letzten Meter zu Fuß. Am Rand des Feldes, dort, wo der Boden steinig wird, steht der Mohn.',
+          'Früher hat er diesen Streifen mitbestellt. Jahr für Jahr stand die Gerste hier dünn. Irgendwann ließ er die Sämaschine oben. Seitdem kommt der Mohn von allein.',
+          'Diese Geschichte ist ein Beispiel. Sie zeigt, wie ein Bericht im Magazin aufgebaut sein kann: ein Ort, eine Person, eine Frage.',
+        ],
+        [
+          'Zwei Schritte breit',
+          'Der Streifen ist so breit wie zwei Schritte und so lang wie das Feld. Auf dem Papier fehlt er in der Ernte. In der Praxis, sagt der Landwirt, habe er dort ohnehin nie viel geerntet außer Ärger mit der Maschine.',
+          'Was stattdessen wächst, hat niemand gesät: Mohn, Kornblumen, Kamille, dazwischen Gräser, deren Namen er nachschlagen muss. Im Juni summt es hier so laut, dass man es vom Weg aus hört.',
+        ],
+        [
+          'Was man dafür tun muss',
+          'Fast nichts, und das ist schwerer, als es klingt. Nicht düngen. Nicht spritzen. Einmal im Spätsommer mähen und das Schnittgut wegräumen, damit der Boden mager bleibt.',
+          'Vor allem aber: aushalten, dass es unordentlich aussieht. Im ersten Jahr haben ihn die Nachbarn gefragt, ob er den Rand vergessen habe. Inzwischen fragen sie, ob sie Samen haben können.',
+        ],
+        [
+          'Und wenn der Mohn nicht wiederkommt?',
+          'Dann kommt etwas anderes. Mohn braucht offenen Boden. Wird der Streifen zu dicht, zieht er ein Stück weiter. Der Landwirt zuckt mit den Schultern. Er habe aufgehört, den Rand zu planen. Morgens anhalten und nachsehen, das reiche.',
+        ],
+      ],
+    ),
+    post(
+      'zwei-haende-eine-scheibe',
       '2026-11-12',
-      'Ein Aufgang aus Stein und Holz',
-      'Beispielbeitrag: Wie Naturstein, Holzlamellen und Tageslicht einen dunklen Treppenaufgang verändern.',
-      'architecture',
+      'Zwei Hände, eine Scheibe',
+      'Zu Besuch in einer Töpferei, in der jeder Krug in einem Zug entsteht.',
+      'pottery',
       [
-        'Dieser Beispielbeitrag zeigt, wie eine Reportage im Magazin aufgebaut sein kann: ein Ort, eine Frage und die Entscheidungen, die zu einer Lösung geführt haben.',
-        'Wir beginnen beim Ausgangszustand, sprechen mit den Beteiligten und zeigen die Details, die den Unterschied machen.',
+        [
+          '',
+          'Der Ton kommt als Klotz auf die Scheibe und wehrt sich. Erst wenn er genau in der Mitte sitzt, gibt er nach. Zentrieren heißt das, und es ist der Moment, in dem in der Werkstatt niemand spricht.',
+          'Diese Geschichte ist ein Beispiel für einen Werkstattbesuch: Handgriffe in ihrer Reihenfolge, Werkzeug, Material und die Frage, warum es genau so gemacht wird.',
+        ],
+        [
+          'Daumen, Finger, Wasser',
+          'Mit beiden Daumen öffnet die Töpferin den Klotz, dann zieht sie die Wand hoch. Außen stützen drei Finger, innen einer. Zu viel Wasser macht den Ton weich, zu wenig reißt ihn auf. Wie viel genau richtig ist, kann sie nicht sagen. Sie hört es.',
+          'Ein Krug dauert wenige Minuten. Bis er benutzt werden kann, vergehen Wochen: trocknen, brennen, glasieren, noch einmal brennen.',
+        ],
+        { picture: 'ceramics' },
+        [
+          'Was schiefgeht, kommt zurück in die Wanne',
+          'Unter dem Tisch steht alles, was nichts geworden ist. Einmal in der Woche wird daraus neuer Ton geknetet. Verschwendet wird hier nur Zeit, und auch die nicht gern.',
+        ],
       ],
     ),
     post(
-      'werkbank-und-materialprobe',
-      '2026-11-05',
-      'An der Werkbank',
-      'Beispielbeitrag: Hölzer, Papiere und erste Muster – ein Besuch dort, wo aus einer Idee ein Gegenstand wird.',
-      'workshop',
-      [
-        'Dieser Beispielbeitrag steht für eine Geschichte aus der Werkstatt: Material, Werkzeug und die Menschen, die damit arbeiten.',
-        'Wir beschreiben die Arbeitsschritte in ihrer Reihenfolge und fragen nach, warum gerade dieses Material gewählt wurde.',
-      ],
-    ),
-    post(
-      'ein-gespraech-ueber-entwuerfe',
+      'wann-ist-ein-entwurf-fertig',
       '2026-10-29',
-      'Ein Gespräch über Entwürfe',
-      'Beispielbeitrag: Zwei Menschen, ein Tisch voller Skizzen und die Frage, wann eine Idee fertig ist.',
-      'planning',
+      'Wann ist ein Entwurf fertig?',
+      'Ein Gespräch über Skizzen, Zweifel und den Mut, aufzuhören.',
+      undefined,
       [
-        'Dieser Beispielbeitrag steht für ein Gespräch mit einer Person aus Gestaltung, Handwerk oder Architektur.',
-        'Im Mittelpunkt stehen die Fragen, die sich im Entwurf stellen, und die Entscheidungen, die daraus folgen.',
+        [
+          '',
+          'Auf dem Tisch liegen elf Fassungen desselben Stuhls. Die zwölfte fehlt, weil gerade jemand darauf sitzt. Wann hört man auf?',
+          'Dieses Gespräch ist ein Beispiel. Fragen und Antworten lassen sich im Magazin als eigene Abschnitte anlegen.',
+        ],
+        [
+          'Die erste Antwort: nie',
+          'Jeder Entwurf lässt sich verbessern, sagt die Gestalterin. Man könne Kanten schärfen, Winkel ändern, Schrauben verstecken. Genau das sei das Problem. Irgendwann verbessert man nur noch, was vorher niemanden gestört hat.',
+        ],
+        [
+          'Die zweite Antwort: wenn ihn jemand benutzt',
+          'Sie stellt das Muster in die Küche und wartet. Nach einer Woche weiß sie mehr als nach einem Monat am Zeichentisch: Die Lehne ist zu niedrig, und der Hund mag die Querstrebe.',
+        ],
+      ],
+    ),
+    post(
+      'erde-ist-kein-dreck',
+      '2026-10-15',
+      'Erde ist kein Dreck',
+      'Was eine Schaufel Gartenboden verrät und was er im Herbst braucht.',
+      'scoop',
+      [
+        [
+          '',
+          'Eine Handvoll genügt. Krümelig soll sie sein, dunkel, ein wenig feucht, und sie darf nach Wald riechen. Riecht sie nach nichts, fehlt etwas.',
+          'Dieser Beitrag ist ein Beispiel für einen Ratgeber: eine Frage aus dem Alltag, eine klare Antwort und ein paar Dinge zum Ausprobieren.',
+        ],
+        [
+          'Erst fühlen, dann düngen',
+          'Sandiger Boden rieselt durch die Finger, lehmiger lässt sich zu einer Wurst rollen. Der eine braucht Kompost, der andere Luft. Wer das weiß, kauft weniger Säcke.',
+        ],
+        [
+          'Eine Schaufel im Herbst',
+          'Reifer Kompost kommt obenauf, nicht hinein. Den Rest erledigen die, die ohnehin dort wohnen. Wer im Frühjahr nachsieht, findet von der Schicht oft nur noch einen dünnen Rest.',
+        ],
+      ],
+    ),
+    post(
+      'drei-vasen-ein-fehler',
+      '2026-10-01',
+      'Drei Vasen, ein Fehler',
+      'Eine kleine Serie aus dem Brennofen, bei der die schiefste stehen bleiben durfte.',
+      'vases',
+      [
+        [
+          '',
+          'Die kleinste steht schief. Beim Brennen ist sie ein Stück eingesackt, nicht viel, aber genug, dass man es sieht, wenn man es weiß.',
+          'Dieser Beitrag ist ein Beispiel für das Porträt eines Gegenstands: ein Ding, seine Herkunft und der Grund, warum es geblieben ist.',
+        ],
+        [
+          'Aussortiert und wieder hingestellt',
+          'Zweimal kam sie in die Kiste mit der zweiten Wahl, zweimal stand sie am nächsten Morgen wieder im Regal. Ohne sie, sagt die Keramikerin, sehen die beiden anderen aus wie Ware.',
+        ],
+        [
+          'Kapseln statt Blüten',
+          'In der großen stecken Mohnkapseln vom letzten Sommer. Sie brauchen kein Wasser, werfen lange Schatten und rascheln, wenn jemand die Tür öffnet.',
+        ],
       ],
     ),
   ];

@@ -1,6 +1,7 @@
 import { node, request } from "../workspace/panel";
 import type { WorkspaceCopy, WorkspacePanel } from "../workspace/panel";
 import type { AdminMessageValues } from "../admin-i18n/locale";
+import { actionInput, actionsFor, displayPositions, recordActions, statusLabels } from "./evidence";
 import type {
   WorkspaceActionInfo,
   WorkspaceApproval,
@@ -16,84 +17,6 @@ import type {
 import "./workspace.css";
 
 const endpoint = "/api/admin/assistant/workspace";
-
-const statusLabels: Record<string, string> = {
-  new: "Neu",
-  "in-progress": "In Arbeit",
-  done: "Erledigt",
-  spam: "Spam",
-  converted: "Übernommen",
-  draft: "Entwurf",
-  issued: "Ausgestellt",
-  partially_paid: "Teilbezahlt",
-  paid: "Bezahlt",
-  accepted: "Angenommen",
-  declined: "Abgelehnt",
-  cancelled: "Storniert",
-  archived: "Archiviert",
-  active: "Aktiv",
-  inactive: "Inaktiv",
-  pending: "Offen",
-  fulfilled: "Ausgeliefert",
-  failed: "Fehlgeschlagen",
-  published: "Veröffentlicht",
-  refunded: "Erstattet",
-  visible: "Sichtbar",
-  hidden: "Ausgeblendet",
-  sent: "Gesendet",
-  sending: "Wird gesendet",
-  "not-configured": "Versand nicht eingerichtet",
-  discovery: "Erstgespräch",
-  planning: "Planung",
-  development: "Umsetzung",
-  review: "Prüfung",
-  completed: "Abgeschlossen",
-};
-
-type ManualField = {
-  key: string;
-  label: string;
-  type?: "date" | "amount" | "textarea";
-  values?: string[];
-  required?: boolean;
-};
-type ManualAction = { statuses?: string[]; fields?: ManualField[] };
-const manual: Record<string, ManualAction> = {
-  "lead.convert": { statuses: ["new"] },
-  "offer.issue": { statuses: ["draft"] },
-  "invoice.issue": { statuses: ["draft"] },
-  "invoice.payment": {
-    statuses: ["issued", "partially_paid"],
-    fields: [
-      { key: "amountCents", label: "Eingegangener Betrag in Euro", type: "amount", required: true },
-      { key: "paidAt", label: "Zahlungsdatum", type: "date", required: true },
-      { key: "note", label: "Notiz (optional)" },
-    ],
-  },
-  "invoice.cancel": {
-    statuses: ["issued", "partially_paid", "paid"],
-    fields: [{ key: "reason", label: "Stornogrund", type: "textarea", required: true }],
-  },
-  "portal.revoke": { statuses: ["active"] },
-  "social.archive": {},
-  "planner.approve": { statuses: ["draft", "paused", "failed"] },
-  "planner.cancel": { statuses: ["scheduled", "scheduling", "processing"] },
-  "planner.complete": { statuses: ["draft", "manual", "manual-planned", "planned"] },
-  "delivery.retry": { statuses: ["failed"] },
-  "inquiry.update": {
-    fields: [
-      { key: "status", label: "Status", values: ["new", "in-progress", "done", "spam"] },
-      { key: "note", label: "Interne Notiz (optional)", type: "textarea" },
-    ],
-  },
-  "order.fulfill": { statuses: ["paid"], fields: [{ key: "tracking", label: "Sendungsverfolgung (optional)" }] },
-  "order.retry-mail": { statuses: ["paid", "refunded"] },
-  "media.alt": { fields: [{ key: "alt", label: "Alternativtext", type: "textarea" }] },
-  "cms.restore": {},
-  "cms.post.publish": { statuses: ["draft"] },
-  "cms.post.unpublish": { statuses: ["published"] },
-  "cms.post.delete": {},
-};
 
 const labelValue = (value: WorkspaceField["value"], { t }: WorkspaceCopy) =>
   value === true ? t("Ja") : value === false ? t("Nein") : String(value ?? "");
@@ -111,34 +34,6 @@ function actionButton(title: string, action?: () => void, primary = false) {
   button.type = "button";
   if (action) button.addEventListener("click", action);
   return button;
-}
-
-function displayPositions(value: string, { language, t }: WorkspaceCopy): string {
-  try {
-    const lines: unknown = JSON.parse(value);
-    if (!Array.isArray(lines)) return value;
-    const currency = new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", {
-      style: "currency",
-      currency: "EUR",
-    });
-    const labels = lines.map(line => {
-      if (!line || typeof line !== "object") return "";
-      const title = line.produkt ?? line.description ?? line.title;
-      const quantity = line.menge ?? line.quantity;
-      const cents = line.einzelpreisCent ?? line.unitPriceCents;
-      if (typeof title !== "string" || typeof quantity !== "number") return "";
-      return (
-        quantity +
-        " × " +
-        title +
-        (typeof line.variante === "string" && line.variante ? " · " + line.variante : "") +
-        (typeof cents === "number" ? " · " + t("{price} pro Stück", { price: currency.format(cents / 100) }) : "")
-      );
-    });
-    return labels.every(Boolean) ? labels.join("\n") : value;
-  } catch {
-    return value;
-  }
 }
 
 function promptChoices(areas: WorkspaceCatalog["areas"]) {
@@ -387,12 +282,7 @@ export function mountWorkspaceAssistant(root: HTMLElement, initialCopy: Workspac
   }
 
   function buildRecordAction(facts: WorkspaceFacts, row: WorkspaceRow) {
-    const enabled =
-      catalog?.actions.filter(action => {
-        const settings = manual[action.id.replace(/^creator\./, "")];
-        if (action.area !== facts.area.id || !settings) return false;
-        return !settings.statuses || settings.statuses.includes(row.status || "");
-      }) || [];
+    const enabled = actionsFor(facts.area.id, row, catalog?.actions ?? []);
     if (!enabled.length) return null;
     const picker = node("details", "", "wa-record-actions");
     picker.append(text("summary", "Aktion vorbereiten"));
@@ -409,7 +299,7 @@ export function mountWorkspaceAssistant(root: HTMLElement, initialCopy: Workspac
 
     function showFields() {
       fields.replaceChildren();
-      const config = manual[selector.value.replace(/^creator\./, "")];
+      const config = recordActions[selector.value.replace(/^creator\./, "")];
       for (const descriptor of config.fields || []) {
         let control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
         if (descriptor.values) {
@@ -438,18 +328,10 @@ export function mountWorkspaceAssistant(root: HTMLElement, initialCopy: Workspac
     showFields();
     form.addEventListener("submit", event => {
       event.preventDefault();
-      const input: Record<string, unknown> = { id: row.id };
-      for (const [key, value] of new FormData(form)) {
-        const text = String(value).trim();
-        if (!text && key !== "alt") continue;
-        if (key === "amountCents") {
-          if (!/^\d{1,10}(?:[,.]\d{1,2})?$/.test(text)) {
-            feedback("Geben Sie den Betrag als Euro mit höchstens zwei Nachkommastellen ein.", true);
-            return;
-          }
-          const [whole, decimal = ""] = text.replace(",", ".").split(".");
-          input[key] = Number(whole) * 100 + Number(decimal.padEnd(2, "0"));
-        } else input[key] = text;
+      const input = actionInput(row.id, new FormData(form));
+      if (typeof input === "string") {
+        feedback(input, true);
+        return;
       }
       void run<WorkspaceApproval>(
         { kind: "prepare", action: selector.value, input },

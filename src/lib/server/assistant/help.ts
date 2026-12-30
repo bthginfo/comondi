@@ -18,6 +18,7 @@ export interface AssistantHelpFacts {
     activeProducts: number;
     orders: number;
     unfulfilledPaid: number;
+    paymentProvider?: "stripe" | "paypal";
     paymentCredentials: boolean;
     paymentsEnabled: boolean;
   };
@@ -96,9 +97,10 @@ export function guidedAssistantHelp(
   if (topic === "shop") {
     const shop = facts.shop;
     if (!shop) throw new Error("Der aktuelle Shop-Stand fehlt.");
+    const provider = shop.paymentProvider === "paypal" ? "PayPal" : "Stripe";
     const payment = shop.paymentCredentials
-      ? "Ein Stripe-Zugang und ein Webhook-Geheimnis sind hinterlegt. Das bestätigt noch keine erfolgreiche Anbieterprüfung oder Testzahlung."
-      : "Stripe-Zugang oder Webhook-Geheimnis fehlen noch. Die technische Zahlungsanbindung muss separat eingerichtet werden.";
+      ? `Ein ${provider}-Zugang und die Angaben zum Webhook sind hinterlegt. Das bestätigt noch keine erfolgreiche Anbieterprüfung oder Testzahlung.`
+      : `${provider}-Zugang oder Angaben zum Webhook fehlen noch. Die technische Zahlungsanbindung muss separat eingerichtet werden.`;
     return {
       kind: "help",
       title: "Produkte und Bestellungen prüfen",
@@ -128,7 +130,7 @@ export function guidedAssistantHelp(
         title: "Den Post-Planer einschalten",
         summary,
         answer:
-          "Social-Studio und Post-Planer sind noch nicht beide im gespeicherten CMS-Entwurf aktiviert. Unter Einstellungen → Allgemein beide gewünschten Module einschalten und den Entwurf speichern. Das verbindet noch kein Konto und veröffentlicht keinen Beitrag. Anschließend führt „Kanäle verbinden“ im Post-Planer durch die eigene Anbieter-Einrichtung.",
+          "Social-Studio und Post-Planer sind noch nicht beide im gespeicherten CMS-Entwurf eingeschaltet. Das geht unter „Einstellungen“ → „Funktionen“, danach „Sichern“. Das verbindet noch kein Konto und veröffentlicht keinen Beitrag. Anschließend führt „Kanäle verbinden“ im Post-Planer durch die eigene Anbieter-Einrichtung.",
         actions: [{ id: "settings", label: "Module einrichten" }],
       };
     if (request.context.connectionHelp) return connectionHelpProposal(request.context.connectionHelp);
@@ -150,24 +152,24 @@ export function guidedAssistantHelp(
       kind: "help",
       title: "Seitentitel und Suchergebnis",
       summary,
-      answer: `${start} „Seiten bearbeiten“. Die gewünschte Seite auswählen und „Seiteneinstellungen und SEO“ öffnen. Dort lassen sich der SEO-Titel und die Beschreibung pflegen. Eine Seitenadresse ändern Sie ebenfalls dort; vorhandene Links müssen dazu passen. Speichern sichert den Entwurf, Veröffentlichen stellt die Änderung online. Eine bestimmte Google-Platzierung kann das CMS nicht garantieren.`,
-      actions: [{ id: "pages", label: "Seiteneinstellungen öffnen" }],
+      answer: `${start} „Website“ und dort die gewünschte Seite. Unter „Seite einrichten“ stehen Titel und Beschreibung für Google, dazu die Adresse der Seite. Wer die Adresse ändert, prüft auch die Links, die dorthin führen. „Sichern“ behält die Änderung als Entwurf, „Veröffentlichen“ stellt sie online. Einen bestimmten Platz bei Google kann das CMS nicht garantieren.`,
+      actions: [{ id: "pages", label: "Zur Seite" }],
     };
   if (/bild|foto|medien|alt.?text|hochlad/.test(prompt))
     return {
       kind: "help",
       title: "Bilder im Seiteneditor ändern",
       summary,
-      answer: `${start} „Seiten bearbeiten“ und den Abschnitt mit dem Bild auswählen. Im Bearbeiten-Bereich lässt sich im Bildfeld eine Datei aus der Mediathek wählen oder eine eigene Datei hochladen. Den Bildausschnitt und einen passenden Alt-Text prüfen. Die Live-Vorschau zeigt die Änderung. Erst speichern und anschließend veröffentlichen macht sie öffentlich.`,
-      actions: [{ id: "pages", label: "Seiteneditor öffnen" }],
+      answer: `${start} „Website“ und dort die Seite, dann ein Klick auf das Bild. „Ersetzen“ zeigt die Bilder aus „Medien“, dort lässt sich auch ein eigenes Bild hochladen. „Ausschnitt“ bestimmt, was zu sehen ist, „Beschreibung“ sagt es Menschen, die das Bild nicht sehen, und Suchmaschinen. „Sichern“ behält das neue Bild als Entwurf, „Veröffentlichen“ stellt es online.`,
+      actions: [{ id: "pages", label: "Zur Seite" }],
     };
   if (/farbe|design|schrift|logo|gestaltung/.test(prompt))
     return {
       kind: "help",
       title: "Die Gestaltung anpassen",
       summary,
-      answer: `${start} „Einstellungen“ → „Gestaltung“, um Farben, Schrift und die vorhandenen Designvorgaben zu ändern. Einzelne Abschnitte haben zusätzlich eigene Gestaltungsfelder im Seiteneditor. Die Live-Vorschau auch auf Smartphone-Breite prüfen und auf gut lesbare Kontraste achten. Speichern und Veröffentlichen bleiben getrennte Schritte.`,
-      actions: [{ id: "settings", label: "Gestaltungseinstellungen öffnen" }],
+      answer: `${start} „Website“ → „Design“. Dort stehen Farben, Schriften, Formen und das Logo, jede Änderung ist sofort an der eigenen Seite zu sehen. Einzelne Abschnitte haben im Editor zusätzlich eigene Farben. Ein Blick auf die Handyansicht lohnt sich vor dem Veröffentlichen. „Sichern“ behält die Änderung als Entwurf, „Veröffentlichen“ stellt sie online.`,
+      actions: [{ id: "design", label: "Design öffnen" }],
     };
   if (/speicher|veröffent|online|rückgängig|entwurf/.test(prompt))
     return {
@@ -175,24 +177,24 @@ export function guidedAssistantHelp(
       title: "Entwurf und Veröffentlichung",
       summary,
       answer:
-        "„Entwurf speichern“ sichert den aktuellen Arbeitsstand im CMS. Die öffentliche Website bleibt dabei unverändert. Erst „Veröffentlichen“ stellt den gespeicherten Stand online. Die Rückgängig-Schaltfläche nimmt lokale Änderungen zurück; der Versionsverlauf kann eine frühere Fassung als neuen Entwurf wiederherstellen. Ein KI-Vorschlag wird weder automatisch gespeichert noch veröffentlicht.",
-      actions: [{ id: "pages", label: "Entwurf im Seiteneditor ansehen" }],
+        "„Sichern“ behält den aktuellen Stand als Entwurf im CMS. Die öffentliche Website bleibt dabei unverändert. Erst „Veröffentlichen“ stellt ihn online. „Rückgängig“ nimmt die letzten Schritte zurück, und unter „Verlauf“ kommt eine frühere Veröffentlichung als neuer Entwurf zurück. Ein KI-Vorschlag wird weder von selbst gesichert noch veröffentlicht.",
+      actions: [{ id: "pages", label: "Entwurf ansehen" }],
     };
   if (/section|abschnitt|seite.*(anleg|erstell|neu)|aufbau/.test(prompt))
     return {
       kind: "help",
       title: "Seiten und Abschnitte aufbauen",
       summary,
-      answer: `${start} „Seiten bearbeiten“. Über „Neue Seite anlegen“ wird eine freie Seitenadresse gewählt und eine neue Seite im Entwurf vorbereitet. „Abschnitt hinzufügen“ öffnet die tatsächlich verfügbare Bibliothek. Abschnitte lassen sich auswählen, umsortieren, ausblenden und direkt in der Vorschau bearbeiten. Der Assistent kann einen prüfbaren Aufbau aus geeigneten Text-Abschnitten vorschlagen. Navigation, Speichern und Veröffentlichen bleiben eigene Schritte.`,
-      actions: [{ id: "pages", label: "Seitenaufbau öffnen" }],
+      answer: `${start} „Website“. „Neue Seite“ schlägt fertige Seiten vor und legt die gewählte im Entwurf an. Auf einer Seite öffnet das Plus zwischen zwei Abschnitten oder „Abschnitt einfügen“ unter „Aufbau“ die Bibliothek. Abschnitte lassen sich umsortieren, ausblenden und direkt auf der Seite bearbeiten. Der Assistent kann einen Aufbau aus Text-Abschnitten vorschlagen, den ${du ? "du prüfst" : "Sie prüfen"}. Menü, „Sichern“ und „Veröffentlichen“ bleiben eigene Schritte.`,
+      actions: [{ id: "pages", label: "Zur Seite" }],
     };
   return {
     kind: "help",
     title: "So arbeiten Sie mit dem CMS",
     summary,
-    answer: `Der gespeicherte Entwurf enthält ${facts.pageCount ?? 0} Seiten. ${du ? "Wähle" : "Wählen Sie"} unter „Seiten bearbeiten“ eine Seite und einen Abschnitt. Texte lassen sich direkt in der Live-Vorschau ändern.\n\n„Speichern“ sichert den Entwurf. Erst „Veröffentlichen“ ändert die öffentliche Website. „Rückgängig“ nimmt lokale Änderungen zurück. Der Assistent kann einen ausgewählten Text überarbeiten und einen neuen Seitenaufbau aus der verfügbaren Bibliothek vorschlagen. Vor der Übernahme werden Inhalt und Adresse geprüft; Navigation, Speichern und Veröffentlichung bleiben separate Schritte.`,
+    answer: `Der gespeicherte Entwurf enthält ${facts.pageCount ?? 0} Seiten. ${du ? "Wähle" : "Wählen Sie"} unter „Website“ eine Seite und ${du ? "klicke" : "klicken Sie"} auf das, was sich ändern soll. Texte lassen sich direkt auf der Seite schreiben.\n\n„Sichern“ behält den Entwurf. Erst „Veröffentlichen“ ändert die öffentliche Website. „Rückgängig“ nimmt die letzten Schritte zurück. Der Assistent kann einen ausgewählten Text überarbeiten und den Aufbau einer neuen Seite vorschlagen. Vor der Übernahme werden Inhalt und Adresse geprüft; Menü, „Sichern“ und „Veröffentlichen“ bleiben eigene Schritte.`,
     actions: [
-      { id: "pages", label: "Seiten bearbeiten" },
+      { id: "pages", label: "Zur Website" },
       { id: "settings", label: "Einstellungen öffnen" },
     ],
   };

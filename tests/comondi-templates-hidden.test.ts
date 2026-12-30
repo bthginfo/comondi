@@ -1,50 +1,61 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { helpGuides, visibleGuides, type GuideView } from "../src/lib/help-guides";
 import { settingAreaTerms } from "../src/lib/admin-settings-search";
+import { canOpenWorkspace, retiredViews, workspaceHome, workspaceViewVisible } from "../src/lib/team/permissions";
+import { queryViews, workspaceViews } from "../src/lib/workspace-views";
 
 const source = (file: string) => readFileSync(file, "utf8");
+const app = source("src/components/admin/admin-app.tsx");
 
-// co:mondi does not use the "Vorlagen" area (business documents, emails, sender). It is gone from navigation, search,
-// tour, Help and dashboard; old addresses open the overview; "Seitenvorlagen" (templates) stays; nothing is deleted.
-test('the "Vorlagen" area is retired in the co:mondi CMS, "Seitenvorlagen" stays', () => {
-  const app = source("src/components/admin/admin-app.tsx");
-  const nav = app.match(/^const nav = \[([\s\S]*?)\] as const;$/m)?.[1] ?? "";
-  assert.ok(nav.length > 100, "navigation list found");
-  assert.doesNotMatch(nav, /id: "documents"/);
-  assert.match(nav, /id: "templates"/, "Seitenvorlagen stay");
+// co:mondi uses neither the "Vorlagen" area (business documents, emails, sender) nor the newsletter. Both are gone from
+// navigation, "Mehr", search, tour and Help; old addresses open the start; "Seitenvorlagen" (templates) stays and
+// nothing that is stored is deleted.
+test("the areas Vorlagen and Newsletter are retired in the co:mondi CMS, Seitenvorlagen stay", () => {
+  assert.deepEqual([...retiredViews].sort(), ["documents", "newsletter"]);
+  for (const role of ["owner", "editor", "shop"] as const)
+    for (const view of retiredViews) {
+      assert.equal(canOpenWorkspace(role, view), false, `${role}: ${view}`);
+      assert.equal(workspaceViewVisible(role, view), false, `${role}: ${view} in the navigation`);
+    }
+  for (const view of ["templates", "design", "settings", "inquiries", "analytics"])
+    assert.equal(canOpenWorkspace("owner", view), true, view);
+  // The workspace asks these two for every way into an area: buttons, search, the history of the browser, the tour.
   assert.match(
     app,
-    /export const retiredViews: ReadonlySet<AdminView> = new Set<AdminView>\(\["documents", "newsletter"\]\);/,
+    /function navigate\(next: AdminView, after\?: \(\) => void, toolApproved = false\) \{\n    if \(!canOpenWorkspace\(role, next\)\) return false;/,
   );
+  assert.match(app, /const visibleNav = nav\s*\.filter\(item => workspaceViewVisible\(role, item\.id,/);
+  const views = workspaceViews.filter(view => workspaceViewVisible("owner", view)) as GuideView[];
+  assert.equal(
+    visibleGuides(helpGuides, { views, owner: true }).some(guide => retiredViews.has(guide.id)),
+    false,
+    "no guide for a retired area",
+  );
+});
+
+test("old addresses of the retired areas open the start", () => {
+  // /admin?view=documents: the page asks canOpenWorkspace() and falls back to the start of the role.
+  assert(queryViews.includes("documents"));
   assert.match(
-    app,
-    /function navigate\(next: AdminView, after\?: \(\) => void, toolApproved = false\) \{\n    if \(retiredViews\.has\(next\)\) return false;/,
+    source("src/app/admin/page.tsx"),
+    /canOpenWorkspace\(role, view\) \? \(view as AdminView\) : workspaceHome/,
   );
-  assert.doesNotMatch(app, /onOpenDocuments=/, "the settings no longer link to the area");
-  assert.doesNotMatch(source("src/components/admin/workspace-navigation.tsx"), /"documents"/);
-  // Settings search: the e-mail settings no longer promise templates.
+  assert.equal(workspaceHome("owner"), "dashboard");
+  for (const page of ["vorlagen", "newsletter"])
+    assert.match(source(`src/app/admin/${page}/page.tsx`), /redirect\("\/admin"\)/);
+});
+
+test("the settings do not promise the retired areas", () => {
   assert.doesNotMatch(settingAreaTerms("email"), /vorlagen|templates/);
-  // Old addresses: /admin?view=documents and /admin/vorlagen open the overview.
-  const page = source("src/app/admin/page.tsx");
-  assert.match(page, /if \(view === "documents"\) redirect\("\/admin"\);/);
-  assert.doesNotMatch(page.match(/const views = new Set<AdminView>\(\[([\s\S]*?)\]\);/)?.[1] ?? "", /"documents"/);
-  assert.match(source("src/app/admin/vorlagen/page.tsx"), /redirect\("\/admin"\)/);
+  assert.doesNotMatch(settingAreaTerms("modules") + settingAreaTerms("general"), /newsletter/);
+  assert.doesNotMatch(source("src/components/admin/area/setting-mail.tsx"), /Vorlagen/);
   // Automatic e-mails keep their stored or default templates: the store and its route stay.
   assert.match(source("src/app/api/admin/business-documents/route.ts"), /saveBusinessSettings|getBusinessSettings/);
 });
 
-// co:mondi does not send newsletters: the area is gone from navigation, search and the section library; the old
-// addresses open the overview. Analytics only shows a newsletter tab when a newsletter is active, so it stays hidden.
-test("the newsletter is retired in the co:mondi CMS", async () => {
-  const app = source("src/components/admin/admin-app.tsx");
-  const nav = app.match(/^const nav = \[([\s\S]*?)\] as const;$/m)?.[1] ?? "";
-  assert.doesNotMatch(nav, /id:\s*"newsletter"/);
-  assert.match(app, /new Set<AdminView>\(\["documents", "newsletter"\]\)/);
-  assert.doesNotMatch(source("src/components/admin/workspace-navigation.tsx"), /"newsletter"/);
-  assert.doesNotMatch(settingAreaTerms("general"), /newsletter/);
-  assert.match(source("src/app/admin/page.tsx"), /if \(view === "newsletter"\) redirect\("\/admin"\);/);
-  assert.match(source("src/app/admin/newsletter/page.tsx"), /redirect\("\/admin"\)/);
+test("the section library offers no newsletter", async () => {
   const { availableSectionLibrary } = await import("../src/lib/section-library");
   assert.equal(
     availableSectionLibrary().some(item => item.type.startsWith("newsletter-")),

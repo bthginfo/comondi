@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, Download } from "lucide-react";
 import { useAdminLanguage } from "./admin-language";
-import { Button, Field, Input, Notice, ShieldCheck, api, errorMessage, formatDate } from "./admin-ui";
+import { StateLine, useConfirmed } from "./admin-kit";
+import { Button, Field, Input, Notice, api, errorMessage, formatDate } from "./admin-ui";
+import { SignInCode } from "./sign-in-code";
+import styles from "./second-factor.module.css";
 
 type Status = { enabled: boolean; enabledAt: string | null; recoveryCodes: number };
 type Setup = { secret: string; qr: string };
@@ -16,17 +20,27 @@ export function SecondFactorForm({ className = "cms-form-section" }: { className
   const [status, setStatus] = useState<Status | null>(null);
   const [setup, setSetup] = useState<Setup | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [wish, setWish] = useState<"recovery" | "disable" | null>(null);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     api<Status>(base)
       .then(setStatus)
       .catch(reason => setError(errorMessage(reason)));
   }, []);
+  const clear = () => {
+    setSetup(null);
+    setWish(null);
+    setPassword("");
+    setCode("");
+    setError("");
+  };
   async function run(step: string, action: () => Promise<void>) {
+    if (busy) return;
     setBusy(step);
     setError("");
     setNotice("");
@@ -35,57 +49,36 @@ export function SecondFactorForm({ className = "cms-form-section" }: { className
       setStatus(await api<Status>(base));
     } catch (reason) {
       setError(errorMessage(reason));
+      // What has to be typed again: the code while the app is being set up, otherwise the password comes first.
+      const field = form.current?.elements.namedItem(step === "enable" ? "code" : "second-factor-password");
+      if (field instanceof HTMLInputElement) requestAnimationFrame(() => field.select());
     } finally {
       setBusy("");
     }
   }
   const begin = () =>
     run("setup", async () => {
-      setCodes(null);
       setSetup(await post<Setup>("setup", { currentPassword: password }));
       setPassword("");
     });
   const enable = () =>
     run("enable", async () => {
       const result = await post<{ recoveryCodes: string[] }>("enable", { code });
+      clear();
       setCodes(result.recoveryCodes);
-      setSetup(null);
-      setCode("");
     });
   const renew = () =>
     run("recovery", async () => {
       const result = await post<{ recoveryCodes: string[] }>("recovery", { currentPassword: password, code });
+      clear();
       setCodes(result.recoveryCodes);
-      setPassword("");
-      setCode("");
     });
   const disable = () =>
     run("disable", async () => {
       await post("disable", { currentPassword: password, code });
-      setCodes(null);
-      setPassword("");
-      setCode("");
+      clear();
       setNotice("Die Anmeldung in zwei Schritten ist ausgeschaltet.");
     });
-  const codeField = (
-    <Field
-      label={t("Code aus der App")}
-      hint={
-        status?.enabled
-          ? t("Sechs Ziffern aus der Authenticator-App oder ein Notfallcode.")
-          : t("Sechs Ziffern, die die App nach dem Scannen anzeigt.")
-      }
-    >
-      <Input
-        name="second-factor-code"
-        inputMode={status?.enabled ? "text" : "numeric"}
-        autoComplete="one-time-code"
-        maxLength={40}
-        value={code}
-        onChange={event => setCode(event.target.value)}
-      />
-    </Field>
-  );
   const passwordField = (
     <Field label={t("Aktuelles Passwort")}>
       <Input
@@ -97,121 +90,187 @@ export function SecondFactorForm({ className = "cms-form-section" }: { className
       />
     </Field>
   );
+  const ready = password && code.trim().length >= 6;
   return (
     <form
-      className={`${className} cms-second-factor`}
+      ref={form}
+      className={`${className} ${styles.form}`}
+      method="post"
       noValidate
       onSubmit={event => {
         event.preventDefault();
-        if (busy) return;
         if (setup) void enable();
-        else if (!status?.enabled) void begin();
+        else if (wish === "recovery" && ready) void renew();
+        else if (status && !status.enabled && password) void begin();
       }}
     >
       <h3>{t("Anmeldung in zwei Schritten")}</h3>
-      <p>
-        {t(
-          "Zusätzlich zum Passwort fragt die Anmeldung nach einem Code aus einer Authenticator-App auf Ihrem Smartphone. Ein erratenes oder gestohlenes Passwort reicht dann nicht mehr aus.",
-        )}
-      </p>
+      {!setup && !codes && (
+        <p>
+          {t(
+            "Nach dem Passwort fragt die Anmeldung nach einem Code aus einer App auf Ihrem Smartphone. Ein gestohlenes Passwort reicht dann nicht mehr.",
+          )}
+        </p>
+      )}
       {status && !status.enabled && !setup && !codes && (
-        <>
+        <div className={styles.begin}>
           {passwordField}
-          <div className="cms-row">
-            <Button type="submit" variant="primary" busy={busy === "setup"} disabled={!password}>
-              <ShieldCheck size={16} />
-              {t("Einrichtung beginnen")}
-            </Button>
-          </div>
-        </>
+          <Button type="submit" variant="primary" busy={busy === "setup"} disabled={!password}>
+            {t("Einrichten")}
+          </Button>
+        </div>
       )}
       {setup && (
-        <>
-          <p>
-            {t(
-              "Scannen Sie den Code mit Ihrer Authenticator-App oder tragen Sie den Schlüssel von Hand ein. Bestätigen Sie danach mit dem Code, den die App anzeigt.",
-            )}
-          </p>
+        <div className={styles.setup}>
           <img
-            className="cms-second-factor-qr"
             width={196}
             height={196}
             alt={t("QR-Code für die Authenticator-App")}
             src={"data:image/svg+xml;utf8," + encodeURIComponent(setup.qr)}
           />
-          <Field label={t("Schlüssel für die Eingabe von Hand")}>
-            <Input
-              readOnly
-              value={setup.secret.replace(/(.{4})/g, "$1 ").trim()}
-              onFocus={event => event.target.select()}
-            />
-          </Field>
-          {codeField}
-          <div className="cms-row">
-            <Button
-              variant="quiet"
-              disabled={Boolean(busy)}
-              onClick={() => {
-                setSetup(null);
-                setCode("");
-                setError("");
-              }}
-            >
-              {t("Abbrechen")}
-            </Button>
-            <Button type="submit" variant="primary" busy={busy === "enable"} disabled={code.trim().length < 6}>
-              <ShieldCheck size={16} />
-              {t("Einschalten")}
-            </Button>
+          <div className={styles.fields}>
+            <p>{t("Scannen Sie das Bild mit Ihrer Authenticator-App. Sie zeigt danach sechs Ziffern.")}</p>
+            <SetupKey secret={setup.secret} />
+            <SignInCode code={code} onCode={setCode} onComplete={() => void enable()} recovery={false} />
+            <div className={styles.actions}>
+              <Button type="submit" variant="primary" busy={busy === "enable"} disabled={code.trim().length < 6}>
+                {t("Einschalten")}
+              </Button>
+              <Button variant="quiet" disabled={Boolean(busy)} onClick={clear}>
+                {t("Abbrechen")}
+              </Button>
+            </div>
           </div>
-        </>
+        </div>
       )}
-      {codes && (
-        <Notice tone="success">
-          <span>
-            {t(
-              "Ihre Notfallcodes. Jeder Code gilt einmal und ersetzt den Code aus der App, wenn das Smartphone fehlt. Sie werden nur jetzt angezeigt: Bewahren Sie sie getrennt vom Passwort auf.",
-            )}
-          </span>
-          <code className="cms-second-factor-codes">{codes.join("\n")}</code>
-        </Notice>
-      )}
-      {status?.enabled && (
+      {codes && <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />}
+      {status?.enabled && !codes && (
         <>
-          <Notice>
-            {t("Eingeschaltet seit {date}. Unbenutzte Notfallcodes: {count}.", {
-              date: formatDate(status.enabledAt, false, language),
-              count: status.recoveryCodes,
-            })}
-          </Notice>
-          <p>
-            {t(
-              "Neue Notfallcodes oder das Ausschalten bestätigen Sie mit Passwort und Code. Beim Ausschalten enden die anderen Sitzungen dieses Zugangs.",
-            )}
+          <p className={styles.state}>
+            <StateLine tone={status.recoveryCodes > 2 ? "online" : "waiting"}>
+              {t("Eingeschaltet seit {p1}.", { p1: formatDate(status.enabledAt, false, language) })}
+            </StateLine>{" "}
+            {status.recoveryCodes === 0
+              ? t("Es ist kein Notfallcode mehr übrig.")
+              : status.recoveryCodes === 1
+                ? t("Ein Notfallcode ist noch übrig.")
+                : t("{p1} Notfallcodes sind noch übrig.", { p1: status.recoveryCodes })}
           </p>
-          {passwordField}
-          {codeField}
-          <div className="cms-row">
-            <Button
-              busy={busy === "recovery"}
-              disabled={Boolean(busy) || !password || code.trim().length < 6}
-              onClick={() => void renew()}
-            >
-              {t("Neue Notfallcodes erzeugen")}
-            </Button>
-            <Button
-              variant="danger"
-              busy={busy === "disable"}
-              disabled={Boolean(busy) || !password || code.trim().length < 6}
-              onClick={() => void disable()}
-            >
-              {t("Ausschalten")}
-            </Button>
-          </div>
+          {wish ? (
+            <div className={styles.fields}>
+              <p>
+                {wish === "recovery"
+                  ? t("Die alten Notfallcodes gelten danach nicht mehr.")
+                  : t("Danach genügt wieder das Passwort. Ihre anderen Geräte werden abgemeldet.")}
+              </p>
+              {passwordField}
+              <SignInCode code={code} onCode={setCode} />
+              <div className={styles.actions}>
+                {wish === "recovery" ? (
+                  <Button type="submit" variant="primary" busy={busy === "recovery"} disabled={!ready}>
+                    {t("Neue Notfallcodes erzeugen")}
+                  </Button>
+                ) : (
+                  <Button variant="danger" busy={busy === "disable"} disabled={!ready} onClick={() => void disable()}>
+                    {t("Ausschalten")}
+                  </Button>
+                )}
+                <Button variant="quiet" disabled={Boolean(busy)} onClick={clear}>
+                  {t("Abbrechen")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.actions}>
+              <Button onClick={() => setWish("recovery")}>{t("Neue Notfallcodes")}</Button>
+              <Button variant="quiet" onClick={() => setWish("disable")}>
+                {t("Ausschalten")}
+              </Button>
+            </div>
+          )}
         </>
       )}
       {error && <Notice tone="error">{t(error)}</Notice>}
       {notice && <Notice tone="success">{t(notice)}</Notice>}
     </form>
+  );
+}
+
+/** For an app on this same phone, which cannot scan its own screen, and for typing the key by hand. */
+function SetupKey({ secret }: { secret: string }) {
+  const { t } = useAdminLanguage();
+  const [copied, confirm] = useConfirmed();
+  const spaced = secret.replace(/(.{4})/g, "$1 ").trim();
+  return (
+    <div className={styles.key}>
+      <span>{t("Läuft die App auf diesem Gerät? Dann fügen Sie dort den Schlüssel ein.")}</span>
+      <code>{spaced}</code>
+      <Button
+        size="small"
+        done={copied}
+        doneLabel={t("Kopiert")}
+        onClick={() =>
+          navigator.clipboard?.writeText(secret).then(
+            () => confirm(t("Kopiert")),
+            () => undefined,
+          )
+        }
+      >
+        <Copy size={15} aria-hidden="true" />
+        {t("Kopieren")}
+      </Button>
+    </div>
+  );
+}
+
+function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const { t } = useAdminLanguage();
+  const [copied, confirm] = useConfirmed();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus(), []);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([codes.join("\n") + "\n"], { type: "text/plain;charset=utf-8" }));
+    const link = Object.assign(document.createElement("a"), { href: url, download: "notfallcodes.txt" });
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <section className={styles.codes} aria-labelledby="second-factor-codes">
+      <h4 id="second-factor-codes" ref={title} tabIndex={-1}>
+        {t("Bewahren Sie diese Notfallcodes auf.")}
+      </h4>
+      <p>
+        {t(
+          "Jeder gilt einmal und ersetzt den Code aus der App, wenn das Smartphone fehlt. Sie stehen nur jetzt hier, am besten liegen sie getrennt vom Passwort.",
+        )}
+      </p>
+      <ul>
+        {codes.map(code => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+      <div className={styles.actions}>
+        <Button
+          done={copied}
+          doneLabel={t("Kopiert")}
+          onClick={() =>
+            navigator.clipboard?.writeText(codes.join("\n")).then(
+              () => confirm(t("Kopiert")),
+              () => undefined,
+            )
+          }
+        >
+          <Copy size={16} aria-hidden="true" />
+          {t("Kopieren")}
+        </Button>
+        <Button onClick={download}>
+          <Download size={16} aria-hidden="true" />
+          {t("Als Datei sichern")}
+        </Button>
+        <Button variant="quiet" onClick={onDone}>
+          {t("Ich habe sie aufbewahrt")}
+        </Button>
+      </div>
+    </section>
   );
 }

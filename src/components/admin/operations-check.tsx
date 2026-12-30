@@ -1,13 +1,15 @@
 "use client";
+
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Activity, ArrowRight, RefreshCw } from "lucide-react";
 import type { OperationAction, OperationCheck } from "@/lib/operations/model";
-import { Button, Notice, api, errorMessage, formatDate } from "./admin-ui";
 import { useAdminLanguage } from "@/components/admin/admin-language";
-import { DashboardDisclosure } from "./dashboard-disclosure";
-import styles from "./dashboard-clarity.module.css";
+import { Skeleton } from "./admin-kit";
+import { Button, Notice, api, errorMessage, formatDate } from "./admin-ui";
+import styles from "./start/start.module.css";
 
 const stateLabels = { confirmed: "Bestätigt", waiting: "Einrichten oder prüfen", attention: "Aktion nötig" };
+const tones = { confirmed: "online", waiting: "waiting", attention: "problem" } as const;
 const actionLabels = {
   email: "E-Mail-Einstellungen",
   commerce: "Shop öffnen",
@@ -37,47 +39,59 @@ export function OperationsCheck({ onAction }: { onAction: (action: OperationActi
       });
     return () => abort.abort();
   }, [refresh]);
+  const open = checks?.filter(check => check.state !== "confirmed").length ?? 0;
   return (
-    <DashboardDisclosure
-      icon={<Activity size={18} />}
-      title={t("Betriebscheck")}
+    <details
+      className="cms-details"
       onToggle={event => {
         if (event.currentTarget.open) setRefresh(value => value || 1);
       }}
     >
-      <div className={styles.panelIntro}>
-        <p>{t("Versand, Bestellungen und Kanäle anhand der letzten gespeicherten Vorgänge prüfen.")}</p>
-        <Button onClick={() => setRefresh(value => value + 1)} busy={loading}>
-          <RefreshCw size={16} aria-hidden="true" />
-          {t("Aktualisieren")}
-        </Button>
-      </div>
+      <summary>
+        {t("Betriebscheck")}
+        <small>
+          {!checks
+            ? t("Versand, Bestellungen, Kanäle")
+            : open === 0
+              ? t("Alles bestätigt")
+              : open === 1
+                ? t("Ein Punkt offen")
+                : t("{p1} Punkte offen", { p1: open })}
+        </small>
+      </summary>
       {error && <Notice tone="error">{t(error)}</Notice>}
       {loading && !checks && (
-        <p role="status" className={styles.panelNote}>
-          {t("Betriebsdaten werden geladen …")}
-        </p>
+        <div role="status">
+          <Skeleton lines={4} />
+          <span className="cms-visually-hidden">{t("Betriebsdaten werden geladen …")}</span>
+        </div>
       )}
       {checks && (
-        <ul className={styles.checkList}>
-          {checks.map(check => (
-            <li key={check.id}>
-              <div className={styles.checkHead}>
+        <>
+          <ul className={styles.checks}>
+            {checks.map(check => (
+              <li key={check.id}>
                 <h3>{t(check.label)}</h3>
-                <span className={styles.checkState} data-state={check.state}>
+                <span className="cms-state" data-tone={tones[check.state]}>
                   {t(stateLabels[check.state])}
                 </span>
-              </div>
-              <p>{t(check.detail)}</p>
-              {check.at && <small>{formatDate(check.at, true, language)}</small>}
-              <Button variant="quiet" onClick={() => onAction(check.action)}>
-                {t(actionLabels[check.action])}
-                <ArrowRight size={15} aria-hidden="true" />
-              </Button>
-            </li>
-          ))}
-        </ul>
+                <p>
+                  {t(check.detail)}
+                  {check.at && <small> {formatDate(check.at, true, language)}</small>}
+                </p>
+                <Button size="small" variant="quiet" onClick={() => onAction(check.action)}>
+                  {t(actionLabels[check.action])}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <Button size="small" onClick={() => setRefresh(value => value + 1)} busy={loading}>
+            <RefreshCw size={15} aria-hidden="true" />
+            {t("Aktualisieren")}
+          </Button>
+        </>
       )}
-    </DashboardDisclosure>
+    </details>
   );
 }

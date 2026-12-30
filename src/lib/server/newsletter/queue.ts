@@ -37,7 +37,7 @@ export const newsletterWorker = queue.handleCallback(
     )
       return;
     const result = await newsletter.pump();
-    if (result.remaining) await wakeNewsletter(result.busy ? 30 : 4, metadata.messageId);
+    if (result.remaining) await wakeNewsletter(result.busy ? 30 : (result.delay ?? 4), metadata.messageId);
   },
   { visibilityTimeoutSeconds: 120 },
 );

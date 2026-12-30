@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CheckoutPreview } from "@/components/site/checkout-preview";
+import { DocumentLanguage } from "@/components/site/document-language";
 import type { DemoQuery } from "@/lib/commerce/preview-data";
 import { preloadWorkspaceFont } from "@/lib/font-preload";
 
@@ -16,5 +17,10 @@ export default async function Preview(props: {
 }) {
   preloadWorkspaceFont();
   const [{ view }, query] = await Promise.all([props.params, props.searchParams]);
-  return <CheckoutPreview language="en" route={view ?? []} query={query} />;
+  return (
+    <>
+      <DocumentLanguage lang="en" />
+      <CheckoutPreview language="en" route={view ?? []} query={query} />
+    </>
+  );
 }

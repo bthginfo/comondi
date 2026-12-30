@@ -1,0 +1,650 @@
+/*
+ * Which AI may work on the website (connections-view.tsx): the way in as three pictures, the programs that have access,
+ * and everything for developers in folds below.
+ */
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 24px;
+}
+.problem.problem {
+  margin: 0;
+  color: var(--cms-danger);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- The way in ---------- */
+.connect {
+  scroll-margin-top: 20px;
+}
+.which {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 20px;
+}
+.which h2,
+.connected > h2 {
+  margin: 0;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px clamp(20px, 2.6vw, 36px);
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+  counter-reset: way;
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  justify-items: start;
+  counter-increment: way;
+}
+.connections .steps h3 {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0 4px;
+  font-size: 17px;
+  line-height: 24px;
+}
+.steps h3::before {
+  content: counter(way);
+  color: var(--cms-accent-text);
+  font-family: var(--cms-title-font);
+}
+.connections .steps > li > p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--a-ink-2);
+}
+.steps > li > :global(.cms-button) {
+  margin-top: 12px;
+}
+.scene {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  height: 218px;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-stage);
+}
+.scene[data-step="address"] {
+  align-content: space-between;
+  justify-items: start;
+  padding: 24px;
+}
+.address {
+  max-width: 100%;
+  color: var(--a-ink);
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+  transition: color var(--cms-medium) linear;
+}
+.address[data-off] {
+  color: var(--a-ink-2);
+}
+
+/* The form of the other side. It belongs to somebody else, so it stays plain. */
+.form {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  max-width: 292px;
+  padding: 12px 14px 14px;
+  border-radius: 14px;
+  background: var(--a-raised);
+  box-shadow: var(--cms-shadow-2);
+}
+.connections .form > p {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  color: var(--a-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+.form span {
+  position: relative;
+  overflow: hidden;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--cms-fill);
+  color: var(--a-ink);
+  font-size: 13px;
+  line-height: 30px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form [data-empty] > span {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--a-line);
+  color: var(--a-ink-3);
+}
+.form [data-target] > span {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--cms-accent-text);
+}
+.form [data-target] > span::before {
+  content: attr(data-hint);
+  position: absolute;
+  inset: 0 10px;
+  color: var(--a-ink-3);
+  transition: opacity 100ms linear;
+}
+.form em {
+  display: block;
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+  clip-path: inset(0 100% 0 0);
+}
+.form[data-pasted] [data-target] > span::before {
+  opacity: 0;
+}
+.form[data-pasted] em {
+  clip-path: inset(0);
+  transition: clip-path 520ms steps(var(--letters)) 120ms;
+}
+
+/* The window of this CMS that asks for permission, in the colours of the website. */
+.window {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 262px;
+  margin-bottom: -34px;
+  padding: 16px 16px 18px;
+  border-radius: 16px;
+  background: var(--a-sheet);
+  color: var(--a-ink);
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: var(--cms-shadow-3);
+}
+.sign {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--cms-ground-live);
+  color: var(--cms-on-ground-live);
+  font-family: var(--cms-title-font);
+  font-size: 21px;
+  font-weight: 700;
+}
+.window > .sign {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.window > b {
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 640;
+  text-wrap: balance;
+}
+.window > span:not(.sign) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.window i {
+  position: relative;
+  flex: none;
+  width: 27px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--cms-edge);
+}
+.window i::after {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: 12px;
+  border-radius: 50%;
+  background: #fff;
+}
+.window [data-on] i {
+  background: var(--cms-accent);
+}
+.window [data-on] i::after {
+  left: 13px;
+  background: var(--cms-on-accent);
+}
+.window > u {
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--a-solid);
+  color: var(--a-on-solid);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* A way through menus: the names one after another, as they are met. */
+.way {
+  display: inline;
+}
+.way > * + *::before {
+  content: "\203a";
+  margin-right: 5px;
+  color: var(--a-ink-3);
+}
+.way > span {
+  color: var(--a-ink);
+  font-weight: 560;
+}
+.way > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.way > :last-child::after {
+  content: ".";
+}
+.long {
+  display: grid;
+  gap: 14px;
+  max-width: 72ch;
+  padding: 4px 0 8px 22px;
+}
+.connections .long > p {
+  margin: 0;
+  color: var(--a-ink-2);
+}
+.long > ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+.long > ol > li::marker {
+  font-weight: 620;
+}
+
+/* ---------- Who has access ---------- */
+.connected {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 44px 0 0;
+  scroll-margin-top: 20px;
+}
+.connected:first-child {
+  margin-top: 0;
+}
+.connected + .connect {
+  margin-top: 40px;
+}
+.connected > * {
+  max-width: 100%;
+}
+.connections .connected > p {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--a-ink-2);
+}
+.connected > :global(.cms-button) {
+  margin-top: 12px;
+}
+.programs {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.program {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 16px 0;
+}
+.program + .program {
+  border-top: 1px solid var(--a-line);
+}
+.program > .sign {
+  background: var(--cms-accent-tint);
+  color: var(--cms-accent-text);
+}
+.program:not([data-state="active"]) > .sign {
+  background: var(--cms-fill);
+  color: var(--a-ink-2);
+}
+.program > div:not(.ask) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.program strong {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.program small {
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.program[data-fresh] {
+  animation: just-connected 3200ms ease-out;
+}
+@keyframes just-connected {
+  0%,
+  60% {
+    background: var(--cms-accent-tint);
+    box-shadow: 0 0 0 12px var(--cms-accent-tint);
+  }
+}
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.program > .ask {
+  grid-column: 2 / -1;
+}
+.connections .ask > p {
+  flex: 1 0 100%;
+  margin: 4px 0 2px;
+  max-width: 60ch;
+}
+.examples {
+  display: grid;
+  width: 100%;
+  max-width: 760px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.examples > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 1px solid var(--a-line);
+}
+.examples q {
+  color: var(--a-ink);
+  font-size: 16px;
+  line-height: 23px;
+  text-wrap: pretty;
+}
+.examples [data-done],
+.copyLine [data-done] {
+  color: var(--cms-success);
+}
+.more {
+  margin-top: 44px;
+}
+.connections .more p {
+  max-width: 72ch;
+}
+.connections .more > details > :is(p, .plain) {
+  margin: 0 0 12px 22px;
+  color: var(--a-ink-2);
+}
+/* The folds begin at the edge and share their lines. */
+.connections.connections details {
+  margin: 0;
+  overflow: visible;
+}
+.connections.connections details > summary {
+  margin: 0;
+  padding: 0;
+}
+.more > details {
+  scroll-margin-top: 20px;
+}
+.plain {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+.connections .note {
+  max-width: 72ch;
+  margin: 20px 0 0;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- For developers ---------- */
+.developers {
+  display: grid;
+  gap: 32px;
+  padding: 4px 0 8px 22px;
+}
+.developers > section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.connections .developers h3 {
+  margin: 0;
+}
+.connections .developers p {
+  margin: 0;
+  color: var(--a-ink-2);
+}
+.copyLine {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+  min-height: 44px;
+  border-bottom: 1px solid var(--a-line);
+}
+.copyLine > span {
+  color: var(--a-ink-2);
+}
+.copyLine > code {
+  color: var(--a-ink);
+  font: 500 14px / 20px var(--cms-font);
+  overflow-wrap: anywhere;
+}
+.long .copyLine {
+  margin-top: 4px;
+}
+.snippet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.snippet > pre {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 13px 15px;
+  overflow: auto;
+  border-radius: var(--cms-r-sm);
+  background: var(--a-sunken);
+  color: var(--a-ink);
+  font:
+    400 13px / 20px ui-monospace,
+    "SFMono-Regular",
+    Menlo,
+    Consolas,
+    monospace;
+  scrollbar-width: thin;
+}
+.snippet > pre:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.snippet code {
+  font: inherit;
+}
+.apps {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.apps > li {
+  display: grid;
+  gap: 8px;
+}
+.apps strong {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* ---------- The panels: a new key, a new client ID ---------- */
+.fields,
+.slip {
+  display: grid;
+  gap: 20px;
+}
+.fields :global(.cms-field) {
+  margin: 0;
+}
+.slip > p {
+  margin: 0;
+  color: var(--cms-ink-2);
+  text-wrap: pretty;
+}
+.rights {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rights > legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 550;
+}
+.secret {
+  display: grid;
+  gap: 6px;
+}
+.secret > span {
+  color: var(--cms-ink-2);
+}
+.secret > code {
+  padding: 14px 16px;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-sunken);
+  color: var(--cms-ink);
+  font:
+    500 15px / 23px ui-monospace,
+    "SFMono-Regular",
+    Menlo,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.secret > code[data-hidden] {
+  letter-spacing: 0.12em;
+}
+
+@media (max-width: 1000px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 640px;
+  }
+}
+@media (max-width: 620px) {
+  .scene[data-step="address"] {
+    height: auto;
+    min-height: 156px;
+    gap: 20px;
+    padding: 20px;
+  }
+  .scene > :global(.cms-button) {
+    width: 100%;
+  }
+  /* All five stay in sight. */
+  .which.which :global(.cms-segmented) > button {
+    padding-inline: 9px;
+  }
+  .which {
+    display: grid;
+    margin-bottom: 16px;
+  }
+  .program {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+  }
+  .program > :global(.cms-button) {
+    grid-column: 2;
+    justify-self: start;
+    margin-left: -12px;
+  }
+  .copyLine {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: 6px;
+  }
+  .copyLine > span {
+    grid-column: 1 / -1;
+    padding-top: 6px;
+    font-size: 13px;
+  }
+  .long,
+  .developers {
+    padding-left: 0;
+  }
+  .connections .more > details > :is(p, .plain) {
+    margin-left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .snippet > :global(.cms-button),
+  .copyLine > :global(.cms-icon-button) {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .address,
+  .form[data-pasted] em,
+  .form [data-target] > span::before {
+    transition: none;
+  }
+  .program[data-fresh] {
+    animation: none;
+    background: var(--cms-accent-tint);
+  }
+}
+@media (forced-colors: active) {
+  .window i,
+  .sign {
+    border: 1px solid ButtonText;
+  }
+}

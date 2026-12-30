@@ -1,0 +1,147 @@
+/* A picture of the real website: the box keeps its place from the first moment, the page fades in once. */
+.box {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* The place kept for a picture out of sight must not stretch one with a fixed ratio. */
+  min-height: 0;
+  overflow: clip;
+  background: var(--miniature-page, #fff);
+  isolation: isolate;
+  content-visibility: auto;
+  contain-intrinsic-height: auto 320px;
+}
+
+/* Takes a moment: where the words will stand is already to be seen. Quick pictures come without it. */
+.box[data-state="waiting"]::before {
+  --bar: color-mix(in srgb, var(--miniature-ink, #17191f) 11%, transparent);
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--bar) 0 0) 9% 24% / 44% 7px,
+    linear-gradient(var(--bar) 0 0) 7.5% 36% / 30% 7px,
+    linear-gradient(var(--bar) 0 0) 9% 58% / 46% 3px,
+    linear-gradient(var(--bar) 0 0) 8.6% 66% / 42% 3px,
+    linear-gradient(var(--bar) 0 0) 8% 74% / 36% 3px;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: outline 200ms linear 400ms forwards;
+}
+@keyframes outline {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The page starts from the browser's own values: nothing of the workspace (letter spacing, line height, text
+   alignment, dark colour scheme) reaches it. Everything else it brings along. */
+.document {
+  all: initial;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+  box-sizing: border-box;
+  width: calc(var(--cms-view-w) * 100);
+  transform-origin: 0 0;
+  transform: scale(var(--miniature-scale, 0.2));
+  /* One pixel of the screen in the measure of the page, to close the seams between two layers (site.css). */
+  --preview-pixel: calc(1px / var(--miniature-scale, 0.2));
+  container: cms-view / inline-size;
+  font-family: var(--font-body);
+  color: #142b27;
+  color-scheme: only light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+}
+.box[data-state="shown"] > .document {
+  opacity: 1;
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.box[data-state="kept"] > .document {
+  opacity: 1;
+}
+.document *,
+.document *::before,
+.document *::after {
+  animation: none !important;
+  transition: none !important;
+  /* Layers of their own cost memory in a list of pages and are drawn blurred when they are this small. */
+  will-change: auto !important;
+}
+
+/* A page that cannot be drawn still says which one it is. */
+.name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8%;
+  text-align: center;
+  font: 600 clamp(13px, 7cqi, 28px) / 1.15 var(--font-display, sans-serif);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+/* Links to single sections lie above the page, so the page itself can stay out of reach. */
+.sections {
+  position: absolute;
+  inset: 0;
+}
+.section {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--section-top) * var(--miniature-scale, 0.2) * 1px);
+  height: calc(var(--section-height) * var(--miniature-scale, 0.2) * 1px);
+  border-radius: 6px;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.section::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px var(--cms-ring, #2b64c3),
+    0 0 0 4px rgb(255 255 255 / 0.6);
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.section > span {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 24px);
+  padding: 5px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--cms-ink-solid, #17191f);
+  color: var(--cms-on-ink, #fff);
+  font: 550 13px / 18px var(--cms-font, system-ui, sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.section:focus-visible::before,
+.section:focus-visible > span {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .section:hover::before,
+  .section:hover > span {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .box > .document,
+  .section::before,
+  .section > span {
+    transition: none;
+  }
+}

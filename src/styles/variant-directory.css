@@ -1,0 +1,264 @@
+/*
+ * Design 7 "Verzeichnis": typefaces and the measures of the shared section types. Header, opening, directory and footer
+ * are in components/site/variants/directory; the foundation of all newer designs is in variant-modern.css.
+ * Fonts: public/assets/site-fonts-v1 (README there). The folder carries the version, so the files are cached for good.
+ */
+@font-face {
+  font-family: "Strichpunkt Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  font-stretch: 100% 200%;
+  src: url(/assets/site-fonts-v1/strichpunkt-sans-latin-ext.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Strichpunkt Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  font-stretch: 100% 200%;
+  src: url(/assets/site-fonts-v1/strichpunkt-sans-latin.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Akt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/assets/site-fonts-v1/akt-latin-ext.woff2) format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Akt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(/assets/site-fonts-v1/akt-latin.woff2) format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Stand-ins with the same widths until the files are there, so that no line breaks anew. */
+@font-face {
+  font-family: "Strichpunkt Sans Fallback";
+  font-stretch: 100%;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 104.03%;
+  ascent-override: 96.13%;
+  descent-override: 28.84%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Strichpunkt Sans Fallback";
+  font-stretch: 200%;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 131%;
+  ascent-override: 76.33%;
+  descent-override: 22.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Akt Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 102.29%;
+  ascent-override: 92.88%;
+  descent-override: 24.44%;
+  line-gap-override: 0%;
+}
+
+.ws-modern.ws-design-7 {
+  --gutter: clamp(20px, 3.6cqi, 72px);
+  --page: 100cqi;
+  /* Everything starts at the left edge or at the middle axis. */
+  --split: clamp(24px, 3cqi, 56px);
+  --axis: minmax(0, calc(50% - var(--split))) minmax(0, 50%);
+  --t-title: clamp(2.25rem, 1.45rem + 2.7cqi, 4.3rem);
+  --t-entry: clamp(1.95rem, 1.1rem + 2.1cqi, 3.7rem);
+  --t-item: clamp(1.35rem, 1.15rem + 0.7cqi, 1.8rem);
+  --w-title: 500;
+  --w-item: 500;
+  --lh-title: 1.02;
+  --ls-title: -0.035em;
+  --rule: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+/* The two columns of the page for every section with a title and a body */
+.ws-modern.ws-design-7
+  :is(
+    .ws-section-intro,
+    .ws-statement-layout,
+    .ws-faq-layout,
+    .ws-contact-layout,
+    .ws-hours-layout,
+    .ws-map-layout,
+    .ws-split-layout,
+    .ws-split-layout.ws-image-right
+  ) {
+  grid-template-columns: var(--axis);
+  column-gap: var(--split);
+}
+.ws-modern.ws-design-7
+  :is(.ws-section-intro, .ws-statement-layout, .ws-faq-layout, .ws-contact-layout, .ws-hours-layout) {
+  align-items: start;
+}
+/* The filled button turns round on dark surfaces. */
+.ws-modern.ws-design-7 .ws-section[data-theme="dark"] {
+  --button: var(--section-fg);
+  --button-ink: var(--section-bg);
+}
+/* Long texts: the title on the left edge, the text from the axis on, about 65 letters wide */
+.ws-modern.ws-design-7 .ws-richtext {
+  grid-template-columns: var(--axis);
+  column-gap: var(--split);
+  row-gap: 28px;
+}
+.ws-modern.ws-design-7 .ws-richtext-header {
+  top: calc(var(--ws-sticky-header-height, 64px) + 28px);
+  padding-top: 0;
+  border-top: 0;
+}
+.ws-modern.ws-design-7 .ws-richtext-reading {
+  max-width: 34em;
+  padding-top: 0.55rem;
+  font-size: var(--t-text);
+}
+.ws-modern.ws-design-7 .ws-section .ws-statement-heading {
+  max-width: 16ch;
+}
+/* Steps are lines of the register, one below the other; their order is the way. */
+.ws-modern.ws-design-7 .ws-way {
+  display: block;
+}
+.ws-modern.ws-design-7 .ws-way-rail,
+.ws-modern.ws-design-7 .ws-steps li::before {
+  display: none;
+}
+.ws-modern.ws-design-7 .ws-steps {
+  padding: 0;
+}
+.ws-modern.ws-design-7 .ws-steps li {
+  grid-template-columns: var(--axis);
+  align-items: start;
+  column-gap: var(--split);
+  padding-block: clamp(20px, 2cqi, 32px);
+  border-top: 1px solid var(--rule);
+}
+.ws-modern.ws-design-7 .ws-section .ws-steps h3 {
+  font-size: calc(var(--t-entry) * var(--section-scale, 1));
+  line-height: 1.02;
+  animation: none;
+}
+.ws-modern.ws-design-7 .ws-steps li > div {
+  padding-top: 0.35em;
+}
+/* Dates and stations share the two columns. */
+.ws-modern.ws-design-7 .ws-timeline > li {
+  grid-template-columns: var(--axis);
+  column-gap: var(--split);
+}
+/* Pictures beside a text run to the edge of the page. */
+.ws-modern.ws-design-7 .ws-split-image {
+  min-height: min(72svh, 46cqi);
+  margin-left: calc(-1 * var(--gutter));
+}
+.ws-modern.ws-design-7 .ws-image-right .ws-split-image {
+  margin-right: calc(-1 * var(--gutter));
+  margin-left: 0;
+}
+.ws-modern.ws-design-7 :is(.ws-faq-list, .ws-editorial-card) {
+  border-top-width: 1px;
+}
+.ws-modern.ws-design-7 .ws-disclosure-icon {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+}
+.ws-modern.ws-design-7 .ws-disclosure-icon svg {
+  width: 28px;
+  height: 28px;
+}
+/* One person: the picture in the left half, the words from the axis on */
+@container ws-site (min-width: 701px) {
+  .ws-modern.ws-design-7 .ws-team-grid[data-count="1"] > .ws-person {
+    grid-template-columns: var(--axis);
+    column-gap: var(--split);
+  }
+  .ws-modern.ws-design-7 .ws-team-grid[data-count="1"] .ws-person-photo {
+    max-width: 27rem;
+  }
+}
+.ws-modern.ws-design-7 .ws-comparison > article,
+.ws-modern.ws-design-7 .ws-comparison > article + article {
+  padding: 22px 0 0;
+  border-top: 1px solid currentColor;
+  box-shadow: none;
+}
+/* What one can order is the large word, how it is charged stands below it. */
+.ws-modern.ws-design-7 .ws-comparison h3 {
+  font-size: calc(min(var(--t-entry), 3cqi + 1rem) * 0.86 * var(--section-scale, 1));
+  line-height: 1.04;
+}
+.ws-modern.ws-design-7 .ws-comparison .ws-comparison-meta {
+  margin-top: 8px;
+  font-family: var(--font-body);
+  font-size: var(--t-lead);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+/* The people of the team page from the axis on */
+.ws-modern.ws-design-7 .ws-face-row {
+  grid-template-columns: var(--axis);
+  column-gap: var(--split);
+}
+.ws-modern.ws-design-7 form.ws-contact-form :is(input:not([type="checkbox"]), textarea) {
+  background: transparent;
+}
+
+@container ws-site (max-width: 1000px) {
+  .ws-modern.ws-design-7
+    :is(
+      .ws-section-intro,
+      .ws-statement-layout,
+      .ws-faq-layout,
+      .ws-contact-layout,
+      .ws-hours-layout,
+      .ws-map-layout,
+      .ws-split-layout,
+      .ws-split-layout.ws-image-right,
+      .ws-face-row
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-modern.ws-design-7 .ws-richtext {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-modern.ws-design-7 .ws-richtext-header {
+    position: static;
+  }
+  .ws-modern.ws-design-7 :is(.ws-steps li, .ws-timeline > li) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .ws-modern.ws-design-7 .ws-timeline > li {
+    row-gap: 2px;
+  }
+  .ws-modern.ws-design-7 .ws-section .ws-timeline-date {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .ws-modern.ws-design-7 .ws-split-image,
+  .ws-modern.ws-design-7 .ws-image-right .ws-split-image {
+    min-height: 0;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+}

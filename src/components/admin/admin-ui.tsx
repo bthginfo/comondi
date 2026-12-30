@@ -3,6 +3,7 @@
 import { useAdminLanguage } from "./admin-language";
 import { createSessionGate, fetchWithSession, LOGIN_URL } from "@/lib/admin-request";
 import { dialogReturn, dialogStart } from "@/lib/dialog-focus";
+import { dragMeter, sheetDragOutcome, sheetOffset } from "./sheet-gesture";
 import type { AdminLanguage, AdminMessage, AdminTranslator } from "@/lib/admin-i18n/locale";
 import {
   cloneElement,
@@ -15,6 +16,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -33,6 +35,8 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronRight,
+  CircleAlert,
+  CircleCheck,
   CircleHelp,
   Clock3,
   Columns3,
@@ -44,6 +48,7 @@ import {
   FileText,
   GripVertical,
   Image,
+  Info,
   Layers3,
   LayoutDashboard,
   Link,
@@ -68,6 +73,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  TriangleAlert,
   Type,
   Upload,
   Users,
@@ -148,23 +154,58 @@ export function Icon({ name, size = 18 }: { name?: string; size?: number }) {
   return <Component size={size} aria-hidden="true" strokeWidth={1.7} />;
 }
 
+/**
+ * The four voices of a button:
+ *
+ * - `primary` is ink on paper, the main action of a view.
+ * - `live` carries the colour of the website and means one thing: this goes online. At most one per view.
+ * - `default` is a quiet outline, `quiet` is text only.
+ * - `danger` is for what cannot be taken back.
+ *
+ * `busy` keeps the colour and shows a spinner. With `doneLabel` the button itself confirms ("Gespeichert") while
+ * `done` is true (useConfirmed in admin-kit.tsx); both labels share one cell, so it keeps its width.
+ */
 export function Button({
   children,
   variant = "default",
+  size,
   busy,
+  done = false,
+  doneLabel,
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "default" | "primary" | "quiet" | "danger"; busy?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "default" | "primary" | "quiet" | "danger" | "live";
+  size?: "small" | "large";
+  busy?: boolean;
+  done?: boolean;
+  doneLabel?: string;
+}) {
+  const label = (
+    <>
+      {busy && <LoaderCircle size={16} className="cms-spin" aria-hidden="true" />}
+      {children}
+    </>
+  );
   return (
     <button
       type="button"
       {...props}
       disabled={props.disabled || busy}
-      className={`cms-button cms-button--${variant} ${className}`}
+      className={`cms-button cms-button--${variant}${size ? ` cms-button--${size}` : ""} ${className}`}
       aria-busy={busy || undefined}
     >
-      {busy && <LoaderCircle size={16} className="cms-spin" aria-hidden="true" />}
-      {children}
+      {doneLabel === undefined ? (
+        label
+      ) : (
+        <span className="cms-button-states">
+          <span aria-hidden={done || undefined}>{label}</span>
+          <span data-state="done" aria-hidden={!done || undefined}>
+            <Check size={16} aria-hidden="true" />
+            {doneLabel}
+          </span>
+        </span>
+      )}
     </button>
   );
 }
@@ -183,21 +224,26 @@ export function IconButton({ label, children, ...props }: ButtonHTMLAttributes<H
   );
 }
 
-const FieldContext = createContext<{ labelId: string; hintId?: string } | null>(null);
+const FieldContext = createContext<{ labelId: string; hintId?: string; invalid?: boolean } | null>(null);
+/** `error` stands at the field it belongs to, says what to do and marks the input for screen readers. */
 export function Field({
   label,
   hint,
+  error,
   children,
   className = "",
+  help,
 }: {
   label: string;
   hint?: string;
+  error?: string;
   children: ReactNode;
   className?: string;
+  help?: string;
 }) {
   const id = useId();
   const labelId = `${id}-label`;
-  const hintId = hint ? `${id}-hint` : undefined;
+  const hintId = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   const child =
     isValidElement(children) &&
     typeof children.type === "string" &&
@@ -205,16 +251,23 @@ export function Field({
       ? cloneElement(children as ReactElement<InputHTMLAttributes<HTMLInputElement>>, {
           "aria-labelledby": labelId,
           "aria-describedby": hintId,
+          "aria-invalid": error ? true : undefined,
         })
       : children;
   return (
-    <div className={`cms-field ${className}`}>
+    <div className={`cms-field ${className}`} data-help={help}>
       <span id={labelId} className="cms-label">
         {label}
       </span>
-      <FieldContext.Provider value={{ labelId, hintId }}>{child}</FieldContext.Provider>
+      <FieldContext.Provider value={{ labelId, hintId, invalid: Boolean(error) }}>{child}</FieldContext.Provider>
+      {error && (
+        <span id={`${id}-error`} className="cms-field-error" role="alert">
+          <CircleAlert size={14} aria-hidden="true" />
+          {error}
+        </span>
+      )}
       {hint && (
-        <span id={hintId} className="cms-hint">
+        <span id={`${id}-hint`} className="cms-hint">
           {hint}
         </span>
       )}
@@ -227,6 +280,7 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
     <input
       aria-labelledby={props["aria-label"] ? undefined : field?.labelId}
       aria-describedby={field?.hintId}
+      aria-invalid={field?.invalid || undefined}
       {...props}
       className={`cms-input ${props.className || ""}`}
     />
@@ -239,6 +293,7 @@ export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
       rows={3}
       aria-labelledby={props["aria-label"] ? undefined : field?.labelId}
       aria-describedby={field?.hintId}
+      aria-invalid={field?.invalid || undefined}
       {...props}
       className={`cms-input cms-textarea ${props.className || ""}`}
     />
@@ -251,6 +306,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       <select
         aria-labelledby={props["aria-label"] ? undefined : field?.labelId}
         aria-describedby={field?.hintId}
+        aria-invalid={field?.invalid || undefined}
         {...props}
         className={`cms-input cms-select ${props.className || ""}`}
       />
@@ -324,6 +380,63 @@ export function SearchField({
   );
 }
 
+/** On phones a dialog is a sheet at the lower edge: its header follows the finger, and a short flick closes it. */
+function useSheetDrag(sheet: { current: HTMLDialogElement | null }, onClose: () => void, closes: boolean) {
+  const drag = useRef<{ id: number; meter: ReturnType<typeof dragMeter>; dy: number } | null>(null);
+  const settle = (dy: number) => {
+    const element = sheet.current;
+    if (!element) return;
+    element.style.translate = "";
+    if (dy && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      element.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], {
+        duration: 280,
+        easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+      });
+  };
+  return {
+    onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+      if (event.pointerType === "mouse" || !window.matchMedia("(max-width: 600px)").matches) return;
+      if ((event.target as Element).closest("button, a, input, select, textarea")) return;
+      drag.current = { id: event.pointerId, meter: dragMeter(event.clientY, event.timeStamp), dy: 0 };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+      const current = drag.current;
+      if (!current || current.id !== event.pointerId || !sheet.current) return;
+      current.dy = sheetOffset(current.meter.add(event.clientY, event.timeStamp));
+      sheet.current.style.translate = `0 ${current.dy}px`;
+    },
+    onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+      const current = drag.current;
+      drag.current = null;
+      const element = sheet.current;
+      if (!current || !element) return;
+      const velocity = current.meter.velocity(event.timeStamp);
+      if (sheetDragOutcome(current.dy, "medium", velocity, element.offsetHeight) !== "close") {
+        settle(current.dy);
+        return;
+      }
+      if (!closes || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        settle(closes ? 0 : current.dy);
+        onClose();
+        return;
+      }
+      element
+        .animate([{ translate: `0 ${current.dy}px` }, { translate: "0 100%" }], {
+          duration: 200,
+          easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+          fill: "forwards",
+        })
+        .finished.then(onClose, onClose);
+    },
+    onPointerCancel() {
+      const dy = drag.current?.dy ?? 0;
+      drag.current = null;
+      settle(dy);
+    },
+  };
+}
+
 /** `help` names the dialog for the screenshots of the Help guides (`data-help`, see docs/help-guides.md). */
 export function Modal({
   title,
@@ -359,6 +472,7 @@ export function Modal({
   );
   useEffect(() => {
     const dialog = ref.current;
+    const returnTo = opener.current;
     if (dialog && !dialog.open) {
       dialog.showModal();
       // showModal() alone would focus the first control in the markup (see src/lib/dialog-focus.ts).
@@ -370,7 +484,7 @@ export function Modal({
       queueMicrotask(() => {
         // Another dialog may have opened meanwhile and holds the focus.
         if (document.activeElement && document.activeElement !== document.body) return;
-        dialogReturn(opener.current, document.getElementById("cms-main"))?.focus({ preventScroll: true });
+        dialogReturn(returnTo, document.getElementById("cms-main"))?.focus({ preventScroll: true });
       });
     };
   }, []);
@@ -402,6 +516,7 @@ export function Modal({
     editingScroll.current = ref.current?.scrollTop || 0;
     setConfirming(true);
   }
+  const drag = useSheetDrag(ref, () => requestClose(), !busy && !dirty && !confirming);
   return (
     <dialog
       ref={ref}
@@ -410,15 +525,25 @@ export function Modal({
       tabIndex={-1}
       data-help={help}
       onCancel={event => {
+        // React hands the events of a dialog inside this one on to it; each closes only itself.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (confirming) setConfirming(false);
         else requestClose();
+      }}
+      onClose={event => {
+        // Browsers close a dialog on repeated Escape without asking. Only onClose() of the owner ends it: while it is
+        // busy or holds unsaved input it would otherwise stay mounted, but out of sight.
+        if (event.target !== ref.current || ref.current.open) return;
+        ref.current.showModal();
+        ref.current.querySelector<HTMLButtonElement>("[data-keep-editing]")?.focus();
       }}
       onClick={event => {
         if (event.target === event.currentTarget) requestClose();
       }}
       onClickCapture={event => {
-        if (event.target instanceof Element && event.target.closest("[data-dialog-close]")) {
+        const dismiss = event.target instanceof Element ? event.target.closest("[data-dialog-close]") : null;
+        if (dismiss && dismiss.closest("dialog") === ref.current) {
           event.preventDefault();
           event.stopPropagation();
           requestClose();
@@ -426,13 +551,14 @@ export function Modal({
       }}
     >
       <div className="cms-modal-inner">
-        <header className="cms-modal-header">
+        <header className="cms-modal-header" {...drag}>
           <div>
             <h2 id={id}>{title}</h2>
             {description && <p>{description}</p>}
           </div>
           <IconButton
             label={adminText("Schließen")}
+            data-action="close"
             disabled={busy}
             onClick={() => (confirming ? setConfirming(false) : requestClose())}
           >
@@ -486,17 +612,31 @@ export function EmptyState({
 }) {
   return (
     <div className="cms-empty">
-      <Component size={32} strokeWidth={1.3} aria-hidden="true" />
+      <Component size={28} strokeWidth={1.5} aria-hidden="true" />
       <Heading>{title}</Heading>
       {children && <p>{children}</p>}
       {action}
     </div>
   );
 }
-export function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "error" | "success" }) {
+const noticeIcons = { info: Info, error: CircleAlert, success: CircleCheck, warning: TriangleAlert };
+/** A message in place. Plain text gets the sign of its tone, so the colour is never the only hint. */
+export function Notice({
+  children,
+  tone = "info",
+}: {
+  children: ReactNode;
+  tone?: "info" | "error" | "success" | "warning";
+}) {
+  const Sign = typeof children === "string" ? noticeIcons[tone] : null;
   return (
-    <div className={`cms-notice cms-notice--${tone}`} role={tone === "error" ? "alert" : "status"}>
-      {children}
+    <div
+      className={`cms-notice cms-notice--${tone}`}
+      role={tone === "error" ? "alert" : "status"}
+      data-plain={Sign ? "" : undefined}
+    >
+      {Sign && <Sign size={17} aria-hidden="true" />}
+      {Sign ? <span>{children}</span> : children}
     </div>
   );
 }

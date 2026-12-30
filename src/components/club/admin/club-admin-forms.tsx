@@ -1,50 +1,34 @@
 "use client";
 
+import { Archive, ChevronDown, Trash2 } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { clockInput, clockInstant, clubFormat, dayIndex, daysUntil, upperFirst } from "@/lib/club/clock";
+import { dayValue, trainingIdeas, usualTimes, type TrainingIdea } from "@/lib/club/ideas";
+import type { ClubMatch, ClubPerson, ClubTeam, ClubTraining, ClubWorkspace } from "@/lib/club/model";
+import { teamOnWebsite } from "@/lib/club/records";
+import { ClubDialog, useChanged } from "../club-dialog";
+import { MemberShirt, clubTime, useMemberTimeZone } from "../member/member-shared";
 import {
-  Archive,
-  Check,
-  Copy as CopyIcon,
-  Link2,
-  LoaderCircle,
-  Mail,
-  Save,
-  Send,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
-import {
-  CLUB_ROLES,
-  type ClubInvite,
-  type ClubMatch,
-  type ClubPerson,
-  type ClubRole,
-  type ClubTeam,
-  type ClubTraining,
-  type ClubWorkspace,
-} from "@/lib/club/model";
-import {
-  clubDateIso,
   isClubAdmin,
   isClubWide,
-  localDateInput,
   managesTeam,
   matchLabels,
-  roleLabels,
   statusLabels,
   type Copy,
   type EditDialog,
   type Fields,
-  type Invitation,
-  type InviteFields,
+  type Language,
   type SaveResource,
   type Text,
 } from "./club-admin-data";
-import { Action, Field, Notice, Sheet } from "./club-admin-ui";
+import { RoleChoice, TeamChoices } from "./club-admin-invite";
+import { Action, DialogForm, Field, paint, Problem, Segments, Toggle } from "./club-admin-ui";
 import styles from "./club-admin.module.css";
 
-type FormContext = {
+export type FormContext = {
   t: Text;
+  language: Language;
+  now: number;
   busy: boolean;
   problem: Copy | null;
   close: () => void;
@@ -53,18 +37,21 @@ type FormContext = {
 
 type EditorContext = FormContext & { workspace: ClubWorkspace; save: SaveResource };
 
+/** The dialog around every form: title, fields, and one button that says what happens. */
 function Form({
   title,
   intro,
   wide,
   submit,
   label,
-  icon = Save,
   remove,
   archive,
   disabled,
+  head,
+  values,
   children,
   t,
+  language,
   busy,
   problem,
   close,
@@ -73,295 +60,146 @@ function Form({
   title: string;
   intro?: string;
   wide?: boolean;
+  /** Everything that can be typed or chosen here. As soon as it differs, closing asks first. */
+  values: readonly unknown[];
   submit: () => void;
   label?: string;
-  icon?: LucideIcon;
   remove?: () => void;
   archive?: boolean;
   disabled?: boolean;
+  /** Stands above the fields, outside the grid. */
+  head?: ReactNode;
   children: ReactNode;
 }) {
+  const dirty = useChanged(values);
   return (
-    <Sheet title={title} intro={intro} t={t} close={close} busy={busy} wide={wide}>
-      <form
-        className={styles.sheetForm}
-        onSubmit={event => {
-          event.preventDefault();
+    <ClubDialog
+      title={title}
+      intro={intro}
+      language={language}
+      busy={busy}
+      dirty={dirty}
+      help="club-form"
+      size={wide ? "wide" : "normal"}
+      onClose={close}
+    >
+      <DialogForm
+        submit={() => {
           if (!disabled && !busy) submit();
         }}
+        foot={
+          <>
+            {remove && (
+              <Action
+                tone="quiet"
+                className={styles.remove}
+                icon={archive ? Archive : Trash2}
+                onClick={remove}
+                disabled={busy}
+              >
+                {archive ? t("Archivieren", "Archive") : t("Löschen", "Delete")}
+              </Action>
+            )}
+            <Action tone="primary" type="submit" busy={busy} disabled={busy || disabled}>
+              {label ?? t("Speichern", "Save")}
+            </Action>
+          </>
+        }
       >
-        <div className={styles.sheetBody}>
-          <fieldset disabled={busy} className={styles.formGrid}>
-            {children}
-          </fieldset>
-          {problem && (
-            <Notice error message={t(...problem)}>
-              {reload && (
-                <Action onClick={reload} disabled={busy}>
-                  {t("Aktuellen Stand laden", "Reload latest version")}
-                </Action>
-              )}
-            </Notice>
-          )}
-        </div>
-        <footer className={styles.sheetFooter}>
-          {remove && (
-            <Action
-              tone="quiet"
-              className={styles.removeButton}
-              icon={archive ? Archive : Trash2}
-              onClick={remove}
-              disabled={busy}
-            >
-              {archive ? t("Archivieren", "Archive") : t("Löschen", "Delete")}
-            </Action>
-          )}
-          <div>
-            <Action tone="quiet" onClick={close} disabled={busy}>
-              {t("Abbrechen", "Cancel")}
-            </Action>
-            <Action
-              tone="primary"
-              type="submit"
-              icon={busy ? LoaderCircle : icon}
-              disabled={busy || disabled}
-              aria-busy={busy || undefined}
-            >
-              {busy ? t("Speichert …", "Saving …") : (label ?? t("Speichern", "Save"))}
-            </Action>
-          </div>
-        </footer>
-      </form>
-    </Sheet>
+        {head}
+        <fieldset disabled={busy} className={styles.formGrid}>
+          {children}
+        </fieldset>
+        <Problem problem={problem} reload={reload} busy={busy} t={t} />
+      </DialogForm>
+    </ClubDialog>
   );
 }
 
-function TeamChoices({
-  teams,
-  selected,
-  onChange,
-  t,
-}: {
-  teams: ClubTeam[];
-  selected: string[];
-  onChange: (ids: string[]) => void;
-  t: Text;
-}) {
+/** Everything that is rarely needed waits here, open as soon as something is written in it. */
+function More({ open, label, t, children }: { open: boolean; label?: string; t: Text; children: ReactNode }) {
   return (
-    <fieldset className={styles.checkGroup} data-wide>
-      <legend>{t("Teamzugehörigkeit", "Team membership")}</legend>
-      {teams.length ? (
-        teams.map(team => (
-          <label key={team.id} className={styles.choice}>
-            <input
-              type="checkbox"
-              checked={selected.includes(team.id)}
-              disabled={selected.length >= 20 && !selected.includes(team.id)}
-              onChange={event =>
-                onChange(event.target.checked ? [...selected, team.id] : selected.filter(id => id !== team.id))
-              }
-            />
-            <span>{team.name}</span>
-          </label>
-        ))
-      ) : (
-        <p className={styles.muted}>{t("Noch keine Teams angelegt.", "No teams have been created yet.")}</p>
-      )}
-    </fieldset>
+    <details className={styles.moreFields} open={open || undefined} data-wide>
+      <summary>
+        {label ?? t("Mehr angeben", "Add more")}
+        <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
+      </summary>
+      <div className={styles.formGrid}>{children}</div>
+    </details>
   );
 }
 
-function TeamSelect({
+/** One team out of a few shirts, or out of a list as soon as there are many. */
+function TeamPick({
   teams,
   value,
   onChange,
+  everyone,
   t,
-  optional = false,
 }: {
   teams: ClubTeam[];
   value: string;
   onChange: (value: string) => void;
+  /** The whole club may be meant as well. */
+  everyone?: string;
   t: Text;
-  optional?: boolean;
 }) {
-  return (
-    <select value={value} onChange={event => onChange(event.target.value)} required={!optional}>
-      <option value="">{optional ? t("Gesamter Verein", "Whole club") : t("Team auswählen", "Choose a team")}</option>
-      {teams.map(team => (
-        <option value={team.id} key={team.id}>
-          {team.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Toggle({
-  label,
-  detail,
-  checked,
-  onChange,
-}: {
-  label: string;
-  detail?: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className={styles.toggle} data-wide>
-      <span>
-        <strong>{label}</strong>
-        {detail && <small>{detail}</small>}
-      </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={event => onChange(event.target.checked)} />
-    </label>
-  );
-}
-
-export function InviteForm({
-  workspace,
-  invite,
-  previous,
-  initialTeamIds,
-  ...props
-}: FormContext & {
-  workspace: ClubWorkspace;
-  invite: (fields: InviteFields) => void;
-  previous?: ClubInvite;
-  initialTeamIds?: string[];
-}) {
-  const { t } = props;
-  const previousPerson = previous ? workspace.people.find(person => person.id === previous.id) : undefined;
-  const [name, setName] = useState(previous?.name ?? "");
-  const [email, setEmail] = useState(previous?.email ?? "");
-  const [role, setRole] = useState<ClubRole>(previous?.role ?? "member");
-  const [teamIds, setTeamIds] = useState(() =>
-    (initialTeamIds ?? previousPerson?.teamIds ?? []).filter(id => workspace.teams.some(team => team.id === id)),
-  );
-  const [deliver, setDeliver] = useState(false);
-  return (
-    <Form
-      {...props}
-      title={previous ? t("Einladung erneuern", "Renew invitation") : t("Person einladen", "Invite someone")}
-      label={deliver ? t("Einladung senden", "Send invitation") : t("Einladungslink erstellen", "Create invite link")}
-      icon={deliver ? Send : Link2}
-      submit={() => invite({ name: name.trim(), email: email.trim(), role, teamIds, deliver })}
-    >
-      <Field label={t("Name", "Name")}>
-        <input
-          value={name}
-          onChange={event => setName(event.target.value)}
-          required
-          maxLength={120}
-          autoFocus
-          autoComplete="off"
-        />
-      </Field>
-      <Field label={t("E-Mail", "Email")}>
-        <input
-          value={email}
-          onChange={event => setEmail(event.target.value)}
-          type="email"
-          required
-          maxLength={254}
-          autoComplete="off"
-          readOnly={Boolean(previous)}
-        />
-      </Field>
-      <Field label={t("Rolle", "Role")} wide>
-        <select value={role} onChange={event => setRole(event.target.value as ClubRole)}>
-          {CLUB_ROLES.map(option => (
-            <option key={option} value={option}>
-              {t(...roleLabels[option])}
+  if (!everyone && teams.length === 1) return null;
+  if (teams.length > 6)
+    return (
+      <Field label={everyone ? t("Für wen", "For whom") : t("Team", "Team")} wide>
+        <select value={value} onChange={event => onChange(event.target.value)} required={!everyone}>
+          <option value="">{everyone ?? t("Team auswählen", "Choose a team")}</option>
+          {teams.map(team => (
+            <option value={team.id} key={team.id}>
+              {team.name}
             </option>
           ))}
         </select>
       </Field>
-      <TeamChoices teams={workspace.teams} selected={teamIds} onChange={setTeamIds} t={t} />
-      {workspace.mailAvailable ? (
-        <Toggle
-          label={t("Per E-Mail senden", "Send by email")}
-          detail={t("Du erhältst zusätzlich einen Link zum Kopieren.", "You’ll also get a link to copy.")}
-          checked={deliver}
-          onChange={setDeliver}
-        />
-      ) : (
-        <p className={styles.formNote} data-wide>
-          <Mail size={16} aria-hidden="true" />
-          {t(
-            "Der Link steht nach dem Erstellen zum Kopieren bereit.",
-            "The invite link will be ready to copy after you create it.",
-          )}
-        </p>
-      )}
-    </Form>
+    );
+  return (
+    <fieldset className={styles.choices} data-wide>
+      <legend>{everyone ? t("Für wen", "For whom") : t("Team", "Team")}</legend>
+      <div>
+        {everyone && (
+          <label className={styles.teamChoice} data-chosen={!value || undefined}>
+            <input
+              type="radio"
+              name="club-team"
+              className="club-member-sr"
+              checked={!value}
+              onChange={() => onChange("")}
+            />
+            <span>{everyone}</span>
+          </label>
+        )}
+        {teams.map(team => (
+          <label
+            key={team.id}
+            className={styles.teamChoice}
+            data-chosen={team.id === value || undefined}
+            {...paint(team)}
+          >
+            <input
+              type="radio"
+              name="club-team"
+              className="club-member-sr"
+              required={!everyone}
+              checked={team.id === value}
+              onChange={() => onChange(team.id)}
+            />
+            <MemberShirt />
+            <span>{team.shortName || team.name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
-export function InviteResult({ result, close, t }: { result: Invitation; close: () => void; t: Text }) {
-  const [copied, setCopied] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const link = new URL(result.link, window.location.origin).href;
-  const state = {
-    sent: t("Die Einladung wurde per E-Mail gesendet.", "The invitation was sent by email."),
-    link: t("Teile den Link mit der eingeladenen Person.", "Share the link with the invitee."),
-    unavailable: t(
-      "Der E-Mail-Versand ist momentan nicht verfügbar. Teile stattdessen den Link.",
-      "Email delivery is unavailable. Share the link directly.",
-    ),
-    failed: t(
-      "Die E-Mail konnte nicht gesendet werden. Der Link ist bereit.",
-      "The email could not be sent. The link is ready to share.",
-    ),
-  };
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      input.current?.focus();
-      input.current?.select();
-    }
-  }
-  return (
-    <Sheet title={t("Einladung erstellt", "Invitation created")} intro={result.invite.email} t={t} close={close}>
-      <div className={styles.sheetBody}>
-        <Notice
-          message={state[result.delivery]}
-          error={result.delivery === "failed" || result.delivery === "unavailable"}
-        />
-        <div className={styles.copyRow}>
-          <Field label={t("Einladungslink", "Invitation link")}>
-            <input
-              ref={input}
-              value={link}
-              readOnly
-              type="url"
-              spellCheck={false}
-              onFocus={event => event.currentTarget.select()}
-            />
-          </Field>
-          <Action icon={copied ? Check : CopyIcon} onClick={copy}>
-            {copied ? t("Kopiert", "Copied") : t("Kopieren", "Copy")}
-          </Action>
-        </div>
-        <p className={styles.muted}>
-          {t(
-            "Der Link lässt sich einmal verwenden. Kopiere ihn vor dem Schließen.",
-            "The link works once. Copy it before closing.",
-          )}
-        </p>
-      </div>
-      <footer className={styles.sheetFooter}>
-        <div>
-          <Action tone="primary" onClick={close}>
-            {t("Fertig", "Done")}
-          </Action>
-        </div>
-      </footer>
-    </Sheet>
-  );
-}
+const useManagedTeams = ({ workspace }: Pick<EditorContext, "workspace">) =>
+  workspace.teams.filter(team => managesTeam(workspace.actor, team.id));
 
 function PersonForm({ item, workspace, save, ...props }: EditorContext & { item: ClubPerson }) {
   const { t } = props;
@@ -378,8 +216,9 @@ function PersonForm({ item, workspace, save, ...props }: EditorContext & { item:
   return (
     <Form
       {...props}
-      title={t("Person bearbeiten", "Edit person")}
+      title={item.name}
       intro={item.email}
+      values={[name, position, jersey, bio, [...teamIds].sort(), role, status]}
       submit={() =>
         save(
           "people",
@@ -400,12 +239,12 @@ function PersonForm({ item, workspace, save, ...props }: EditorContext & { item:
       }
     >
       <Field label={t("Name", "Name")} wide>
-        <input value={name} onChange={event => setName(event.target.value)} required maxLength={120} autoFocus />
+        <input value={name} onChange={event => setName(event.target.value)} required maxLength={120} />
       </Field>
       <Field label={t("Position", "Position")}>
         <input value={position} onChange={event => setPosition(event.target.value)} maxLength={240} />
       </Field>
-      <Field label={t("Trikotnummer", "Jersey number")}>
+      <Field label={t("Trikotnummer", "Shirt number")}>
         <input
           value={jersey}
           onChange={event => setJersey(event.target.value)}
@@ -416,33 +255,46 @@ function PersonForm({ item, workspace, save, ...props }: EditorContext & { item:
           inputMode="numeric"
         />
       </Field>
-      <Field label={t("Kurzprofil", "Bio")} wide>
-        <textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={800} rows={3} />
-      </Field>
       {canSetTeams && <TeamChoices teams={workspace.teams} selected={teamIds} onChange={setTeamIds} t={t} />}
-      {canSetRole && (
-        <>
-          <Field label={t("Rolle", "Role")}>
-            <select value={role} onChange={event => setRole(event.target.value as ClubRole)}>
-              {CLUB_ROLES.map(option => (
-                <option key={option} value={option}>
-                  {t(...roleLabels[option])}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t("Kontostatus", "Account status")}>
+      {canSetRole && <RoleChoice value={role} onChange={setRole} t={t} />}
+      <More open={Boolean(item.bio) || status !== "active"} t={t}>
+        <Field label={t("Kurz über die Person", "A few words about them")} wide>
+          <textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={800} rows={3} />
+        </Field>
+        {canSetRole && (
+          <Field
+            label={t("Zugang", "Access")}
+            hint={t(
+              "Deaktiviert heißt: Anmelden geht nicht mehr, das Profil bleibt.",
+              "Disabled means: no more signing in, the profile stays.",
+            )}
+            wide
+          >
             <select value={status} onChange={event => setStatus(event.target.value as ClubPerson["status"])}>
               {item.status === "invited" && <option value="invited">{t(...statusLabels.invited)}</option>}
               <option value="active">{t(...statusLabels.active)}</option>
               <option value="disabled">{t(...statusLabels.disabled)}</option>
             </select>
           </Field>
-        </>
-      )}
+        )}
+      </More>
     </Form>
   );
 }
+
+/** Shirt colours that differ clearly from each other; any other colour is one tap away. */
+const SHIRTS = [
+  "#14573a",
+  "#2f8f4e",
+  "#0c4a80",
+  "#3d8fd1",
+  "#5a3286",
+  "#b3203a",
+  "#e2572b",
+  "#f2c230",
+  "#f4f4f1",
+  "#1d1f21",
+];
 
 function TeamForm({
   item,
@@ -455,7 +307,9 @@ function TeamForm({
   const [name, setName] = useState(item?.name ?? "");
   const [shortName, setShortName] = useState(item?.shortName ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
-  const [color, setColor] = useState(item?.color ?? "#2c5143");
+  const [color, setColor] = useState(
+    () => item?.color ?? SHIRTS.find(shirt => !workspace.teams.some(team => team.color === shirt)) ?? SHIRTS[0],
+  );
   const [category, setCategory] = useState(item?.category ?? "");
   const [competition, setCompetition] = useState(item?.competition ?? "");
   const [season, setSeason] = useState(item?.season ?? "");
@@ -470,9 +324,39 @@ function TeamForm({
   return (
     <Form
       {...props}
-      title={item ? t("Team bearbeiten", "Edit team") : t("Team anlegen", "Add team")}
+      title={item ? item.name : t("Ein neues Team", "A new team")}
+      label={item ? undefined : t("Team anlegen", "Add the team")}
+      values={[name, shortName, description, color, category, competition, season, homeVenue, [...managerIds].sort()]}
       remove={remove}
       archive
+      head={
+        <div className={styles.shirtHead} {...paint({ color })}>
+          <MemberShirt text={shortName.trim() || name} />
+          <div role="radiogroup" aria-label={t("Trikotfarbe", "Shirt colour")}>
+            {SHIRTS.map(shirt => (
+              <button
+                key={shirt}
+                type="button"
+                role="radio"
+                aria-checked={shirt === color.toLowerCase()}
+                aria-label={shirt}
+                style={{ "--swatch": shirt } as CSSProperties}
+                disabled={props.busy}
+                onClick={() => setColor(shirt)}
+              />
+            ))}
+            <label data-own={!SHIRTS.includes(color.toLowerCase()) || undefined}>
+              <span className="club-member-sr">{t("Eigene Farbe", "Another colour")}</span>
+              <input
+                type="color"
+                value={color}
+                disabled={props.busy}
+                onChange={event => setColor(event.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+      }
       submit={() =>
         save(
           "teams",
@@ -491,108 +375,176 @@ function TeamForm({
         )
       }
     >
-      <Field label={t("Teamname", "Team name")}>
-        <input value={name} onChange={event => setName(event.target.value)} required maxLength={120} autoFocus />
-      </Field>
-      <Field label={t("Kurzname", "Short name")}>
-        <input value={shortName} onChange={event => setShortName(event.target.value)} maxLength={35} />
-      </Field>
-      <Field label={t("Beschreibung", "Description")} wide>
-        <textarea
-          value={description}
-          onChange={event => setDescription(event.target.value)}
-          maxLength={6000}
-          rows={4}
+      <Field label={t("Name", "Name")}>
+        <input
+          value={name}
+          onChange={event => setName(event.target.value)}
+          required
+          maxLength={120}
+          autoFocus={!item}
+          placeholder={t("Erste Mannschaft", "First team")}
         />
       </Field>
-      <Field label={t("Kategorie", "Category")}>
-        <input value={category} onChange={event => setCategory(event.target.value)} maxLength={100} />
+      <Field label={t("Kurz, fürs Trikot", "Short, for the shirt")}>
+        <input
+          value={shortName}
+          onChange={event => setShortName(event.target.value)}
+          maxLength={35}
+          placeholder={t("Erste", "First")}
+        />
       </Field>
-      <Field label={t("Wettbewerb", "Competition")}>
-        <input value={competition} onChange={event => setCompetition(event.target.value)} maxLength={140} />
-      </Field>
-      <Field label={t("Saison", "Season")}>
-        <input value={season} onChange={event => setSeason(event.target.value)} maxLength={80} />
-      </Field>
-      <Field label={t("Heimspielstätte", "Home venue")}>
-        <input value={homeVenue} onChange={event => setHomeVenue(event.target.value)} maxLength={240} />
-      </Field>
-      <Field label={t("Teamfarbe", "Team colour")}>
-        <span className={styles.colour}>
-          <input type="color" value={color} onChange={event => setColor(event.target.value)} />
-          {color.toUpperCase()}
-        </span>
-      </Field>
-      {canSetLeads && (
-        <fieldset className={styles.checkGroup} data-wide>
-          <legend>
-            {t("Verantwortliche Coaches", "Lead coaches")}
-            {eligible.length > 0 && <small> {managerIds.length}/20</small>}
-          </legend>
-          {eligible.length ? (
-            eligible.map(person => (
-              <label key={person.id} className={styles.choice}>
-                <input
-                  type="checkbox"
-                  checked={managerIds.includes(person.id)}
-                  disabled={managerIds.length >= 20 && !managerIds.includes(person.id)}
-                  onChange={event => {
-                    const checked = event.target.checked;
-                    setManagerIds(ids => (checked ? [...ids, person.id] : ids.filter(id => id !== person.id)));
-                  }}
-                />
-                <span>{person.name}</span>
-              </label>
-            ))
-          ) : (
-            <p className={styles.muted}>
-              {t(
-                "Aktive Coaches und Administratoren erscheinen hier.",
-                "Active coaches and administrators appear here.",
-              )}
-            </p>
-          )}
+      {canSetLeads && eligible.length > 0 && (
+        <fieldset className={styles.choices} data-wide>
+          <legend>{t("Trainer", "Coaches")}</legend>
+          <div>
+            {eligible.map(person => {
+              const chosen = managerIds.includes(person.id);
+              return (
+                <label key={person.id} className={styles.teamChoice} data-chosen={chosen || undefined}>
+                  <input
+                    type="checkbox"
+                    className="club-member-sr"
+                    checked={chosen}
+                    disabled={managerIds.length >= 20 && !chosen}
+                    onChange={() =>
+                      setManagerIds(ids => (chosen ? ids.filter(id => id !== person.id) : [...ids, person.id]))
+                    }
+                  />
+                  <span>{person.name}</span>
+                </label>
+              );
+            })}
+          </div>
         </fieldset>
       )}
+      <Field
+        label={t("Heimplatz", "Home ground")}
+        hint={t("Steht dann bei neuen Terminen schon drin.", "Filled in for you in new entries.")}
+        wide
+      >
+        <input value={homeVenue} onChange={event => setHomeVenue(event.target.value)} maxLength={240} />
+      </Field>
+      <More open={Boolean(category || competition || season || description)} t={t}>
+        <Field label={t("Altersklasse", "Age group")}>
+          <input value={category} onChange={event => setCategory(event.target.value)} maxLength={100} />
+        </Field>
+        <Field label={t("Liga oder Wettbewerb", "League or competition")}>
+          <input value={competition} onChange={event => setCompetition(event.target.value)} maxLength={140} />
+        </Field>
+        <Field label={t("Saison", "Season")}>
+          <input value={season} onChange={event => setSeason(event.target.value)} maxLength={80} />
+        </Field>
+        <Field label={t("Über das Team", "About the team")} wide>
+          <textarea
+            value={description}
+            onChange={event => setDescription(event.target.value)}
+            maxLength={6000}
+            rows={4}
+          />
+        </Field>
+      </More>
     </Form>
   );
 }
 
+type EntryKind = "trainings" | "matches";
+/** Training or match: the same dialog as long as nobody has decided. */
+function KindSwitch({ kind, onChange, t }: { kind: EntryKind; onChange: (kind: EntryKind) => void; t: Text }) {
+  return (
+    <Segments
+      label={t("Was steht an?", "What is it?")}
+      value={kind}
+      options={[
+        { value: "trainings", label: t("Training", "Training") },
+        { value: "matches", label: t("Spiel", "Match") },
+      ]}
+      onChange={onChange}
+    />
+  );
+}
+
+const plusMinutes = (time: string, minutes: number) => {
+  const [hour, minute] = time.split(":").map(Number);
+  const total = (hour * 60 + minute + minutes) % 1440;
+  return [Math.floor(total / 60), total % 60].map(value => String(value).padStart(2, "0")).join(":");
+};
+
 function TrainingForm({
   item,
-  initialTeamId,
+  teamId: chosenTeam,
+  day: chosenDay,
+  onKind,
   workspace,
   save,
   remove,
   ...props
 }: EditorContext & {
   item?: ClubTraining;
-  initialTeamId?: string;
+  teamId?: string;
+  day?: number;
+  onKind?: (kind: EntryKind) => void;
   remove?: () => void;
 }) {
-  const { t } = props;
-  const teams = workspace.teams.filter(team => managesTeam(workspace.actor, team.id));
-  const defaultTeam = teams.find(team => team.id === initialTeamId) ?? (teams.length === 1 ? teams[0] : undefined);
-  const [teamId, setTeam] = useState(item?.teamId ?? defaultTeam?.id ?? "");
-  const [title, setTitle] = useState(item?.title ?? "");
-  const [start, setStart] = useState(localDateInput(item?.startsAt));
-  const [end, setEnd] = useState(localDateInput(item?.endsAt));
-  const [endEdited, setEndEdited] = useState(Boolean(item));
-  const [location, setLocation] = useState(item?.location ?? defaultTeam?.homeVenue ?? "");
+  const { t, language, now } = props;
+  const zone = useMemberTimeZone();
+  const teams = useManagedTeams({ workspace });
+  const first = teams.find(team => team.id === chosenTeam) ?? (teams.length === 1 ? teams[0] : undefined);
+  const start = clockInput(item?.startsAt, zone);
+  const end = clockInput(item?.endsAt, zone);
+  const usual = first && !item ? usualTimes(workspace.trainings, first.id, zone) : undefined;
+  const [teamId, setTeamId] = useState(item?.teamId ?? first?.id ?? "");
+  const [title, setTitle] = useState(item?.title ?? "Training");
+  const [day, setDay] = useState(start.slice(0, 10) || (chosenDay ? dayValue(chosenDay) : ""));
+  const [from, setFrom] = useState(start.slice(11) || (chosenDay && usual ? usual.from : ""));
+  const [to, setTo] = useState(end.slice(11) || (chosenDay && usual ? usual.to : ""));
+  const [timed, setTimed] = useState(Boolean(item || to));
+  const [lastDay, setLastDay] = useState(() => {
+    const until = end.slice(0, 10);
+    const nextDay = item ? dayValue(dayIndex(item.startsAt, zone) + 1) : "";
+    return until && until !== start.slice(0, 10) && !(until === nextDay && end.slice(11) <= start.slice(11))
+      ? until
+      : "";
+  });
+  const [location, setLocation] = useState(item?.location ?? usual?.location ?? first?.homeVenue ?? "");
   const [details, setDetails] = useState(item?.details ?? "");
   const [equipment, setEquipment] = useState(item?.equipment ?? "");
-  const [dateProblem, setDateProblem] = useState<Copy | null>(null);
+  const [wrong, setWrong] = useState<Copy | null>(null);
+  const ideas = item ? [] : trainingIdeas(workspace.trainings, teamId, now, zone);
+
+  function chooseTeam(id: string) {
+    setTeamId(id);
+    const venue = teams.find(team => team.id === id)?.homeVenue ?? "";
+    const before = teams.find(team => team.id === teamId)?.homeVenue ?? "";
+    const habits = usualTimes(workspace.trainings, id, zone);
+    // What somebody has typed stays; what was filled in for the other team goes.
+    if (!location || location === before) setLocation(habits?.location ?? venue);
+    if (day && !from && habits) {
+      setFrom(habits.from);
+      setTo(habits.to);
+    }
+  }
+  function take(idea: TrainingIdea) {
+    const [begins, ends] = [clockInput(idea.startsAt, zone), clockInput(idea.endsAt, zone)];
+    setTitle(idea.title);
+    setDay(begins.slice(0, 10));
+    setFrom(begins.slice(11));
+    setTo(ends.slice(11));
+    setTimed(true);
+    setLastDay("");
+    setLocation(idea.location);
+    setWrong(null);
+  }
   function submit() {
-    const startsAt = clubDateIso(start, item?.startsAt);
-    const endsAt = clubDateIso(end, item?.endsAt);
+    // Untouched times keep the very moment they were saved with.
+    const startsAt = item && day + "T" + from === start ? item.startsAt : clockInstant(day + "T" + from, zone);
+    const over = to <= from;
+    const until = lastDay || (over && startsAt ? dayValue(dayIndex(startsAt, zone) + 1) : day);
+    const endsAt = item && until + "T" + to === end ? item.endsAt : clockInstant(until + "T" + to, zone);
     if (!startsAt || !endsAt || Date.parse(endsAt) <= Date.parse(startsAt)) {
-      setDateProblem([
-        "Wähle eine gültige Anfangszeit und ein späteres Ende.",
-        "Choose a valid start time and a later end time.",
-      ]);
+      setWrong(["Beginn und Ende passen nicht zusammen.", "Start and end don’t fit together."]);
       return;
     }
-    setDateProblem(null);
+    setWrong(null);
     save(
       "trainings",
       {
@@ -610,92 +562,144 @@ function TrainingForm({
   return (
     <Form
       {...props}
-      problem={dateProblem ?? props.problem}
-      title={item ? t("Training bearbeiten", "Edit training") : t("Training anlegen", "Add training")}
+      problem={wrong ?? props.problem}
+      title={item ? t("Training ändern", "Edit the training") : t("Was steht an?", "What’s on?")}
+      label={item ? undefined : t("Training eintragen", "Add the training")}
+      values={[teamId, title, day, from, to, lastDay, location, details, equipment]}
       remove={remove}
       submit={submit}
       disabled={!teams.length}
+      head={onKind && <KindSwitch kind="trainings" onChange={onKind} t={t} />}
     >
-      <Field label={t("Titel", "Title")}>
-        <input value={title} onChange={event => setTitle(event.target.value)} required maxLength={120} autoFocus />
-      </Field>
-      <Field label={t("Team", "Team")}>
-        <TeamSelect teams={teams} value={teamId} onChange={setTeam} t={t} />
-      </Field>
-      <Field label={t("Beginn", "Starts")} hint={t("Ortszeit dieses Geräts", "Local time on this device")}>
+      <TeamPick teams={teams} value={teamId} onChange={chooseTeam} t={t} />
+      {ideas.length > 0 && (
+        <div className={styles.ideas} data-wide>
+          <span>{t("Wie sonst auch", "As usual")}</span>
+          <div>
+            {ideas.map(idea => (
+              <button key={idea.startsAt} type="button" onClick={() => take(idea)}>
+                <strong>
+                  {upperFirst(
+                    clubFormat(
+                      idea.startsAt,
+                      language,
+                      daysUntil(idea.startsAt, now, zone) < 7
+                        ? { weekday: "long" }
+                        : { weekday: "short", day: "numeric", month: "numeric" },
+                      zone,
+                    ),
+                  )}
+                </strong>
+                <span>
+                  {clubTime(idea.startsAt, language, zone)} {t("bis", "to")} {clubTime(idea.endsAt, language, zone)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <Field label={t("Tag", "Day")} wide>
         <input
-          type="datetime-local"
-          value={start}
+          type="date"
+          value={day}
           onChange={event => {
-            const value = event.target.value;
-            setStart(value);
-            setDateProblem(null);
-            const iso = clubDateIso(value);
-            if (!endEdited && iso) setEnd(localDateInput(new Date(Date.parse(iso) + 90 * 60_000).toISOString()));
+            setDay(event.target.value);
+            setWrong(null);
           }}
           required
         />
       </Field>
-      <Field label={t("Ende", "Ends")}>
+      <Field label={t("Von", "From")}>
         <input
-          type="datetime-local"
-          value={end}
+          type="time"
+          value={from}
           onChange={event => {
-            setEnd(event.target.value);
-            setEndEdited(Boolean(event.target.value));
-            setDateProblem(null);
+            const { value } = event.target;
+            setFrom(value);
+            setWrong(null);
+            if (!timed && value) setTo(plusMinutes(value, 90));
           }}
           required
         />
       </Field>
-      <Field label={t("Ort", "Location")}>
+      <Field label={t("Bis", "To")}>
+        <input
+          type="time"
+          value={to}
+          onChange={event => {
+            setTo(event.target.value);
+            setTimed(Boolean(event.target.value));
+            setWrong(null);
+          }}
+          required
+        />
+      </Field>
+      <Field label={t("Wo", "Where")} wide>
         <input value={location} onChange={event => setLocation(event.target.value)} maxLength={240} />
       </Field>
-      <Field label={t("Ausrüstung", "Equipment")}>
-        <input value={equipment} onChange={event => setEquipment(event.target.value)} maxLength={240} />
-      </Field>
-      <Field label={t("Details", "Details")} wide>
-        <textarea value={details} onChange={event => setDetails(event.target.value)} maxLength={6000} rows={4} />
-      </Field>
+      <More open={Boolean(details || equipment || lastDay || (item && item.title !== "Training"))} t={t}>
+        <Field label={t("Titel", "Title")} wide>
+          <input value={title} onChange={event => setTitle(event.target.value)} required maxLength={120} />
+        </Field>
+        <Field label={t("Ablauf und Hinweise", "Plan and notes")} wide>
+          <textarea value={details} onChange={event => setDetails(event.target.value)} maxLength={6000} rows={3} />
+        </Field>
+        <Field label={t("Mitbringen", "To bring")}>
+          <input value={equipment} onChange={event => setEquipment(event.target.value)} maxLength={240} />
+        </Field>
+        <Field label={t("Letzter Tag, falls mehrere", "Last day, if several")}>
+          <input type="date" value={lastDay} min={day} onChange={event => setLastDay(event.target.value)} />
+        </Field>
+      </More>
     </Form>
   );
 }
 
 function MatchForm({
   item,
-  initialTeamId,
-  finish,
+  startAtNotes = false,
+  teamId: chosenTeam,
+  day: chosenDay,
+  onKind,
   workspace,
   save,
   remove,
   ...props
 }: EditorContext & {
   item?: ClubMatch;
-  initialTeamId?: string;
-  finish?: boolean;
+  startAtNotes?: boolean;
+  teamId?: string;
+  day?: number;
+  onKind?: (kind: EntryKind) => void;
   remove?: () => void;
 }) {
   const { t } = props;
-  const teams = workspace.teams.filter(team => managesTeam(workspace.actor, team.id));
-  const defaultTeam = teams.find(team => team.id === initialTeamId) ?? (teams.length === 1 ? teams[0] : undefined);
-  const [teamId, setTeam] = useState(item?.teamId ?? defaultTeam?.id ?? "");
+  const zone = useMemberTimeZone();
+  const teams = useManagedTeams({ workspace });
+  const first = teams.find(team => team.id === chosenTeam) ?? (teams.length === 1 ? teams[0] : undefined);
+  const start = clockInput(item?.startsAt, zone);
+  const [teamId, setTeamId] = useState(item?.teamId ?? first?.id ?? "");
   const [opponent, setOpponent] = useState(item?.opponent ?? "");
-  const [start, setStart] = useState(localDateInput(item?.startsAt));
-  const [venue, setVenue] = useState(item?.venue ?? defaultTeam?.homeVenue ?? "");
+  const [day, setDay] = useState(start.slice(0, 10) || (chosenDay ? dayValue(chosenDay) : ""));
+  const [time, setTime] = useState(start.slice(11));
+  const [venue, setVenue] = useState(item?.venue ?? first?.homeVenue ?? "");
   const [home, setHome] = useState(item?.home ?? true);
-  const [status, setStatus] = useState<ClubMatch["status"]>(finish ? "final" : (item?.status ?? "scheduled"));
+  const [status, setStatus] = useState<ClubMatch["status"]>(item?.status ?? "scheduled");
   const [ourScore, setOurScore] = useState(item?.ourScore == null ? "" : String(item.ourScore));
   const [theirScore, setTheirScore] = useState(item?.theirScore == null ? "" : String(item.theirScore));
-  const [published, setPublished] = useState(item?.public ?? false);
+  const [chosenPublic, setChosenPublic] = useState(item?.public);
+  const onWebsite = chosenPublic ?? teamOnWebsite(workspace, teamId);
   const [notes, setNotes] = useState(item?.notes ?? "");
-  const [dateProblem, setDateProblem] = useState<Copy | null>(null);
+  const [wrong, setWrong] = useState<Copy | null>(null);
+  const ground = (id: string) => teams.find(team => team.id === id)?.homeVenue ?? "";
+
   function submit() {
-    const startsAt = clubDateIso(start, item?.startsAt);
+    const startsAt = item && day + "T" + time === start ? item.startsAt : clockInstant(day + "T" + time, zone);
     if (!startsAt) {
-      setDateProblem(["Wähle eine gültige Anstoßzeit.", "Choose a valid kick-off time."]);
+      setWrong(["Diese Uhrzeit gibt es an dem Tag nicht.", "This time doesn’t exist on that day."]);
       return;
     }
-    setDateProblem(null);
+    setWrong(null);
     save(
       "matches",
       {
@@ -705,7 +709,7 @@ function MatchForm({
         venue: venue.trim(),
         home,
         status,
-        public: published,
+        public: onWebsite,
         notes: notes.trim(),
         ourScore: status === "final" ? Number(ourScore) : null,
         theirScore: status === "final" ? Number(theirScore) : null,
@@ -713,99 +717,133 @@ function MatchForm({
       item,
     );
   }
+  const scores = [
+    {
+      key: "own",
+      label: teams.find(team => team.id === teamId)?.shortName || t("Wir", "Us"),
+      value: ourScore,
+      set: setOurScore,
+    },
+    { key: "other", label: opponent || t("Gegner", "Opponent"), value: theirScore, set: setTheirScore },
+  ];
   return (
     <Form
       {...props}
-      problem={dateProblem ?? props.problem}
-      title={
-        finish
-          ? t("Ergebnis erfassen", "Record result")
-          : item
-            ? t("Spiel bearbeiten", "Edit fixture")
-            : t("Spiel anlegen", "Add fixture")
-      }
+      problem={wrong ?? props.problem}
+      title={item ? t("Spiel ändern", "Edit the match") : t("Was steht an?", "What’s on?")}
+      label={item ? undefined : t("Spiel eintragen", "Add the match")}
+      values={[teamId, opponent, day, time, venue, home, status, ourScore, theirScore, onWebsite, notes]}
       remove={remove}
       submit={submit}
       disabled={!teams.length}
+      head={onKind && <KindSwitch kind="matches" onChange={onKind} t={t} />}
     >
-      <Field label={t("Gegner", "Opponent")}>
+      <TeamPick
+        teams={teams}
+        value={teamId}
+        onChange={id => {
+          if (home && (!venue || venue === ground(teamId))) setVenue(ground(id));
+          // "On" was said for the other team. "Off" stays off for every team.
+          if (chosenPublic) setChosenPublic(undefined);
+          setTeamId(id);
+        }}
+        t={t}
+      />
+      <Field label={t("Gegen", "Against")} wide>
         <input
           value={opponent}
           onChange={event => setOpponent(event.target.value)}
           required
           maxLength={120}
-          autoFocus={!finish}
+          autoFocus={!item && Boolean(teamId)}
         />
       </Field>
-      <Field label={t("Team", "Team")}>
-        <TeamSelect teams={teams} value={teamId} onChange={setTeam} t={t} />
-      </Field>
-      <Field label={t("Spielbeginn", "Starts")} hint={t("Ortszeit dieses Geräts", "Local time on this device")}>
+      <div data-wide>
+        <Segments
+          label={t("Heim oder auswärts", "Home or away")}
+          value={home ? "home" : "away"}
+          options={[
+            { value: "home", label: t("Heimspiel", "Home") },
+            { value: "away", label: t("Auswärts", "Away") },
+          ]}
+          onChange={value => {
+            const here = value === "home";
+            setHome(here);
+            if (!here && venue === ground(teamId)) setVenue("");
+            if (here && !venue) setVenue(ground(teamId));
+          }}
+        />
+      </div>
+      <Field label={t("Tag", "Day")}>
         <input
-          type="datetime-local"
-          value={start}
+          type="date"
+          value={day}
           onChange={event => {
-            setStart(event.target.value);
-            setDateProblem(null);
+            setDay(event.target.value);
+            setWrong(null);
           }}
           required
         />
       </Field>
-      <Field label={t("Spielort", "Venue")}>
+      <Field label={t("Beginn", "Kick-off")}>
+        <input
+          type="time"
+          value={time}
+          onChange={event => {
+            setTime(event.target.value);
+            setWrong(null);
+          }}
+          required
+        />
+      </Field>
+      <Field label={t("Wo", "Where")} wide>
         <input value={venue} onChange={event => setVenue(event.target.value)} maxLength={240} />
       </Field>
-      <Field label={t("Heim oder auswärts", "Home or away")}>
-        <select value={home ? "home" : "away"} onChange={event => setHome(event.target.value === "home")}>
-          <option value="home">{t("Heimspiel", "Home")}</option>
-          <option value="away">{t("Auswärtsspiel", "Away")}</option>
-        </select>
-      </Field>
-      <Field label={t("Spielstatus", "Fixture status")}>
-        <select value={status} onChange={event => setStatus(event.target.value as ClubMatch["status"])}>
-          {(["scheduled", "final", "cancelled"] as const).map(value => (
-            <option key={value} value={value}>
-              {t(...matchLabels[value])}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {status === "final" && (
-        <>
-          <Field label={t("Unsere Punkte", "Our score")}>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={999}
-              step={1}
-              required
-              value={ourScore}
-              autoFocus={finish}
-              onChange={event => setOurScore(event.target.value)}
-            />
-          </Field>
-          <Field label={t("Punkte des Gegners", "Opponent score")}>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={999}
-              step={1}
-              required
-              value={theirScore}
-              onChange={event => setTheirScore(event.target.value)}
-            />
-          </Field>
-        </>
+      {item && (
+        <div data-wide>
+          <Segments
+            label={t("Stand des Spiels", "State of the match")}
+            value={status}
+            options={(["scheduled", "final", "cancelled"] as const).map(value => ({
+              value,
+              label: t(...matchLabels[value]),
+            }))}
+            onChange={setStatus}
+          />
+        </div>
       )}
-      <Field label={t("Notizen", "Notes")} wide>
-        <textarea value={notes} onChange={event => setNotes(event.target.value)} maxLength={6000} rows={3} />
-      </Field>
+      {status === "final" &&
+        (home ? scores : [...scores].reverse()).map(({ key, label, value, set }) => (
+          <Field key={key} label={label}>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={999}
+              step={1}
+              required
+              value={value}
+              onChange={event => set(event.target.value)}
+            />
+          </Field>
+        ))}
       <Toggle
-        label={t("Auf der Website anzeigen", "Show on the public website")}
-        checked={published}
-        onChange={setPublished}
+        label={t("Auf der Website zeigen", "Show on the website")}
+        detail={t("Termin und Ergebnis, ohne Hinweise.", "Date and result, without the notes.")}
+        checked={onWebsite}
+        onChange={setChosenPublic}
       />
+      <More open={startAtNotes || Boolean(notes)} label={t("Hinweise fürs Team", "Notes for the team")} t={t}>
+        <Field label={t("Treffpunkt, Anreise, Aufstellung", "Meeting point, travel, line-up")} wide>
+          <textarea
+            value={notes}
+            onChange={event => setNotes(event.target.value)}
+            maxLength={6000}
+            rows={3}
+            autoFocus={startAtNotes}
+          />
+        </Field>
+      </More>
     </Form>
   );
 }
@@ -819,19 +857,27 @@ function NewsForm({
 }: EditorContext & { item?: Extract<EditDialog, { kind: "news" }>["item"]; remove?: () => void }) {
   const { t } = props;
   const wide = isClubWide(workspace.actor);
-  const teams = workspace.teams.filter(team => managesTeam(workspace.actor, team.id));
-  const [teamId, setTeam] = useState(item?.teamId ?? (!wide && teams.length === 1 ? teams[0].id : ""));
+  const teams = useManagedTeams({ workspace });
+  const [teamId, setTeamId] = useState(item?.teamId ?? (!wide && teams.length === 1 ? teams[0].id : ""));
   const [title, setTitle] = useState(item?.title ?? "");
   const [body, setBody] = useState(item?.body ?? "");
   const [titleEn, setTitleEn] = useState(item?.titleEn ?? "");
   const [bodyEn, setBodyEn] = useState(item?.bodyEn ?? "");
   const [pinned, setPinned] = useState(item?.pinned ?? false);
-  const [published, setPublished] = useState(item?.published ?? false);
+  const [published, setPublished] = useState(item?.published ?? true);
   return (
     <Form
       {...props}
       wide
-      title={item ? t("News bearbeiten", "Edit news") : t("News anlegen", "Add news")}
+      title={item ? t("Neuigkeit ändern", "Edit the news") : t("Was gibt es Neues?", "What’s new?")}
+      label={
+        item?.published || !published
+          ? published
+            ? undefined
+            : t("Als Entwurf speichern", "Save as a draft")
+          : t("Veröffentlichen", "Publish")
+      }
+      values={[teamId, title, body, titleEn, bodyEn, pinned, published]}
       remove={remove}
       disabled={!wide && !teams.length}
       submit={() =>
@@ -850,55 +896,54 @@ function NewsForm({
         )
       }
     >
-      <Field label={t("Zielgruppe", "Audience")} wide>
-        <TeamSelect teams={teams} value={teamId} onChange={setTeam} t={t} optional={wide} />
+      <TeamPick
+        teams={teams}
+        value={teamId}
+        onChange={setTeamId}
+        everyone={wide ? t("Alle im Verein", "Everybody in the club") : undefined}
+        t={t}
+      />
+      <Field label={t("Überschrift", "Headline")} wide>
+        <input
+          lang="de"
+          value={title}
+          onChange={event => setTitle(event.target.value)}
+          maxLength={120}
+          required
+          autoFocus={!item}
+        />
       </Field>
-      <fieldset className={styles.languageFields}>
-        <legend lang="de">Deutsch</legend>
-        <Field label={t("Titel", "Title")}>
-          <input
-            lang="de"
-            value={title}
-            onChange={event => setTitle(event.target.value)}
-            maxLength={120}
-            required
-            autoFocus
-          />
-        </Field>
-        <Field label={t("Meldung", "Message")}>
-          <textarea
-            lang="de"
-            value={body}
-            onChange={event => setBody(event.target.value)}
-            maxLength={6000}
-            rows={6}
-            required
-          />
-        </Field>
-      </fieldset>
-      <fieldset className={styles.languageFields}>
-        <legend>
-          <span lang="en">English</span> <small>{t("optional", "optional")}</small>
-        </legend>
-        <Field label={t("Titel", "Title")}>
+      <Field label={t("Text", "Text")} wide>
+        <textarea
+          lang="de"
+          value={body}
+          onChange={event => setBody(event.target.value)}
+          maxLength={6000}
+          rows={6}
+          required
+        />
+      </Field>
+      <More open={Boolean(titleEn || bodyEn)} label={t("Auch auf Englisch", "In English as well")} t={t}>
+        <Field label={t("Überschrift auf Englisch", "Headline in English")} wide>
           <input lang="en" value={titleEn} onChange={event => setTitleEn(event.target.value)} maxLength={120} />
         </Field>
-        <Field label={t("Meldung", "Message")}>
+        <Field label={t("Text auf Englisch", "Text in English")} wide>
           <textarea
             lang="en"
             value={bodyEn}
             onChange={event => setBodyEn(event.target.value)}
             maxLength={6000}
-            rows={6}
+            rows={5}
           />
         </Field>
-      </fieldset>
-      <Toggle label={t("Oben anheften", "Pin to the top")} checked={pinned} onChange={setPinned} />
+      </More>
       <Toggle
-        label={t("Im Mitgliederbereich veröffentlichen", "Publish in the member portal")}
+        label={t("Im Mitgliederbereich zeigen", "Show in the member area")}
+        detail={t("Ausgeschaltet bleibt es ein Entwurf.", "Switched off it stays a draft.")}
         checked={published}
         onChange={setPublished}
       />
+      <Toggle label={t("Oben anheften", "Pin to the top")} checked={pinned} onChange={setPinned} />
     </Form>
   );
 }
@@ -911,9 +956,9 @@ function AssignmentForm({
   ...props
 }: EditorContext & { dialog: Extract<EditDialog, { kind: "assignments" }>; remove?: () => void }) {
   const { t } = props;
-  const item = dialog.item;
+  const { item } = dialog;
   const plays = workspace.plays.filter(play => play.canAssign);
-  const teams = workspace.teams.filter(team => managesTeam(workspace.actor, team.id));
+  const teams = useManagedTeams({ workspace });
   const people = workspace.people.filter(
     person =>
       person.status !== "disabled" &&
@@ -921,18 +966,20 @@ function AssignmentForm({
         isClubWide(workspace.actor) ||
         person.teamIds.some(id => managesTeam(workspace.actor, id))),
   );
-  const [playId, setPlay] = useState(item?.playId ?? dialog.playId ?? (plays.length === 1 ? plays[0].id : ""));
+  const [playId, setPlayId] = useState(item?.playId ?? dialog.playId ?? (plays.length === 1 ? plays[0].id : ""));
   const [targetType, setTargetType] = useState<Fields["assignments"]["targetType"]>(
     item?.targetType ?? (teams.length || !people.length ? "team" : "person"),
   );
-  const [targetId, setTarget] = useState(item?.targetId ?? "");
+  const [targetId, setTargetId] = useState(item?.targetId ?? "");
   const [access, setAccess] = useState<Fields["assignments"]["access"]>(item?.access ?? "view");
   const [instructions, setInstructions] = useState(item?.instructions ?? "");
   const targets = targetType === "team" ? teams : people;
   return (
     <Form
       {...props}
-      title={item ? t("Zuweisung bearbeiten", "Edit assignment") : t("Taktik zuweisen", "Assign a play")}
+      title={item ? t("Zuweisung ändern", "Edit the assignment") : t("Wer soll das üben?", "Who should practise this?")}
+      label={item ? undefined : t("Taktik zuweisen", "Assign the play")}
+      values={[playId, targetType, targetId, access, instructions]}
       remove={remove}
       disabled={!plays.some(play => play.id === playId) || !targets.some(target => target.id === targetId)}
       submit={() =>
@@ -940,7 +987,7 @@ function AssignmentForm({
       }
     >
       <Field label={t("Taktik", "Play")} wide>
-        <select value={playId} onChange={event => setPlay(event.target.value)} required autoFocus>
+        <select value={playId} onChange={event => setPlayId(event.target.value)} required>
           <option value="">{t("Taktik auswählen", "Choose a play")}</option>
           {plays.map(play => (
             <option value={play.id} key={play.id}>
@@ -949,27 +996,26 @@ function AssignmentForm({
           ))}
         </select>
       </Field>
-      <Field label={t("Zuweisen an", "Assign to")}>
-        <select
+      <div data-wide>
+        <Segments
+          label={t("Zuweisen an", "Assign to")}
           value={targetType}
-          onChange={event => {
-            setTargetType(event.target.value as typeof targetType);
-            setTarget("");
+          options={[
+            { value: "team", label: t("Ein Team", "A team") },
+            { value: "person", label: t("Eine Person", "One person") },
+          ]}
+          onChange={value => {
+            setTargetType(value);
+            setTargetId("");
           }}
-        >
-          <option value="team">{t("Team", "Team")}</option>
-          <option value="person">{t("Person", "Person")}</option>
-        </select>
-      </Field>
+        />
+      </div>
       <Field
         label={targetType === "team" ? t("Team", "Team") : t("Person", "Person")}
-        hint={
-          !targets.length
-            ? t("Für diese Zielgruppe sind keine Einträge verfügbar.", "There are no entries in this audience.")
-            : undefined
-        }
+        hint={targets.length ? undefined : t("Hier gibt es noch niemanden.", "There is nobody here yet.")}
+        wide
       >
-        <select value={targetId} onChange={event => setTarget(event.target.value)} required>
+        <select value={targetId} onChange={event => setTargetId(event.target.value)} required>
           <option value="">{t("Auswählen", "Choose")}</option>
           {targets.map(target => (
             <option value={target.id} key={target.id}>
@@ -978,13 +1024,7 @@ function AssignmentForm({
           ))}
         </select>
       </Field>
-      <Field label={t("Zugriff", "Access")} wide>
-        <select value={access} onChange={event => setAccess(event.target.value as typeof access)}>
-          <option value="view">{t("Ansehen", "View")}</option>
-          <option value="edit">{t("Mitbearbeiten", "Edit")}</option>
-        </select>
-      </Field>
-      <Field label={t("Hinweis zum Spielzug", "Instructions")} wide>
+      <Field label={t("Hinweis dazu", "A note with it")} wide>
         <textarea
           value={instructions}
           onChange={event => setInstructions(event.target.value)}
@@ -992,7 +1032,34 @@ function AssignmentForm({
           rows={3}
         />
       </Field>
+      <Toggle
+        label={t("Darf mitzeichnen", "May draw along")}
+        detail={t("Sonst nur ansehen.", "Otherwise only to look at.")}
+        checked={access === "edit"}
+        onChange={checked => setAccess(checked ? "edit" : "view")}
+      />
     </Form>
+  );
+}
+
+function EntryForm({
+  dialog,
+  remove,
+  ...context
+}: EditorContext & {
+  dialog: Extract<EditDialog, { kind: "trainings" | "matches" }>;
+  remove?: () => void;
+}) {
+  const [kind, setKind] = useState<EntryKind>(dialog.kind);
+  const shared = { teamId: dialog.teamId, day: dialog.day, onKind: dialog.choose ? setKind : undefined, remove };
+  return kind === "trainings" ? (
+    <TrainingForm item={dialog.kind === "trainings" ? dialog.item : undefined} {...shared} {...context} />
+  ) : (
+    <MatchForm
+      {...(dialog.kind === "matches" && { item: dialog.item, startAtNotes: dialog.notes })}
+      {...shared}
+      {...context}
+    />
   );
 }
 
@@ -1003,17 +1070,8 @@ export function EditForm({ dialog, remove, ...context }: EditorContext & { dialo
     case "teams":
       return <TeamForm item={dialog.item} remove={remove} {...context} />;
     case "trainings":
-      return <TrainingForm item={dialog.item} initialTeamId={dialog.teamId} remove={remove} {...context} />;
     case "matches":
-      return (
-        <MatchForm
-          item={dialog.item}
-          initialTeamId={dialog.teamId}
-          finish={dialog.finish}
-          remove={remove}
-          {...context}
-        />
-      );
+      return <EntryForm dialog={dialog} remove={remove} {...context} />;
     case "news":
       return <NewsForm item={dialog.item} remove={remove} {...context} />;
     case "assignments":

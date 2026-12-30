@@ -1,29 +1,56 @@
 "use client";
 
-// Editor implementations of the editable parts of a page: text fields, the picture dialog with crop, description, upload
-// and media library, and the link chip of the canvas. Visitors never download this file: the public renderer
-// (./editable.tsx) shows text, pictures and links itself and hands over to these components only where a section is
-// editable. The CMS loads this module with its editors (page-editor.tsx, blog-manager.tsx, design-studio.tsx), so the
-// preview renders them at once; any other caller gets them through the import() in ./editable.tsx.
-// tests/public-bundle-boundaries.test.ts keeps this file out of the public page.
+// The editable parts of a page as the visual editor needs them: texts to write in, pictures and links to select. They
+// show nothing but the content itself. Whatever can be done with a selection stands in the one bar of the editor
+// (src/components/admin/editor), which provides CanvasFieldsContext: every field enters its value and the way to change
+// it there, under its element.
+//
+// Visitors never download this file: the public renderer (./editable.tsx) shows text, pictures and links itself and
+// hands over to these components only where a section is editable. The CMS loads this module with its previews
+// (page-editor.tsx, site-miniature-source.tsx), so they stand at once; any other caller gets them through the import()
+// in ./editable.tsx. tests/public-bundle-boundaries.test.ts keeps this file out of the public page.
 import { useSectionContentEditable } from "./heading-level";
-import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Check, ImagePlus, Link2, LoaderCircle, Maximize2, Upload, X } from "lucide-react";
-import type { ImagePosition, MediaAsset } from "@/lib/types";
-import { isolatedImage, isolatedMediaUrl } from "@/lib/isolated-media";
+import { createContext, useContext, useLayoutEffect, useRef, type Ref } from "react";
+import { ImagePlus } from "lucide-react";
+import type { ImageValue } from "@/lib/types";
+import { isolatedImage } from "@/lib/isolated-media";
 import { useAdminLanguage } from "@/components/admin/admin-language";
-import { MEDIA_UPLOAD_ACCEPT } from "@/lib/media-upload-rules";
-import { prepareImageForUpload } from "@/lib/media-upload-prepare";
 import {
   registerSiteEditing,
   SiteInteractionContext,
-  SiteMediaAdapterContext,
-  SiteMediaContext,
-  siteMediaUploadedEvent,
   type ContentLinkProps,
   type EditableImageProps,
   type EditableTextProps,
 } from "./editable";
+
+export type CanvasField =
+  | { kind: "text"; value: string; change: (value: string) => void }
+  | { kind: "image"; image?: ImageValue; change: (image: ImageValue) => void };
+export type CanvasFields = WeakMap<Element, CanvasField>;
+export const CanvasFieldsContext = createContext<CanvasFields | null>(null);
+
+/** Enters a field under its element while the page editor is around it. */
+function useCanvasField<Node extends HTMLElement>(field: CanvasField | undefined) {
+  const fields = useContext(CanvasFieldsContext);
+  const element = useRef<Node>(null);
+  useLayoutEffect(() => {
+    if (fields && field && element.current) fields.set(element.current, field);
+  });
+  return element;
+}
+
+/** The words in a field as somebody wrote them, whatever a design does to their capitals. */
+export function writtenText(element: HTMLElement) {
+  const transform = element.style.getPropertyValue("text-transform");
+  const priority = element.style.getPropertyPriority("text-transform");
+  element.style.setProperty("text-transform", "none", "important");
+  const text = element.innerText.replace(/\r\n/g, "\n").trim();
+  if (transform) element.style.setProperty("text-transform", transform, priority);
+  else element.style.removeProperty("text-transform");
+  return text;
+}
+/** A suggestion that stands in the place of a text is taken over with its button, never by leaving the field. */
+export const isSuggestion = (element: Element) => element.hasAttribute("data-canvas-proposal");
 
 function EditableTextEditor({
   as: Tag = "p",
@@ -37,6 +64,9 @@ function EditableTextEditor({
 }: EditableTextProps) {
   const { t } = useAdminLanguage();
   editable = useSectionContentEditable(editable);
+  const element = useCanvasField<HTMLElement>(
+    editable ? { kind: "text", value: value ?? "", change: next => onChange?.(next) } : undefined,
+  );
   if (!value && !editable) return null;
   const nativeHeading = /^h[1-4]$/.test(Tag);
   // Editor only: an empty field names what belongs there. The canvas shows it in the selected section (canvas-editor.css).
@@ -46,6 +76,7 @@ function EditableTextEditor({
       : undefined;
   return (
     <Tag
+      ref={element as Ref<never>}
       id={id}
       className={`${className}${editable ? " ws-editable-text" : ""}`}
       style={style}
@@ -80,13 +111,8 @@ function EditableTextEditor({
       onBlur={
         editable
           ? event => {
-              const element = event.currentTarget;
-              const transform = element.style.getPropertyValue("text-transform");
-              const priority = element.style.getPropertyPriority("text-transform");
-              element.style.setProperty("text-transform", "none", "important");
-              const nextValue = element.innerText.replace(/\r\n/g, "\n").trim();
-              if (transform) element.style.setProperty("text-transform", transform, priority);
-              else element.style.removeProperty("text-transform");
+              if (isSuggestion(event.currentTarget)) return;
+              const nextValue = writtenText(event.currentTarget);
               if (nextValue !== (value ?? "")) onChange?.(nextValue);
             }
           : undefined
@@ -97,197 +123,61 @@ function EditableTextEditor({
   );
 }
 
-/** A link on the canvas: not followed, with the chip that opens its target field (canvas-editor-tools.tsx). */
+/** A link on the canvas is not followed. It says which target its label has; the bar changes both. */
 function ContentLinkEditor({ editable, children, className = "", editField, editItemId, source }: ContentLinkProps) {
-  const { t } = useAdminLanguage();
   const canEdit = useSectionContentEditable(editable);
   return (
-    <div className={className} data-content-link="" {...source}>
+    <div
+      className={className}
+      data-content-link=""
+      {...source}
+      data-canvas-link={canEdit ? editField : undefined}
+      data-canvas-link-item={canEdit ? editItemId : undefined}
+    >
       {children}
-      {canEdit && editField && (
-        <button
-          type="button"
-          className="cms-canvas-link"
-          data-canvas-link={editField}
-          data-canvas-link-item={editItemId}
-          aria-label={t("Linkziel bearbeiten")}
-          title={t("Linkziel bearbeiten")}
-        >
-          <Link2 size={15} aria-hidden="true" />
-        </button>
-      )}
     </div>
   );
 }
 
-const positions: ImagePosition[] = [
-  "0% 0%",
-  "50% 0%",
-  "100% 0%",
-  "0% 50%",
-  "50% 50%",
-  "100% 50%",
-  "0% 100%",
-  "50% 100%",
-  "100% 100%",
-];
-const positionLabels = [
-  "Oben links",
-  "Oben mittig",
-  "Oben rechts",
-  "Mitte links",
-  "Bildmitte",
-  "Mitte rechts",
-  "Unten links",
-  "Unten mittig",
-  "Unten rechts",
-];
-
-/** Read by screen readers only; the page stylesheet has no class for it. */
-const visuallyHidden: CSSProperties = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  overflow: "hidden",
-  clipPath: "inset(50%)",
-  whiteSpace: "nowrap",
-};
-
+/** A picture on the canvas looks as on the website. It can be selected, and is changed from the bar. */
 function EditableImageEditor({
   image,
-  editable: canEdit,
   onChange,
   className = "",
   priority = false,
   sizes,
   responsive = true,
   caption = false,
-  onOpen,
-  openLabel,
-  editLabel = "Bild bearbeiten",
   fallback,
 }: EditableImageProps) {
   const { t } = useAdminLanguage();
-  const editable = useSectionContentEditable(canEdit);
   const { localMediaOnly } = useContext(SiteInteractionContext);
-  const [open, setOpen] = useState(false);
-  const [media, setMedia] = useState<MediaAsset[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  // "prepare": the browser opens and reduces the picture (media-upload-prepare.ts); "send": the transfer.
-  const [uploading, setUploading] = useState<"prepare" | "send" | null>(null);
-  const [uploadError, setUploadError] = useState("");
-  const providedMedia = useContext(SiteMediaContext);
-  const mediaAdapter = useContext(SiteMediaAdapterContext);
-  const uploadedMedia = useRef<MediaAsset[]>([]);
-  const panelId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const figureRef = useRef<HTMLElement>(null);
-  // Small pictures (portrait rows, avatars, thumbnails) get the icon alone: the labelled chip would cover them and its
-  // neighbours ("Bild bearbeiten" over every face).
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const figure = figureRef.current;
-    if (!editable || !figure || typeof ResizeObserver === "undefined") return;
-    const measure = () => {
-      const { width, height } = figure.getBoundingClientRect();
-      setCompact(width > 0 && (width < 170 || height < 90));
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(figure);
-    measure();
-    return () => observer.disconnect();
-  }, [editable]);
-  useEffect(() => {
-    if (!open) return;
-    if (providedMedia !== undefined) {
-      const known = new Set(providedMedia.map(asset => asset.id));
-      setMedia([...uploadedMedia.current.filter(asset => !known.has(asset.id)), ...providedMedia]);
-      setBusy(false);
-      setError("");
-      return;
-    }
-    if (mediaAdapter?.isolated) {
-      setMedia([]);
-      setBusy(false);
-      return;
-    }
-    const controller = new AbortController();
-    setBusy(true);
-    setError("");
-    fetch("/api/admin/media", { signal: controller.signal })
-      .then(async response => {
-        if (!response.ok) throw new Error("Die Mediathek konnte nicht geladen werden.");
-        const data = await response.json();
-        setMedia(data.media ?? []);
-      })
-      .catch((reason: Error) => {
-        if (reason.name !== "AbortError") setError(reason.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
-  }, [open, providedMedia, mediaAdapter]);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (open && dialog && !dialog.open) dialog.showModal();
-    if (!open && dialog?.open) dialog.close();
-  }, [open]);
-  if (!image && !editable) return null;
-  const displayImage = localMediaOnly ? isolatedImage(image) : image;
-  const current = displayImage ?? { src: "", alt: "", position: "50% 50%" as ImagePosition };
-  const standIn = editable && !current.src && fallback !== undefined;
-  const chipLabel = t(standIn ? "Bild hinzufügen" : editLabel);
-  async function upload(file?: File) {
-    if (!file) return;
-    setUploadError("");
-    setUploading("prepare");
-    try {
-      const prepared = await prepareImageForUpload(file);
-      setUploading("send");
-      let asset: MediaAsset;
-      if (mediaAdapter) asset = await mediaAdapter.upload(prepared);
-      else {
-        const form = new FormData();
-        form.append("file", prepared);
-        form.append("alt", "");
-        const response = await fetch("/api/admin/media", { method: "POST", body: form });
-        const data = await response.json();
-        if (!response.ok || !data.asset) throw new Error(data.error ?? "Das Bild konnte nicht hochgeladen werden.");
-        asset = data.asset as MediaAsset;
-      }
-      uploadedMedia.current = [asset, ...uploadedMedia.current];
-      setMedia(previous => [asset, ...previous]);
-      if (!mediaAdapter?.isolated)
-        window.dispatchEvent(new CustomEvent<MediaAsset>(siteMediaUploadedEvent, { detail: asset }));
-      onChange?.({ src: asset.url, alt: asset.alt, position: asset.position });
-    } catch (reason) {
-      setUploadError(reason instanceof Error ? reason.message : "Bitte versuchen Sie es erneut.");
-    } finally {
-      setUploading(null);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-  const uploadStatus =
-    uploading === "prepare" ? t("Bild wird vorbereitet …") : uploading === "send" ? t("Wird hochgeladen …") : "";
+  const element = useCanvasField<HTMLElement>({ kind: "image", image, change: next => onChange?.(next) });
+  const shown = localMediaOnly ? isolatedImage(image) : image;
+  // Planets and initials of co:mondi stand where no picture was chosen; the canvas shows them like the website does.
+  const standIn = !shown?.src && fallback !== undefined;
   return (
     <figure
-      ref={figureRef}
-      className={`ws-image ${className}${editable ? " ws-image-editable" : ""}${editable && compact ? " ws-image-editable--compact" : ""}${standIn ? " ws-image-editable--stand-in" : ""}`}
+      ref={element}
+      className={`ws-image ${className}`}
+      data-canvas-image=""
+      data-canvas-stand-in={standIn ? "" : undefined}
+      role="button"
+      tabIndex={0}
+      aria-label={shown?.src ? t("Bild: {p1}", { p1: shown.alt || t("noch ohne Beschreibung") }) : t("Bild hinzufügen")}
     >
-      {current.src ? (
+      {shown?.src ? (
         <img
-          src={current.src}
-          alt={current.alt}
-          width={displayImage?.width || 1300}
-          height={displayImage?.height || 900}
-          srcSet={responsive ? displayImage?.srcSet : undefined}
-          style={{ objectPosition: current.position }}
+          src={shown.src}
+          alt={shown.alt}
+          width={shown.width || 1300}
+          height={shown.height || 900}
+          srcSet={responsive ? shown.srcSet : undefined}
+          style={{ objectPosition: shown.position }}
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : undefined}
           decoding="async"
+          draggable={false}
           sizes={responsive ? sizes || image?.sizes : undefined}
         />
       ) : standIn ? (
@@ -298,180 +188,7 @@ function EditableImageEditor({
           <span>{t("Bild hinzufügen")}</span>
         </div>
       )}
-      {!editable && current.src && onOpen && (
-        <button
-          type="button"
-          className="ws-gallery-open-image"
-          aria-label={
-            openLabel
-              ? `${openLabel} – ${current.alt || current.caption || "Photo"}`
-              : `${current.alt || current.caption || "Bild"} – Großansicht öffnen`
-          }
-          aria-haspopup="dialog"
-          onClick={event => {
-            event.preventDefault();
-            event.stopPropagation();
-            onOpen(event.currentTarget);
-          }}
-        >
-          <span className="ws-gallery-open-cue" aria-hidden="true">
-            <Maximize2 size={20} />
-          </span>
-        </button>
-      )}
-      {caption && current.caption && <figcaption>{current.caption}</figcaption>}
-      {editable && (
-        <button
-          type="button"
-          className={`ws-image-edit-button${compact ? " ws-image-edit-button--compact" : ""}`}
-          data-help="image-edit"
-          aria-controls={panelId}
-          aria-label={compact ? chipLabel : undefined}
-          title={compact ? chipLabel : undefined}
-          onClick={event => {
-            event.preventDefault();
-            event.stopPropagation();
-            setOpen(true);
-          }}
-        >
-          <ImagePlus size={16} aria-hidden="true" />
-          {compact ? null : <> {chipLabel}</>}
-        </button>
-      )}
-      {editable && (
-        <dialog
-          ref={dialogRef}
-          id={panelId}
-          className="ws-image-dialog"
-          data-help="image-dialog"
-          aria-labelledby={`${panelId}-title`}
-          onCancel={() => setOpen(false)}
-          onClick={event => {
-            event.stopPropagation();
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <div className="ws-image-dialog-head">
-            <h2 id={`${panelId}-title`}>{t("Bild bearbeiten")}</h2>
-            <button type="button" className="ws-icon-button" aria-label={t("Schließen")} onClick={() => setOpen(false)}>
-              <X size={21} />
-            </button>
-          </div>
-          <div className="ws-image-settings" data-help="image-crop">
-            <div className="ws-crop-preview">
-              {current.src && (
-                <img
-                  src={current.src}
-                  alt={t("Vorschau des gewählten Bildausschnitts")}
-                  style={{ objectPosition: current.position }}
-                />
-              )}
-            </div>
-            <div>
-              <p className="ws-field-label">{t("Bildausschnitt")}</p>
-              <div className="ws-position-grid">
-                {positions.map((position, index) => (
-                  <button
-                    key={position}
-                    type="button"
-                    aria-label={t(positionLabels[index])}
-                    aria-pressed={current.position === position}
-                    onClick={() => onChange?.({ ...current, position })}
-                  >
-                    {current.position === position ? <Check size={14} /> : <span />}
-                  </button>
-                ))}
-              </div>
-              <p className="ws-field-help">{t("Wählen Sie, welcher Teil des Fotos sichtbar bleibt.")}</p>
-            </div>
-          </div>
-          <label className="ws-edit-field" data-help="image-alt">
-            {t("Bildbeschreibung")}
-            <input
-              value={current.alt}
-              onChange={event => onChange?.({ ...current, alt: event.target.value })}
-              placeholder={t("Was ist auf dem Bild zu sehen?")}
-            />
-          </label>
-          <div className="ws-inline-upload" data-help="image-upload">
-            <input
-              ref={fileRef}
-              type="file"
-              accept={MEDIA_UPLOAD_ACCEPT}
-              hidden
-              onChange={event => void upload(event.target.files?.[0])}
-            />
-            <button
-              type="button"
-              className="ws-button ws-button-outline"
-              disabled={uploading !== null}
-              aria-busy={uploading !== null || undefined}
-              onClick={() => fileRef.current?.click()}
-            >
-              {uploadStatus ? (
-                <>
-                  <LoaderCircle size={17} className="ws-spin" aria-hidden="true" /> {uploadStatus}
-                </>
-              ) : (
-                <>
-                  <Upload size={17} /> {t("Neues Bild hochladen")}
-                </>
-              )}
-            </button>
-            <span>{t("JPG, PNG, WebP, AVIF oder HEIC · große Fotos werden automatisch verkleinert")}</span>
-          </div>
-          {/* The button shows the step; screen readers hear it here. */}
-          <span role="status" style={visuallyHidden}>
-            {uploadStatus}
-          </span>
-          {uploadError && (
-            <p role="alert" className="ws-form-error">
-              {t(uploadError)}
-            </p>
-          )}
-          <p className="ws-field-label">{t("Aus der Mediathek auswählen")}</p>
-          {busy && (
-            <p role="status" className="ws-inline-status">
-              <LoaderCircle size={18} className="ws-spin" /> {t("Mediathek wird geladen …")}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="ws-form-error">
-              {t(error)}
-            </p>
-          )}
-          {!busy && !error && media.length === 0 && (
-            <p className="ws-field-help">{t("Laden Sie zuerst ein Bild in der Mediathek des CMS hoch.")}</p>
-          )}
-          <div className="ws-image-picker" data-help="image-library">
-            {media
-              .filter(
-                asset => asset.type.startsWith("image/") && (!localMediaOnly || Boolean(isolatedMediaUrl(asset.url))),
-              )
-              .map(asset => (
-                <button
-                  type="button"
-                  key={asset.id}
-                  className={current.src === asset.url ? "is-selected" : ""}
-                  aria-label={t("{p1} auswählen", { p1: asset.name })}
-                  aria-pressed={current.src === asset.url}
-                  onClick={() => onChange?.({ src: asset.url, alt: asset.alt, position: asset.position })}
-                >
-                  <img src={asset.url} alt={asset.alt} loading="lazy" />
-                  <span>{asset.name}</span>
-                </button>
-              ))}
-          </div>
-          <button
-            type="button"
-            className="ws-button ws-button-dark"
-            data-help="image-apply"
-            onClick={() => setOpen(false)}
-          >
-            {t("Übernehmen")} <Check size={17} />
-          </button>
-        </dialog>
-      )}
+      {caption && shown?.caption && <figcaption>{shown.caption}</figcaption>}
     </figure>
   );
 }

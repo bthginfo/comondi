@@ -1,120 +1,268 @@
-/* Consent page of the MCP agent access (/admin/agents/authorize), on the panel of the sign-in page. */
-.panel {
-  width: min(480px, 100%);
-}
-.facts {
+/*
+ * Permission for a program of somebody else (/admin/agents/authorize, agent-consent.tsx): the frame of the CMS, on it
+ * one sheet. On the left who is asking, on the right what is allowed and the two answers.
+ */
+.page.page {
+  box-sizing: border-box;
   display: grid;
-  gap: 10px;
-  margin: 0 0 18px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: var(--cms-fill, #f1f4ee);
-}
-.facts > div {
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 2px 12px;
-  align-items: baseline;
-}
-.facts dt {
-  color: var(--cms-muted);
-  font-size: 12px;
-}
-.facts dd {
-  margin: 0;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: 0 8px 8px;
+  background: var(--cms-ground);
   color: var(--cms-ink);
-  font-size: 14px;
+  font: 400 15px / 22px var(--cms-font);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 8px;
+  color: var(--cms-on-ground-2);
+  font-size: 13px;
+  line-height: 17px;
+}
+.top > .sign + span {
+  display: grid;
+  min-width: 0;
+  margin-right: auto;
+}
+.top strong {
+  overflow: hidden;
+  color: var(--cms-on-ground);
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sign,
+.asking {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--cms-ground-live);
+  color: var(--cms-on-ground-live);
+  font-family: var(--cms-title-font);
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 700;
+}
+.page .language.language {
+  background: color-mix(in srgb, var(--cms-on-ground) 12%, transparent);
+}
+.page .language.language button {
+  color: var(--cms-on-ground);
+}
+.page .language.language button[aria-pressed="true"] {
+  background: var(--cms-sheet);
+  color: var(--cms-ink);
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: center;
+  gap: clamp(36px, 6vw, 104px);
+  padding: clamp(28px, 5vw, 72px) max(clamp(20px, 5vw, 72px), calc(50% - 560px));
+  border-radius: var(--cms-r-sheet);
+  background: var(--cms-sheet);
+}
+.sheet[data-narrow] {
+  grid-template-columns: minmax(0, 620px);
+  justify-content: center;
+  justify-items: start;
+  gap: 18px;
+}
+.page .sheet h1 {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.sheet p {
+  margin: 0;
+  color: var(--cms-ink-2);
+  text-wrap: pretty;
   overflow-wrap: anywhere;
-}
-.facts small {
-  color: var(--cms-muted);
-  font-size: 12px;
-}
-.lead {
-  margin: 0 0 14px;
-  line-height: 1.5;
 }
 .host {
-  font-size: 20px;
-  letter-spacing: -0.01em;
+  font-weight: inherit;
   overflow-wrap: anywhere;
 }
-.unconfirmed {
-  color: var(--cms-danger, #b42318);
-  font-size: 12px;
-  font-weight: 600;
+
+/* ---------- Who is asking ---------- */
+.who {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pair > span {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  font-size: 25px;
+}
+.pair > .asking {
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+}
+.pair > i {
+  width: 44px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--cms-edge) 0 4px, transparent 4px 8px);
+}
+.who > dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.who dt {
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.who dd {
+  margin: 0 0 14px;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.who dd:last-child {
+  margin-bottom: 0;
+}
+.who dd > em {
+  margin-left: 8px;
+  color: var(--cms-warning);
+  font-style: normal;
+}
+.who dd > small {
+  display: block;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+/* ---------- The answer ---------- */
+.answer {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+.answer > fieldset {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.answer legend,
+.page .answer h2 {
+  margin: 0 0 6px;
+  padding: 0;
+  color: var(--cms-ink);
+  font-family: var(--cms-font);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.answer :global(.cms-toggle-row) {
+  min-height: 46px;
+  margin: 0;
+  padding: 7px 0;
+  box-shadow: 0 1px var(--cms-line);
+}
+.answer :global(.cms-field) {
+  min-width: 0;
+  margin: 0;
+}
+.never > p {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+.never svg {
+  margin-top: 3px;
+}
+.terms {
+  display: grid;
+  grid-template-columns: minmax(112px, 0.6fr) minmax(0, 1fr);
+  gap: 12px;
 }
 .confirm {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   align-items: start;
-  margin: 8px 0 4px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--cms-fill, #f1f4ee);
-  color: var(--cms-ink);
-  font-size: 14px;
-  line-height: 1.45;
+  padding: 14px 16px;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-sunken);
   cursor: pointer;
 }
-.confirm input {
-  width: 20px;
-  height: 20px;
-  margin: 1px 0 0;
-  accent-color: var(--cms-accent, currentColor);
-}
-.back {
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.arming[data-armed="true"] {
-  visibility: hidden;
-}
-.uri {
-  font-size: 12px;
-  color: var(--cms-muted);
-  overflow-wrap: anywhere;
-}
-.form {
-  display: grid;
-  gap: 4px;
-}
-.scopes {
-  border: 0;
-  margin: 0 0 8px;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.scopes > legend {
-  padding: 0;
-  margin-bottom: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--cms-ink);
-}
-.note {
-  color: var(--cms-muted);
-  font-size: 12px;
-  line-height: 1.6;
-  margin: 6px 0 2px;
+.confirm > input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--cms-ink-solid);
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 10px;
 }
 .actions > * {
   flex: 1 1 10rem;
-  min-height: 46px;
+  min-height: 48px;
 }
-@media (max-width: 520px) {
-  .facts > div {
-    grid-template-columns: 1fr;
+.arming {
+  margin-top: -12px;
+}
+.page .answer > p {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.page .answer > .arming {
+  margin-top: -10px;
+}
+.answer > .arming + p {
+  margin-top: -14px;
+}
+.arming[data-armed="true"] {
+  visibility: hidden;
+}
+
+@media (max-width: 860px) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 32px;
+    padding: 28px 20px 32px;
+  }
+  .sheet[data-narrow] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .who {
+    gap: 18px;
+  }
+  .pair > span {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 21px;
+  }
+}
+/* Who asks is read at a glance: the address stays in one piece and the heading gets smaller for a long one. */
+@media (max-width: 460px) {
+  .page .sheet h1 {
+    font-size: clamp(19px, calc((100vw - 60px) / (var(--letters) * 0.52)), calc(32px * var(--cms-title-scale, 1)));
   }
 }

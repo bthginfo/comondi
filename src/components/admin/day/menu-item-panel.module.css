@@ -1,0 +1,123 @@
+/* The rare things of an entry on the card (menu-item-panel.tsx). */
+.panel {
+  display: grid;
+  gap: 26px;
+}
+.panel > section {
+  display: grid;
+  gap: 10px;
+}
+.panel h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 620;
+}
+.panel section > p {
+  margin: 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.panel section > :global(.cms-button--quiet) {
+  justify-self: start;
+  margin-left: -12px;
+}
+.price {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.price > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.price > span > input {
+  width: 92px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.price em {
+  font-style: normal;
+}
+.signs,
+.allergens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.panel :is(.signs, .allergens) > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--cms-line-strong);
+  color: var(--cms-ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.panel .allergens > button {
+  padding-left: 7px;
+}
+.allergens > button > b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cms-fill);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+}
+.panel :is(.signs, .allergens) > button[aria-pressed="true"] {
+  background: var(--cms-ink-solid);
+  box-shadow: none;
+  color: var(--cms-on-ink);
+}
+.allergens > button[aria-pressed="true"] > b {
+  background: color-mix(in srgb, var(--cms-on-ink) 22%, transparent);
+}
+.panel :is(.signs, .allergens) > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.panel > .place {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 8px;
+}
+.place :global(.cms-field) {
+  margin: 0;
+}
+.panel > footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--cms-line);
+}
+.panel > footer > :first-child {
+  margin-left: -12px;
+}
+@media (pointer: coarse) {
+  .panel :is(.signs, .allergens) > button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 860px) {
+  .panel > .place {
+    grid-template-columns: 1fr 1fr;
+  }
+  .panel > .place > :first-child {
+    grid-column: 1 / -1;
+  }
+}

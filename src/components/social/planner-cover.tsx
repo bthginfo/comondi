@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { projectSchema, type SocialProject } from "@/lib/social/model";
 import { isUploadedSource, isReferenceSource, type PublicationRecord } from "@/lib/social/publishing/model";
 import { CanvasPreview } from "./canvas-preview";
+import styles from "./planner.module.css";
 export function PlannerCover({ item }: { item: PublicationRecord }) {
   const host = useRef<HTMLSpanElement>(null),
     [project, setProject] = useState<SocialProject | null>(null);
@@ -52,7 +53,7 @@ export function PlannerCover({ item }: { item: PublicationRecord }) {
     };
   }, [id, hash, projectId]);
   return (
-    <span ref={host} className="schedule-live-cover" aria-hidden="true">
+    <span ref={host} className={styles.cover} aria-hidden="true">
       {project && (
         <CanvasPreview
           project={project}

@@ -5,6 +5,8 @@ import path from "node:path";
 import { COMONDI_DESIGNS, comondiDesigns, isComondiDesign, isStageDesign } from "../src/lib/comondi-designs";
 import { comondiMotionSchema } from "../src/lib/validation";
 import { defaultComondiMotion } from "../src/lib/comondi-motion";
+import { comondiDesigns as designChoices } from "../src/components/admin/design/comondi";
+import type { SiteConfig } from "../src/lib/types";
 import { filmOrder, nearestStop } from "../src/components/site/comondi/designs/film";
 import { restingPosition } from "../src/components/site/comondi/designs/motion";
 
@@ -20,12 +22,19 @@ test("every design has a name, a note and colours, can be saved and is offered i
   }
   assert(!isComondiDesign("anders") && !isComondiDesign(undefined));
   assert(!comondiMotionSchema.safeParse({ ...defaultComondiMotion, design: "anders" }).success);
-  for (const file of [
-    "src/components/admin/comondi-design-options.tsx",
-    "src/components/admin/comondi-motion-editor.tsx",
-    "src/components/site/comondi/design-switch.tsx",
-  ])
-    assert.match(read(file), /COMONDI_DESIGNS\.map\(/, `${file} lists every design`);
+  const switcher = "src/components/site/comondi/design-switch.tsx";
+  assert.match(read(switcher), /COMONDI_DESIGNS\.map\(/, `${switcher} lists every design`);
+  // The design area of the CMS offers all of them and marks the chosen one.
+  const config = { comondiMotion: { ...defaultComondiMotion, design: "gipfel" } } as SiteConfig;
+  const choices = designChoices(config);
+  assert.deepEqual(
+    choices.map(choice => choice.key),
+    COMONDI_DESIGNS.map(design => "design-" + design),
+  );
+  assert.deepEqual(
+    choices.filter(choice => choice.chosen).map(choice => choice.name),
+    ["Gipfel"],
+  );
 });
 
 test("a design with its own frame loads on demand: neither its code nor its stylesheet is part of the other designs", () => {

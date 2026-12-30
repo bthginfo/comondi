@@ -17,6 +17,7 @@ import { EditableImage, EditableText } from "./editable";
 import { useSectionContentEditable, useSectionHeadingLevel } from "./heading-level";
 import { StudioArtwork } from "./studio/studio-artwork";
 import styles from "./motion-story.module.css";
+import { useSiteLanguage } from "./site-language";
 
 const cycle = 12000;
 
@@ -144,6 +145,7 @@ export function MotionStory({
   onChange?: (section: Section) => void;
   actions?: ReactNode;
 }) {
+  const { say } = useSiteLanguage();
   const { t: adminText } = useAdminLanguage();
   const { content, design } = section;
   const editable = useSectionContentEditable(canEdit);
@@ -311,8 +313,8 @@ export function MotionStory({
                 canEdit
                   ? adminText(paused ? "Hero-Animation fortsetzen" : "Hero-Animation pausieren")
                   : paused
-                    ? "Hero-Animation fortsetzen"
-                    : "Hero-Animation pausieren"
+                    ? say("Hero-Animation fortsetzen", "Resume hero animation")
+                    : say("Hero-Animation pausieren", "Pause hero animation")
               }
               onClick={() => setPaused(value => !value)}
             >

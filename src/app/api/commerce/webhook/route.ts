@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { revalidateCatalog } from "@/lib/server/public-widgets";
 import { AppError } from "@/lib/db";
-import { handler, json } from "@/lib/http";
+import { handler, json, readText } from "@/lib/http";
 import { verifyStripeSignature } from "@/lib/commerce/model";
 import { handleStripeEvent } from "@/lib/commerce/service";
 export const runtime = "nodejs";
@@ -10,10 +10,7 @@ export const maxDuration = 30;
 export const POST = handler(async request => {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) throw new AppError("Die Zahlungsanbindung ist nicht eingerichtet.", 503);
-  if (Number(request.headers.get("content-length") || 0) > 256000)
-    throw new AppError("Die Nachricht ist zu groß.", 413);
-  const body = await request.text();
-  if (body.length > 256000) throw new AppError("Die Nachricht ist zu groß.", 413);
+  const body = await readText(request, 256000);
   if (!verifyStripeSignature(body, request.headers.get("stripe-signature") || "", secret))
     throw new AppError("Die Zahlungssignatur ist ungültig.", 400);
   let parsed: unknown;

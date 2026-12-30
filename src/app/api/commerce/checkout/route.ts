@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ipKey, json, readJson, sameOrigin } from "@/lib/http";
 import { commerceHandler as handler } from "@/lib/commerce/http";
 import { rateLimit } from "@/lib/db";
+import { revalidateCatalog } from "@/lib/server/public-widgets";
 import { createCheckout } from "@/lib/commerce/service";
 import { COMMERCE_LIMITS } from "@/lib/commerce/contracts";
 export const runtime = "nodejs";
@@ -11,11 +12,17 @@ const attemptKey = z
   .min(16)
   .max(100)
   .regex(/^[a-zA-Z0-9_-]+$/);
+const billingLine = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .transform(value => value.replace(/[\u0000-\u001f\u007f]/g, " ").trim())
+    .refine(Boolean, "Bitte ergänze deine Rechnungsanschrift.");
 export const POST = handler(async request => {
   sameOrigin(request);
   await rateLimit(ipKey(request, "checkout"), 12, 15 * 60);
   const key = attemptKey.parse(request.headers.get("idempotency-key"));
-  const { items, previousKey, previousKeys, country } = z
+  const { items, previousKey, previousKeys, country, language, method, billing } = z
     .object({
       items: z
         .array(
@@ -31,6 +38,18 @@ export const POST = handler(async request => {
         .string()
         .regex(/^[A-Z]{2}$/)
         .optional(),
+      language: z.enum(["de", "en"]).optional(),
+      method: z.enum(["shipping", "pickup"]).optional(),
+      billing: z
+        .object({
+          name: billingLine(160),
+          street: billingLine(160),
+          postalCode: billingLine(20),
+          city: billingLine(160),
+          country: z.string().regex(/^[A-Z]{2}$/, "Bitte ergänze deine Rechnungsanschrift."),
+        })
+        .strict()
+        .optional(),
       previousKey: attemptKey.optional(),
       previousKeys: z
         .array(attemptKey)
@@ -42,5 +61,10 @@ export const POST = handler(async request => {
     })
     .strict()
     .parse(await readJson(request, 12000));
-  return json(await createCheckout(items, key, previousKey, previousKeys, country));
+  try {
+    return json(await createCheckout(items, key, previousKey, previousKeys, country, language, method, billing));
+  } finally {
+    // The order reserves its stock before the payment provider answers, so the public list changes even if the request fails.
+    revalidateCatalog();
+  }
 });

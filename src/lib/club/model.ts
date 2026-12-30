@@ -54,7 +54,11 @@ export interface ClubTraining {
   details: string;
   equipment: string;
   response?: ClubRsvp | null;
+  /** Everyone's answer, for the people who run the team. */
   attendance?: { personId: string; response: ClubRsvp }[];
+  /** Two numbers for the members of the team, never names (trainingTurnout in records.ts). Counted, never stored. */
+  going?: number;
+  squad?: number;
 }
 
 export interface ClubMatch {

@@ -1,0 +1,28 @@
+/* Global parts of the workroom (src/components/admin/studio): the page behind it rests, and a design stays one object
+   on its way from the overview to the floor. */
+html:has([data-workroom]) {
+  overflow: hidden;
+}
+/* The room is fixed to the window, so none of its ancestors may become the frame of fixed elements. */
+.cms-app--glass:has([data-workroom]) :is(.cms-workspace, .cms-main, .cms-main > *):has([data-workroom]) {
+  contain: none;
+  transform: none;
+  filter: none;
+  backdrop-filter: none;
+  perspective: none;
+  container-type: normal;
+  will-change: auto;
+  overflow: visible;
+  z-index: auto;
+  isolation: auto;
+}
+::view-transition-group(.studio-work) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(.studio-work),
+::view-transition-new(.studio-work) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}

@@ -1,57 +1,130 @@
 "use client";
 
 import {
-  Check,
-  ChevronDown,
-  ClipboardList,
+  ArrowLeft,
+  Box,
   CircleHelp,
-  Download,
+  ClipboardList,
   Eye,
-  FileCode2,
   FileText,
+  Globe,
+  HardDrive,
   LoaderCircle,
+  Maximize2,
+  MessageSquareText,
   Minimize2,
-  PanelRight,
-  Pencil,
+  PencilLine,
+  Printer,
   Redo2,
-  Save,
+  RotateCcw,
   Share2,
+  SlidersHorizontal,
+  Square,
   Undo2,
+  Users,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { frameAt, frameTimes } from "@/lib/coach/model";
-import type { CoachFrame, CoachPiece, CoachPlay, CoachRecord } from "@/lib/coach/model";
-import { localizeCoachPreset } from "@/lib/coach/presets";
-import { useAdminLanguage } from "@/components/admin/admin-language";
-import { CoachAssistantFab } from "@/components/coach-assistant/coach-assistant-fab";
-import { CoachBoard, translatePiece } from "./coach-board";
-import type { CoachTool } from "./coach-board";
-import { CoachInspector } from "./coach-inspector";
-import type { InspectorTab } from "./coach-inspector";
-import { CoachPhases } from "./coach-phases";
-import { CoachTransport, useCoachPlayback } from "./coach-playback";
-import { CoachShare } from "./coach-share";
-import { useCoachFocus } from "./coach-focus";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AdminLanguageSwitch } from "@/components/admin/admin-language";
+import { prefersReducedMotion } from "@/components/admin/cms-motion";
+import { CoachAssistantFab, type CoachAssistantHandle } from "@/components/coach-assistant/coach-assistant-fab";
+import { followingPhase, MAX_PHASES, removePiece } from "@/lib/coach/draw";
+import { isArrowKind, isPlayerKind } from "@/lib/coach/figures";
+import { frameAt, frameTimes, type CoachFrame, type CoachPlay, type CoachRecord } from "@/lib/coach/model";
+import { coachSport } from "@/lib/coach/sports";
+import type { CoachLook } from "@/lib/coach/surface";
+import type { Inset } from "@/lib/coach/view";
+import { CoachCanvas, type BoardStep, type BoardUpdate, type CoachPen, type CoachTool } from "./coach-canvas";
 import { CoachGuide } from "./coach-guide";
+import { CoachInspector, type InspectorTab } from "./coach-inspector";
+import { CoachPhases, PhaseCaption } from "./coach-phases";
+import { CoachPace, CoachScrubber, CoachTime, PlayButton, useCoachPlayback, type CoachClock } from "./coach-playback";
+import {
+  CoachRoot,
+  flatColumn,
+  flatFoot,
+  safeArea,
+  useCoachLayout,
+  useFullscreen,
+  useViewSettings,
+  type CoachLayout,
+} from "./coach-root";
+import { CoachShare } from "./coach-share";
+import { useStage, useStageTurned } from "./coach-stage";
+import { coachTextureData } from "./coach-texture";
+import { CoachDock, SelectionBar, toolKeys } from "./coach-tools";
 import {
   Action,
-  CoachApiError,
   CoachDialog,
+  CoachMenu,
   IconButton,
-  PitchLegend,
-  StudioHeader,
-  categoryLabels,
+  MenuItem,
+  MenuLine,
+  Segments,
+  Switch,
   coachError,
-  coachRequest,
   coachText,
-  pitchLabels,
+  pieceName,
+  useCoachBrand,
 } from "./coach-ui";
-import styles from "./studio.module.css";
+import type { CoachLocale } from "./coach-ui";
+import ui from "./ui.module.css";
+import { studioPath, useCoachDraft, type CoachDraft } from "./use-coach-draft";
+import views from "./views.module.css";
 
-type History = { past: CoachPlay[]; present: CoachPlay; future: CoachPlay[]; group?: string };
-type Dialog = "share" | "leave" | "reload" | "guide" | null;
-const historyLimit = 60;
-const studioPath = "/admin/coach";
+type Dialog = "share" | "leave" | "reload" | "guide" | "where" | null;
+type Note = { text: string; undo?: boolean; key: number };
+
+/** Room that the bars take from the field, so the whole field is seen between them. */
+function insetFor(layout: CoachLayout, panel: boolean, playing: boolean, root: Element | null): Inset {
+  const safe = safeArea(root);
+  if (layout === "stacked") return { top: 68 + safe.top, right: 8, bottom: 252 + safe.bottom, left: 8 };
+  if (layout === "flat")
+    return playing
+      ? { top: 8, right: 8 + safe.right, bottom: 76 + flatFoot(safe.bottom), left: 16 + flatColumn() + safe.left }
+      : { top: 58, right: 74 + safe.right, bottom: flatFoot(safe.bottom) + 2, left: 108 + safe.left };
+  return { top: 78, right: panel && window.innerWidth >= 1180 ? 388 : 24, bottom: 104, left: 160 };
+}
+
+/** The movement that was just drawn runs once, a little quicker than in the play. */
+function useBriefRun() {
+  const [clock, setClock] = useState<CoachClock | null>(null);
+  const waiting = useRef({ frame: 0, timer: 0 });
+  const stop = useCallback(() => {
+    cancelAnimationFrame(waiting.current.frame);
+    window.clearTimeout(waiting.current.timer);
+    setClock(null);
+  }, []);
+  const start = useCallback((play: CoachPlay, index: number) => {
+    if (prefersReducedMotion() || !play.frames[index + 1]) return;
+    cancelAnimationFrame(waiting.current.frame);
+    window.clearTimeout(waiting.current.timer);
+    const times = frameTimes(play);
+    const from = times[index] + (play.frames[index].hold ?? 0);
+    const to = times[index + 1] - 0.0005;
+    const span = Math.min(1400, Math.max(560, (to - from) * 900));
+    const listeners = new Set<() => void>();
+    let at = from;
+    let begin = 0;
+    const tick = (now: number) => {
+      begin ||= now;
+      const share = Math.min(1, (now - begin) / span);
+      at = from + (to - from) * share;
+      for (const listener of listeners) listener();
+      if (share < 1) waiting.current.frame = requestAnimationFrame(tick);
+      else waiting.current.timer = window.setTimeout(() => setClock(null), 320);
+    };
+    setClock({
+      now: () => at,
+      subscribe(listener) {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+    });
+    waiting.current.frame = requestAnimationFrame(tick);
+  }, []);
+  useEffect(() => stop, [stop]);
+  return { clock, start, stop };
+}
 
 export function CoachEditor({
   initial,
@@ -68,727 +141,780 @@ export function CoachEditor({
   backHref?: string;
   assignmentHref?: string;
 }) {
-  const [history, setHistory] = useState<History>({ past: [], present: initial.play, future: [] });
-  const [saved, setSaved] = useState(initial);
+  const layout = useCoachLayout();
+  const fullscreen = useFullscreen();
+  const [view, setView] = useViewSettings();
+  const stage = useStage();
+  const turned = useStageTurned(stage);
+  const brief = useBriefRun();
   const [phaseId, setPhaseId] = useState(initial.play.frames[0].id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tool, setTool] = useState<CoachTool>("select");
-  const [tab, setTab] = useState<InspectorTab>("phase");
+  const [pen, setPen] = useState<CoachPen | null>(null);
+  const [routes, setRoutes] = useState(true);
+  const [panel, setPanel] = useState<InspectorTab | null>(null);
   const [preview, setPreview] = useState(false);
-  const [focusInspector, setFocusInspector] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [pending, setPending] = useState(false);
-  const [download, setDownload] = useState<"pdf" | "html" | null>(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [conflict, setConflict] = useState(false);
-  const skippingGuard = useRef(false);
-  const saving = useRef(false);
+  const [download, setDownload] = useState<"pdf" | "paper" | "html" | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [write, setWrite] = useState(0);
   const titleInput = useRef<HTMLInputElement>(null);
-  const owner = mode === "owner";
-  const draft = history.present;
-  const { language } = useAdminLanguage(draft.locale);
-  const play = useMemo(
-    () => (owner ? localizeCoachPreset(saved, language, draft) : draft),
-    [draft, language, owner, saved],
-  );
-  const currentDraft = useRef(play);
-  const dirty = draft !== saved.play;
-  const api = (member ? "/api/club/plays/" : "/api/coach/plays/") + encodeURIComponent(saved.id);
+  const assistant = useRef<CoachAssistantHandle>(null);
+  const runNext = useRef(false);
+
+  const draft = useCoachDraft({
+    initial,
+    mode,
+    member,
+    onProblem: problem => {
+      setPreview(false);
+      if (problem.at === "phase") {
+        setPhaseId(problem.id);
+        setSelectedId(null);
+        setPanel("phase");
+      } else requestAnimationFrame(() => titleInput.current?.focus());
+    },
+  });
+  const { play, language, change, finishEdit, owner, undo, redo, save } = draft;
+  const t = (de: string, en: string) => coachText(language, de, en);
+  const sport = coachSport(play);
   const index = Math.max(
     0,
     play.frames.findIndex(frame => frame.id === phaseId),
   );
-  const selected = play.frames[index].items.find(piece => piece.id === selectedId);
-  const t = (de: string, en: string) => coachText(language, de, en);
-  const focus = useCoachFocus();
-  const closeFocus = focus.close;
-  const openFocus = focus.open;
-  const playback = useCoachPlayback(play);
-  const times = frameTimes(play);
+  const playback = useCoachPlayback(play, { quiet: true });
+  const { seek, pause } = playback;
+  const times = useMemo(() => frameTimes(play), [play]);
   const phaseTime = times[index] ?? 0;
   const displayed = preview ? frameAt(play, playback.time) : index;
-  const displayedPhase = play.frames[displayed];
-  const seek = playback.seek;
-
-  useLayoutEffect(() => {
-    currentDraft.current = play;
-  }, [play]);
+  const frame = play.frames[index];
+  const selected = frame.items.find(piece => piece.id === selectedId);
+  const stacked = layout === "stacked";
+  const flat = layout === "flat";
 
   useEffect(() => {
     if (!preview) seek(phaseTime);
   }, [phaseTime, preview, seek]);
-
   useEffect(() => {
-    if (!dirty) return;
-    const guard = (event: BeforeUnloadEvent) => {
-      if (skippingGuard.current) return;
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
+    if (!runNext.current) return;
+    runNext.current = false;
+    brief.start(play, index);
+  }, [brief, index, play]);
+  useEffect(() => {
+    if (!note) return;
+    const timer = window.setTimeout(() => setNote(null), note.undo ? 6000 : 3200);
+    return () => window.clearTimeout(timer);
+  }, [note]);
+  // "Undo" beside a message takes back what the message says, so the next change makes it go away.
+  const noted = useRef({ key: 0, play });
+  useEffect(() => {
+    if (!note?.undo) return;
+    if (noted.current.key !== note.key) noted.current = { key: note.key, play };
+    else if (noted.current.play !== play) setNote(null);
+  }, [note, play]);
+  // Whoever draws wants to see what appears.
+  const drawing = pen !== null || tool === "draw" || (tool !== "select" && isArrowKind(tool));
+  useEffect(() => {
+    if (drawing) setRoutes(true);
+  }, [drawing]);
+  const say = (text: string, withUndo = false) => setNote({ text, undo: withUndo, key: Date.now() });
 
-  const mutate = useCallback(
-    (change: (current: CoachPlay) => CoachPlay, group?: string) => {
-      setHistory(state => {
-        // Start the first edit from the visible preset while keeping the saved baseline for Undo.
-        const source = state.present === draft ? play : state.present;
-        const present = change(source);
-        if (present === source) return state;
-        const past =
-          group && state.group === group ? state.past : [...state.past.slice(-(historyLimit - 1)), state.present];
-        return { past, present, future: [], group };
-      });
-      setMessage("");
+  /* ---------- Changes ---------------------------------------------------------------------------------------------- */
+
+  const update = useCallback<BoardUpdate>(
+    (apply, step?: BoardStep) => {
+      change(apply, step?.group);
+      if (step && "group" in step && step.group === undefined) finishEdit();
+      if (step && step.select !== undefined) setSelectedId(step.select);
+      if (step?.write) setWrite(count => count + 1);
+      if (step?.preview) runNext.current = true;
     },
-    [draft, play],
+    [change, finishEdit],
   );
-  const finishEdit = useCallback(() => {
-    setHistory(state => (state.group ? { ...state, group: undefined } : state));
-  }, []);
-  const undo = useCallback(() => {
-    setHistory(state => {
-      const previous = state.past.at(-1);
-      return previous
-        ? { past: state.past.slice(0, -1), present: previous, future: [state.present, ...state.future] }
-        : state;
-    });
-    setMessage("");
-  }, []);
-  const redo = useCallback(() => {
-    setHistory(state => {
-      const next = state.future[0];
-      return next ? { past: [...state.past, state.present], present: next, future: state.future.slice(1) } : state;
-    });
-    setMessage("");
-  }, []);
-
-  const validate = useCallback(() => {
-    if (!play.title.trim()) {
-      setError(coachText(language, "Gib der Taktik einen Namen.", "Give this play a name."));
-      if (focus.active) closeFocus();
-      requestAnimationFrame(() => titleInput.current?.focus());
-      return false;
-    }
-    const untitled = play.frames.find(frame => !frame.title.trim());
-    if (untitled) {
-      setError(coachText(language, "Gib jeder Phase einen Namen.", "Give each phase a name."));
-      setPhaseId(untitled.id);
-      setTab("phase");
-      setPreview(false);
-      setFocusInspector(true);
-      playback.pause();
-      return false;
-    }
-    return true;
-  }, [closeFocus, focus.active, language, play, playback.pause]);
-
-  const save = useCallback(async () => {
-    if (!dirty || saving.current || conflict || !validate()) return;
-    saving.current = true;
-    setPending(true);
-    setError("");
-    finishEdit();
-    try {
-      const { record } = await coachRequest<{ record: CoachRecord }>(api, "PUT", { play, revision: saved.revision });
-      setSaved({ ...record, play });
-      setMessage(coachText(language, "Taktik gespeichert.", "Play saved."));
-    } catch (caught) {
-      if (caught instanceof CoachApiError && caught.status === 409) {
-        setConflict(true);
-        if (focus.active) closeFocus();
-      }
-      setError(coachError(caught, language));
-    } finally {
-      saving.current = false;
-      setPending(false);
-    }
-  }, [api, closeFocus, conflict, dirty, finishEdit, focus.active, language, play, saved.revision, validate]);
-
-  useEffect(() => {
-    const shortcut = (event: KeyboardEvent) => {
-      if (dialog || event.altKey || event.defaultPrevented || document.querySelector("dialog[open]")) return;
-      const key = event.key.toLowerCase();
-      const textField =
-        event.target instanceof HTMLElement &&
-        (event.target.matches("input, textarea, select") || event.target.isContentEditable);
-      if (key === "f" && !event.metaKey && !event.ctrlKey && !textField && !event.repeat) {
-        event.preventDefault();
-        if (focus.active) closeFocus();
-        else {
-          setFocusInspector(false);
-          openFocus();
-        }
-        return;
-      }
-      if (!(event.metaKey || event.ctrlKey)) return;
-      if (key === "s") {
-        event.preventDefault();
-        void save();
-        return;
-      }
-      if (textField || preview || (key !== "z" && key !== "y")) return;
-      event.preventDefault();
-      if (event.shiftKey || key === "y") redo();
-      else undo();
-    };
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, [closeFocus, dialog, focus.active, openFocus, preview, redo, save, undo]);
-
-  function selectPhase(next: number) {
-    const frame = play.frames[next];
-    if (!frame) return;
-    playback.pause();
-    playback.seek(times[next] ?? 0);
-    setPhaseId(frame.id);
-    setSelectedId(null);
-    setTab("phase");
-    finishEdit();
-  }
-
-  function updatePlay(patch: Partial<CoachPlay>, group?: string) {
-    mutate(current => ({ ...current, ...patch }), group);
-  }
-
-  function changeFrame(change: (frame: CoachFrame) => CoachFrame, group?: string) {
-    mutate(
-      current => ({ ...current, frames: current.frames.map((frame, i) => (i === index ? change(frame) : frame)) }),
+  const updatePlay = (patch: Partial<CoachPlay>, group?: string) =>
+    change(current => ({ ...current, ...patch }), group);
+  const updateFrame = (at: number, patch: Partial<CoachFrame>, group?: string) =>
+    change(
+      current => ({
+        ...current,
+        frames: current.frames.map((entry, i) => (i === at ? { ...entry, ...patch } : entry)),
+      }),
       group,
     );
-  }
-
-  function updateFrame(patch: Partial<CoachFrame>, group?: string) {
-    changeFrame(frame => ({ ...frame, ...patch }), group);
-  }
-
-  function updatePiece(piece: CoachPiece, group?: string) {
-    changeFrame(frame => ({ ...frame, items: frame.items.map(item => (item.id === piece.id ? piece : item)) }), group);
-  }
-
-  function choosePiece(id: string | null) {
+  const choose = (id: string | null) => {
     setSelectedId(id);
-    setTool("select");
-    setTab(id ? "element" : "phase");
+    setPen(null);
     finishEdit();
-  }
+  };
+  const remove = () => {
+    if (!selected) return;
+    change(current => removePiece(current, index, selected.id));
+    choose(null);
+    say(pieceName(selected, language, sport) + t(" entfernt", " removed"), true);
+  };
 
-  function changePiece(piece: CoachPiece, add?: boolean) {
-    if (add) {
-      changeFrame(frame => ({ ...frame, items: [...frame.items, piece] }));
-      setSelectedId(piece.id);
-      setTab("element");
-    } else updatePiece(piece);
-  }
-
-  function addPhase() {
-    if (play.frames.length >= 24) return;
-    playback.pause();
+  const goPhase = (next: number) => {
+    const target = play.frames[next];
+    if (!target) return;
+    brief.stop();
+    pause();
+    seek(times[next] ?? 0);
+    setPhaseId(target.id);
+    setSelectedId(null);
+    setPen(null);
+    finishEdit();
+  };
+  /** The next phase starts where the last one ended. */
+  const addPhase = () => {
+    const from = play.frames.length - 1;
+    if (from + 1 >= MAX_PHASES) return;
+    pause();
     setPreview(false);
-    const phase = play.frames[displayed];
-    const next: CoachFrame = {
-      ...phase,
-      id: crypto.randomUUID(),
-      title: "Phase " + (displayed + 2),
-      notes: "",
-      hold: undefined,
-      transition: undefined,
-      ballFlight: undefined,
-    };
-    mutate(current => ({
+    brief.stop();
+    const id = crypto.randomUUID();
+    change(current => ({
       ...current,
-      frames: [...current.frames.slice(0, displayed + 1), next, ...current.frames.slice(displayed + 1)],
+      frames: [...current.frames, followingPhase(current, from, id, "Phase " + (from + 2))],
     }));
+    setPhaseId(id);
+    setSelectedId(null);
+  };
+  const copyPhase = (at: number) => {
+    if (play.frames.length >= MAX_PHASES) return;
+    const source = play.frames[at];
+    const next = { ...source, id: crypto.randomUUID(), title: source.title.slice(0, 60) + t(" (Kopie)", " (copy)") };
+    change(current => ({ ...current, frames: current.frames.toSpliced(at + 1, 0, next) }));
     setPhaseId(next.id);
-    setSelectedId(null);
-    setTab("phase");
-    setTool("select");
-  }
-
-  function deletePhase() {
-    if (play.frames.length <= 1) return;
-    setPhaseId((play.frames[index - 1] ?? play.frames[index + 1]).id);
-    mutate(current => ({ ...current, frames: current.frames.filter((_, i) => i !== index) }));
-    setSelectedId(null);
-  }
-
-  function movePhase(delta: -1 | 1) {
-    const to = index + delta;
-    if (!play.frames[to]) return;
-    mutate(current => {
+  };
+  const movePhase = (from: number, to: number) => {
+    change(current => {
       const frames = [...current.frames];
-      [frames[index], frames[to]] = [frames[to], frames[index]];
+      const [moved] = frames.splice(from, 1);
+      frames.splice(to, 0, moved);
       return { ...current, frames };
     });
-  }
-
-  function deletePiece() {
-    if (!selected) return;
-    changeFrame(frame => ({ ...frame, items: frame.items.filter(item => item.id !== selected.id) }));
-    choosePiece(null);
-  }
-
-  function duplicatePiece() {
-    if (!selected || play.frames[index].items.length >= 100) return;
-    const piece = { ...translatePiece(selected, 24, 22), id: crypto.randomUUID() };
-    changePiece(piece, true);
-    setTool("select");
-  }
-
-  function copyForward() {
-    if (!selected) return;
-    const next = play.frames[index + 1];
-    if (!next || next.items.length >= 100 || next.items.some(item => item.id === selected.id)) return;
-    mutate(current => ({
-      ...current,
-      frames: current.frames.map(frame =>
-        frame.id === next.id ? { ...frame, items: [...frame.items, selected] } : frame,
-      ),
-    }));
-    setMessage(t("Element in die nächste Phase übernommen.", "Item copied to the next phase."));
-  }
-
-  function startPreview() {
-    setPreview(true);
-    playback.seek(phaseTime);
-  }
-
-  function returnToEdit() {
-    selectPhase(displayed);
-    setPreview(false);
-    setTool("select");
-  }
-
-  function applyAssistantPlay(next: CoachPlay, captured?: CoachPlay) {
-    const previous = currentDraft.current;
-    const firstPhase = next.frames[0];
-    if (captured !== previous || !firstPhase) return false;
-    currentDraft.current = next;
-    mutate(current => (current === previous ? next : current));
-    playback.pause();
-    setPreview(false);
-    if (!next.frames.some(frame => frame.id === phaseId)) setPhaseId(firstPhase.id);
+  };
+  const deletePhase = (at: number) => {
+    if (play.frames.length <= 1) return;
+    const gone = play.frames[at];
+    if (at === index) setPhaseId((play.frames[at - 1] ?? play.frames[at + 1]).id);
+    change(current => ({ ...current, frames: current.frames.filter(entry => entry.id !== gone.id) }));
     setSelectedId(null);
-    setTool("select");
-    setTab("phase");
-    setMessage(t("KI-Vorschlag übernommen.", "AI suggestion applied."));
-    return true;
-  }
+    say(t("Phase entfernt: ", "Phase removed: ") + gone.title, true);
+  };
 
-  function togglePlayback() {
+  /* ---------- Playing ------------------------------------------------------------------------------------------------ */
+
+  const togglePlayback = () => {
     if (!playback.duration) return;
-    if (!preview) startPreview();
-    playback.toggle();
-  }
-
-  async function restore() {
-    if (saving.current) return;
-    saving.current = true;
-    setPending(true);
-    setError("");
-    try {
-      const { record } = await coachRequest<{ record: CoachRecord }>(api);
-      setSaved(record);
-      setHistory({ present: record.play, past: [], future: [] });
-      setConflict(false);
-      setDialog(null);
-      setPhaseId(record.play.frames[0].id);
+    brief.stop();
+    if (!preview) {
+      setPreview(true);
+      setPen(null);
       setSelectedId(null);
-      setPreview(false);
-      playback.pause();
-      setTab("phase");
-      setTool("select");
-    } catch (caught) {
-      setError(coachError(caught, language));
-    } finally {
-      saving.current = false;
-      setPending(false);
+      // At the last phase there is nothing left to play from here.
+      seek(index === play.frames.length - 1 ? 0 : phaseTime);
     }
-  }
+    playback.toggle();
+  };
+  const stopPlayback = () => {
+    goPhase(displayed);
+    setPreview(false);
+  };
+  const jump = (next: number) => {
+    if (!preview) return goPhase(next);
+    pause();
+    seek(times[next] ?? 0);
+    setPhaseId(play.frames[next].id);
+  };
 
-  async function saveCopy() {
-    if (!owner || saving.current || !validate()) return;
-    saving.current = true;
-    setPending(true);
-    setError("");
-    try {
-      const title = play.title.slice(0, 92) + coachText(play.locale, " – Kopie", " – copy");
-      const { record } = await coachRequest<{ record: CoachRecord }>("/api/coach/plays", "POST", {
-        play: { ...play, title },
-      });
-      skippingGuard.current = true;
-      window.location.assign(studioPath + "/" + encodeURIComponent(record.id));
-    } catch (caught) {
-      setError(coachError(caught, language));
-      saving.current = false;
-      setPending(false);
-    }
-  }
+  /* ---------- Files, sharing, assistant ------------------------------------------------------------------------------ */
 
-  async function exportPlay(kind: "pdf" | "html") {
-    if (download || !validate()) return;
+  async function exportPlay(kind: "pdf" | "paper" | "html") {
+    if (download || !draft.validate()) return;
     setDownload(kind);
-    setError("");
+    draft.setError("");
     try {
       const { downloadCoachHtml, downloadCoachPdf } = await import("@/lib/coach/exports");
-      if (kind === "pdf") await downloadCoachPdf(play);
-      else await downloadCoachHtml(play);
-      setMessage(t("Datei heruntergeladen.", "File downloaded."));
+      const look: CoachLook = kind === "paper" ? "paper" : view.look;
+      const options = { brand: brandRef.current, look, texture: coachTextureData(sport, play.pitch, look) };
+      if (kind === "html") downloadCoachHtml(play, options);
+      else await downloadCoachPdf(play, options);
+      say(t("Datei liegt bei deinen Downloads.", "The file is in your downloads."));
     } catch (caught) {
-      setError(coachError(caught, language));
+      draft.setError(coachError(caught, language));
     } finally {
       setDownload(null);
     }
   }
+  const brandRef = useBrandRef();
+  const adopt = (next: CoachPlay, captured?: CoachPlay) => {
+    if (!draft.adopt(next, captured)) return false;
+    pause();
+    setPreview(false);
+    if (!next.frames.some(entry => entry.id === phaseId)) setPhaseId(next.frames[0].id);
+    setSelectedId(null);
+    setTool("select");
+    say(t("Vorschlag übernommen", "Suggestion applied"), true);
+    return true;
+  };
 
-  const modeControl = (
-    <div className={styles.editorModes} role="group" aria-label={t("Modus", "Mode")}>
-      <button
-        type="button"
-        aria-pressed={!preview}
-        aria-label={t("Bearbeiten", "Edit")}
+  /* ---------- Keyboard ------------------------------------------------------------------------------------------------ */
+
+  const keys = useRef<(event: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    keys.current = event => {
+      if (event.defaultPrevented || event.altKey || document.querySelector("dialog[open], :popover-open")) return;
+      const key = event.key.toLowerCase();
+      const target = event.target as HTMLElement;
+      const typing = target.matches?.("input:not([type='range']), textarea, select") || target.isContentEditable;
+      const command = event.metaKey || event.ctrlKey;
+      const take = () => event.preventDefault();
+      if (command) {
+        if (key === "s") {
+          take();
+          void save();
+        } else if (!typing && !preview && (key === "z" || key === "y")) {
+          take();
+          brief.stop();
+          if (event.shiftKey || key === "y") redo();
+          else undo();
+        }
+        return;
+      }
+      if (typing || event.repeat) return;
+      if (key === "f" && fullscreen.active !== null) {
+        take();
+        fullscreen.toggle();
+      } else if (event.key === "?") {
+        take();
+        setDialog("guide");
+      } else if (key === " " && target.tagName !== "BUTTON" && target.getAttribute("role") !== "application") {
+        take();
+        togglePlayback();
+      } else if (event.key === "Escape" && preview) {
+        take();
+        stopPlayback();
+      } else if (!preview) {
+        const wanted = (Object.keys(toolKeys) as CoachTool[]).find(name => toolKeys[name]?.toLowerCase() === key);
+        if (!wanted) return;
+        take();
+        setPen(null);
+        setTool(wanted);
+        if (wanted !== "select") setSelectedId(null);
+        stage.root?.focus({ preventScroll: true });
+      }
+    };
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => keys.current(event);
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
+
+  /* ---------- Parts ---------------------------------------------------------------------------------------------------- */
+
+  const inset = useMemo(
+    () => (layout ? insetFor(layout, panel !== null, preview, stage.root) : undefined),
+    [layout, panel, preview, stage],
+  );
+  const canSave = draft.dirty && !draft.pending && !draft.conflict;
+  const busy = draft.pending || download !== null;
+  const saveButton = (
+    <Action
+      variant="primary"
+      disabled={!canSave}
+      onClick={() => {
+        void save().then(done => {
+          if (done && stacked) say(t("Gesichert", "Saved"));
+        });
+      }}
+      aria-keyshortcuts="Control+S Meta+S"
+    >
+      {draft.pending ? t("Sichert …", "Saving …") : t("Sichern", "Save")}
+    </Action>
+  );
+  const shareButton = owner && (
+    <Action variant="live" icon={flat ? undefined : Share2} onClick={() => setDialog("share")}>
+      {t("Teilen", "Share")}
+    </Action>
+  );
+  const history = (
+    <>
+      <IconButton
+        icon={Undo2}
+        label={t("Rückgängig", "Undo")}
+        aria-keyshortcuts="Control+Z Meta+Z"
         onClick={() => {
-          if (preview) returnToEdit();
+          brief.stop();
+          undo();
         }}
-      >
-        <Pencil size={15} aria-hidden="true" />
-        <span>{t("Bearbeiten", "Edit")}</span>
-      </button>
-      <button
-        type="button"
-        aria-pressed={preview}
-        aria-label={t("Vorschau", "Preview")}
+        disabled={!draft.canUndo || preview}
+      />
+      <IconButton
+        icon={Redo2}
+        label={t("Wiederholen", "Redo")}
+        aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"
         onClick={() => {
-          if (!preview) startPreview();
+          brief.stop();
+          redo();
         }}
+        disabled={!draft.canRedo || preview}
+      />
+    </>
+  );
+  const seat = (
+    <Segments
+      label={t("Blick auf den Platz", "View of the field")}
+      value={view.stand ? "stand" : "above"}
+      onChange={value => setView({ stand: value === "stand" })}
+      options={[
+        {
+          value: "above",
+          label: (
+            <>
+              <Square size={16} strokeWidth={1.8} aria-hidden="true" />
+              {t("Draufsicht", "From above")}
+            </>
+          ),
+        },
+        {
+          value: "stand",
+          label: (
+            <>
+              <Box size={16} strokeWidth={1.8} aria-hidden="true" />
+              {t("Tribüne", "Stand")}
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+  const viewMenu = (
+    <CoachMenu icon={Eye} label={t("Ansicht", "View")} title={t("Ansicht", "View")}>
+      <div className={views.menuRows}>
+        {layout !== "side" && seat}
+        <Segments
+          label={t("Darstellung", "Look")}
+          value={view.look}
+          onChange={look => setView({ look })}
+          options={[
+            { value: "field", label: t("Platz", "Field") },
+            { value: "board", label: t("Tafel", "Blackboard") },
+          ]}
+        />
+      </div>
+      <Switch label={t("Namen anzeigen", "Show names")} checked={view.names} onChange={names => setView({ names })} />
+      <Switch
+        label={t("Wege anzeigen", "Show movements")}
+        checked={routes}
+        onChange={shown => {
+          setRoutes(shown);
+          if (shown) return;
+          setPen(null);
+          if (drawing) setTool("select");
+          if (selected && isArrowKind(selected.kind)) setSelectedId(null);
+        }}
+      />
+      <Switch
+        label={t("Platz drehen", "Turn the field")}
+        checked={view.turned ?? turned ?? false}
+        onChange={turned => setView({ turned })}
+      />
+      {fullscreen.active !== null && (
+        <>
+          <MenuLine />
+          <MenuItem icon={fullscreen.active ? Minimize2 : Maximize2} keys="F" onSelect={fullscreen.toggle}>
+            {fullscreen.active ? t("Vollbild beenden", "Leave full screen") : t("Vollbild", "Full screen")}
+          </MenuItem>
+        </>
+      )}
+    </CoachMenu>
+  );
+  const moreMenu = (
+    <CoachMenu
+      label={t("Mehr zu dieser Taktik", "More about this play")}
+      title={play.title}
+      trigger={
+        busy && !draft.pending ? (
+          <LoaderCircle className={views.spin} size={19} strokeWidth={1.8} aria-hidden="true" />
+        ) : (
+          <span className={views.dots} aria-hidden="true" />
+        )
+      }
+      className={views.moreMenu}
+    >
+      {stacked && draft.dirty && owner && (
+        <MenuItem icon={Share2} onSelect={() => setDialog("share")}>
+          {t("Teilen", "Share")}
+        </MenuItem>
+      )}
+      <MenuItem icon={ClipboardList} onSelect={() => setPanel("play")}>
+        {t("Angaben zur Taktik", "About this play")}
+      </MenuItem>
+      <MenuItem icon={SlidersHorizontal} onSelect={() => setPanel("phase")}>
+        {t("Phase im Einzelnen", "Phase in detail")}
+      </MenuItem>
+      {assignmentHref && (
+        <MenuItem icon={Users} href={assignmentHref}>
+          {t("Einem Team zuweisen", "Assign to a team")}
+        </MenuItem>
+      )}
+      <MenuLine />
+      <MenuItem
+        icon={FileText}
+        disabled={Boolean(download)}
+        hint={t("So wie hier: Übersicht und ein Blatt je Phase", "As shown here: overview and a sheet per phase")}
+        onSelect={() => void exportPlay("pdf")}
       >
-        <Eye size={16} aria-hidden="true" />
-        <span>{t("Vorschau", "Preview")}</span>
-      </button>
+        {t("Als PDF", "As PDF")}
+      </MenuItem>
+      <MenuItem
+        icon={Printer}
+        disabled={Boolean(download)}
+        hint={t("Dieselben Blätter in Schwarz auf Weiß", "The same sheets in black on white")}
+        onSelect={() => void exportPlay("paper")}
+      >
+        {t("Als PDF zum Drucken", "As PDF for printing")}
+      </MenuItem>
+      <MenuItem
+        icon={Globe}
+        disabled={Boolean(download)}
+        hint={t("Spielt in jedem Browser, auch ohne Internet", "Plays in any browser, even offline")}
+        onSelect={() => void exportPlay("html")}
+      >
+        {t("Als Datei zum Abspielen", "As a file that plays")}
+      </MenuItem>
+      <MenuLine />
+      {owner && (
+        <MenuItem
+          icon={MessageSquareText}
+          disabled={!assistantAvailable}
+          hint={
+            assistantAvailable ? undefined : t("Erst unter Einstellungen einrichten", "Set it up in the settings first")
+          }
+          onSelect={() => assistant.current?.open()}
+        >
+          {t("Assistent fragen", "Ask the assistant")}
+        </MenuItem>
+      )}
+      {layout !== "side" && (
+        <MenuItem icon={HardDrive} onSelect={() => setDialog("where")}>
+          {t("Wo deine Taktik liegt", "Where your play is kept")}
+        </MenuItem>
+      )}
+      <MenuItem icon={CircleHelp} keys="?" onSelect={() => setDialog("guide")}>
+        {t("Hilfe und Tasten", "Help and keys")}
+      </MenuItem>
+      {(owner || member) && <AdminLanguageSwitch compact className={views.menuLanguage} />}
+    </CoachMenu>
+  );
+  const selectionBar = selected && !preview && !brief.clock && (
+    <SelectionBar
+      key={selected.id}
+      play={play}
+      phase={index}
+      piece={selected}
+      locale={language}
+      update={update}
+      remove={remove}
+      pen={pen}
+      setPen={setPen}
+      openDetails={() => setPanel("element")}
+      write={write}
+      phone={stacked}
+    />
+  );
+  const playButton = (
+    <PlayButton
+      playback={playback}
+      locale={language}
+      onPlay={togglePlayback}
+      className={views.playButton}
+      aria-keyshortcuts="Space"
+    />
+  );
+  const transport = (
+    <div className={views.transport} role="group" aria-label={t("Wiedergabe", "Playback")}>
+      <CoachScrubber play={play} playback={playback} locale={language} />
+      {!stacked && <CoachTime playback={playback} />}
+      <CoachPace playback={playback} locale={language} align="end" />
+      <Action icon={PencilLine} variant="primary" onClick={stopPlayback}>
+        {stacked ? t("Zeichnen", "Draw") : t("Weiter zeichnen", "Keep drawing")}
+      </Action>
     </div>
   );
+  const hint = useHint({ play, index, tool, pen, locale: language, idle: !preview && !brief.clock && !selected });
 
   return (
-    <div className={styles.studio} lang={language}>
-      <StudioHeader
-        languageSwitch={owner || member}
-        inert={focus.active}
-        back={
-          owner || member
-            ? {
-                href: backHref,
-                label: member && backHref === "/members" ? t("Mitgliederbereich", "Members") : "Playbook",
-                onClick: event => {
-                  if (dirty && !event.metaKey && !event.ctrlKey) {
-                    event.preventDefault();
-                    setDialog("leave");
-                  }
-                },
+    <CoachRoot
+      className={views.editor}
+      lang={language}
+      data-ground=""
+      data-layout={layout ?? undefined}
+      data-playing={preview || undefined}
+      data-running={(preview && playback.playing) || undefined}
+      data-selected={(stacked && Boolean(selectionBar)) || undefined}
+      data-panel={panel !== null || undefined}
+    >
+      <h1 className={views.spoken}>{t("Taktik bearbeiten", "Edit play")}</h1>
+      <div className={views.head}>
+        <header className={views.title}>
+          {(owner || member) && (
+            <a
+              className={ui.iconButton}
+              href={backHref}
+              aria-label={
+                member && backHref === "/members"
+                  ? t("Zum Mitgliederbereich", "To the members’ area")
+                  : t("Zu allen Taktiken", "To all plays")
               }
-            : undefined
-        }
-      >
-        <IconButton
-          className={styles.guideTrigger}
-          icon={CircleHelp}
-          label={t("So funktioniert’s", "How it works")}
-          onClick={() => setDialog("guide")}
-        />
-        <div className={styles.historyButtons}>
-          <IconButton
-            icon={Undo2}
-            label={t("Rückgängig", "Undo")}
-            onClick={undo}
-            disabled={!history.past.length || preview}
-          />
-          <IconButton
-            icon={Redo2}
-            label={t("Erneut anwenden", "Redo")}
-            onClick={redo}
-            disabled={!history.future.length || preview}
-          />
-        </div>
-        <details
-          className={styles.exportMenu}
-          onBlur={event => {
-            if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
-              event.currentTarget.open = false;
-          }}
-          onKeyDown={event => {
-            if (event.key === "Escape" && event.currentTarget.open) {
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector("summary")?.focus();
-            }
-          }}
-        >
-          <summary aria-label={t("Exportieren", "Export")} title={t("Exportieren", "Export")}>
-            {download ? (
-              <LoaderCircle className={styles.spin} size={18} aria-hidden="true" />
-            ) : (
-              <Download size={18} aria-hidden="true" />
-            )}
-            <span className={styles.headerActionText}>{t("Export", "Export")}</span>
-            <ChevronDown size={12} className={styles.headerActionText} aria-hidden="true" />
-          </summary>
-          <div className={styles.menuSheet}>
-            <button
-              type="button"
-              disabled={Boolean(download)}
               onClick={event => {
-                event.currentTarget.closest("details")?.removeAttribute("open");
-                void exportPlay("pdf");
+                if (!draft.dirty || event.metaKey || event.ctrlKey) return;
+                event.preventDefault();
+                setDialog("leave");
               }}
             >
-              <FileText size={17} aria-hidden="true" /> {t("PDF · Phasenblätter", "PDF · Phase sheets")}
-            </button>
-            <button
-              type="button"
-              disabled={Boolean(download)}
-              onClick={event => {
-                event.currentTarget.closest("details")?.removeAttribute("open");
-                void exportPlay("html");
-              }}
-            >
-              <FileCode2 size={17} aria-hidden="true" /> {t("Interaktives HTML", "Interactive HTML")}
-            </button>
-          </div>
-        </details>
-        {owner && (
-          <Action icon={Share2} aria-label={t("Taktik teilen", "Share play")} onClick={() => setDialog("share")}>
-            <span className={styles.headerActionText}>{t("Teilen", "Share")}</span>
-          </Action>
-        )}
-        {assignmentHref && (
-          <a
-            className={`${styles.button} ${styles.secondary}`}
-            href={assignmentHref}
-            aria-label={t("Taktik zuweisen", "Assign play")}
-          >
-            <ClipboardList size={17} aria-hidden="true" />
-            <span className={styles.headerActionText}>{t("Zuweisen", "Assign")}</span>
-          </a>
-        )}
-        <Action
-          variant="primary"
-          className={styles.saveButton}
-          icon={pending ? LoaderCircle : Save}
-          disabled={!dirty || pending || conflict}
-          onClick={save}
-          aria-label={pending ? t("Speichert …", "Saving …") : t("Speichern", "Save")}
-        >
-          <span className={styles.headerActionText}>
-            {pending ? t("Speichert …", "Saving …") : t("Speichern", "Save")}
-          </span>
-        </Action>
-      </StudioHeader>
-
-      <main className={styles.editorMain}>
-        <div className={styles.editorHeading} inert={focus.active}>
-          <div className={styles.editorIdentity}>
-            <div className={styles.editorMeta}>
-              <span className={styles.category} data-category={play.category}>
-                {categoryLabels[play.category][language]}
-              </span>
-              <span className={styles.savedState} data-dirty={dirty || undefined}>
-                {dirty ? <i aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
-                {pending
-                  ? t("Wird gespeichert", "Saving")
-                  : dirty
-                    ? t("Ungespeichert", "Unsaved")
-                    : t("Gespeichert", "Saved")}
-              </span>
-              {!owner && (
-                <span className={styles.collabState}>
-                  <Pencil size={13} aria-hidden="true" />
-                  {t("Mitbearbeiten", "Collaborating")}
-                </span>
-              )}
-            </div>
-            <h1 className={styles.visuallyHidden}>{t("Taktik bearbeiten", "Edit play")}</h1>
+              <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+          )}
+          <div className={views.titleText}>
             <input
-              className={styles.playName}
               ref={titleInput}
               lang={play.locale}
-              aria-label={t("Name der Taktik", "Play name")}
+              aria-label={t("Name der Taktik", "Name of the play")}
+              placeholder={t("Name der Taktik", "Name of the play")}
               maxLength={100}
               value={play.title}
-              placeholder={t("Name der Taktik", "Play name")}
-              disabled={preview}
               onChange={event => updatePlay({ title: event.target.value }, "title")}
               onBlur={finishEdit}
+              onKeyDown={event => {
+                if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+              }}
             />
-          </div>
-          {modeControl}
-        </div>
-        {error && !focus.active && (
-          <div className={styles.editorAlert}>
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-            {conflict && (
-              <div>
-                <Action onClick={() => setDialog("reload")}>{t("Neueren Stand laden", "Load newer version")}</Action>
-                {owner && (
-                  <Action onClick={saveCopy} disabled={pending}>
-                    {t("Als Kopie speichern", "Save as a copy")}
-                  </Action>
-                )}
+            {layout === "side" ? (
+              <SaveState draft={draft} locale={language} collaborating={!owner} plain={false} />
+            ) : (
+              // On a phone the name may take two lines; the field to type in lies above them.
+              <div className={views.titleShown}>
+                <span aria-hidden="true" lang={play.locale}>
+                  {play.title || t("Name der Taktik", "Name of the play")}
+                </span>
+                <SaveState draft={draft} locale={language} collaborating={!owner} plain />
               </div>
             )}
           </div>
-        )}
-        <span className={styles.visuallyHidden} role="status">
-          {message}
-        </span>
-        <div
-          className={styles.editorGrid}
-          ref={focus.surface}
-          data-focus={focus.active || undefined}
-          data-properties={focusInspector || undefined}
-          role={focus.active ? "dialog" : undefined}
-          aria-modal={focus.active || undefined}
-          aria-label={focus.active ? t("Taktik im Vollbild", "Play in fullscreen") : undefined}
-        >
-          {focus.active && (
-            <div className={styles.focusHeader}>
-              <div className={styles.focusIdentity}>
-                <strong lang={play.locale} title={play.title}>
-                  {play.title || t("Neue Taktik", "New play")}
-                </strong>
-                <span>{pitchLabels[play.pitch][language]}</span>
+        </header>
+        <div className={views.actions} role="toolbar" aria-label={t("Taktik", "Play")}>
+          {layout === "side" && (
+            <>
+              <div className={views.island}>{history}</div>
+              <div className={views.island}>
+                {seat}
+                {viewMenu}
+                {moreMenu}
               </div>
-              <div className={styles.focusActions}>
-                {modeControl}
-                <IconButton
-                  icon={PanelRight}
-                  label={t("Eigenschaften", "Properties")}
-                  aria-expanded={focusInspector}
-                  onClick={() => setFocusInspector(!focusInspector)}
-                />
-                <IconButton
-                  icon={pending ? LoaderCircle : Save}
-                  label={pending ? t("Speichert …", "Saving …") : t("Speichern", "Save")}
-                  disabled={!dirty || pending || conflict}
-                  onClick={save}
-                />
-                <IconButton
-                  icon={Minimize2}
-                  label={t("Vollbild schließen", "Exit fullscreen")}
-                  ref={focus.exit}
-                  onClick={closeFocus}
-                  aria-keyshortcuts="Escape F"
-                />
-              </div>
-            </div>
+              {saveButton}
+              {shareButton}
+            </>
           )}
-          {focus.active && error && (
-            <p className={styles.focusError} role="alert">
-              {error}
-            </p>
+          {layout && layout !== "side" && (
+            <>
+              {flat && history}
+              {viewMenu}
+              {draft.dirty || !owner ? saveButton : shareButton}
+              {moreMenu}
+            </>
           )}
-          <section
-            className={styles.boardPanel}
-            data-preview={preview || undefined}
-            aria-label={t("Taktiktafel", "Tactics board")}
-          >
-            <CoachBoard
-              play={play}
-              phase={index}
-              time={playback.time}
-              previewing={preview}
-              tool={tool}
-              setTool={setTool}
-              selectedId={selected?.id ?? null}
-              select={choosePiece}
-              changePiece={changePiece}
-              deletePiece={deletePiece}
-              togglePlayback={togglePlayback}
-            />
-            <CoachTransport
-              play={play}
-              playback={playback}
-              index={displayed}
-              onPlay={togglePlayback}
-              onPhase={selectPhase}
-              onFocus={initiator => {
-                setFocusInspector(false);
-                openFocus(initiator);
-              }}
-              onSeek={time => {
-                setPreview(true);
-                playback.seek(time);
-              }}
-            />
-          </section>
-          {preview ? (
-            <aside className={styles.viewerNotes} hidden={focus.active && !focusInspector}>
-              <p className={styles.phasePosition}>
-                {t("Phase ", "Phase ") + (displayed + 1) + " / " + play.frames.length}
-              </p>
-              <h2 lang={play.locale}>{displayedPhase.title}</h2>
-              {displayedPhase.notes && (
-                <p lang={play.locale} className={styles.coachNotes}>
-                  {displayedPhase.notes}
-                </p>
-              )}
-              <PitchLegend locale={language} />
-            </aside>
-          ) : (
-            <CoachInspector
-              hidden={focus.active && !focusInspector}
-              play={play}
-              index={index}
-              tab={tab}
-              chooseTab={setTab}
-              piece={selected}
-              select={choosePiece}
-              updatePlay={updatePlay}
-              updateFrame={updateFrame}
-              updatePiece={updatePiece}
-              finishEdit={finishEdit}
-              deletePhase={deletePhase}
-              movePhase={movePhase}
-              deletePiece={deletePiece}
-              duplicatePiece={duplicatePiece}
-              copyPieceForward={copyForward}
-            />
-          )}
+        </div>
+      </div>
+
+      <main className={views.field} data-tour="coach-field">
+        <CoachCanvas
+          play={play}
+          phase={displayed}
+          moving={preview || Boolean(brief.clock)}
+          brief={Boolean(brief.clock) && !preview}
+          clock={preview ? playback.clock : (brief.clock ?? undefined)}
+          tool={tool}
+          setTool={setTool}
+          selectedId={selectedId}
+          select={choose}
+          update={update}
+          stop={stopPlayback}
+          toggle={togglePlayback}
+          remove={remove}
+          goPhase={delta => jump(displayed + delta)}
+          openDetails={() => setPanel("element")}
+          onTouch={brief.clock ? brief.stop : undefined}
+          stage={stage}
+          pen={pen}
+          setPen={setPen}
+          bar={stacked ? undefined : selectionBar}
+          look={view.look}
+          stand={view.stand}
+          names={view.names}
+          routes={routes}
+          turned={view.turned}
+          inset={inset}
+          locale={language}
+        />
+      </main>
+
+      <nav className={views.film} aria-label={t("Phasen", "Phases")} data-tour="coach-phases">
+        {layout && layout !== "side" && playButton}
+        {layout && (
           <CoachPhases
             play={play}
             current={displayed}
-            select={selectPhase}
+            select={jump}
             add={addPhase}
-            time={preview ? playback.time : undefined}
+            clock={preview ? playback.clock : undefined}
+            vertical={!stacked}
+            look={view.look}
+            turned={turned}
+            size={stacked ? 68 : flat ? 84 : 108}
+            ratio={stacked ? 0.9 : undefined}
+            onMove={movePhase}
+            onCopy={copyPhase}
+            onRemove={deletePhase}
+            onChange={updateFrame}
           />
-        </div>
-        <footer className={styles.editorFooter} inert={focus.active}>
-          <span>{pitchLabels[play.pitch][language]}</span>
-          {!preview && <PitchLegend locale={language} />}
-        </footer>
-      </main>
-      {dialog === "guide" && <CoachGuide locale={language} close={() => setDialog(null)} />}
+        )}
+      </nav>
+
+      <div className={views.foot} data-tour="coach-tools">
+        {layout === "side" && playButton}
+        {preview ? (
+          transport
+        ) : stacked && selectionBar ? (
+          selectionBar
+        ) : (
+          <CoachDock
+            sport={sport}
+            tool={tool}
+            setTool={next => {
+              setTool(next);
+              setPen(null);
+              if (next !== "select") setSelectedId(null);
+            }}
+            locale={language}
+            compact={flat}
+            className={views.dock}
+          />
+        )}
+      </div>
+
+      {layout && !(flat && !preview) && (
+        <PhaseCaption
+          play={play}
+          index={displayed}
+          locale={language}
+          edit={preview ? undefined : (patch, group) => updateFrame(index, patch, group)}
+          open={stacked ? () => setPanel("phase") : undefined}
+          className={views.lower}
+        >
+          {stacked && !preview && <span className={views.lowerHistory}>{history}</span>}
+        </PhaseCaption>
+      )}
+
+      <div className={views.whisper} aria-live="polite">
+        {note ? (
+          <p key={note.key}>
+            <span>{note.text}</span>
+            {note.undo && (
+              <button
+                type="button"
+                onClick={() => {
+                  undo();
+                  setNote(null);
+                }}
+              >
+                {t("Rückgängig", "Undo")}
+              </button>
+            )}
+          </p>
+        ) : (
+          hint && <p key={hint}>{hint}</p>
+        )}
+      </div>
+
+      {panel && !preview && (
+        <CoachInspector
+          play={play}
+          index={index}
+          tab={panel}
+          piece={selected}
+          locale={language}
+          select={id => {
+            choose(id);
+            setPanel("element");
+          }}
+          update={update}
+          updatePlay={updatePlay}
+          updateFrame={updateFrame}
+          finishEdit={finishEdit}
+          remove={remove}
+          close={() => setPanel(null)}
+        />
+      )}
+
+      <Notices
+        draft={draft}
+        locale={language}
+        reload={() => setDialog("reload")}
+        restored={restored => {
+          if (!restored.frames.some(entry => entry.id === phaseId)) setPhaseId(restored.frames[0].id);
+          setSelectedId(null);
+          say(t("Wieder da. Mit „Sichern“ legst du den Stand ab.", "Back again. “Save” keeps this version."));
+        }}
+      />
+
+      {dialog === "guide" && <CoachGuide locale={language} sport={sport} close={() => setDialog(null)} />}
       {dialog === "share" && owner && (
-        <CoachShare id={saved.id} locale={language} dirty={dirty} close={() => setDialog(null)} />
+        <CoachShare
+          id={draft.saved.id}
+          play={draft.saved.play}
+          locale={language}
+          dirty={draft.dirty && !draft.pending}
+          save={() => save()}
+          close={() => setDialog(null)}
+        />
+      )}
+      {dialog === "where" && (
+        <CoachDialog
+          locale={language}
+          title={t("Wo deine Taktik liegt", "Where your play is kept")}
+          close={() => setDialog(null)}
+        >
+          <SaveExplained locale={language} unkept={draft.unkept} />
+        </CoachDialog>
       )}
       {dialog === "leave" && (
         <CoachDialog
           locale={language}
-          title={t("Taktik verlassen?", "Leave this play?")}
-          intro={t("Du hast ungespeicherte Änderungen an dieser Taktik.", "This play has unsaved changes.")}
+          title={t("Ohne Sichern gehen?", "Leave without saving?")}
+          intro={t(
+            "Deine letzten Änderungen liegen nur auf diesem Gerät und gehen dabei verloren.",
+            "Your latest changes are only on this device and will be lost.",
+          )}
           close={() => setDialog(null)}
         >
-          <div className={styles.dialogActions}>
-            <Action onClick={() => setDialog(null)}>{t("Weiter bearbeiten", "Keep editing")}</Action>
+          <div className={views.dialogActions}>
+            <Action variant="danger" onClick={() => draft.leave(backHref)}>
+              {t("Verwerfen und gehen", "Discard and leave")}
+            </Action>
             <Action
-              variant="danger"
+              variant="primary"
+              disabled={draft.pending || draft.conflict}
               onClick={() => {
-                skippingGuard.current = true;
-                window.location.assign(backHref);
+                void save().then(done => {
+                  if (done) draft.leave(backHref);
+                  else setDialog(null);
+                });
               }}
             >
-              {t("Änderungen verwerfen", "Discard changes")}
+              {t("Sichern und gehen", "Save and leave")}
             </Action>
           </div>
         </CoachDialog>
@@ -797,17 +923,32 @@ export function CoachEditor({
         <CoachDialog
           locale={language}
           title={t("Neueren Stand laden?", "Load the newer version?")}
-          intro={t("Deine lokalen Änderungen werden dabei verworfen.", "This discards your local changes.")}
+          intro={t(
+            "Was du seitdem geändert hast, wird dabei verworfen.",
+            "What you changed since then will be discarded.",
+          )}
           close={() => {
-            if (!pending) setDialog(null);
+            if (!draft.pending) setDialog(null);
           }}
         >
-          {error && <p className={styles.error}>{error}</p>}
-          <div className={styles.dialogActions}>
-            <Action onClick={() => setDialog(null)} disabled={pending}>
+          <div className={views.dialogActions}>
+            <Action onClick={() => setDialog(null)} disabled={draft.pending}>
               {t("Abbrechen", "Cancel")}
             </Action>
-            <Action variant="primary" onClick={restore} disabled={pending}>
+            <Action
+              variant="primary"
+              disabled={draft.pending}
+              onClick={() => {
+                void draft.reload().then(next => {
+                  if (!next) return;
+                  setDialog(null);
+                  setPreview(false);
+                  pause();
+                  setPhaseId(next.frames[0].id);
+                  setSelectedId(null);
+                });
+              }}
+            >
               {t("Neueren Stand laden", "Load newer version")}
             </Action>
           </div>
@@ -815,14 +956,253 @@ export function CoachEditor({
       )}
       {owner && (
         <CoachAssistantFab
+          ref={assistant}
           available={assistantAvailable}
-          playId={saved.id}
+          playId={draft.saved.id}
           draft={play}
-          phaseId={play.frames[index].id}
-          onApply={applyAssistantPlay}
-          hidden={focus.active}
+          phaseId={frame.id}
+          onApply={adopt}
+          hidden
         />
+      )}
+    </CoachRoot>
+  );
+}
+
+/** Where the play is right now, in words, with the explanation one tap away. */
+function SaveState({
+  draft,
+  locale,
+  collaborating,
+  plain,
+}: {
+  draft: CoachDraft;
+  locale: CoachLocale;
+  collaborating: boolean;
+  /** Words only: on a phone the explanation stands in the menu, and the whole title is one target. */
+  plain: boolean;
+}) {
+  const t = (de: string, en: string) => coachText(locale, de, en);
+  const failed = (Boolean(draft.error) || draft.unkept) && draft.dirty && !draft.conflict;
+  const clock = draft.savedAt?.toLocaleTimeString(locale === "de" ? "de-DE" : "en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const text = draft.pending
+    ? t("Wird gesichert …", "Saving …")
+    : draft.dirty && plain
+      ? t("Nicht gesichert", "Not saved")
+      : failed
+        ? t("Noch nicht gesichert", "Not saved yet")
+        : draft.dirty
+          ? t("Nur auf diesem Gerät", "Only on this device")
+          : clock
+            ? t("Gesichert um ", "Saved at ") + clock
+            : t("Gesichert", "Saved");
+  const words = (
+    <span data-state={failed ? "failed" : draft.dirty ? "dirty" : "saved"}>
+      {text}
+      {collaborating && !(plain && (draft.dirty || draft.pending || clock)) && t(", gemeinsam", ", shared")}
+    </span>
+  );
+  if (plain)
+    return (
+      <p className={views.savePlain} role="status">
+        {words}
+      </p>
+    );
+  return (
+    <CoachMenu
+      label={text + ". " + t("Was heißt das?", "What does that mean?")}
+      title={t("Wo deine Taktik liegt", "Where your play is kept")}
+      align="start"
+      className={views.saveState}
+      trigger={words}
+    >
+      <SaveExplained locale={locale} unkept={draft.unkept} />
+    </CoachMenu>
+  );
+}
+function SaveExplained({ locale, unkept }: { locale: CoachLocale; unkept: boolean }) {
+  const t = (de: string, en: string) => coachText(locale, de, en);
+  return (
+    <div className={views.explain}>
+      <p>
+        <strong>{t("Auf diesem Gerät", "On this device")}</strong>
+        {unkept
+          ? t(
+              "Dieser Browser bewahrt gerade nichts auf, zum Beispiel in einem privaten Fenster. Sichere, bevor du gehst.",
+              "This browser keeps nothing at the moment, for example in a private window. Save before you leave.",
+            )
+          : t(
+              "Jede Änderung bleibt sofort in diesem Browser, auch wenn das Handy ausgeht oder das Netz weg ist.",
+              "Every change stays in this browser right away, even when the phone locks or the network is gone.",
+            )}
+      </p>
+      <p>
+        <strong>{t("Für alle", "For everyone")}</strong>
+        {t(
+          "Erst „Sichern“ legt den neuen Stand ab. Geteilte Links zeigen dann diesen Stand.",
+          "Only “Save” stores the new version. Shared links then show it.",
+        )}
+      </p>
+      <p>
+        <strong>{t("Zurück", "Back")}</strong>
+        {t("Du kannst die letzten 60 Schritte zurücknehmen.", "You can undo the last 60 steps.")}
+      </p>
+    </div>
+  );
+}
+
+/** Things that need a decision: a failed save, a newer version of somebody else, a copy from the last visit. */
+function Notices({
+  draft,
+  locale,
+  reload,
+  restored,
+}: {
+  draft: CoachDraft;
+  locale: CoachLocale;
+  reload: () => void;
+  restored: (play: CoachPlay) => void;
+}) {
+  const t = (de: string, en: string) => coachText(locale, de, en);
+  const { recovery, error, conflict, retry, pending, owner } = draft;
+  if (!recovery && !error) return null;
+  return (
+    <div className={views.notices}>
+      {error && (
+        <section className={views.notice} data-tone="danger">
+          <p role="alert">{error}</p>
+          <div>
+            {conflict && <Action onClick={reload}>{t("Neueren Stand laden", "Load newer version")}</Action>}
+            {conflict && owner && (
+              <Action onClick={() => void draft.saveCopy()} disabled={pending}>
+                {t("Als Kopie sichern", "Save as a copy")}
+              </Action>
+            )}
+            {retry && !conflict && (
+              <Action icon={RotateCcw} onClick={() => void draft.save()} disabled={pending}>
+                {t("Erneut versuchen", "Try again")}
+              </Action>
+            )}
+            {!conflict && !retry && <Action onClick={() => draft.setError("")}>{t("Verstanden", "Got it")}</Action>}
+          </div>
+        </section>
+      )}
+      {recovery && (
+        <section className={views.notice} role="status">
+          <p>
+            {recovery.kind === "restore"
+              ? t("Auf diesem Gerät liegen Änderungen vom ", "This device kept changes from ") +
+                new Date(recovery.backup.savedAt).toLocaleString(locale === "de" ? "de-DE" : "en-GB", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                }) +
+                t(", die noch nicht gesichert sind.", " that are not saved yet.")
+              : t(
+                  "Auf diesem Gerät liegen Änderungen, aber die Taktik wurde seitdem woanders gesichert.",
+                  "This device kept changes, but the play has since been saved elsewhere.",
+                )}
+          </p>
+          <div>
+            <Action onClick={draft.discardBackup}>{t("Verwerfen", "Discard")}</Action>
+            {recovery.kind === "restore" && (
+              <Action
+                variant="primary"
+                onClick={() => {
+                  const play = draft.restoreBackup();
+                  if (play) restored(play);
+                }}
+              >
+                {t("Weiterarbeiten", "Continue")}
+              </Action>
+            )}
+            {recovery.kind === "outdated" && owner && (
+              <Action onClick={() => void draft.saveCopy(recovery.backup.content)} disabled={pending}>
+                {t("Als Kopie sichern", "Save as a copy")}
+              </Action>
+            )}
+          </div>
+        </section>
       )}
     </div>
   );
+}
+
+const hintKey = "ws-coach-hints";
+/** One line above the tools that says what comes next. It is gone once the first movements are drawn. */
+function useHint({
+  play,
+  index,
+  tool,
+  pen,
+  locale,
+  idle,
+}: {
+  play: CoachPlay;
+  index: number;
+  tool: CoachTool;
+  pen: CoachPen | null;
+  locale: CoachLocale;
+  idle: boolean;
+}): string | null {
+  const t = (de: string, en: string) => coachText(locale, de, en);
+  const [done, setDone] = useState(true);
+  const items = play.frames[index].items;
+  const drawn = play.frames.some(frame => frame.items.some(piece => isArrowKind(piece.kind)));
+  const started = useRef(drawn);
+  useEffect(() => {
+    try {
+      setDone(window.localStorage.getItem(hintKey) === "done");
+    } catch {
+      setDone(false);
+    }
+  }, []);
+  useEffect(() => {
+    // Whoever has drawn once knows how it goes.
+    if (!drawn || started.current) return;
+    const timer = window.setTimeout(() => {
+      setDone(true);
+      try {
+        window.localStorage.setItem(hintKey, "done");
+      } catch {
+        /* storage blocked: the hint comes back next time */
+      }
+    }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [drawn]);
+  if (pen)
+    return pen.kind === "run"
+      ? t("Tippe auf das Ziel oder zieh den Weg.", "Tap the target or draw the way.")
+      : t(
+          "Tippe auf die Person oder den Punkt, der den Ball bekommt.",
+          "Tap the player or the spot that gets the ball.",
+        );
+  if (!idle || done) return null;
+  const players = items.some(piece => isPlayerKind(piece.kind));
+  if (!players)
+    return tool === "attack"
+      ? t(
+          "Tippe auf den Platz. Jeder Tipp setzt den nächsten Spieler.",
+          "Tap the field. Every tap places the next player.",
+        )
+      : t("Wähle „Spieler“ und tippe auf den Platz.", "Choose “Player” and tap the field.");
+  if (!drawn)
+    return tool === "draw"
+      ? t("Zieh von einem Spieler aus los: Das wird sein Laufweg.", "Draw from a player: that becomes his run.")
+      : t("Nimm den Stift und zieh Laufwege und Pässe.", "Take the pen and draw runs and passes.");
+  if (!started.current)
+    return t("Die nächste Phase ist entstanden. Drück auf Abspielen.", "The next phase is there. Press play.");
+  return null;
+}
+
+/** The colours of the website for files that are made later. */
+function useBrandRef() {
+  const brand = useCoachBrand();
+  const latest = useRef(brand);
+  useEffect(() => {
+    latest.current = brand;
+  });
+  return latest;
 }

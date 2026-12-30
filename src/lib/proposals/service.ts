@@ -70,21 +70,25 @@ export async function accessProposal(key: string, action: "read" | "accept" | "d
     ) {
       throw new AppError("Dieser Freigabelink ist nicht verfügbar.", 404);
     }
-    if (Date.parse(proposal.expiresAt) <= now.getTime())
+    // The deadline only applies to the decision; a decided proposal stays readable.
+    if (proposal.status === "offered" && Date.parse(proposal.expiresAt) <= now.getTime())
       throw new AppError("Die Frist für diesen Vorschlag ist abgelaufen.", 410);
     return proposal;
   }
   if (action === "read")
-    return { id, proposal: proposalView(available(await getRecord<StoredInquiry>("inquiries", id))) };
+    return { id, decided: false, proposal: proposalView(available(await getRecord<StoredInquiry>("inquiries", id))) };
+  let decided = false;
   const saved = await updateExistingRecord<StoredInquiry>("inquiries", id, current => {
+    decided = false;
     const proposal = available(current),
       status = action === "accept" ? "accepted" : "declined";
     if (proposal.status === status) return current;
     if (proposal.status !== "offered") throw new AppError("Für diesen Vorschlag wurde bereits entschieden.", 409);
+    decided = true;
     return {
       ...current,
       proposal: { ...proposal, status, revision: proposal.revision + 1, decidedAt: now.toISOString() },
     };
   });
-  return { id, proposal: proposalView(available(saved)) };
+  return { id, decided, proposal: proposalView(available(saved)) };
 }

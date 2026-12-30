@@ -1,0 +1,121 @@
+/*
+ * Movement of the member area and the club administration (club-motion.ts). Only transform, opacity and clip-path.
+ * React names the elements while a transition runs, so nothing here affects a page at rest.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+/* The stage is one object: it shrinks to a title and grows to the poster of the day. */
+::view-transition-group(.club-stage) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-image-pair(.club-stage) {
+  overflow: clip;
+}
+::view-transition-old(.club-stage),
+::view-transition-new(.club-stage) {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+  animation-duration: 200ms;
+}
+
+/* The time of an entry travels from its row into the poster and back. */
+::view-transition-group(.club-event) {
+  z-index: 1;
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(.club-event),
+::view-transition-new(.club-event) {
+  height: 100%;
+  width: auto;
+  animation-duration: 180ms;
+}
+
+/* Yes and no: the colour of the answer opens from the finger over the whole stage. */
+@keyframes club-flood {
+  from {
+    clip-path: circle(24px at var(--club-flood-x, 50%) var(--club-flood-y, 78%));
+  }
+  to {
+    clip-path: circle(150% at var(--club-flood-x, 50%) var(--club-flood-y, 78%));
+  }
+}
+/* Only the stage changes with an answer; the rest of the page does not fade into itself. */
+:root:active-view-transition-type(club-answer)::view-transition-old(root) {
+  display: none;
+}
+:root:active-view-transition-type(club-answer)::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(.club-flood) {
+  animation: none;
+}
+::view-transition-image-pair(.club-flood) {
+  isolation: auto;
+  overflow: clip;
+}
+::view-transition-old(.club-flood),
+::view-transition-new(.club-flood) {
+  mix-blend-mode: normal;
+}
+::view-transition-old(.club-flood) {
+  animation: none;
+}
+::view-transition-new(.club-flood) {
+  animation: club-flood 460ms cubic-bezier(0.3, 0.7, 0.1, 1) both;
+}
+
+/* A conversation comes in from the side and leaves the same way. */
+@keyframes club-panel-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes club-panel-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+::view-transition-group(.club-panel) {
+  z-index: 2;
+}
+::view-transition-new(.club-panel):only-child {
+  animation: club-panel-in 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+::view-transition-old(.club-panel):only-child {
+  animation: club-panel-out 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* The areas of the administration: the frame stays, the sheet is exchanged. */
+@keyframes club-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes club-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+::view-transition-group(.club-page) {
+  animation: none;
+}
+::view-transition-old(.club-page) {
+  animation: club-page-out 90ms linear both;
+}
+::view-transition-new(.club-page) {
+  animation: club-page-in 220ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

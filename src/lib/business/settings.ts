@@ -35,6 +35,8 @@ export const businessSettingsInput = z
         refundBody: body.optional(),
         partialRefundSubject: subject.optional(),
         partialRefundBody: body.optional(),
+        pickupSubject: subject.optional(),
+        pickupBody: body.optional(),
         contactSubject: subject.optional(),
         contactBody: body.optional(),
       })

@@ -1,0 +1,139 @@
+/* The tour: a light on the part it speaks about, a card beside it. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--cms-scrim);
+}
+.spot {
+  position: absolute;
+  border-radius: var(--cms-r-lg);
+  box-shadow:
+    0 0 0 3px var(--cms-on-ground),
+    0 0 0 9999px rgb(10 14 20 / 0.55);
+  transition: all var(--cms-slow) var(--cms-ease);
+  pointer-events: none;
+}
+.card {
+  position: absolute;
+  max-width: calc(100vw - 24px);
+  padding: 22px 22px 16px;
+  border-radius: var(--cms-r-xl);
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-3);
+  transition: all var(--cms-slow) var(--cms-ease);
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 25px;
+  letter-spacing: -0.015em;
+}
+.card p {
+  margin: 0;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.card .count {
+  margin-bottom: 8px;
+  color: var(--cms-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.grow {
+  flex: 1;
+}
+.skip,
+.back,
+.next {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--cms-r-sm);
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.skip {
+  margin-left: -10px;
+  padding: 0 10px;
+  color: var(--cms-ink-2);
+  font-weight: 450;
+}
+.back {
+  background: var(--cms-fill);
+}
+.next {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+}
+.next:focus-visible,
+.back:focus-visible,
+.skip:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+
+/* One quiet line in the corner of the floor. */
+.tip {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 216px;
+  margin: 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.tip button {
+  all: unset;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 0 -3px;
+  border-radius: 6px;
+  opacity: 0;
+  cursor: pointer;
+}
+.tip button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  opacity: 1;
+}
+.tip:hover button {
+  opacity: 1;
+}
+@media (max-width: 1259px) {
+  .tip {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot,
+  .card {
+    transition: none;
+  }
+}

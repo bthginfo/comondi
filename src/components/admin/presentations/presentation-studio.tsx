@@ -3,33 +3,61 @@
 import {
   Archive,
   ArchiveRestore,
-  AtSign,
   Copy,
-  Download,
-  FilePlus2,
-  Link2,
-  Lock,
-  MessageSquare,
-  MoreHorizontal,
+  FileDown,
+  FileText,
+  MonitorPlay,
   Pencil,
-  Pin,
-  Play,
-  Presentation,
-  Sparkles,
+  Printer,
+  SquarePen,
   Trash2,
-  LoaderCircle,
+  WifiOff,
 } from "lucide-react";
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Button, Field, Input, Modal, Notice, SearchField, api, errorMessage } from "../admin-ui";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import { announce, MenuItem, MenuLabel, MenuLine } from "../admin-kit";
+import { Button, Field, Input, Modal, Notice, api, errorMessage } from "../admin-ui";
+import { AreaTools, Segments } from "../area/area";
+import { useSiteContent } from "../area/site-context";
+import { spokenTime } from "../area/words";
+import { transition } from "../cms-motion";
+import { needsTools } from "../studio/overview";
+import { StartPage, StartSection, WorkCard, WorkGrid, type WorkBox } from "../studio/start";
+import type { DeckSlide } from "@/lib/presentation-studio/deck-format.mjs";
+import { startDeckOf, type StartDeckId } from "@/lib/presentations/start-decks";
 import type { MediaAsset } from "@/lib/types";
-import type { AiConnection, Person, PresentationSummary } from "@/lib/presentations/model";
-import { AiGuide, OfflineStudioLink } from "./ai-guide";
+import type { AiConnection, Person, PresentationSummary, PresentationView } from "@/lib/presentations/model";
+import { AiGuide } from "./ai-guide";
 import { CreateDialog, type CreateRequest } from "./create-dialog";
-import { menuKeys } from "./menu-keys";
+import { deckLanguage } from "./deck-language";
 import { usePresentationText } from "./i18n";
+import { slideLook, type SlideLook } from "./slide-look";
+import { SlideSketch } from "./slide-sketch";
+import { DeckShelf } from "./start-slides";
 import styles from "./presentations.module.css";
 
-const PresentationEditor = lazy(() => import("./presentation-editor"));
+import type PresentationEditor from "./presentation-editor";
+
+// Once the editor is there it is drawn at once instead of after a pause.
+type EditorProps = ComponentProps<typeof PresentationEditor>;
+let ready: ComponentType<EditorProps> | null = null;
+const loadEditor = () =>
+  import("./presentation-editor").then(module => {
+    ready = module.default;
+    return module;
+  });
+const LazyEditor = lazy(loadEditor);
 
 export type PresentationStudioProps = {
   media: MediaAsset[];
@@ -38,7 +66,7 @@ export type PresentationStudioProps = {
   toast: (message: string, error?: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
   websiteLanguage: "de" | "en";
-  /** Opens the AI connections of the CMS ("KI verbinden"); only for people who may manage them (the owner). */
+  /** Opens the AI connections of the CMS ("KI verbinden", /admin/agents with an optional anchor); only for people who may manage them (the owner). */
   onOpenAgents?: (anchor?: string) => void;
 };
 
@@ -48,36 +76,12 @@ export type Directory = {
   people: Person[];
   me: Person;
   siteRole: string;
-  siteName?: string;
   ai?: AiConnection;
   /** Language of the website as the server reads it (German unless the site has English texts and puts them first). */
   language?: "de" | "en";
 };
 
 /** Overview of presentations; the editor opens in the same place (address /admin/presentations/<id>). */
-const MENU_ABOVE: CSSProperties = { right: 0, bottom: "calc(100% + 4px)" };
-
-/**
- * The card menu is long (ten entries). It opens towards the side with more
- * room between the CMS header and the lower edge or the phone dock, and
- * scrolls inside itself when neither side fits it whole.
- */
-function placeCardMenu(button: HTMLElement): CSSProperties {
-  const rect = button.getBoundingClientRect();
-  const edge = (selector: string) => {
-    const box = document.querySelector(selector)?.getBoundingClientRect();
-    return box && box.width > 0 && box.height > 0 ? box : null;
-  };
-  const ceiling = Math.max(0, edge(".cms-app-header")?.bottom ?? 0) + 8;
-  const floor = Math.min(window.innerHeight, edge(".cms-mobile-dock")?.top ?? window.innerHeight) - 8;
-  const lower = Math.min(rect.top - 4, floor);
-  const upper = Math.max(rect.bottom + 4, ceiling);
-  const above = lower - ceiling;
-  const below = floor - upper;
-  if (above >= 470 || above >= below) return { right: 0, bottom: rect.bottom - lower, maxHeight: Math.max(176, above) };
-  return { right: 0, top: upper - rect.top, maxHeight: Math.max(176, below) };
-}
-
 export default function PresentationStudio({
   media,
   initialId,
@@ -87,16 +91,19 @@ export default function PresentationStudio({
   websiteLanguage,
   onOpenAgents,
 }: PresentationStudioProps) {
-  const { t, when } = usePresentationText();
+  const { t, language } = usePresentationText();
+  const config = useSiteContent()?.content.config;
+  const look = useMemo(() => slideLook(config), [config]);
   const [directory, setDirectory] = useState<Directory | null>(null);
+  const slideLanguage = deckLanguage(config, directory?.language, websiteLanguage);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(initialId ?? null);
   const [openOptions, setOpenOptions] = useState<{ present?: boolean; importFile?: File; export?: string }>({});
   const [creating, setCreating] = useState<CreateRequest | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
-  const [menuPlace, setMenuPlace] = useState<CSSProperties>(MENU_ABOVE);
+  const [starting, setStarting] = useState<StartDeckId | null>(null);
   const [renaming, setRenaming] = useState<PresentationSummary | null>(null);
   const [deleting, setDeleting] = useState<PresentationSummary | null>(null);
 
@@ -140,22 +147,6 @@ export default function PresentationStudio({
     const path = openId ? `/admin/presentations/${openId}` : "/admin/presentations";
     if (window.location.pathname !== path) window.history.replaceState(null, "", path);
   }, [openId]);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement).closest("[data-card-menu]")) setMenu(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenu(null);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [menu]);
-
   const visible = useMemo(() => {
     if (!directory) return [];
     const needle = query.trim().toLocaleLowerCase();
@@ -176,41 +167,74 @@ export default function PresentationStudio({
   const archived = directory?.presentations.filter(entry => entry.archivedAt).length ?? 0;
 
   async function patch(entry: PresentationSummary, body: Record<string, unknown>, message: string) {
-    setMenu(null);
     try {
       await api("/api/admin/presentations", { method: "PATCH", body: JSON.stringify({ id: entry.id, ...body }) });
-      toast(t(message, { name: entry.title }));
+      announce(t(message, { name: entry.title }));
       await load();
     } catch (problem) {
       toast(errorMessage(problem, t), true);
     }
   }
   async function duplicate(entry: PresentationSummary) {
-    setMenu(null);
     try {
       const { presentation } = await api<{ presentation: PresentationSummary }>("/api/admin/presentations/duplicate", {
         method: "POST",
         body: JSON.stringify({ id: entry.id, label: t("Kopie") }),
       });
-      toast(t("„{name}“ wurde angelegt.", { name: presentation.title }));
+      announce(t("„{name}“ wurde angelegt.", { name: presentation.title }));
       await load();
     } catch (problem) {
       toast(errorMessage(problem, t), true);
     }
   }
 
+  type OpenOptions = typeof openOptions;
+  const near = useCallback(() => void loadEditor().catch(() => undefined), []);
+  function open(id: string, options: OpenOptions = {}) {
+    const show = () =>
+      transition("cms-open", () => {
+        setCreating(null);
+        setStarting(null);
+        setOpenOptions(options);
+        setOpenId(id);
+      });
+    void loadEditor().then(show, show);
+  }
+  /** A deck from the shelf: created and opened with one click, its title can be changed there. */
+  async function start(id: StartDeckId) {
+    if (starting) return;
+    setStarting(id);
+    const lang = slideLanguage;
+    const deck = startDeckOf(id, lang, look.site);
+    try {
+      near();
+      const { presentation } = await api<{ presentation: PresentationView }>("/api/admin/presentations", {
+        method: "POST",
+        body: JSON.stringify(
+          id === "project"
+            ? { title: deck.title, source: "start", lang }
+            : { title: deck.title, source: "script", lang, script: deck.script },
+        ),
+      });
+      open(presentation.id);
+    } catch (problem) {
+      setStarting(null);
+      toast(errorMessage(problem, t), true);
+    }
+  }
+
+  const Editor = ready ?? LazyEditor;
   if (openId)
     return (
       <div className={styles.root} data-presentation-editor="">
         <Suspense
           fallback={
             <p className={styles.loading} role="status" style={{ padding: 24 }}>
-              <LoaderCircle className="cms-spin" size={20} aria-hidden="true" />
               {t("Studio wird geöffnet …")}
             </p>
           }
         >
-          <PresentationEditor
+          <Editor
             id={openId}
             media={media}
             toast={toast}
@@ -218,8 +242,10 @@ export default function PresentationStudio({
             onDirtyChange={onDirtyChange}
             onOpenAgents={onOpenAgents}
             onClose={() => {
-              setOpenId(null);
-              setOpenOptions({});
+              transition("cms-close", () => {
+                setOpenId(null);
+                setOpenOptions({});
+              });
               onDirtyChange?.(false);
               void load();
             }}
@@ -228,345 +254,191 @@ export default function PresentationStudio({
       </div>
     );
 
+  const presentations = directory?.presentations;
+  const last = presentations?.find(entry => !entry.archivedAt);
+  const filters: { value: Filter; label: string; count?: number }[] = [
+    { value: "all", label: t("Alle") },
+    { value: "mine", label: t("Von mir") },
+    ...(mentions > 0 || filter === "mentions"
+      ? [{ value: "mentions" as const, label: t("Erwähnungen"), count: mentions }]
+      : []),
+    ...(archived > 0 || filter === "archive"
+      ? [{ value: "archive" as const, label: t("Archiv"), count: archived }]
+      : []),
+  ];
   return (
-    <div className={styles.root} data-presentation-studio="">
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <div>
-            <h1>{t("Präsentationen")}</h1>
+    <div className={styles.root}>
+      <StartPage
+        data-presentation-studio=""
+        title={t("Präsentationen")}
+        state={
+          last ? (
             <p>
-              {t(
-                "Präsentationen im Look Ihrer Website erstellen, gemeinsam bearbeiten, präsentieren und als PDF, PowerPoint oder Offline-Datei laden. Farben, Schriften und Logo kommen aus dem Design.",
-              )}
+              {t("Zuletzt bearbeitet:")}{" "}
+              <button type="button" onPointerEnter={near} onClick={() => open(last.id)}>
+                {last.title}
+              </button>
+              {`, ${spokenTime(last.updatedAt, language)}.`}
             </p>
-          </div>
-          <div className={styles.actions}>
-            <OfflineStudioLink>
-              <Download size={16} aria-hidden="true" />
-              {t("Offline-Studio herunterladen")}
-            </OfflineStudioLink>
+          ) : (
+            directory && <p>{t("Fertige Folien im Look Ihrer Website. Sie ändern nur, was bei Ihnen anders ist.")}</p>
+          )
+        }
+        actions={
+          <>
             <Button onClick={() => setCreating({ source: "ai" })} data-help="presentation-ai">
-              <Sparkles size={16} aria-hidden="true" />
               {t("Mit KI erstellen")}
             </Button>
             <Button variant="primary" onClick={() => setCreating({ source: "start" })} data-help="presentation-new">
-              <FilePlus2 size={16} aria-hidden="true" />
               {t("Neue Präsentation")}
             </Button>
-          </div>
-        </header>
-        {error && (
-          <Notice tone="error">
-            {error} <Button onClick={() => void load()}>{t("Erneut laden")}</Button>
-          </Notice>
-        )}
+          </>
+        }
+      >
+        <DeckShelf
+          look={look}
+          lang={slideLanguage}
+          starting={starting}
+          onStart={id => void start(id)}
+          onMore={() => setCreating({ source: "blank" })}
+        />
+        <StartSection
+          title={t("Weiterarbeiten")}
+          end={
+            presentations &&
+            (needsTools(presentations.length, query, filter !== "all") || archived > 0 || mentions > 0) ? (
+              <AreaTools
+                search={{
+                  value: query,
+                  onChange: setQuery,
+                  label: t("Präsentationen durchsuchen"),
+                  placeholder: t("Titel oder Person"),
+                  open: searching,
+                  onOpen: setSearching,
+                }}
+              >
+                <Segments label={t("Präsentationen filtern")} value={filter} options={filters} onChange={setFilter} />
+              </AreaTools>
+            ) : undefined
+          }
+        >
+          {error && (
+            <Notice tone="error">
+              {error} <Button onClick={() => void load()}>{t("Erneut laden")}</Button>
+            </Notice>
+          )}
+          {!directory && !error && <Waiting label={t("Präsentationen werden geladen …")} />}
+          {presentations && !presentations.length && (
+            <p className={styles.quiet}>
+              {t("Hier liegen später Ihre Präsentationen. Ein Klick auf einen Stapel oben, und die erste entsteht.")}
+            </p>
+          )}
+          {presentations && presentations.length > 0 && !visible.length && (
+            <p className={styles.quiet}>
+              {query.trim()
+                ? t("Keine Präsentation mit diesem Titel oder dieser Person.")
+                : t("Hier liegt noch nichts.")}
+            </p>
+          )}
+          {visible.length > 0 && (
+            <WorkGrid
+              label={t("Präsentationen")}
+              items={visible}
+              itemKey={entry => entry.id}
+              ratio={() => 16 / 9}
+              square={226}
+            >
+              {(entry, size) => (
+                <DeckCard
+                  entry={entry}
+                  size={size}
+                  look={look}
+                  onNear={near}
+                  onOpen={() => open(entry.id)}
+                  menu={
+                    <>
+                      <MenuItem icon={SquarePen} onSelect={() => open(entry.id)}>
+                        {entry.role === "view" ? t("Ansehen") : t("Öffnen")}
+                      </MenuItem>
+                      <MenuItem icon={MonitorPlay} onSelect={() => open(entry.id, { present: true })}>
+                        {t("Vorführen")}
+                      </MenuItem>
+                      {entry.role !== "view" && (
+                        <MenuItem icon={Pencil} onSelect={() => setRenaming(entry)}>
+                          {t("Umbenennen")}
+                        </MenuItem>
+                      )}
+                      <MenuItem icon={Copy} onSelect={() => void duplicate(entry)}>
+                        {t("Duplizieren")}
+                      </MenuItem>
+                      <MenuLine />
+                      <MenuLabel>{t("Herunterladen")}</MenuLabel>
+                      <MenuItem icon={Printer} onSelect={() => open(entry.id, { export: "pdf" })}>
+                        {t("PDF")}
+                      </MenuItem>
+                      <MenuItem icon={FileDown} onSelect={() => open(entry.id, { export: "pptx" })}>
+                        {t("PowerPoint")}
+                      </MenuItem>
+                      <MenuItem icon={WifiOff} onSelect={() => open(entry.id, { export: "html" })}>
+                        {t("Datei für unterwegs, ohne Internet")}
+                      </MenuItem>
+                      <MenuItem icon={FileText} href={`/api/admin/presentations/export?id=${entry.id}&format=md`}>
+                        {t("Text der Folien")}
+                      </MenuItem>
+                      {entry.role === "owner" && (
+                        <>
+                          <MenuLine />
+                          <MenuItem
+                            icon={entry.archivedAt ? ArchiveRestore : Archive}
+                            onSelect={() =>
+                              void patch(
+                                entry,
+                                { archived: !entry.archivedAt },
+                                entry.archivedAt
+                                  ? "„{name}“ ist wieder in der Übersicht."
+                                  : "„{name}“ wurde archiviert.",
+                              )
+                            }
+                          >
+                            {entry.archivedAt ? t("Aus dem Archiv holen") : t("Archivieren")}
+                          </MenuItem>
+                          <MenuItem icon={Trash2} tone="danger" onSelect={() => setDeleting(entry)}>
+                            {t("Löschen …")}
+                          </MenuItem>
+                        </>
+                      )}
+                    </>
+                  }
+                />
+              )}
+            </WorkGrid>
+          )}
+        </StartSection>
         {directory && (
           <AiGuide
-            site={directory.siteName || "Website"}
+            ai={directory.ai}
             empty={!directory.presentations.length}
             onOpenAgents={onOpenAgents}
             onImport={() => setCreating({ source: "script" })}
           />
         )}
-        {!directory && !error && (
-          <p className={styles.loading} role="status">
-            <LoaderCircle className="cms-spin" size={20} aria-hidden="true" />
-            {t("Präsentationen werden geladen …")}
-          </p>
-        )}
-        {directory && directory.presentations.length > 0 && (
-          <div className={styles.toolbar}>
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder={t("Titel oder Person suchen …")}
-              label={t("Präsentationen durchsuchen")}
-            />
-            <div className={styles.chips} role="group" aria-label={t("Filter")}>
-              {(
-                [
-                  ["all", t("Alle")],
-                  ["mine", t("Von mir")],
-                  ["mentions", t("Erwähnungen")],
-                  ["archive", t("Archiv")],
-                ] as [Filter, string][]
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={styles.chip}
-                  aria-pressed={filter === key}
-                  data-filter={key}
-                  onClick={() => setFilter(key)}
-                >
-                  {label}
-                  {key === "mentions" && mentions > 0 && <span className={styles.count}>{mentions}</span>}
-                  {key === "archive" && archived > 0 && <span className={styles.count}>{archived}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {directory && !directory.presentations.length && (
-          <section className={styles.empty}>
-            <Presentation size={28} aria-hidden="true" />
-            <h2>{t("Noch keine Präsentationen")}</h2>
-            <p>
-              {t(
-                "Beginnen Sie mit der Startfolge im Markenlook, mit einem Folienskript, einer PowerPoint-Datei oder lassen Sie eine KI den ersten Entwurf schreiben.",
-              )}
-            </p>
-            <div className={styles.inline}>
-              <Button variant="primary" onClick={() => setCreating({ source: "start" })}>
-                <FilePlus2 size={16} aria-hidden="true" />
-                {t("Erste Präsentation anlegen")}
-              </Button>
-              <Button onClick={() => setCreating({ source: "ai" })}>
-                <Sparkles size={16} aria-hidden="true" />
-                {t("Mit KI erstellen")}
-              </Button>
-            </div>
-          </section>
-        )}
-        {directory && directory.presentations.length > 0 && !visible.length && (
-          <p className={styles.hint}>{t("Keine Präsentation passt zu Suche und Filter.")}</p>
-        )}
-        {visible.length > 0 && (
-          <ul className={styles.grid}>
-            {visible.map(entry => (
-              <li key={entry.id} className={styles.card} data-archived={entry.archivedAt ? "" : undefined}>
-                <button
-                  type="button"
-                  className={styles.open}
-                  onClick={() => setOpenId(entry.id)}
-                  data-open-presentation={entry.title}
-                >
-                  <span className={styles.srOnly}>{t("{name} öffnen", { name: entry.title })}</span>
-                  <div className={styles.thumb}>
-                    {entry.thumbnail ? (
-                      <img src={entry.thumbnail} alt="" loading="lazy" decoding="async" />
-                    ) : (
-                      <div className={styles.placeholder}>
-                        <strong>{entry.title}</strong>
-                        <small>{t("{n} Folien", { n: entry.slides })}</small>
-                      </div>
-                    )}
-                    <div className={styles.badges}>
-                      <span className={styles.badge}>{t("{n} Folien", { n: entry.slides })}</span>
-                      {entry.comments > 0 && (
-                        <span className={styles.badge} title={t("Offene Kommentare")}>
-                          <MessageSquare size={12} aria-hidden="true" />
-                          {entry.comments}
-                        </span>
-                      )}
-                      {entry.mentions > 0 && (
-                        <span className={styles.badge} title={t("Erwähnungen für Sie")}>
-                          <AtSign size={12} aria-hidden="true" />
-                          {entry.mentions}
-                        </span>
-                      )}
-                      {entry.links > 0 && (
-                        <span className={styles.badge} title={t("Aktive Teilen-Links")}>
-                          <Link2 size={12} aria-hidden="true" />
-                          {entry.links}
-                        </span>
-                      )}
-                      {entry.brand === "pinned" && (
-                        <span className={styles.badge} title={t("Markenstand fixiert")}>
-                          <Pin size={12} aria-hidden="true" />
-                        </span>
-                      )}
-                      {entry.restricted && (
-                        <span className={styles.badge} title={t("Nur für ausgewählte Personen")}>
-                          <Lock size={12} aria-hidden="true" />
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-                <div className={styles.body}>
-                  <div className={styles.text}>
-                    <h2>{entry.title}</h2>
-                    <p className={styles.meta}>
-                      {t("Geändert {date} von {name}", { date: when(entry.updatedAt), name: entry.updatedBy.name })}
-                    </p>
-                    {entry.role === "view" && <p className={styles.meta}>{t("Nur ansehen")}</p>}
-                  </div>
-                  <div data-card-menu style={{ position: "relative" }}>
-                    <button
-                      type="button"
-                      className={styles.tool}
-                      aria-label={t("Aktionen für {name}", { name: entry.title })}
-                      aria-haspopup="menu"
-                      aria-expanded={menu === entry.id}
-                      onClick={event => {
-                        if (menu === entry.id) return setMenu(null);
-                        setMenuPlace(placeCardMenu(event.currentTarget));
-                        setMenu(entry.id);
-                      }}
-                    >
-                      <MoreHorizontal size={18} />
-                    </button>
-                    {menu === entry.id && (
-                      <div
-                        className={styles.menu}
-                        role="menu"
-                        style={menuPlace}
-                        onKeyDown={event => menuKeys(event, () => setMenu(null))}
-                      >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          autoFocus
-                          onClick={() => {
-                            setMenu(null);
-                            setOpenId(entry.id);
-                          }}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                          {entry.role === "view" ? t("Ansehen") : t("Öffnen")}
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setMenu(null);
-                            setOpenOptions({ present: true });
-                            setOpenId(entry.id);
-                          }}
-                        >
-                          <Play size={16} aria-hidden="true" />
-                          {t("Präsentieren")}
-                        </button>
-                        {entry.role !== "view" && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMenu(null);
-                              setRenaming(entry);
-                            }}
-                          >
-                            <Pencil size={16} aria-hidden="true" />
-                            {t("Umbenennen")}
-                          </button>
-                        )}
-                        <button type="button" role="menuitem" onClick={() => void duplicate(entry)}>
-                          <Copy size={16} aria-hidden="true" />
-                          {t("Duplizieren")}
-                        </button>
-                        <hr />
-                        <small>{t("Herunterladen")}</small>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setMenu(null);
-                            setOpenOptions({ export: "pptx" });
-                            setOpenId(entry.id);
-                          }}
-                        >
-                          <Download size={16} aria-hidden="true" />
-                          {t("PowerPoint (.pptx)")}
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setMenu(null);
-                            setOpenOptions({ export: "pdf" });
-                            setOpenId(entry.id);
-                          }}
-                        >
-                          <Download size={16} aria-hidden="true" />
-                          {t("PDF")}
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setMenu(null);
-                            setOpenOptions({ export: "html" });
-                            setOpenId(entry.id);
-                          }}
-                        >
-                          <Download size={16} aria-hidden="true" />
-                          {t("Offline-Datei (.html)")}
-                        </button>
-                        <a
-                          role="menuitem"
-                          href={`/api/admin/presentations/export?id=${entry.id}&format=md`}
-                          download
-                          onClick={() => setMenu(null)}
-                        >
-                          <Download size={16} aria-hidden="true" />
-                          {t("Folienskript (.md)")}
-                        </a>
-                        {entry.role === "owner" && (
-                          <>
-                            <hr />
-                            <button
-                              type="button"
-                              role="menuitem"
-                              onClick={() =>
-                                void patch(
-                                  entry,
-                                  { archived: !entry.archivedAt },
-                                  entry.archivedAt
-                                    ? "„{name}“ ist wieder in der Übersicht."
-                                    : "„{name}“ wurde archiviert.",
-                                )
-                              }
-                            >
-                              {entry.archivedAt ? (
-                                <ArchiveRestore size={16} aria-hidden="true" />
-                              ) : (
-                                <Archive size={16} aria-hidden="true" />
-                              )}
-                              {entry.archivedAt ? t("Aus dem Archiv holen") : t("Archivieren")}
-                            </button>
-                            <button
-                              type="button"
-                              role="menuitem"
-                              data-danger
-                              onClick={() => {
-                                setMenu(null);
-                                setDeleting(entry);
-                              }}
-                            >
-                              <Trash2 size={16} aria-hidden="true" />
-                              {t("Löschen …")}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      </StartPage>
       {creating && (
         <CreateDialog
           request={creating}
-          websiteLanguage={directory?.language ?? websiteLanguage}
+          websiteLanguage={slideLanguage}
+          look={look}
           ai={directory?.ai}
           onOpenAgents={
             onOpenAgents
-              ? (anchor?: string) => {
+              ? () => {
                   setCreating(null);
-                  onOpenAgents(anchor);
+                  onOpenAgents();
                 }
               : undefined
           }
           onClose={() => setCreating(null)}
-          onCreated={(id, options) => {
-            setCreating(null);
-            setOpenOptions(options);
-            setOpenId(id);
-          }}
+          onCreated={(id, options) => open(id, options)}
         />
       )}
       {renaming && (
@@ -593,6 +465,107 @@ export default function PresentationStudio({
         />
       )}
     </div>
+  );
+}
+
+/** A presentation on the light table: its first slide, below it what one needs to know today. */
+function DeckCard({
+  entry,
+  size,
+  look,
+  menu,
+  onNear,
+  onOpen,
+}: {
+  entry: PresentationSummary;
+  size: WorkBox;
+  look: SlideLook;
+  menu: ReactNode;
+  onNear: () => void;
+  onOpen: () => void;
+}) {
+  const { t, language } = usePresentationText();
+  const slides = entry.slides === 1 ? t("eine Folie") : t("{n} Folien", { n: entry.slides });
+  const facts = [
+    entry.mentions > 0 &&
+      (entry.mentions === 1 ? t("eine Erwähnung für Sie") : t("{n} Erwähnungen für Sie", { n: entry.mentions })),
+    entry.comments > 0 &&
+      (entry.comments === 1 ? t("ein offener Kommentar") : t("{n} offene Kommentare", { n: entry.comments })),
+    entry.links > 0 &&
+      (entry.links === 1 ? t("über einen Link geteilt") : t("über {n} Links geteilt", { n: entry.links })),
+    entry.restricted && t("nur für ausgewählte Personen"),
+    entry.brand === "pinned" && t("Aussehen festgehalten"),
+    entry.role === "view" && t("nur zum Ansehen"),
+  ].filter(Boolean) as string[];
+  const first: DeckSlide = { layout: "title", title: entry.title };
+  // Until the picture is there its place keeps a calm tone; without a picture the title stands on the slide.
+  const [drawn, setDrawn] = useState(false);
+  const [lost, setLost] = useState<string>();
+  return (
+    <WorkCard
+      name={entry.title}
+      meta={t("{slides}, {when} von {name}", {
+        slides,
+        when: spokenTime(entry.updatedAt, language),
+        name: entry.updatedBy.name,
+      })}
+      hint={facts.length ? facts.join(", ") : undefined}
+      openLabel={t("{name} öffnen", { name: entry.title })}
+      size={size}
+      onNear={onNear}
+      onOpen={onOpen}
+      menuLabel={t("Aktionen für {name}", { name: entry.title })}
+      menu={menu}
+      data={{ "data-open-presentation": entry.title, "data-archived": entry.archivedAt ? "" : undefined }}
+    >
+      {entry.thumbnail && entry.thumbnail !== lost ? (
+        <span className={styles.coverPlace} data-waiting={drawn ? undefined : ""}>
+          <img
+            className={styles.cover}
+            src={entry.thumbnail}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setDrawn(true)}
+            onError={() => setLost(entry.thumbnail)}
+          />
+        </span>
+      ) : (
+        <SlideSketch slide={first} look={look} width={size.width} />
+      )}
+    </WorkCard>
+  );
+}
+
+/** Empty slides in the places the presentations will take, only when it takes long enough to notice. */
+function Waiting({ label }: { label: string }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), 400);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <>
+      <span className={styles.srOnly} role="status">
+        {label}
+      </span>
+      {shown && (
+        <WorkGrid
+          label={label}
+          items={[1, 2, 3, 4]}
+          itemKey={String}
+          ratio={() => 16 / 9}
+          square={226}
+          aria-hidden="true"
+        >
+          {(_, size) => (
+            <span className="cms-skeleton">
+              <span style={{ ...size, display: "block" }} />
+            </span>
+          )}
+        </WorkGrid>
+      )}
+    </>
   );
 }
 

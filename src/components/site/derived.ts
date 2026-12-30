@@ -1,13 +1,16 @@
+/** Settings areas a canvas part can come from (ids of settingTabs in src/components/admin/site-settings.tsx). */
+export type DerivedSettings = "contact" | "navigation";
+
 /**
- * CMS canvas only: marks a part the design derives from other content or from the settings (the e-mail address and
- * office address of the contact section, the link to the parent page, the topic filter of the magazine, the chapter
- * index of an article), so the editor can say where it is changed (CanvasEditorTools shows the note and a button to the
- * source). Returns no attributes on the website.
+ * CMS canvas only: marks a part a design derives from other content or from the settings (the live opening status,
+ * the contact details of a contact section, the office hours), so the editor can say where it is changed
+ * (the context bar shows the note and a button to the source). `label` is a German CMS text with an English entry in
+ * src/lib/admin-i18n/core.en.ts. Returns no attributes on the website.
  */
 export function derivedFrom(
   editable: boolean | undefined,
   label: string,
-  source: { section?: string; settings?: "contact" | "navigation" } = {},
+  source: { section?: string; settings?: DerivedSettings } = {},
 ): Record<`data-${string}`, string> {
   if (!editable) return {};
   return {

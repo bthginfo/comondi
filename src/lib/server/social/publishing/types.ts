@@ -12,9 +12,10 @@ import {
   type PlannerReadiness,
   type PublishingMedia,
 } from "@/lib/social/publishing/model";
+import { equal } from "@/lib/publication-changes";
 import { referenceContentKey } from "@/lib/social/publishing/reference";
 import { uploadMediaMatches } from "@/lib/social/publishing/state";
-import type { SocialProject } from "@/lib/social/model";
+import { projectSchema, type SocialProject } from "@/lib/social/model";
 import type { InstagramDriver, InstagramCredentials } from "./instagram";
 
 export class PlannerError extends Error {
@@ -151,7 +152,13 @@ export function assertConnectionRevision(previous: StoredConnection | null, revi
   return previous;
 }
 export function sourceMatches(a: PublicationDraft["source"], b: PublicationSource) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return equal(a, b);
+}
+/** The hash was made from the order of the schema; the database returns the keys of a project in an order of its own. */
+function isSnapshot(project: SocialProject, hash: string) {
+  if (publishingHash(project) === hash) return true;
+  const inOrder = projectSchema.safeParse(project);
+  return inOrder.success && publishingHash(inOrder.data) === hash;
 }
 export function assertPublishingSource(row: StoredPublication) {
   if (isReferenceSource(row.entry.source)) {
@@ -168,7 +175,7 @@ export function assertPublishingSource(row: StoredPublication) {
       throw new PlannerError(
         "Die hochgeladene Datei stimmt nicht mehr mit dieser Planung überein. Bitte die Datei erneut hochladen.",
       );
-  } else if (!row.projectSnapshot || row.entry.source.snapshotHash !== publishingHash(row.projectSnapshot))
+  } else if (!row.projectSnapshot || !isSnapshot(row.projectSnapshot, row.entry.source.snapshotHash))
     throw new PlannerError(
       "Der gespeicherte Social-Entwurf stimmt nicht mehr überein. Bitte die Quelle erneut auswählen.",
     );

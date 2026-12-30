@@ -1,0 +1,92 @@
+/* The way from the live page into the editor (edit-here.tsx). It wears the colours of the workspace, not those of the
+   page it lies on, and stays below the consent notice. */
+.here {
+  position: fixed;
+  z-index: 70;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  border-radius: 14px;
+  background: var(--edit-ground);
+  color: var(--edit-ink);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--edit-ink) 20%, transparent),
+    0 12px 32px -10px rgb(0 0 0 / 0.5);
+  font:
+    600 15px / 20px "Geist Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.008em;
+  animation: here-in 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.here > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 4px 0 15px;
+  border-radius: 14px 0 0 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.here > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 14px 14px 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.here > button > svg {
+  opacity: 0.8;
+}
+.here > button:hover > svg {
+  opacity: 1;
+}
+.here > :is(a, button):active {
+  scale: 0.97;
+}
+.here > :is(a, button):focus-visible {
+  outline: 2px solid var(--edit-ink);
+  outline-offset: -4px;
+}
+.frame {
+  position: fixed;
+  z-index: 69;
+  border-radius: 12px;
+  outline: 2px solid var(--edit-ground);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--edit-ink) 70%, transparent);
+  pointer-events: none;
+  animation: frame-in 160ms linear;
+}
+@keyframes here-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes frame-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .here,
+  .frame {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .here {
+    border: 1px solid;
+  }
+}
+@media print {
+  .live {
+    display: none;
+  }
+}

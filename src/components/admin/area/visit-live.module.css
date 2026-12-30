@@ -1,0 +1,124 @@
+/* Who is on the website right now (visit-live.tsx). */
+.live {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.live > p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--a-ink-2);
+}
+.quiet {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 62ch;
+  margin-top: 18px;
+}
+.live > .quiet > p {
+  margin: 0;
+  color: var(--a-ink-2);
+}
+.live > .quiet > a {
+  margin-top: 10px;
+}
+.state button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-link);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.state button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 28px 24px;
+  justify-self: stretch;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pages > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.pages strong {
+  margin-top: 12px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Green stands for "online", here for people who are. */
+.pages li > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--a-ink-2);
+}
+.pages li > span:last-child::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cms-online);
+}
+.last {
+  display: grid;
+  gap: 18px;
+  justify-self: stretch;
+  max-width: 460px;
+  margin-top: 30px;
+}
+.last > figure {
+  margin: 0;
+}
+.last figcaption {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.last ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  height: 128px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.last li {
+  display: grid;
+  grid-template-rows: 20px minmax(0, 1fr) 24px;
+  align-items: end;
+  justify-items: center;
+}
+.last li > i {
+  width: 24px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--v-line);
+}
+.last li > b {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.last li > span {
+  color: var(--a-ink-3);
+  font-size: 12px;
+}
+.last > p {
+  margin: 0;
+  color: var(--a-ink-2);
+}

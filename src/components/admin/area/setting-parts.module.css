@@ -1,0 +1,627 @@
+/*
+ * One page of the settings (setting-parts.tsx): fields on the left, what they do to the website on the right.
+ * The areas inside come partly from other files with boxes of their own; here they lie flat on the sheet.
+ */
+.topic {
+  container: setting-topic / inline-size;
+  min-width: 0;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: -10px 0 6px -8px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: var(--a-link);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.back:active {
+  background: var(--cms-fill);
+}
+.topicHead {
+  margin-bottom: 26px;
+}
+.topic.topic .topicTitle {
+  margin: 0;
+  font-size: calc(22px * var(--cms-title-scale, 1));
+  line-height: 28px;
+  outline: 0;
+}
+.topic.topic[data-single] .topicTitle {
+  font-size: calc(28px * var(--cms-title-scale, 1));
+  line-height: 34px;
+}
+.topic.topic .topicHead p {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.topicBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.fields {
+  min-width: 0;
+  max-width: 640px;
+}
+.topicBody[data-wide] > .fields {
+  max-width: none;
+}
+.aside {
+  /* The highest a view of the page end gets (frame-preview.module.css). */
+  --frame-room: 260px;
+
+  min-width: 0;
+}
+@container setting-topic (min-width: 700px) {
+  .topicBody[data-aside] {
+    grid-template-columns: minmax(0, 1fr) clamp(232px, 35cqi, 312px);
+    gap: clamp(32px, 6cqi, 64px);
+  }
+  .topicBody[data-aside] > .aside {
+    --frame-room: 520px;
+
+    order: 2;
+    position: sticky;
+    top: calc(var(--cms-sticky, 8px) + 24px);
+    align-self: start;
+  }
+}
+/* On a phone the end of the page stays in sight while its details are written (frame-preview.module.css). */
+@container setting-topic (max-width: 559.9px) {
+  .topicBody:has(> .aside [data-part="footer"]) {
+    gap: 0;
+  }
+  .topicBody > .aside:has([data-part="footer"]) {
+    --frame-room: 168px;
+
+    display: contents;
+  }
+  .topicBody > .aside:has([data-part="footer"]) ~ .fields {
+    margin-top: 24px;
+  }
+  .topicBody > .aside:has([data-part="footer"]) ~ .fields :global(.cms-input) {
+    scroll-margin-top: calc(var(--cms-sticky, 0px) + 230px);
+  }
+}
+
+/* ---------- Fields that belong together ---------- */
+.topic.topic :global(.cms-field) {
+  margin: 0;
+}
+.topic.topic :global(.cms-toggle-row) {
+  margin: 0;
+  padding: 0;
+  gap: 20px;
+}
+.topic.topic :global(.cms-toggle-row .cms-hint) {
+  margin-top: 1px;
+  max-width: 56ch;
+  color: var(--a-ink-2);
+}
+.block {
+  display: grid;
+  gap: 22px;
+  padding: 30px 0;
+  border-top: 1px solid var(--a-line);
+}
+.fields > .block:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.fields > .block:last-child {
+  padding-bottom: 8px;
+}
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.topic.topic .block h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.topic.topic .blockHint {
+  margin: -16px 0 0;
+  max-width: 60ch;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 22px 16px;
+}
+.pair[data-split="place"] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+@container setting-topic (max-width: 480px) {
+  .pair:not([data-split]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.setting {
+  min-width: 0;
+  scroll-margin-block: 120px 200px;
+  border-radius: var(--cms-r-sm);
+}
+.block[data-setting] {
+  scroll-margin-block: 96px 200px;
+}
+/* The field a search led to stands out for a moment (command/reach.ts marks it). */
+.topic :global([data-reached]) {
+  border-radius: var(--cms-r-sm);
+  animation: setting-reached 1800ms ease-out;
+}
+@keyframes setting-reached {
+  0% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+  12%,
+  55% {
+    background: var(--cms-accent-tint-strong);
+    box-shadow: 0 0 0 10px var(--cms-accent-tint-strong);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topic :global([data-reached]) {
+    animation-timing-function: step-end;
+  }
+}
+
+/* ---------- Switches, one below the other ---------- */
+.switches {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.switches > li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--a-line);
+}
+.switches > li:first-child {
+  border-top: 0;
+}
+/* A list brings the room of its first row along. */
+.blockHead + .switches {
+  margin-top: -14px;
+}
+.switches > li > svg {
+  margin-top: 1px;
+  color: var(--a-ink-3);
+}
+.switches > li[data-on] > svg {
+  color: var(--a-ink);
+}
+.switches > li > :not(svg) {
+  grid-column: 2;
+}
+.topic.topic .switches :global(.cms-toggle-row) {
+  align-items: flex-start;
+}
+.topic.topic .switches > li > :global(.cms-toggle-row .cms-label) {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 550;
+}
+.switchMore {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+/* What belongs to a switch stands in one row below it: the name with its hint, and the control beside them. */
+@media (min-width: 640px) {
+  .switchMore > :global(.cms-field) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 220px);
+    align-items: center;
+    column-gap: 24px;
+    margin: 0;
+  }
+  .switchMore > :global(.cms-field) > * {
+    grid-column: 1;
+    margin-block: 0;
+  }
+  .switchMore > :global(.cms-field) > :not(:global(.cms-label), :global(.cms-hint), :global(.cms-field-error)) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+.switchRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+.switchRow strong {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 550;
+}
+.topic.topic .switchRow p {
+  margin: 1px 0 0;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.switchRow > :global(.cms-button) {
+  flex: none;
+}
+/* What happens once this change is saved. */
+.topic.topic .pending {
+  margin: 8px 0 0;
+  color: var(--a-link);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 550;
+}
+
+/* ---------- The website beside its settings ---------- */
+.preview {
+  margin: 0;
+}
+.previewFrame {
+  overflow: clip;
+  border-radius: var(--cms-r-lg);
+  box-shadow: var(--cms-shadow-page);
+}
+.preview figcaption {
+  margin-top: 12px;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+@container setting-topic (max-width: 699px) {
+  .aside .previewFrame {
+    max-height: 232px;
+  }
+}
+
+/* A link in a chat */
+.link {
+  overflow: clip;
+  margin: 0;
+  max-width: 420px;
+  border-radius: var(--cms-r-lg);
+  background: var(--a-sunken);
+  box-shadow: 0 0 0 1px var(--a-line);
+}
+.link > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.91;
+  object-fit: cover;
+  background: var(--cms-stage);
+}
+.link > div {
+  padding: 12px 16px 14px;
+}
+.link strong {
+  display: block;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.topic.topic .link p {
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.link small {
+  display: block;
+  margin-top: 6px;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ---------- Saving ---------- */
+.savePlace {
+  position: fixed;
+  z-index: 63;
+  inset: auto var(--cms-frame) calc(var(--cms-frame) + var(--cms-dock-space) + 4px) var(--cms-rail);
+  display: grid;
+  justify-items: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(560px, 100%);
+  padding: 8px 8px 8px 20px;
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-3);
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 160ms ease-out,
+    transform 260ms var(--cms-ease),
+    visibility 0s 200ms;
+  visibility: hidden;
+}
+.save[data-shown] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 160ms ease-out,
+    transform 260ms var(--cms-ease);
+}
+.saveText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin-right: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.saveText strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.saveText span {
+  overflow: hidden;
+  color: var(--cms-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.save[data-error] .saveText {
+  color: var(--cms-danger);
+  font-weight: 550;
+}
+@media (max-width: 760px) {
+  .savePlace {
+    inset: auto 0 calc(var(--cms-dock-space) + 4px + env(safe-area-inset-bottom)) 0;
+    padding: 0 12px;
+  }
+  .save {
+    width: 100%;
+    max-width: none;
+    gap: 4px;
+    padding: 8px 8px 8px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save,
+  .save[data-shown] {
+    transform: none;
+    transition: opacity 120ms ease-out;
+  }
+}
+
+/* ---------- Areas from other files, laid flat ---------- */
+.topic.topic :global(.cms-workspace-app-settings) > * {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.topic.topic :global(.cms-form-section) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  margin: 0;
+  padding: 30px 0;
+  border: 0;
+  border-top: 1px solid var(--a-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* The three appearances stay beside each other on the narrowest phone: there the words stand without their signs. */
+@container setting-topic (max-width: 319.9px) {
+  .topic.topic :global(.cms-scheme-setting .cms-segmented) {
+    display: flex;
+  }
+  .topic.topic :global(.cms-scheme-setting .cms-segmented > button) {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+  .topic.topic :global(.cms-scheme-setting .cms-segmented svg) {
+    display: none;
+  }
+}
+.topic.topic .fields > :global(.cms-form-section):first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.topic.topic .block > :global(.cms-form-section) {
+  padding: 0;
+  border: 0;
+}
+.topic.topic :global(.cms-form-section) > h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+}
+.topic.topic :global(.cms-form-section) > :is(p, :global(.cms-hint)) {
+  margin: -16px 0 0;
+  max-width: 60ch;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.topic.topic :global(.cms-segmented),
+.topic.topic :global(.cms-tabs) {
+  justify-self: start;
+  max-width: 100%;
+}
+.topic.topic :global(.cms-button) {
+  justify-self: start;
+}
+
+/* ---------- The design of the website at a glance ---------- */
+.design {
+  display: grid;
+  gap: 18px;
+}
+.designPage {
+  overflow: clip;
+  border-radius: var(--cms-r-lg);
+  box-shadow: var(--cms-shadow-page);
+}
+.designFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.designFacts > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.designFacts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.designFacts li > i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.35);
+}
+.topic.topic .designFacts > p {
+  margin: 0;
+  font-family: var(--cms-title-font);
+  font-size: 17px;
+  line-height: 24px;
+}
+.designFacts > :global(.cms-button) {
+  margin-left: auto;
+}
+
+.topic.topic :global(.cms-share-default),
+.topic.topic :global(.cms-share-default-choice) {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.topic.topic :global(.cms-share-default .cms-hint) {
+  margin: 0;
+}
+
+/* ---------- Single kinds of rows ---------- */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+.choice > div:first-child {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 2px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.topic.topic .state {
+  margin: 0;
+}
+.topic.topic .number {
+  max-width: 140px;
+}
+.hours {
+  display: grid;
+  gap: 10px;
+}
+.hoursRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+/* „Montag – Freitag“ and „Nach Vereinbarung“ stay whole on a phone. */
+@container setting-topic (max-width: 480px) {
+  .hoursRow {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) auto;
+    gap: 4px;
+    margin-right: -8px;
+  }
+  .topic.topic .hoursRow :global(.cms-input) {
+    padding-inline: 10px;
+  }
+}
+.reading {
+  display: grid;
+  gap: 6px;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.topic.topic .reading p {
+  margin: 0;
+  max-width: 60ch;
+}
+.facts {
+  display: grid;
+  margin: 0;
+}
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 24px;
+  padding: 11px 0;
+  border-top: 1px solid var(--a-line);
+}
+.facts > div:last-child {
+  border-bottom: 1px solid var(--a-line);
+}
+.facts dt {
+  color: var(--a-ink-2);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 550;
+}

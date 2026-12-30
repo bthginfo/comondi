@@ -1,4 +1,5 @@
-// Plain helpers shared with the browser tracker. Kept free of zod so public pages do not download the schema library.
+// Path and referrer helpers of the first-party statistics. The public analytics client imports them;
+// keep this module free of zod and server code (the schemas live in model.ts).
 export function safeAnalyticsPath(input: string) {
   try {
     const url = new URL(input, "https://analytics.invalid");
@@ -17,14 +18,6 @@ export function safeAnalyticsPath(input: string) {
   } catch {
     return null;
   }
-}
-export function cleanDimension(value: string, max = 100) {
-  if (/@|\d{7,}|[a-f0-9]{24,}/i.test(value)) return "";
-  return value
-    .normalize("NFKC")
-    .replace(/[^a-zA-Z0-9 _.:/-]/g, "")
-    .trim()
-    .slice(0, max);
 }
 export function sourceHostname(value: string, ownHost: string) {
   try {

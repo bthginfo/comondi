@@ -8,5 +8,11 @@ export default async function Page() {
   const feature = await requireClubPage();
   const actor = await clubSession();
   if (!actor) redirect("/members/login");
-  return <MemberPortal initial={await clubWorkspace(actor, "member", feature)} />;
+  return (
+    <MemberPortal
+      initial={await clubWorkspace(actor, "member", feature)}
+      timeZone={feature.timeZone}
+      logo={feature.logo}
+    />
+  );
 }

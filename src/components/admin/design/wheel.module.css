@@ -1,0 +1,67 @@
+.wheel {
+  position: relative;
+  width: var(--wheel, 176px);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  mask: radial-gradient(closest-side, transparent calc(78% - 0.5px), #000 calc(78% + 0.5px));
+  cursor: pointer;
+}
+.field,
+.inner {
+  position: absolute;
+  inset: 24.5%;
+  width: 51%;
+  height: 51%;
+  border-radius: 9px;
+}
+.field {
+  display: block;
+  cursor: crosshair;
+}
+.inner {
+  pointer-events: none;
+}
+.hue,
+.spot {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(10 16 24 / 0.22),
+    0 2px 6px rgb(10 16 24 / 0.28);
+  cursor: grab;
+  outline: none;
+}
+.spot {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+}
+.wheel:active,
+.wheel:active * {
+  cursor: grabbing;
+}
+.hue:focus-visible,
+.spot:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--cms-ring),
+    0 2px 6px rgb(10 16 24 / 0.28);
+}
+@media (forced-colors: active) {
+  .ring,
+  .field,
+  .hue,
+  .spot {
+    forced-color-adjust: none;
+  }
+}

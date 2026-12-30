@@ -1,0 +1,381 @@
+/* "Motiv gestalten" (motif-studio.tsx): the picture is the largest thing in the dialog, everything else serves it. */
+@media (min-width: 861px) {
+  :global(.cms-app--glass) :global(.cms-modal):has(.studio) {
+    width: min(1120px, calc(100vw - 40px));
+  }
+}
+.studio {
+  display: grid;
+  gap: 24px 32px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (min-width: 861px) {
+  .studio {
+    grid-template: "view kinds" auto "view controls" 1fr / minmax(0, 1fr) 336px;
+  }
+  .view {
+    grid-area: view;
+  }
+}
+
+/* ---------- The picture ---------- */
+.view {
+  min-width: 0;
+}
+.table {
+  display: grid;
+  place-items: center;
+  container: motif-table / size;
+  height: min(452px, 54dvh);
+}
+.picture {
+  /* As large as fits into the table, whatever its format. */
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  border-radius: 14px;
+  overflow: hidden;
+  container: motif / size;
+}
+.picture > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* For the moment between a new format and its first picture. */
+  object-fit: cover;
+}
+.picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(120 120 120 / 0.16);
+}
+/* Exactly the part that stays calm in every motif: textRoom in src/lib/motif/frame.mjs. */
+.headline {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  box-sizing: border-box;
+  align-content: center;
+  inset: 0 auto 0 0;
+  width: 40%;
+  margin: 0;
+  padding: 0 1cqmin 0 6cqmin;
+  color: #fff;
+  font-family: var(--cms-title-font);
+  font-size: clamp(15px, 6.2cqmin, 28px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-align: left;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  pointer-events: none;
+}
+.headline[data-calm="right"] {
+  inset: 0 0 0 auto;
+}
+.headline:is([data-calm="top"], [data-calm="bottom"]) {
+  inset: 0 0 auto;
+  width: auto;
+  height: 27%;
+  padding: 2cqmin 7cqmin 0;
+}
+.headline[data-calm="bottom"] {
+  inset: auto 0 0;
+  padding: 0 7cqmin 2cqmin;
+}
+.mix {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+.mix > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0 12px 0 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+/* ---------- Materials ---------- */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+@media (min-width: 861px) {
+  .kinds {
+    grid-area: kinds;
+  }
+}
+.kinds > label,
+.swatches > label {
+  position: relative;
+  cursor: pointer;
+}
+.kinds > label {
+  display: grid;
+  gap: 6px;
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+.kinds input,
+.swatches input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.sample {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--cms-line);
+}
+.sample > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kinds input:checked ~ .sample {
+  box-shadow:
+    0 0 0 2px var(--cms-surface),
+    0 0 0 4px var(--cms-ring);
+}
+.kinds input:checked ~ span {
+  color: var(--cms-ink);
+  font-weight: 600;
+}
+.kinds input:focus-visible ~ .sample,
+.swatches input:focus-visible ~ span {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 6px;
+}
+@media (hover: hover) {
+  .kinds > label:hover {
+    color: var(--cms-ink);
+  }
+  .kinds > label:hover > input:not(:checked) ~ .sample {
+    box-shadow: 0 0 0 2px var(--cms-line-strong);
+  }
+}
+
+/* ---------- Colour, light, room for text, format ---------- */
+.controls {
+  display: grid;
+  align-content: start;
+  gap: 18px 24px;
+}
+@media (min-width: 861px) {
+  .controls {
+    grid-area: controls;
+  }
+}
+.control {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--cms-ink);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 20px;
+}
+.label > span {
+  color: var(--cms-muted);
+  font-weight: 400;
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+  /* The circles stand on the line, their larger targets reach over it. */
+  margin: -4px 0 -4px -4px;
+}
+.swatches > label {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.swatches > label > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(120 120 120 / 0.35);
+}
+/* The piece in the signal colour. */
+.swatches > label > span::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.swatches input:checked ~ span {
+  box-shadow:
+    inset 0 0 0 1px rgb(120 120 120 / 0.35),
+    0 0 0 2px var(--cms-surface),
+    0 0 0 4px var(--cms-ring);
+}
+.light {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cms-ink-2);
+}
+.light > svg {
+  flex: none;
+}
+.light > input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  cursor: pointer;
+}
+.control > :global(.cms-segmented) {
+  display: flex;
+}
+.control > :global(.cms-segmented) > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 6px;
+}
+
+/* ---------- Phone: the picture stays in sight while something is changed ---------- */
+@media (max-width: 860px) {
+  .studio {
+    gap: 20px;
+  }
+  .view {
+    position: sticky;
+    top: -6px;
+    z-index: 4;
+    margin: 0 -20px;
+    padding: 6px 20px 10px;
+    background: var(--cms-surface);
+  }
+  .table {
+    height: min(100vw * 0.625 - 25px, 34dvh);
+  }
+  .mix {
+    margin-top: 10px;
+  }
+  .mix > p {
+    display: none;
+  }
+  .mix > :global(.cms-button) {
+    flex: 1;
+  }
+  :global(.cms-app--glass) .mix > :global(.cms-icon-button) {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .kinds {
+    display: flex;
+    gap: 10px;
+    margin: -6px -20px;
+    padding: 6px 20px;
+    overflow-x: auto;
+    scroll-padding-inline: 20px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .kinds > label {
+    flex: 0 0 96px;
+    scroll-snap-align: start;
+  }
+  .light > input {
+    height: 44px;
+  }
+  .swatches > label {
+    width: 48px;
+    height: 48px;
+  }
+  .swatches > label > span {
+    width: 36px;
+    height: 36px;
+  }
+}
+/* Three words with a sign beside them do not fit side by side: the sign moves above the word. */
+@media (max-width: 380px) {
+  .format > :global(.cms-segmented) > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 60px;
+    line-height: 1.2;
+  }
+}
+@media (min-width: 560px) and (max-width: 860px) {
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* A phone on its side has little height: the picture stands beside the controls and stays in sight as a whole. */
+@media (max-width: 860px) and (max-height: 520px) {
+  .studio {
+    grid-template: "view kinds" auto "view controls" 1fr / minmax(0, 5fr) minmax(0, 7fr);
+    gap: 16px 20px;
+  }
+  .view {
+    grid-area: view;
+    align-self: start;
+    top: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .table {
+    height: max(88px, 100dvh - 268px);
+  }
+  .kinds {
+    margin: -6px -20px -6px -6px;
+    padding: 6px 20px 6px 6px;
+    scroll-padding-inline: 6px;
+  }
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (forced-colors: active) {
+  .kinds input:checked ~ .sample,
+  .swatches input:checked ~ span {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .sample,
+  .swatches > label > span {
+    forced-color-adjust: none;
+  }
+}

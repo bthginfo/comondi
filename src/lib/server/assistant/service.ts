@@ -1,4 +1,8 @@
 import "server-only";
+import type { CommerceStore } from "@/lib/commerce/model";
+import { waitsForUs } from "@/lib/commerce/contracts";
+import { paymentCredentials, paymentProvider } from "@/lib/commerce/paypal";
+import { expectedStripeMode } from "@/lib/commerce/stripe-mode";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { AppError, getDraftConfig, getRecord, getState, listInquiries, listRecords } from "@/lib/db";
@@ -28,17 +32,20 @@ async function helpFacts(
     return { inquiries: summarizeAssistantInquiries(await listInquiries()) };
   }
   if (topic === "shop") {
-    const store = await getRecord<{ orders?: { status: string; fulfillment: string }[] }>("commerce", "state"),
+    const store = await getRecord<Partial<CommerceStore>>("commerce", "state"),
       products = config.modules?.commerce?.products ?? [];
     return {
       shop: {
         enabled: config.modules?.commerce?.enabled === true,
         products: products.length,
         activeProducts: products.filter(product => product.active).length,
-        orders: store?.orders?.length ?? 0,
-        unfulfilledPaid:
-          store?.orders?.filter(order => order.status === "paid" && order.fulfillment === "pending").length ?? 0,
-        paymentCredentials: Boolean(process.env.STRIPE_SECRET_KEY?.trim() && process.env.STRIPE_WEBHOOK_SECRET?.trim()),
+        orders: (store?.orders?.length ?? 0) + (store?.archived?.count ?? 0),
+        unfulfilledPaid: store?.orders?.filter(waitsForUs).length ?? 0,
+        paymentProvider: paymentProvider(process.env),
+        paymentCredentials: paymentCredentials(
+          process.env,
+          expectedStripeMode(process.env, process.env.NEXT_PUBLIC_SITE_URL ?? ""),
+        ),
         paymentsEnabled: process.env.COMMERCE_CHECKOUT_ENABLED === "1",
       },
     };

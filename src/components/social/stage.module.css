@@ -1,0 +1,128 @@
+/* The design on the floor of the Social Studio (canvas-stage.tsx). Frame and handles lie on pictures of any colour. */
+.stage {
+  --mark: var(--cms-l-accent, #1b1e24);
+  position: relative;
+  width: 100%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(10 16 24 / 0.07),
+    0 1px 2px rgb(10 16 24 / 0.1),
+    0 18px 40px -18px rgb(10 16 24 / 0.4);
+  container-type: inline-size;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.selection {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.selection :is(rect, circle, line, path) {
+  vector-effect: none;
+}
+.outline,
+.bounds,
+.edge,
+.safe {
+  fill: none;
+  pointer-events: none;
+}
+.outline {
+  stroke: var(--mark);
+  opacity: 0.6;
+}
+.edge {
+  stroke: rgb(255 255 255 / 0.8);
+}
+.bounds {
+  stroke: var(--mark);
+}
+.safe {
+  stroke: #c2006b;
+}
+.snap {
+  stroke: #ff3da0;
+  pointer-events: none;
+}
+.reach {
+  fill: transparent;
+  pointer-events: all;
+}
+.handle {
+  fill: #fff;
+  stroke: var(--mark);
+  pointer-events: none;
+}
+.arrow {
+  fill: none;
+  stroke: var(--mark);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.sides {
+  cursor: ew-resize;
+}
+.turn {
+  cursor: grab;
+}
+.selection [data-corner="nw"],
+.selection [data-corner="se"] {
+  cursor: nwse-resize;
+}
+.selection [data-corner="ne"],
+.selection [data-corner="sw"] {
+  cursor: nesw-resize;
+}
+.typing {
+  position: absolute;
+  z-index: 2;
+}
+.typing::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1.5px var(--mark),
+    0 0 0 3px rgb(255 255 255 / 0.7);
+  pointer-events: none;
+}
+.typing textarea {
+  position: absolute;
+  inset: 0 0 auto;
+  box-sizing: content-box;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  overflow: hidden;
+  resize: none;
+  overflow-wrap: break-word;
+  font-kerning: normal;
+  user-select: text;
+}
+.error {
+  position: absolute;
+  inset: auto 12px 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-surface);
+  color: var(--cms-danger);
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: var(--cms-shadow-2);
+}

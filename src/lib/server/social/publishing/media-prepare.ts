@@ -8,11 +8,12 @@ import { mutateRecord } from "@/lib/db";
 import { MAX_PUBLISHING_MEDIA_BYTES, type PublishingMedia } from "@/lib/social/publishing/model";
 import { PUBLISHING_MEDIA, readStoredPublishingMedia } from "./store";
 import { PlannerError, publishingHash, type StoredPublication, type StoredPublishingMedia } from "./types";
+import { localDataDirectory } from "@/lib/database-policy";
 
 export function publishingMediaPath(id: string, mimeType: "image/jpeg" | "video/mp4", mode: "local" | "blob") {
   z.uuid().parse(id);
   const name = id + (mimeType === "image/jpeg" ? ".jpg" : ".mp4");
-  return mode === "local" ? resolve(process.cwd(), ".data", "publishing-media", name) : "social-publishing/" + name;
+  return mode === "local" ? resolve(localDataDirectory(), "publishing-media", name) : "social-publishing/" + name;
 }
 function assertMp4Structure(bytes: Buffer) {
   let moov = -1,

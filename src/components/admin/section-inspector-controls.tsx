@@ -9,7 +9,6 @@ import { AppearanceFields } from "./appearance-fields";
 import { useAdminLanguage } from "./admin-language";
 import { SocialSectionHelp, SocialItemFields } from "./social-source-help";
 import { ShopSectionFields, ShopProductField } from "./shop-section-fields";
-import { LinkPicker } from "./link-picker";
 
 import { useContext, useEffect, useRef, useState } from "react";
 import { TEMPLATE_CONTENT_ID, type RouteTemplateKey } from "@/lib/route-template-keys";
@@ -21,12 +20,13 @@ import type {
   Section,
   SectionContent,
   SectionDesign,
+  SectionType,
+  SiteConfig,
 } from "@/lib/types";
 import {
   ArrowDown,
   ArrowUp,
   Button,
-  ChevronDown,
   Copy,
   EyeOff,
   Field,
@@ -42,16 +42,10 @@ import {
   newId,
 } from "./admin-ui";
 import { ImageEditor, MediaPicker, type MediaActions } from "./media-manager";
-import { IconPickerField } from "./icon-picker";
+import { IconPickerField, LibraryIcon } from "./icon-picker";
 import { StringListEditor } from "./string-list-editor";
 import { sectionCapabilities } from "./section-capabilities";
-import {
-  COMONDI_PLANETS,
-  comondiPlanetLabels,
-  comondiSectionGuides,
-  type ComondiSectionGuide,
-} from "@/lib/comondi-sections";
-import { focusSectionText } from "./canvas-editor-tools";
+import { focusSectionText } from "./editor/focus-text";
 import { engagementPhotoValue } from "@/lib/creator/engagement";
 import { motionStoryModelUrl } from "@/lib/motion-story";
 import { JOURNEY_MODES, journeyMode } from "@/lib/creator/journey";
@@ -63,13 +57,27 @@ import { CREATOR_REMIX_MODULES } from "@/lib/types";
 import { remixModuleLabels } from "@/lib/creator/remix";
 import { SectionColorEditor } from "./theme-editor";
 import { CreatorToolFields } from "./creator-tool-fields";
+import { SectionCopyFields, SectionOrigin } from "./section-copy-fields";
+import { comondiSectionGuides, isComondiSection } from "@/lib/comondi-sections";
+import { ComondiItemFields, ComondiTexts, PlanetChoice } from "./comondi-section-fields";
+import { SiteInteractionContext } from "@/components/site/editable";
+import { isolatedMediaUrl } from "@/lib/isolated-media";
+import { useSiteContent } from "./area/site-context";
+import { sectionWorlds } from "./editor/colour-tools";
+import { WorldChoice } from "./editor/colours";
+import { Block, ButtonFields, Line, Looks, More } from "./editor/fields";
+import styles from "./editor/inspector.module.css";
 
 type InspectorProps = {
   settingsRequest?: { tab: "content" | "design"; itemId?: string };
   usedAnchors?: string[];
+  /** Why the anchor stays as it is, for people who may not change the menu that leads here. */
+  anchorLock?: string;
   templateSlot?: RouteTemplateKey;
   products?: CommerceProduct[];
   clubEnabled?: boolean;
+  /** The settings of the website, for its own colours; without them the frame's draft is asked. */
+  site?: SiteConfig;
   section: Section;
   onChange: (section: Section) => void;
   onDuplicate: () => void;
@@ -80,6 +88,7 @@ type InspectorProps = {
   onFocusText?: (itemId?: string) => void;
   /** Why the website leaves this section out (sectionHiddenReason in src/lib/blog.ts): the inspector says so first. */
   hiddenReason?: string;
+  onOpenPosts?: () => void;
 };
 
 function ChapterMotionFields({ item, onChange }: { item: ContentItem; onChange: (item: ContentItem) => void }) {
@@ -135,35 +144,88 @@ function ChapterMotionFields({ item, onChange }: { item: ContentItem; onChange: 
   );
 }
 
+const PARTNER_TAGS = ["affiliate", "partner-code", "affiliate-example"];
+const SOCIAL_VIEWS = [
+  ["home", "Übersicht"],
+  ["videos", "Videoinhalte"],
+  ["live", "Live und Sendeplan"],
+  ["about", "Über den Creator"],
+] as const;
+const MEDIA_KIT_VIEWS = [
+  ["media-kit", "Media-Kit"],
+  ["about", "Creator-Profil"],
+  ["statement", "Statement"],
+  ["drop-story", "Produktgeschichte"],
+  ["program", "Programm"],
+  ["community", "Community"],
+  ["chapters", "Kapitel"],
+  ["partnership", "Kooperation"],
+] as const;
+const CREATOR_WITH_FIELDS = new Set<SectionType>([
+  "creator-shop",
+  "creator-social",
+  "creator-media-kit",
+  "creator-hero",
+]);
+/** In these sections the caption names the view (CreatorFields), so there is no text field for it. */
+const CAPTION_IS_VIEW = new Set<SectionType>(["creator-shop", "creator-social", "creator-media-kit"]);
+/** Where nobody knows the colours of the website. */
+const PLAIN_WORLDS: ReturnType<typeof sectionWorlds> = [
+  { value: "light", label: "Hell", ground: "#ffffff", ink: "#16181d" },
+  { value: "soft", label: "Sanft", ground: "#eff1f3", ink: "#16181d" },
+  { value: "accent", label: "Akzent", ground: "#c9d2dd", ink: "#16181d" },
+  { value: "dark", label: "Dunkel", ground: "#16181d", ink: "#ffffff" },
+];
+
+/** What is special about the entries of a section. A plain list needs no words. */
+function entriesNote({ type, design }: Section, hero: boolean): string | undefined {
+  if (type === "comondi-hero")
+    return "Einträge mit einem Linkziel erscheinen als kleine Links unter den Knöpfen. Der Eintrag ohne Ziel ist der Hinweis am Planeten.";
+  if (hero) return "Je nach Aufbau erscheinen ein oder zwei Porträts. Die Reihenfolge entscheidet, welche.";
+  switch (type) {
+    case "motion-story":
+      return design.motionEffect === "assembly"
+        ? "Die ersten zwei Einträge mit Bild bewegen sich mit dem Hauptmotiv. Weitere Einträge erscheinen darunter."
+        : design.motionEffect === "glaze"
+          ? "Kurze Texte beschreiben die Verwandlung des Hauptmotivs. Zusätzliche Bilder stehen unter der Animation."
+          : "Die ersten zwei Einträge mit Bild gehören zur Animation. Die Reihenfolge bestimmt den Ablauf.";
+    case "scroll-3d":
+      return "Legen Sie die Reihenfolge, den Startpunkt und die Gestaltung der 3D-Kapitel fest.";
+    case "showcase-hero":
+      return "Jeder Eintrag erscheint als kurzer Beleg unter den Knöpfen: Titel und Symbol, zum Beispiel „Feste Ansprechperson“.";
+    case "project-index":
+      return "Das erste Projekt mit Bild wird hervorgehoben, wenn alle Projekte angezeigt werden.";
+    case "creator-journey":
+      return "Jeder Eintrag ist ein Content-Weg. Titel benennt die Auswahl, Beschreibung erklärt Ihre Leistung, Zusatzzeile ist die Website-Überschrift und die Linkbeschriftung die lokale Beispielaktion. Die weiteren Angaben sowie alle sichtbaren Vorschautexte bleiben direkt bearbeitbar. Der Link des Eintrags führt zur echten Kontaktanfrage.";
+    case "creator-remix":
+      return "Die vier Bausteine bestimmen die Live-Vorschau. Weitere Einträge mit einer Beispielauswahl bilden die Start-Mixe. Vorschautexte und Bedienung bearbeiten Sie in den weiteren Angaben als Schlüssel|Text.";
+    default:
+      return undefined;
+  }
+}
+
 function ItemFields({
-  labels,
-  managed = false,
   item,
   index,
   onChange,
-  onDelete,
-  onDuplicate,
-  onMove,
-  canUp,
-  canDown,
   media,
   onUpload,
-  active,
   supportsImage,
   supportsIcon,
   supportsTool,
   toolTemplates,
-  onFocusText,
   socialExample = false,
   shopExample = false,
   motionStory = false,
   scroll3d = false,
   projectIndex = false,
+  topicSearch = false,
+  affiliateLinks = false,
   products = [],
 }: {
-  labels?: ComondiSectionGuide["item"];
-  managed?: boolean;
   projectIndex?: boolean;
+  topicSearch?: boolean;
+  affiliateLinks?: boolean;
   motionStory?: boolean;
   scroll3d?: boolean;
   socialExample?: boolean;
@@ -172,322 +234,261 @@ function ItemFields({
   item: ContentItem;
   index: number;
   onChange: (item: ContentItem) => void;
-  onDelete: () => void;
-  onDuplicate: () => void;
-  onMove: (direction: number) => void;
-  canUp: boolean;
-  canDown: boolean;
   media: MediaAsset[];
   onUpload: MediaActions["onUpload"];
-  active?: boolean;
   supportsImage: boolean;
   supportsIcon: boolean;
   supportsTool?: boolean;
   toolTemplates?: ContentItem[];
-  onFocusText: () => void;
 }) {
   const { t: adminText } = useAdminLanguage();
-  const show = (field: keyof NonNullable<typeof labels>) => labels?.[field] !== null;
-  const named = (field: keyof NonNullable<typeof labels>, fallback: string) => adminText(labels?.[field] ?? fallback);
-  const [open, setOpen] = useState(Boolean(active));
-  useEffect(() => {
-    if (active) setOpen(true);
-  }, [active]);
+  const words = (
+    <StringListEditor
+      label={adminText(topicSearch ? "Suchbegriffe und Synonyme" : "Schwerpunkte & Schlagwörter")}
+      itemLabel={adminText("Begriff")}
+      values={item.tags || []}
+      onChange={tags => onChange({ ...item, tags })}
+      placeholder={adminText(topicSearch ? "Ein Wort, das Besucher suchen" : "Ein einzelner Begriff")}
+    />
+  );
   return (
-    <div className={`cms-repeater-item ${active ? "cms-repeater-item--selected" : ""}`}>
-      {!managed && (
-        <div className="cms-repeater-heading">
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-            <span className="cms-item-index">{index + 1}</span>
-            <span>{item.title || `${motionStory ? "Szene" : "Eintrag"} ${index + 1}`}</span>
-            <ChevronDown size={15} className={open ? "cms-rotate" : ""} />
-          </button>
-          <div>
-            <IconButton label={adminText("Eintrag nach oben verschieben")} disabled={!canUp} onClick={() => onMove(-1)}>
-              <ArrowUp size={14} />
-            </IconButton>
-            <IconButton
-              label={adminText("Eintrag nach unten verschieben")}
-              disabled={!canDown}
-              onClick={() => onMove(1)}
-            >
-              <ArrowDown size={14} />
-            </IconButton>
-          </div>
-        </div>
+    <>
+      <Field label={adminText("Überschrift")}>
+        <Line data-collection-title="" value={item.title} onText={title => onChange({ ...item, title })} />
+      </Field>
+      <Field label={adminText("Beschreibung")}>
+        <Textarea value={item.text} rows={3} onChange={event => onChange({ ...item, text: event.target.value })} />
+      </Field>
+      {scroll3d && <ChapterMotionFields item={item} onChange={onChange} />}
+      {supportsTool && !item.tags?.includes("ui") && (
+        <CreatorToolFields item={item} templates={toolTemplates} onChange={onChange} />
       )}
-      {(open || managed) && (
-        <div className="cms-repeater-content">
-          <Button className="cms-inspector-canvas-link" variant="quiet" onClick={onFocusText}>
-            <Pencil size={15} />
-            {adminText("Text auf der Seite bearbeiten")}
-          </Button>
-          <div className="cms-collection-core-fields">
-            <Field label={named("title", "Überschrift")}>
-              <Input
-                data-collection-title
-                value={item.title}
-                onChange={event => onChange({ ...item, title: event.target.value })}
-              />
-            </Field>
-            <Field label={named("text", "Beschreibung")}>
-              <Textarea
-                value={item.text}
-                rows={4}
-                onChange={event => onChange({ ...item, text: event.target.value })}
-              />
-            </Field>
-          </div>
-          {scroll3d && <ChapterMotionFields item={item} onChange={onChange} />}
-          {supportsTool && !item.tags?.includes("ui") && (
-            <CreatorToolFields item={item} templates={toolTemplates} onChange={onChange} />
-          )}
-          {!socialExample && (supportsIcon || item.icon) && (
-            <IconPickerField value={item.icon} onChange={icon => onChange({ ...item, icon: icon || "none" })} />
-          )}
-          {(labels ? show("image") : supportsImage || item.image) && (
-            <ImageEditor
-              value={item.image}
-              onChange={image => onChange({ ...item, image })}
-              media={media}
-              onUpload={onUpload}
-              label={motionStory ? adminText("Szenenbild") : named("image", "Bild des Eintrags")}
-            />
-          )}
-          {!motionStory && (
-            <>
-              {socialExample ? (
-                <SocialItemFields item={item} onChange={onChange} />
-              ) : (
-                (item.platform || item.placeholder !== undefined) && (
-                  <>
-                    <Field label={adminText("Plattform")}>
-                      <Select
-                        value={item.platform || "youtube"}
-                        onChange={e => onChange({ ...item, platform: e.target.value as ContentItem["platform"] })}
-                      >
-                        {CREATOR_PLATFORMS.map(p => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label={adminText("Eigenes Video / Audio")}>
-                      <Input
-                        value={item.mediaUrl || ""}
-                        onChange={e => onChange({ ...item, mediaUrl: e.target.value })}
-                      />
-                    </Field>
-                    <Field label={adminText("Medienformat")}>
-                      <Select
-                        value={item.format || "photo"}
-                        onChange={e => onChange({ ...item, format: e.target.value as ContentItem["format"] })}
-                      >
-                        {["photo", "carousel", "reel", "video", "live", "audio", "community"].map(p => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Toggle
-                      label={adminText("Als Platzhalter kennzeichnen")}
-                      checked={Boolean(item.placeholder)}
-                      onChange={placeholder => onChange({ ...item, placeholder })}
-                    />
-                  </>
-                )
-              )}
-              {(shopExample || item.productId !== undefined) && (
-                <ShopProductField
-                  value={item.productId ?? ""}
-                  products={products}
-                  onChange={productId => onChange({ ...item, productId })}
-                />
-              )}
-              {item.tags?.includes("journey") && (
-                <Field label={adminText("Art dieses Content-Wegs")}>
+      {!socialExample && (supportsIcon || item.icon) && (
+        <IconPickerField value={item.icon} onChange={icon => onChange({ ...item, icon: icon || "none" })} />
+      )}
+      {(supportsImage || item.image) && (
+        <ImageEditor
+          value={item.image}
+          onChange={image => onChange({ ...item, image })}
+          media={media}
+          onUpload={onUpload}
+          label={motionStory ? adminText("Szenenbild") : adminText("Bild des Eintrags")}
+        />
+      )}
+      {!motionStory && (
+        <>
+          {socialExample ? (
+            <SocialItemFields item={item} onChange={onChange} />
+          ) : (
+            (item.platform || item.placeholder !== undefined) && (
+              <>
+                <Field label={adminText("Plattform")}>
                   <Select
-                    value={journeyMode(item)}
-                    onChange={event =>
-                      onChange({
-                        ...item,
-                        tags: [
-                          ...(item.tags || []).filter(tag => !(JOURNEY_MODES as readonly string[]).includes(tag)),
-                          event.target.value,
-                        ],
-                      })
-                    }
+                    value={item.platform || "youtube"}
+                    onChange={e => onChange({ ...item, platform: e.target.value as ContentItem["platform"] })}
                   >
-                    <option value="event">{adminText("Live und Anmeldung")}</option>
-                    <option value="shop">{adminText("Produkte und Shop")}</option>
-                    <option value="kit">{adminText("Media-Kit und Anfrage")}</option>
-                  </Select>
-                </Field>
-              )}
-              {item.remixModule !== undefined && (
-                <Field
-                  label={adminText("Baustein dieser Vorschau")}
-                  hint={adminText("Pro Abschnitt jeden Baustein nur einmal verwenden.")}
-                >
-                  <Select
-                    value={item.remixModule}
-                    onChange={event =>
-                      onChange({ ...item, remixModule: event.target.value as ContentItem["remixModule"] })
-                    }
-                  >
-                    {CREATOR_REMIX_MODULES.map(key => (
-                      <option key={key} value={key}>
-                        {adminText(remixModuleLabels[key])}
+                    {CREATOR_PLATFORMS.map(p => (
+                      <option key={p} value={p}>
+                        {p}
                       </option>
                     ))}
                   </Select>
                 </Field>
-              )}
-              {item.remixSelection !== undefined && (
-                <div className="cms-inspector-group">
-                  <h3>{adminText("Bausteine dieser Beispielauswahl")}</h3>
-                  {CREATOR_REMIX_MODULES.map(key => (
-                    <Toggle
-                      key={key}
-                      label={adminText(remixModuleLabels[key])}
-                      checked={item.remixSelection!.includes(key)}
-                      onChange={checked =>
-                        onChange({
-                          ...item,
-                          remixSelection: checked
-                            ? [...item.remixSelection!, key]
-                            : item.remixSelection!.filter(value => value !== key),
-                        })
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-              {item.lens && (
-                <div className="cms-inspector-group">
-                  <h3>{adminText("Bildportal")}</h3>
-                  {(["x", "y", "radius"] as const).map(key => (
-                    <Field
-                      key={key}
-                      label={`${adminText({ x: "Waagerechte Position", y: "Senkrechte Position", radius: "Größe" }[key])} · ${item.lens![key]} %`}
-                    >
-                      <input
-                        type="range"
-                        min={key === "radius" ? 8 : 0}
-                        max="100"
-                        step="1"
-                        value={item.lens![key]}
-                        onChange={event =>
-                          onChange({ ...item, lens: { ...item.lens!, [key]: Number(event.target.value) } })
-                        }
-                      />
-                    </Field>
-                  ))}
-                </div>
-              )}
-              {show("meta") && (
-                <Field
-                  label={labels?.meta ? named("meta", "") : adminText(projectIndex ? "Kategorie" : "Zusatzzeile")}
-                  hint={
-                    labels?.meta
-                      ? undefined
-                      : adminText(
-                          projectIndex
-                            ? "Einträge mit derselben Kategorie erscheinen unter einem Filter."
-                            : "Zum Beispiel Berufsbezeichnung, Zeitraum oder Dateiformat.",
-                        )
-                  }
-                >
-                  <Input value={item.meta || ""} onChange={event => onChange({ ...item, meta: event.target.value })} />
+                <Field label={adminText("Eigenes Video / Audio")}>
+                  <Input value={item.mediaUrl || ""} onChange={e => onChange({ ...item, mediaUrl: e.target.value })} />
                 </Field>
-              )}
-              {!socialExample && (
-                <>
-                  {show("href") && (
-                    <Field label={named("href", "Linkziel")}>
-                      <LinkPicker
-                        label={adminText("Linkziel für Eintrag {p1}", { p1: String(index + 1) })}
-                        value={item.href || ""}
-                        onChange={href => onChange({ ...item, href })}
-                      />
-                    </Field>
-                  )}
-                  <AppearanceFields
-                    item
-                    value={item.appearance}
-                    onChange={appearance => onChange({ ...item, appearance })}
-                  />
-                </>
-              )}
-              {(!socialExample || item.platform === "discord") && show("label") && (
-                <>
-                  <Field label={named("label", "Beschriftung des Links")}>
-                    <Input
-                      value={item.label || ""}
-                      onChange={event => onChange({ ...item, label: event.target.value })}
-                    />
-                  </Field>
-                </>
-              )}
-              {!socialExample && (
-                <>
-                  {show("email") && (
-                    <Field label={named("email", "E-Mail-Adresse")}>
-                      <Input
-                        type="email"
-                        value={item.email || ""}
-                        onChange={event => onChange({ ...item, email: event.target.value })}
-                      />
-                    </Field>
-                  )}
-                  {show("phone") && (
-                    <Field label={named("phone", "Telefonnummer")}>
-                      <Input
-                        type="tel"
-                        value={item.phone || ""}
-                        onChange={event => onChange({ ...item, phone: event.target.value })}
-                      />
-                    </Field>
-                  )}
-                </>
-              )}
-              {show("tags") && (
-                <StringListEditor
-                  label={named("tags", "Schwerpunkte & Schlagwörter")}
-                  itemLabel="Begriff"
-                  values={item.tags || []}
-                  onChange={tags => onChange({ ...item, tags })}
-                  placeholder={adminText("Ein einzelner Begriff")}
+                <Field label={adminText("Medienformat")}>
+                  <Select
+                    value={item.format || "photo"}
+                    onChange={e => onChange({ ...item, format: e.target.value as ContentItem["format"] })}
+                  >
+                    {["photo", "carousel", "reel", "video", "live", "audio", "community"].map(p => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Toggle
+                  label={adminText("Als Platzhalter kennzeichnen")}
+                  checked={Boolean(item.placeholder)}
+                  onChange={placeholder => onChange({ ...item, placeholder })}
                 />
-              )}
-              {show("details") && (
-                <StringListEditor
-                  label={named("details", "Liste mit weiteren Angaben")}
-                  itemLabel="Listenpunkt"
-                  values={item.details || []}
-                  onChange={details => onChange({ ...item, details })}
-                  placeholder={adminText("Ein einzelner Listenpunkt")}
-                />
-              )}
-            </>
+              </>
+            )
           )}
-          {!managed && (
-            <div className="cms-repeater-actions">
-              <Button onClick={onDuplicate}>
-                <Copy size={14} />
-                {adminText("Duplizieren")}
-              </Button>
-              <Button variant="danger" onClick={onDelete}>
-                <Trash2 size={14} />
-                {adminText("Entfernen")}
-              </Button>
+          {(shopExample || item.productId !== undefined) && (
+            <ShopProductField
+              value={item.productId ?? ""}
+              products={products}
+              onChange={productId => onChange({ ...item, productId })}
+            />
+          )}
+          {item.tags?.includes("journey") && (
+            <Field label={adminText("Art dieses Content-Wegs")}>
+              <Select
+                value={journeyMode(item)}
+                onChange={event =>
+                  onChange({
+                    ...item,
+                    tags: [
+                      ...(item.tags || []).filter(tag => !(JOURNEY_MODES as readonly string[]).includes(tag)),
+                      event.target.value,
+                    ],
+                  })
+                }
+              >
+                <option value="event">{adminText("Live und Anmeldung")}</option>
+                <option value="shop">{adminText("Produkte und Shop")}</option>
+                <option value="kit">{adminText("Media-Kit und Anfrage")}</option>
+              </Select>
+            </Field>
+          )}
+          {item.remixModule !== undefined && (
+            <Field
+              label={adminText("Baustein dieser Vorschau")}
+              hint={adminText("Pro Abschnitt jeden Baustein nur einmal verwenden.")}
+            >
+              <Select
+                value={item.remixModule}
+                onChange={event => onChange({ ...item, remixModule: event.target.value as ContentItem["remixModule"] })}
+              >
+                {CREATOR_REMIX_MODULES.map(key => (
+                  <option key={key} value={key}>
+                    {adminText(remixModuleLabels[key])}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {item.remixSelection !== undefined && (
+            <div className="cms-inspector-group">
+              <h3>{adminText("Bausteine dieser Beispielauswahl")}</h3>
+              {CREATOR_REMIX_MODULES.map(key => (
+                <Toggle
+                  key={key}
+                  label={adminText(remixModuleLabels[key])}
+                  checked={item.remixSelection!.includes(key)}
+                  onChange={checked =>
+                    onChange({
+                      ...item,
+                      remixSelection: checked
+                        ? [...item.remixSelection!, key]
+                        : item.remixSelection!.filter(value => value !== key),
+                    })
+                  }
+                />
+              ))}
             </div>
           )}
-        </div>
+          {item.lens && (
+            <div className="cms-inspector-group">
+              <h3>{adminText("Bildportal")}</h3>
+              {(["x", "y", "radius"] as const).map(key => (
+                <Field
+                  key={key}
+                  label={`${adminText({ x: "Waagerechte Position", y: "Senkrechte Position", radius: "Größe" }[key])} · ${item.lens![key]} %`}
+                >
+                  <input
+                    type="range"
+                    className="cms-range"
+                    min={key === "radius" ? 8 : 0}
+                    max="100"
+                    step="1"
+                    value={item.lens![key]}
+                    onChange={event =>
+                      onChange({ ...item, lens: { ...item.lens!, [key]: Number(event.target.value) } })
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          )}
+          <Field
+            label={adminText(projectIndex || topicSearch ? "Kategorie" : "Zusatzzeile")}
+            hint={adminText(
+              projectIndex || topicSearch
+                ? "Einträge mit derselben Kategorie erscheinen unter einem Filter."
+                : "Zum Beispiel Berufsbezeichnung, Zeitraum oder Dateiformat.",
+            )}
+          >
+            <Input value={item.meta || ""} onChange={event => onChange({ ...item, meta: event.target.value })} />
+          </Field>
+          {(!socialExample || item.platform === "discord") && (
+            <ButtonFields
+              title={adminText("Link")}
+              text={item.label || ""}
+              textLabel={adminText("Text des Links")}
+              onText={label => onChange({ ...item, label })}
+              allowEmpty
+              href={item.href}
+              target={socialExample ? undefined : adminText("Linkziel für Eintrag {p1}", { p1: String(index + 1) })}
+              onHref={href => onChange({ ...item, href })}
+            />
+          )}
+          {affiliateLinks && (
+            <Field label={adminText("Partnerkennzeichnung")}>
+              <Select
+                value={item.tags?.find(tag => PARTNER_TAGS.includes(tag)) ?? ""}
+                onChange={event =>
+                  onChange({
+                    ...item,
+                    tags: [
+                      ...(item.tags ?? []).filter(tag => !PARTNER_TAGS.includes(tag)),
+                      ...(event.target.value ? [event.target.value] : []),
+                    ],
+                  })
+                }
+              >
+                <option value="">{adminText("Redaktioneller Link")}</option>
+                <option value="affiliate">{adminText("Werbung · Affiliate-Link")}</option>
+                <option value="partner-code">{adminText("Werbung · Rabattcode")}</option>
+                <option value="affiliate-example">{adminText("Muster-Partnerlink")}</option>
+              </Select>
+            </Field>
+          )}
+          {topicSearch && words}
+          <More
+            label={adminText("Mehr zu diesem Eintrag")}
+            open={Boolean(item.email || item.phone || item.details?.length)}
+          >
+            {!socialExample && (
+              <>
+                <Field label={adminText("E-Mail-Adresse")}>
+                  <Input
+                    type="email"
+                    value={item.email || ""}
+                    onChange={event => onChange({ ...item, email: event.target.value })}
+                  />
+                </Field>
+                <Field label={adminText("Telefonnummer")}>
+                  <Input
+                    type="tel"
+                    value={item.phone || ""}
+                    onChange={event => onChange({ ...item, phone: event.target.value })}
+                  />
+                </Field>
+              </>
+            )}
+            {!topicSearch && words}
+            <StringListEditor
+              label={adminText("Liste mit weiteren Angaben")}
+              itemLabel={adminText("Listenpunkt")}
+              values={item.details || []}
+              onChange={details => onChange({ ...item, details })}
+              placeholder={adminText("Ein einzelner Listenpunkt")}
+            />
+            {!socialExample && (
+              <AppearanceFields
+                item
+                value={item.appearance}
+                onChange={appearance => onChange({ ...item, appearance })}
+              />
+            )}
+          </More>
+        </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -503,12 +504,448 @@ const creatorHeroLabels: Record<(typeof CREATOR_HERO_PRESETS)[number], string> =
   lifestyle: "Lifestyle",
   art: "Kunst",
 };
+
+/** Fields of the ready-made creator sections: what they show at all comes before their texts. */
+function CreatorFields({
+  section,
+  products,
+  onChange,
+}: {
+  section: Section;
+  products: CommerceProduct[];
+  onChange: (section: Section) => void;
+}) {
+  const { t: adminText } = useAdminLanguage();
+  const view = (options: readonly (readonly [value: string, label: string])[], fallback: string) => (
+    <Field label={adminText("Darstellung")}>
+      <Select
+        value={section.content.caption || fallback}
+        onChange={event => onChange({ ...section, content: { ...section.content, caption: event.target.value } })}
+      >
+        {options.map(([value, label]) => (
+          <option key={value} value={value}>
+            {adminText(label)}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+  switch (section.type) {
+    case "creator-shop":
+      return <ShopSectionFields section={section} products={products} onChange={onChange} />;
+    case "creator-social":
+      return (
+        <>
+          <SocialSectionHelp />
+          {view(SOCIAL_VIEWS, "home")}
+        </>
+      );
+    case "creator-media-kit":
+      return (
+        <>
+          <Toggle
+            label={adminText("Kooperationsformular anzeigen")}
+            checked={section.content.creatorPartnership === true}
+            onChange={enabled => onChange({ ...section, content: { ...section.content, creatorPartnership: enabled } })}
+            hint={adminText("Anfragen erscheinen im Postfach unter Kooperation.")}
+          />
+          {view(MEDIA_KIT_VIEWS, "media-kit")}
+        </>
+      );
+    case "creator-hero":
+      return (
+        <Field label={adminText("Creator-Komposition")}>
+          <Select
+            value={section.design.creatorHero || "gaming"}
+            onChange={event =>
+              onChange({
+                ...section,
+                design: { ...section.design, creatorHero: event.target.value as SectionDesign["creatorHero"] },
+              })
+            }
+          >
+            {CREATOR_HERO_PRESETS.map(p => (
+              <option key={p} value={p}>
+                {adminText(creatorHeroLabels[p])}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      );
+    default:
+      return null;
+  }
+}
+
+/** What moves in a story: which film, when it starts, and a model of one's own. */
+function MotionFields({ section, onChange }: { section: Section; onChange: (section: Section) => void }) {
+  const { t: adminText } = useAdminLanguage();
+  const motionStory = section.type === "motion-story";
+  function design<K extends keyof SectionDesign>(key: K, value: SectionDesign[K]) {
+    onChange({ ...section, design: { ...section.design, [key]: value } });
+  }
+  return (
+    <Block title={adminText("Bewegung")}>
+      {motionStory && (
+        <Field label={adminText("Art der Animation")}>
+          <Select
+            value={section.design.motionEffect || ""}
+            onChange={event => {
+              const value = event.target.value;
+              design(
+                "motionEffect",
+                value === "studio" || value === "glaze" || value === "assembly" ? value : undefined,
+              );
+            }}
+          >
+            {!section.design.motionEffect && <option value="">{adminText("Gespeicherter Bildablauf")}</option>}
+            <option value="studio">{adminText("3D-Szene")}</option>
+            <option value="glaze">{adminText("Material verwandeln")}</option>
+            <option value="assembly">{adminText("Elemente zusammenführen")}</option>
+          </Select>
+        </Field>
+      )}
+      {motionStory && (
+        <Field
+          label={adminText("Animation startet")}
+          hint={adminText("Im Editor können Sie beide Einstellungen über „Animation testen“ als Schleife ansehen.")}
+        >
+          <Select
+            value={section.design.motionTrigger || "loop"}
+            onChange={event => design("motionTrigger", event.target.value === "scroll" ? "scroll" : "loop")}
+          >
+            <option value="loop">{adminText("Automatisch im Sichtbereich")}</option>
+            <option value="scroll">{adminText("Beim Scrollen")}</option>
+          </Select>
+        </Field>
+      )}
+      {motionStory && section.design.motionEffect !== "studio" && (
+        <Toggle
+          label={adminText("Texte mit den Szenen wechseln")}
+          checked={section.design.motionText === true}
+          onChange={enabled => design("motionText", enabled)}
+          hint={adminText("Kurze Titel und ein Satz je Szene. Die Knöpfe des Einstiegs bleiben an ihrem Platz.")}
+        />
+      )}
+      {(section.type === "scroll-3d" || section.design.motionEffect === "studio") && (
+        <details className="cms-details">
+          <summary>{adminText("Eigene 3D-Szene verwenden")}</summary>
+          <p className="cms-hint">
+            {adminText(
+              "Der Abschnitt startet mit dem mitgelieferten Sideboard. Für ein eigenes Modell hinterlegt das Projektteam eine GLB-Datei mit eingebetteten Texturen und einer Animation. Wählen Sie dazu ein Standbild für die Vorschau.",
+            )}
+          </p>
+          <Field
+            label={adminText("Pfad zum 3D-Modell")}
+            hint={adminText("Leer lassen für das Sideboard. Eigene Dateien liegen unter /assets/motion-story/models/.")}
+          >
+            <Input
+              value={section.content.motionModel || ""}
+              onChange={event =>
+                onChange({ ...section, content: { ...section.content, motionModel: event.target.value } })
+              }
+              placeholder="/assets/motion-story/models/mein-modell.glb"
+              maxLength={160}
+              aria-invalid={Boolean(section.content.motionModel && !motionStoryModelUrl(section.content.motionModel))}
+            />
+          </Field>
+        </details>
+      )}
+    </Block>
+  );
+}
+
+/** Several pictures, one below the other, each with its own fields. */
+function GalleryFields({
+  section,
+  onImages,
+  media,
+  onUpload,
+}: {
+  section: Section;
+  onImages: (images: NonNullable<SectionContent["images"]>) => void;
+  media: MediaAsset[];
+  onUpload: MediaActions["onUpload"];
+}) {
+  const { t: adminText } = useAdminLanguage();
+  const images = section.content.images || [];
+  const swap = (from: number, to: number) => {
+    const next = [...images];
+    [next[from], next[to]] = [next[to], next[from]];
+    onImages(next);
+  };
+  return (
+    <Block title={adminText("Bilder")}>
+      {images.map((image, index) => (
+        <More
+          key={`${section.id}-image-${index}`}
+          label={`${adminText("Bild")} ${index + 1}`}
+          detail={image.alt || undefined}
+          open={index === 0 && images.length === 1}
+        >
+          <ImageEditor
+            value={image}
+            onChange={next => onImages(next ? images.with(index, next) : images.toSpliced(index, 1))}
+            media={media}
+            onUpload={onUpload}
+          />
+          <div className="cms-row">
+            <IconButton
+              label={adminText("Bild {p1} nach vorn verschieben", { p1: String(index + 1) })}
+              disabled={index === 0}
+              onClick={() => swap(index, index - 1)}
+            >
+              <ArrowUp size={15} />
+            </IconButton>
+            <IconButton
+              label={adminText("Bild {p1} nach hinten verschieben", { p1: String(index + 1) })}
+              disabled={index === images.length - 1}
+              onClick={() => swap(index, index + 1)}
+            >
+              <ArrowDown size={15} />
+            </IconButton>
+          </div>
+        </More>
+      ))}
+      <GalleryAdd media={media} onUpload={onUpload} onAdd={image => onImages([...images, image])} />
+    </Block>
+  );
+}
+
+/** Colour, arrangement and space as drawings; type, corners, own colours and motion under "Mehr". */
+function LookFields({
+  section,
+  site,
+  templateSlot,
+  onChange,
+}: {
+  section: Section;
+  site?: SiteConfig;
+  templateSlot?: RouteTemplateKey;
+  onChange: (section: Section) => void;
+}) {
+  const { t: adminText } = useAdminLanguage();
+  const draft = useSiteContent();
+  const config = site ?? draft?.content.config;
+  const capabilities = sectionCapabilities(section.type);
+  const showcase = section.type === "showcase-hero";
+  const scroll3d = section.type === "scroll-3d";
+  // co:mondi's sections stand on the ground of their design and have one arrangement of their own.
+  const comondi = isComondiSection(section.type);
+  const shopSlot = templateSlot?.startsWith("shop-");
+  const { design: look } = section;
+  function design<K extends keyof SectionDesign>(key: K, value: SectionDesign[K]) {
+    onChange({ ...section, design: { ...section.design, [key]: value } });
+  }
+  return (
+    <>
+      {comondiSectionGuides[section.type]?.planet && <PlanetChoice section={section} onChange={onChange} />}
+      {!comondi && (
+        <Block title={adminText("Farbe")}>
+          <WorldChoice
+            value={look.theme}
+            worlds={config ? sectionWorlds(config, config.designVariant ?? 1) : PLAIN_WORLDS}
+            onChange={theme => design("theme", theme)}
+          />
+        </Block>
+      )}
+      <Block title={adminText("Aufbau")}>
+        {capabilities.heroLayout && !comondi && (
+          <Looks
+            label={adminText("Text und Bild")}
+            value={
+              showcase && !["portrait", "panorama"].includes(look.heroLayout || "")
+                ? "split"
+                : look.heroLayout || "auto"
+            }
+            onChange={value => design("heroLayout", value)}
+            options={[
+              ...(showcase
+                ? []
+                : [{ value: "auto" as const, label: adminText("Automatisch"), sketch: "hero-auto" as const }]),
+              {
+                value: "panorama" as const,
+                label: adminText(showcase ? "Panorama" : "Bildwand"),
+                sketch: "hero-panorama" as const,
+              },
+              { value: "split" as const, label: adminText("Geteilt"), sketch: "hero-split" as const },
+              { value: "portrait" as const, label: adminText("Porträtfokus"), sketch: "hero-portrait" as const },
+              ...(showcase
+                ? []
+                : [
+                    { value: "compact" as const, label: adminText("Kompakt"), sketch: "hero-compact" as const },
+                    { value: "bento" as const, label: adminText("Bildraster"), sketch: "hero-bento" as const },
+                  ]),
+            ]}
+          />
+        )}
+        {capabilities.imageSide && (
+          <Looks
+            label={adminText("Bild")}
+            value={look.imageSide}
+            onChange={value => design("imageSide", value)}
+            options={[
+              { value: "left", label: adminText("Bild links"), sketch: "side-left" },
+              { value: "right", label: adminText("Bild rechts"), sketch: "side-right" },
+            ]}
+          />
+        )}
+        {capabilities.columns && templateSlot !== "shop-product" && (
+          <Looks
+            label={adminText("Nebeneinander auf großen Bildschirmen")}
+            value={String(look.columns) as "2" | "3" | "4"}
+            onChange={value => design("columns", Number(value) as SectionDesign["columns"])}
+            options={[
+              { value: "2", label: adminText("Zwei"), sketch: "columns-2" },
+              { value: "3", label: adminText("Drei"), sketch: "columns-3" },
+              { value: "4", label: adminText("Vier"), sketch: "columns-4" },
+            ]}
+          />
+        )}
+        <Looks
+          label={adminText("Ausrichtung")}
+          value={look.align}
+          onChange={value => design("align", value)}
+          options={[
+            { value: "left", label: adminText("Linksbündig"), sketch: "align-left" },
+            { value: "center", label: adminText("Zentriert"), sketch: "align-center" },
+          ]}
+        />
+        <Looks
+          label={adminText("Breite")}
+          value={look.width}
+          onChange={value => design("width", value)}
+          options={[
+            { value: "normal", label: adminText("Lesebreite"), sketch: "width-normal" },
+            { value: "wide", label: adminText("Breit"), sketch: "width-wide" },
+            ...(comondi
+              ? []
+              : [{ value: "full" as const, label: adminText("Volle Breite"), sketch: "width-full" as const }]),
+          ]}
+        />
+      </Block>
+      <Block title={adminText("Abstand")}>
+        <Looks
+          label={adminText("Luft über und unter dem Inhalt")}
+          value={look.spacing}
+          onChange={value => design("spacing", value)}
+          options={[
+            { value: "compact", label: adminText("Kompakt"), sketch: "space-compact" },
+            { value: "normal", label: "Normal", sketch: "space-normal" },
+            { value: "airy", label: adminText("Großzügig"), sketch: "space-airy" },
+          ]}
+        />
+      </Block>
+      <More detail={adminText("Eigene Farben, Schrift, Ecken, Bewegung")}>
+        <SectionColorEditor design={look} onChange={next => onChange({ ...section, design: next })} />
+        <AppearanceFields
+          value={look}
+          onChange={appearance => onChange({ ...section, design: { ...section.design, ...appearance } })}
+        />
+        {!comondi && (
+          <Field label={adminText("Überschrift: Marken- oder Textschrift")}>
+            <Select
+              value={look.headingFont}
+              onChange={event => design("headingFont", event.target.value as SectionDesign["headingFont"])}
+            >
+              <option value="display">{adminText("Markenschrift")}</option>
+              <option value="sans">{adminText("Textschrift")}</option>
+            </Select>
+          </Field>
+        )}
+        <Field label={adminText("Schriftgröße · {p1} %", { p1: String(Math.round(look.fontScale * 100)) })}>
+          <input
+            type="range"
+            className="cms-range"
+            min="0.75"
+            max="1.4"
+            step="0.05"
+            value={look.fontScale}
+            onChange={event => design("fontScale", Number(event.target.value))}
+          />
+        </Field>
+        <Field label={adminText("Eckenradius · {p1} px", { p1: String(look.radius) })}>
+          <input
+            type="range"
+            className="cms-range"
+            min="0"
+            max="40"
+            step="2"
+            value={look.radius}
+            onChange={event => design("radius", Number(event.target.value))}
+          />
+        </Field>
+        {!shopSlot && section.type !== "announcement" && (
+          <>
+            {!comondi && (
+              <Field label={adminText("Rahmenstärke · {p1} px", { p1: String(look.border) })}>
+                <input
+                  type="range"
+                  className="cms-range"
+                  min="0"
+                  max="4"
+                  step="1"
+                  value={look.border}
+                  onChange={event => design("border", Number(event.target.value))}
+                />
+              </Field>
+            )}
+            <Field
+              label={adminText("Bewegung")}
+              hint={adminText("Die Einstellung „Bewegung reduzieren“ des Geräts wird berücksichtigt.")}
+            >
+              <Select
+                value={look.animation}
+                onChange={event => design("animation", event.target.value as SectionDesign["animation"])}
+              >
+                <option value="none">{adminText("Keine Animation")}</option>
+                <option value="reveal">{adminText("Sanft einblenden")}</option>
+                {!comondi && <option value="parallax">{adminText("Dezente Bildbewegung")}</option>}
+              </Select>
+            </Field>
+          </>
+        )}
+        {scroll3d && (
+          <Field label={adminText("Wiedergabe")}>
+            <Select
+              value={look.scroll3dPlayback ?? "scroll"}
+              onChange={event => design("scroll3dPlayback", event.target.value === "loop" ? "loop" : undefined)}
+            >
+              <option value="scroll">{adminText("Beim Scrollen")}</option>
+              <option value="loop">{adminText("Automatische Schleife")}</option>
+            </Select>
+          </Field>
+        )}
+        {scroll3d && look.scroll3dPlayback !== "loop" && (
+          <Field
+            label={adminText("Scrollstrecke pro Kapitel")}
+            hint={adminText("In Bildschirmhöhen. Die Kamerafahrt folgt dem Scrollen in beide Richtungen.")}
+          >
+            <input
+              type="range"
+              className="cms-range"
+              min=".5"
+              max="1.8"
+              step=".1"
+              value={look.scroll3dLength ?? 0.9}
+              onChange={event => design("scroll3dLength", Number(event.target.value))}
+            />
+            <output>{look.scroll3dLength ?? 0.9}×</output>
+          </Field>
+        )}
+      </More>
+    </>
+  );
+}
+
 export function SectionInspector({
   settingsRequest,
   usedAnchors = [],
+  anchorLock,
   templateSlot,
   products = [],
   clubEnabled,
+  site,
   section,
   onChange,
   onDuplicate,
@@ -518,14 +955,13 @@ export function SectionInspector({
   selectedItemId,
   onFocusText,
   hiddenReason,
+  onOpenPosts,
 }: InspectorProps) {
   const { t: adminText, language } = useAdminLanguage();
+  const { localMediaOnly } = useContext(SiteInteractionContext);
   const [tab, setTab] = useState<"content" | "design">("content");
   const capabilities = sectionCapabilities(section.type);
   const items = section.content.items || [];
-  const guide = comondiSectionGuides[section.type];
-  const label = (field: keyof ComondiSectionGuide["section"], fallback: string) =>
-    guide?.section[field] === null ? null : adminText(guide?.section[field] ?? fallback);
   const inspectorTabs = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!settingsRequest) return;
@@ -551,1264 +987,687 @@ export function SectionInspector({
   const motionStory = section.type === "motion-story";
   const scroll3d = section.type === "scroll-3d";
   const showcase = section.type === "showcase-hero";
+  const hero = capabilities.base === "hero" && !isComondiSection(section.type);
+  const guide = comondiSectionGuides[section.type];
+  const map = capabilities.base === "map";
   const hospitality = useContext(HospitalityLibraryContext);
-  const sceneText = motionStory && section.design.motionText === true;
   function content<K extends keyof SectionContent>(key: K, value: SectionContent[K]) {
     onChange({ ...section, content: { ...section.content, [key]: value } });
-  }
-  function design<K extends keyof SectionDesign>(key: K, value: SectionDesign[K]) {
-    onChange({ ...section, design: { ...section.design, [key]: value } });
-  }
-  function moveItem(index: number, direction: number) {
-    const next = [...items];
-    const target = index + direction;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
-    content("items", next);
   }
   function focus(itemId?: string) {
     if (onFocusText) onFocusText(itemId);
     else focusSectionText(document, section.id, itemId);
   }
-  function duplicateItem(index: number) {
-    const copy = { ...clone(items[index]), id: newId() };
-    const next = [...items];
-    next.splice(index + 1, 0, copy);
-    content("items", next);
+  /** An entry shows its photo, otherwise its symbol, otherwise its number. */
+  function pictureOf(item: ContentItem) {
+    const src = localMediaOnly ? isolatedMediaUrl(item.image?.src) : item.image?.src;
+    if (src) return <img src={src} alt="" loading="lazy" decoding="async" />;
+    return item.icon && item.icon !== "none" ? <LibraryIcon name={item.icon} size={19} /> : undefined;
   }
+  const note = entriesNote(section, hero);
+  // A second button is offered beside a first one.
+  const { primaryLabel, primaryHref, secondaryLabel, secondaryHref, blogFeed } = section.content;
+  const hasButton =
+    Boolean(primaryLabel || secondaryLabel || blogFeed?.archiveLink) ||
+    [primaryHref, secondaryHref].some(href => href && href !== "#");
+  const visibility = (
+    <Toggle
+      label={adminText("Abschnitt sichtbar")}
+      checked={section.visible}
+      onChange={visible => onChange({ ...section, visible })}
+      hint={adminText("Ausgeblendete Abschnitte bleiben als Entwurf erhalten.")}
+    />
+  );
   return (
     <>
-      <div className="cms-inspector-title">
-        <span className="cms-muted">{adminText("Ausgewählter Abschnitt")}</span>
-        <h2>{section.name}</h2>
+      <div ref={inspectorTabs} className={styles.tabs}>
+        <div className="cms-segmented" role="group" aria-label={adminText("Abschnitt bearbeiten")}>
+          <button type="button" aria-pressed={tab === "content"} onClick={() => setTab("content")}>
+            {adminText("Inhalt")}
+          </button>
+          <button type="button" aria-pressed={tab === "design"} disabled={blogBody} onClick={() => setTab("design")}>
+            {adminText("Gestaltung")}
+          </button>
+        </div>
       </div>
-      <div
-        ref={inspectorTabs}
-        className="cms-tabs cms-inspector-tabs"
-        role="group"
-        aria-label={adminText("Abschnitt bearbeiten")}
-      >
-        <button type="button" aria-pressed={tab === "content"} onClick={() => setTab("content")}>
-          {adminText("Inhalt")}
-        </button>
-        <button type="button" aria-pressed={tab === "design"} disabled={blogBody} onClick={() => setTab("design")}>
-          {adminText("Gestaltung")}
-        </button>
-      </div>
-      <div className="cms-inspector-content">
-        {tab === "content" ? (
-          templateSlot || announcement ? (
-            <>
-              {templateSlot === "blog-index" && (
-                <>
-                  <p className="cms-hint">{adminText("Alle veröffentlichten Beiträge erscheinen hier automatisch.")}</p>
-                  <Field label={adminText("Darstellung")}>
-                    <Select
-                      value={section.type}
-                      onChange={event => onChange({ ...section, type: event.target.value as Section["type"] })}
-                    >
-                      <option value="blog-cards">{adminText("Bildkarten")}</option>
-                      <option value="blog-editorial">{adminText("Leitbeitrag und Liste")}</option>
-                      <option value="blog-list">{adminText("Kompakte Liste")}</option>
-                    </Select>
-                  </Field>
-                  <Field label={adminText("Überschrift")}>
-                    <Input value={section.content.heading} onChange={event => content("heading", event.target.value)} />
-                  </Field>
-                  <Field label={adminText("Einleitung")}>
-                    <Textarea
-                      rows={4}
-                      value={section.content.text || ""}
-                      onChange={event => content("text", event.target.value)}
-                    />
-                  </Field>
-                </>
-              )}
-              {templateSlot === "blog-post" &&
-                (blogBody ? (
-                  <p className="cms-hint">
-                    {adminText(
-                      "Hier erscheinen die Abschnitte des jeweiligen Beitrags. Verschieben Sie diesen Block im Aufbau oder ergänzen Sie eigene Abschnitte davor und danach.",
-                    )}
-                  </p>
-                ) : (
-                  <>
-                    <p className="cms-hint">
-                      {adminText(
-                        "Titel, Bild, Datum und Einleitung stammen aus dem jeweiligen Beitrag. Unter „Gestaltung“ legen Sie das gemeinsame Layout fest.",
-                      )}
-                    </p>
-                    <Field
-                      label={adminText("Link zur Beitragsübersicht")}
-                      hint={adminText("Leer lassen, um den Link auszublenden.")}
-                    >
-                      <Input
-                        value={section.content.primaryLabel ?? "Alle Beiträge"}
-                        onChange={event => content("primaryLabel", event.target.value)}
-                      />
-                    </Field>
-                  </>
-                ))}
-              {shopSlot && (
+      <div className={styles.body}>
+        {tab === "design" ? (
+          <LookFields section={section} site={site} templateSlot={templateSlot} onChange={onChange} />
+        ) : templateSlot || announcement ? (
+          <Block>
+            {templateSlot === "blog-index" && (
+              <>
+                <p className="cms-hint">{adminText("Alle veröffentlichten Beiträge erscheinen hier automatisch.")}</p>
+                <Field label={adminText("Darstellung")}>
+                  <Select
+                    value={section.type}
+                    onChange={event => onChange({ ...section, type: event.target.value as Section["type"] })}
+                  >
+                    <option value="blog-cards">{adminText("Bildkarten")}</option>
+                    <option value="blog-editorial">{adminText("Leitbeitrag und Liste")}</option>
+                    <option value="blog-list">{adminText("Kompakte Liste")}</option>
+                  </Select>
+                </Field>
+                <Field label={adminText("Überschrift")}>
+                  <Line value={section.content.heading} onText={heading => content("heading", heading)} />
+                </Field>
+                <Field label={adminText("Einleitung")}>
+                  <Textarea
+                    rows={4}
+                    value={section.content.text || ""}
+                    onChange={event => content("text", event.target.value)}
+                  />
+                </Field>
+              </>
+            )}
+            {templateSlot === "blog-post" &&
+              (blogBody ? (
+                <p className="cms-hint">
+                  {adminText(
+                    "Hier erscheinen die Abschnitte des jeweiligen Beitrags. Verschieben Sie diesen Block im Aufbau oder ergänzen Sie eigene Abschnitte davor und danach.",
+                  )}
+                </p>
+              ) : (
                 <>
                   <p className="cms-hint">
                     {adminText(
-                      "Der Shop setzt Titel, Bilder, Preise und Verfügbarkeit automatisch ein. Pflegen Sie die Daten im Bereich „Shop“.",
+                      "Titel, Bild, Datum und Einleitung stammen aus dem jeweiligen Beitrag. Unter „Gestaltung“ legen Sie das gemeinsame Layout fest.",
                     )}
                   </p>
                   <Field
-                    label={adminText("Zusätzlicher Text")}
-                    hint={adminText("Erscheint auf allen Seiten dieser Vorlage.")}
+                    label={adminText("Link zur Beitragsübersicht")}
+                    hint={adminText("Leer lassen, um den Link auszublenden.")}
                   >
-                    <Textarea
-                      rows={4}
-                      value={section.content.text || ""}
-                      onChange={event => content("text", event.target.value)}
-                    />
-                  </Field>
-                </>
-              )}
-              {announcement && (
-                <>
-                  <Field label={adminText("Überschrift")}>
-                    <Input value={section.content.heading} onChange={event => content("heading", event.target.value)} />
-                  </Field>
-                  <Field label={adminText("Zeitraum oder Zusatzzeile")} hint={adminText("Zum Beispiel 12.–26. August")}>
                     <Input
-                      value={section.content.subheading || ""}
-                      onChange={event => content("subheading", event.target.value)}
+                      value={section.content.primaryLabel ?? "Alle Beiträge"}
+                      onChange={event => content("primaryLabel", event.target.value)}
                     />
                   </Field>
-                  <Field label={adminText("Ankündigungstext")}>
-                    <Textarea
-                      rows={4}
-                      value={section.content.text || ""}
-                      onChange={event => content("text", event.target.value)}
-                    />
-                  </Field>
-                  <details className="cms-details" open={Boolean(section.content.primaryLabel)}>
-                    <summary>{adminText("Optionaler Link")}</summary>
-                    <Field label={adminText("Beschriftung")}>
-                      <Input
-                        value={section.content.primaryLabel || ""}
-                        onChange={event => content("primaryLabel", event.target.value)}
-                      />
-                    </Field>
-                    <Field label={adminText("Linkziel")}>
-                      <LinkPicker
-                        allowEmpty
-                        label={adminText("Ziel der Ankündigung")}
-                        value={section.content.primaryHref || ""}
-                        onChange={href => content("primaryHref", href)}
-                      />
-                    </Field>
-                  </details>
-                  <Toggle
-                    label={adminText("Abschnitt sichtbar")}
-                    checked={section.visible}
-                    onChange={visible => onChange({ ...section, visible })}
-                  />
                 </>
-              )}
-            </>
-          ) : (
-            <>
-              {section.type === "creator-journey" && (
+              ))}
+            {shopSlot && (
+              <>
                 <p className="cms-hint">
                   {adminText(
-                    "Jeder Eintrag ist ein Content-Weg. Titel benennt die Auswahl, Beschreibung erklärt Ihre Leistung, Zusatzzeile ist die Website-Überschrift und die Linkbeschriftung die lokale Beispielaktion. Die weiteren Angaben sowie alle sichtbaren Vorschautexte bleiben direkt bearbeitbar. Der Link des Eintrags führt zur echten Kontaktanfrage.",
+                    "Der Shop setzt Titel, Bilder, Preise und Verfügbarkeit automatisch ein. Pflegen Sie die Daten im Bereich „Shop“.",
                   )}
                 </p>
-              )}
-              {section.type === "creator-remix" && (
-                <p className="cms-hint">
-                  {adminText(
-                    "Die vier Bausteine bestimmen die Live-Vorschau. Weitere Einträge mit einer Beispielauswahl bilden die Start-Mixe. Vorschautexte und Bedienung bearbeiten Sie in den weiteren Angaben als Schlüssel|Text.",
-                  )}
-                </p>
-              )}
-              {guide && (
-                <p className="cms-hint" data-comondi-guide="">
-                  {adminText(guide.hint)}
-                </p>
-              )}
-              {!section.visible && (
-                <div className="cms-inspector-canvas-hint" data-section-hidden="">
-                  <EyeOff size={20} strokeWidth={1.5} />
-                  <p>
-                    {adminText(
-                      "Ausgeblendet: Dieser Abschnitt erscheint nicht auf der Website. Die Vorschau zeigt ihn blass, damit Sie ihn weiter bearbeiten können.",
-                    )}
-                  </p>
-                  <Button onClick={() => onChange({ ...section, visible: true })}>
-                    {adminText("Abschnitt einblenden")}
-                  </Button>
-                </div>
-              )}
-              {section.visible && hiddenReason && (
-                <div className="cms-inspector-canvas-hint" data-section-hidden="" role="note">
-                  <EyeOff size={20} strokeWidth={1.5} aria-hidden="true" />
-                  <p>
-                    <strong>{adminText("Nicht auf der Website: {p1}.", { p1: adminText(hiddenReason) })}</strong>{" "}
-                    {adminText(
-                      "Die Liste erscheint auf der Website, sobald Beiträge eingeschaltet sind und mindestens ein Beitrag veröffentlicht ist. Die Vorschau zeigt sie schon jetzt.",
-                    )}
-                  </p>
-                </div>
-              )}
-              <div className="cms-inspector-canvas-hint">
-                <Pencil size={20} strokeWidth={1.5} />
+                <Field
+                  label={adminText("Zusätzlicher Text")}
+                  hint={adminText("Erscheint auf allen Seiten dieser Vorlage.")}
+                >
+                  <Textarea
+                    rows={4}
+                    value={section.content.text || ""}
+                    onChange={event => content("text", event.target.value)}
+                  />
+                </Field>
+              </>
+            )}
+            {announcement && (
+              <>
+                <Field label={adminText("Überschrift")}>
+                  <Line value={section.content.heading} onText={heading => content("heading", heading)} />
+                </Field>
+                <Field label={adminText("Zeitraum oder Zusatzzeile")} hint={adminText("Zum Beispiel 12.–26. August")}>
+                  <Input
+                    value={section.content.subheading || ""}
+                    onChange={event => content("subheading", event.target.value)}
+                  />
+                </Field>
+                <Field label={adminText("Ankündigungstext")}>
+                  <Textarea
+                    rows={4}
+                    value={section.content.text || ""}
+                    onChange={event => content("text", event.target.value)}
+                  />
+                </Field>
+                <ButtonFields
+                  title={adminText("Knopf")}
+                  add={adminText("Knopf hinzufügen")}
+                  text={section.content.primaryLabel || ""}
+                  textLabel={adminText("Text auf dem Knopf")}
+                  onText={value => content("primaryLabel", value)}
+                  allowEmpty
+                  href={section.content.primaryHref}
+                  target={adminText("Ziel der Ankündigung")}
+                  onHref={href => content("primaryHref", href)}
+                />
+                {visibility}
+              </>
+            )}
+          </Block>
+        ) : (
+          <>
+            {!section.visible && (
+              <div className="cms-inspector-canvas-hint cms-inspector-canvas-hint--hidden" role="note">
+                <EyeOff size={18} strokeWidth={1.7} aria-hidden="true" />
                 <p>
                   {adminText(
-                    "Überschriften und Texte bearbeiten Sie direkt auf der Seite. Klicken Sie ein Symbol oder Bild an, um es auszutauschen.",
+                    "Dieser Abschnitt ist ausgeblendet: Die Website zeigt ihn nicht, die Vorschau zeigt ihn blass. Inhalte und Felder bleiben erhalten.",
                   )}
                 </p>
-                <Button onClick={() => focus()}>{adminText("Text auf der Seite bearbeiten")}</Button>
+                <Button onClick={() => onChange({ ...section, visible: true })}>
+                  {adminText("Abschnitt einblenden")}
+                </Button>
               </div>
-              {section.type === "creator-social" && <SocialSectionHelp />}
-              {section.type.startsWith("creator-") && (
-                <>
-                  {section.type === "creator-shop" && (
-                    <ShopSectionFields section={section} products={products} onChange={onChange} />
+            )}
+            {section.visible && hiddenReason && (
+              <div className="cms-inspector-canvas-hint cms-inspector-canvas-hint--hidden" role="note">
+                <EyeOff size={18} strokeWidth={1.7} aria-hidden="true" />
+                <p>
+                  <strong>{adminText("Nicht auf der Website: {reason}.", { reason: adminText(hiddenReason) })}</strong>{" "}
+                  {adminText(
+                    "Die Liste erscheint, sobald Beiträge eingeschaltet und veröffentlicht sind. Bis dahin zeigt die Vorschau sie zum Bearbeiten.",
                   )}
-                  {section.type === "creator-social" && (
-                    <Field label={adminText("Darstellung")}>
-                      <Select
-                        value={section.content.caption || "home"}
-                        onChange={event => content("caption", event.target.value)}
-                      >
-                        {[
-                          ["home", "Übersicht"],
-                          ["videos", "Videoinhalte"],
-                          ["live", "Live und Sendeplan"],
-                          ["about", "Über den Creator"],
-                        ].map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
+                </p>
+                {onOpenPosts && <Button onClick={onOpenPosts}>{adminText("Beiträge öffnen")}</Button>}
+              </div>
+            )}
+            {capabilities.derivedPeople && (
+              <Block>
+                <SectionOrigin />
+              </Block>
+            )}
+            {CREATOR_WITH_FIELDS.has(section.type) && (
+              <Block>
+                <CreatorFields section={section} products={products} onChange={onChange} />
+              </Block>
+            )}
+            {map && (
+              <Block title={adminText("Karte")}>
+                <Field
+                  label={adminText("Adresse auf der Karte")}
+                  hint={adminText(
+                    "Leer lassen für die Unternehmensanschrift aus den allgemeinen Einstellungen. Eine andere Anschrift hier vollständig eingeben.",
                   )}
-                  {section.type === "creator-media-kit" && (
-                    <>
-                      <Toggle
-                        label={adminText("Kooperationsformular anzeigen")}
-                        checked={section.content.creatorPartnership === true}
-                        onChange={enabled => content("creatorPartnership", enabled)}
-                        hint={adminText("Anfragen erscheinen im Postfach unter Kooperation.")}
-                      />
-                      <Field label={adminText("Darstellung")}>
-                        <Select
-                          value={section.content.caption || "media-kit"}
-                          onChange={e => content("caption", e.target.value)}
-                        >
-                          {[
-                            ["media-kit", "Media Kit"],
-                            ["about", "Creator-Profil"],
-                            ["statement", "Statement"],
-                            ["drop-story", "Produktgeschichte"],
-                            ["program", "Programm"],
-                            ["community", "Community"],
-                            ["chapters", "Kapitel"],
-                            ["partnership", "Kooperation"],
-                          ].map(([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                    </>
-                  )}
-                  {section.type === "creator-hero" && (
-                    <Field label={adminText("Creator-Komposition")}>
-                      <Select
-                        value={section.design.creatorHero || "gaming"}
-                        onChange={e => design("creatorHero", e.target.value as SectionDesign["creatorHero"])}
-                      >
-                        {CREATOR_HERO_PRESETS.map(p => (
-                          <option key={p} value={p}>
-                            {adminText(creatorHeroLabels[p])}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  )}
-                </>
-              )}
-              {capabilities.base === "contact" && (
-                <details className="cms-details">
-                  <summary>{adminText("Formulartexte")}</summary>
-                  {(
-                    [
-                      "nameLabel",
-                      "subjectLabel",
-                      "messageLabel",
-                      "messagePlaceholder",
-                      "submitLabel",
-                      "successHeading",
-                      "successText",
-                      "helpText",
-                    ] as const
-                  ).map(key => (
+                >
+                  <Input
+                    value={section.content.mapAddress || ""}
+                    placeholder={adminText("Unternehmensanschrift verwenden")}
+                    onChange={event =>
+                      onChange({
+                        ...section,
+                        content: { ...section.content, mapAddress: event.target.value, videoUrl: "" },
+                      })
+                    }
+                  />
+                </Field>
+                <p className="cms-hint">{adminText("Die Karte von Google lädt erst, wenn der Besucher zustimmt.")}</p>
+              </Block>
+            )}
+            {!map && !motionStory && (capabilities.base === "video" || section.content.videoUrl !== undefined) && (
+              <Block>
+                <Field
+                  label={adminText("Video-Adresse")}
+                  hint={adminText("Vollständige HTTPS-Adresse. Externe Medien werden erst nach Zustimmung geladen.")}
+                >
+                  <Input
+                    type="url"
+                    value={section.content.videoUrl || ""}
+                    onChange={event => content("videoUrl", event.target.value)}
+                  />
+                </Field>
+              </Block>
+            )}
+            {(capabilities.image || section.content.image || showcase) && (
+              <Block>
+                {(capabilities.image || section.content.image) && (
+                  <ImageEditor
+                    label={
+                      scroll3d
+                        ? "Standbild der 3D-Szene"
+                        : motionStory
+                          ? section.design.motionEffect === "studio"
+                            ? "Standbild der 3D-Szene"
+                            : section.design.motionEffect
+                              ? "Freigestelltes Hauptmotiv"
+                              : "Startmotiv"
+                          : undefined
+                    }
+                    value={section.content.image}
+                    onChange={image => content("image", image)}
+                    media={media}
+                    onUpload={onUpload}
+                  />
+                )}
+                {showcase && (
+                  <>
                     <Field
-                      key={key}
-                      label={
-                        {
-                          nameLabel: "Name",
-                          subjectLabel: "Anliegen",
-                          messageLabel: "Nachricht",
-                          messagePlaceholder: "Hinweis im Nachrichtenfeld",
-                          submitLabel: "Senden-Schaltfläche",
-                          successHeading: "Bestätigung: Überschrift",
-                          successText: "Bestätigung: Text",
-                          helpText: "Hinweis unter dem Formular",
-                        }[key]
-                      }
+                      label={adminText("Zeile unter dem Bild")}
+                      hint={adminText("Optionaler Text unter dem großen Bild.")}
                     >
                       <Input
-                        value={section.content.form?.[key] || ""}
-                        onChange={e => content("form", { ...section.content.form, [key]: e.target.value })}
+                        value={section.content.caption || ""}
+                        onChange={event => content("caption", event.target.value)}
                       />
                     </Field>
-                  ))}
-                </details>
-              )}
-              <Toggle
-                label={adminText("Abschnitt sichtbar")}
-                checked={section.visible}
-                onChange={visible => onChange({ ...section, visible })}
-                hint={adminText("Ausgeblendete Abschnitte bleiben als Entwurf erhalten.")}
-              />
-              {capabilities.restaurantMenu && (
+                    <Toggle
+                      label={adminText("Erreichbarkeit im Bild zeigen")}
+                      checked={section.content.liveStatus === true}
+                      onChange={enabled => content("liveStatus", enabled)}
+                      hint={adminText(
+                        "Zeigt die Öffnungszeiten aus den Einstellungen. Mit Uhrzeiten erscheint im Browser, ob gerade geöffnet ist.",
+                      )}
+                    />
+                  </>
+                )}
+              </Block>
+            )}
+            {section.type === "creator-engagement" ? (
+              <Block title={adminText("Gerätebilder")}>
+                <p className="cms-hint">
+                  {adminText(
+                    "Das erste Motiv ist die Laptopansicht, das zweite die iPhoneansicht. Verwenden Sie Bilder mit derselben Geräteposition, damit die Live-Inhalte im Bildschirm bleiben.",
+                  )}
+                </p>
+                {(["Laptop · Desktop", "iPhone · Mobil"] as const).map((label, index) => (
+                  <ImageEditor
+                    key={label}
+                    label={label}
+                    value={section.content.images?.[index]}
+                    media={media}
+                    onUpload={onUpload}
+                    onChange={image => {
+                      const images = [...(section.content.images || [])];
+                      images[index] = image
+                        ? engagementPhotoValue(section.content.images?.[index], image)
+                        : { src: "", alt: "", position: "50% 50%" };
+                      content("images", images);
+                    }}
+                  />
+                ))}
+              </Block>
+            ) : (
+              capabilities.gallery && (
+                <GalleryFields
+                  section={section}
+                  onImages={images => content("images", images)}
+                  media={media}
+                  onUpload={onUpload}
+                />
+              )
+            )}
+            {(motionStory || scroll3d) && <MotionFields section={section} onChange={onChange} />}
+            {guide && <ComondiTexts guide={guide} section={section} content={content} />}
+            {!guide && (
+              <Block title={adminText("Texte")}>
+                <Field label={adminText("Überschrift")}>
+                  <Line value={section.content.heading} onText={heading => content("heading", heading)} />
+                </Field>
+                <Field label={adminText("Zusatzzeile")}>
+                  <Line value={section.content.subheading || ""} onText={line => content("subheading", line)} />
+                </Field>
+                <Field label={adminText("Text")}>
+                  <Textarea
+                    rows={4}
+                    value={section.content.text || ""}
+                    onChange={event => content("text", event.target.value)}
+                  />
+                </Field>
+                {(capabilities.quote || section.content.quote !== undefined) && (
+                  <>
+                    <Field label={adminText("Zitat")}>
+                      <Textarea
+                        value={section.content.quote || ""}
+                        onChange={event => content("quote", event.target.value)}
+                      />
+                    </Field>
+                    <Field label={adminText("Quelle oder Name")}>
+                      <Input
+                        value={section.content.attribution || ""}
+                        onChange={event => content("attribution", event.target.value)}
+                      />
+                    </Field>
+                  </>
+                )}
+              </Block>
+            )}
+            {capabilities.newsletter ? (
+              <Block title={adminText("Anmeldung")}>
+                <Field label={adminText("Text auf dem Knopf")}>
+                  <Input
+                    value={section.content.primaryLabel || ""}
+                    onChange={event => content("primaryLabel", event.target.value)}
+                  />
+                </Field>
+              </Block>
+            ) : (
+              !capabilities.showcase &&
+              !guide && (
+                <Block title={adminText("Knöpfe")}>
+                  <ButtonFields
+                    title={adminText("Erster Knopf")}
+                    add={adminText("Knopf hinzufügen")}
+                    text={section.content.primaryLabel || ""}
+                    textLabel={adminText("Text auf dem Knopf")}
+                    onText={value => content("primaryLabel", value)}
+                    href={section.content.primaryHref}
+                    target={section.content.blogFeed?.archiveLink ? undefined : adminText("Ziel des ersten Knopfs")}
+                    onHref={href => content("primaryHref", href)}
+                  >
+                    {section.content.blogFeed?.archiveLink && (
+                      <p className="cms-hint">{adminText("Führt immer zu allen Beiträgen.")}</p>
+                    )}
+                  </ButtonFields>
+                  {hasButton && (
+                    <ButtonFields
+                      title={adminText("Zweiter Knopf")}
+                      add={adminText("Zweiten Knopf hinzufügen")}
+                      text={section.content.secondaryLabel || ""}
+                      textLabel={adminText("Text auf dem Knopf")}
+                      onText={value => content("secondaryLabel", value)}
+                      href={section.content.secondaryHref}
+                      target={adminText("Ziel des zweiten Knopfs")}
+                      onHref={href => content("secondaryHref", href)}
+                    />
+                  )}
+                </Block>
+              )
+            )}
+            {capabilities.restaurantMenu && (
+              <Block title={adminText("Speisekarte")}>
                 <RestaurantMenuFields
                   value={section.content.restaurantMenu}
                   menu={hospitality?.restaurantMenu}
                   onChange={value => content("restaurantMenu", value)}
                 />
-              )}
-              {capabilities.reservation && (
-                <div className="cms-inspector-group">
-                  <Field label={adminText("Darstellung der Reservierung")}>
-                    <Select
-                      value={section.content.reservation?.layout ?? "card"}
-                      onChange={event =>
-                        content("reservation", {
-                          layout: event.target.value as NonNullable<SectionContent["reservation"]>["layout"],
-                        })
-                      }
-                    >
-                      <option value="inline">{adminText("Kompakt")}</option>
-                      <option value="card">{adminText("Formularkarte")}</option>
-                      <option value="split">{adminText("Mit Bild")}</option>
-                    </Select>
-                  </Field>
-                  <a className="cms-text-link" href="/admin?view=reservations">
-                    {adminText("Reservierungsbereich öffnen")}
-                  </a>
-                </div>
-              )}
-              {clubEnabled && section.type === "timeline" && (
-                <div className="cms-inspector-group">
-                  <h3>{fixtureText("Spielplan", "Club fixtures")}</h3>
-                  <Field label={fixtureText("Datenquelle", "Data source")}>
-                    <Select
-                      value={liveFixtures ? liveFixtures.mode : "manual"}
+              </Block>
+            )}
+            {capabilities.reservation && (
+              <Block title={adminText("Reservierung")}>
+                <Field label={adminText("Darstellung der Reservierung")}>
+                  <Select
+                    value={section.content.reservation?.layout ?? "card"}
+                    onChange={event =>
+                      content("reservation", {
+                        layout: event.target.value as NonNullable<SectionContent["reservation"]>["layout"],
+                      })
+                    }
+                  >
+                    <option value="inline">{adminText("Kompakt")}</option>
+                    <option value="card">{adminText("Formularkarte")}</option>
+                    <option value="split">{adminText("Mit Bild")}</option>
+                  </Select>
+                </Field>
+                <a className="cms-text-link" href="/admin?view=reservations">
+                  {adminText("Reservierungsbereich öffnen")}
+                </a>
+              </Block>
+            )}
+            {clubEnabled && section.type === "timeline" && (
+              <Block title={fixtureText("Spielplan", "Club fixtures")}>
+                <Field label={fixtureText("Woher die Spiele kommen", "Where the fixtures come from")}>
+                  <Select
+                    value={liveFixtures ? liveFixtures.mode : "manual"}
+                    onChange={event => {
+                      const mode = event.target.value as NonNullable<SectionContent["clubFixtures"]>["mode"] | "manual";
+                      content(
+                        "clubFixtures",
+                        mode === "manual" ? undefined : { mode, limit: mode === "next-home" ? 1 : 6 },
+                      );
+                    }}
+                  >
+                    <option value="manual">{fixtureText("Manuelle Einträge", "Manual entries")}</option>
+                    <option value="next-home">{fixtureText("Nächstes Heimspiel", "Next home game")}</option>
+                    <option value="upcoming">{fixtureText("Kommende Spiele", "Upcoming fixtures")}</option>
+                    <option value="results">{fixtureText("Aktuelle Ergebnisse", "Latest results")}</option>
+                  </Select>
+                </Field>
+                {liveFixtures && (
+                  <p className="cms-hint">
+                    {fixtureText(
+                      "Verwendet öffentlich markierte Spiele aus der Vereinsverwaltung.",
+                      "Uses fixtures marked public in Club management.",
+                    )}
+                  </p>
+                )}
+                {liveFixtures && liveFixtures.mode !== "next-home" && (
+                  <Field label={fixtureText("Höchstens so viele Spiele", "At most this many fixtures")}>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={liveFixtures.limit}
                       onChange={event => {
-                        const mode = event.target.value as
-                          NonNullable<SectionContent["clubFixtures"]>["mode"] | "manual";
-                        content(
-                          "clubFixtures",
-                          mode === "manual" ? undefined : { mode, limit: mode === "next-home" ? 1 : 6 },
-                        );
+                        const limit = Number(event.target.value);
+                        if (Number.isInteger(limit) && limit >= 1 && limit <= 12)
+                          content("clubFixtures", { ...liveFixtures, limit });
                       }}
-                    >
-                      <option value="manual">{fixtureText("Manuelle Einträge", "Manual entries")}</option>
-                      <option value="next-home">{fixtureText("Nächstes Heimspiel", "Next home game")}</option>
-                      <option value="upcoming">{fixtureText("Kommende Spiele", "Upcoming fixtures")}</option>
-                      <option value="results">{fixtureText("Aktuelle Ergebnisse", "Latest results")}</option>
-                    </Select>
+                    />
                   </Field>
-                  {liveFixtures && (
-                    <p className="cms-hint">
-                      {fixtureText(
-                        "Verwendet öffentlich markierte Spiele aus der Vereinsverwaltung.",
-                        "Uses fixtures marked public in Club management.",
-                      )}
-                    </p>
-                  )}
-                  {liveFixtures && liveFixtures.mode !== "next-home" && (
-                    <Field label={fixtureText("Maximale Anzahl", "Maximum entries")}>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={12}
-                        value={liveFixtures.limit}
-                        onChange={event => {
-                          const limit = Number(event.target.value);
-                          if (Number.isInteger(limit) && limit >= 1 && limit <= 12)
-                            content("clubFixtures", { ...liveFixtures, limit });
-                        }}
+                )}
+              </Block>
+            )}
+            {capabilities.feed && (
+              <Block title={adminText("Beiträge")}>
+                <Field
+                  label={adminText("Anzahl der Beiträge")}
+                  hint={adminText("Die neuesten veröffentlichten Beiträge erscheinen zuerst.")}
+                >
+                  <Select
+                    value={section.content.blogFeed?.limit ?? ""}
+                    onChange={event =>
+                      content("blogFeed", {
+                        ...section.content.blogFeed,
+                        limit: event.target.value ? Number(event.target.value) : undefined,
+                      })
+                    }
+                  >
+                    <option value="">{adminText("Alle")}</option>
+                    {Array.from({ length: 30 }, (_, index) => index + 1).map(count => (
+                      <option key={count} value={count}>
+                        {count}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Toggle
+                  label={adminText("Link zu allen Beiträgen anzeigen")}
+                  hint={adminText("Verwendet automatisch die aktuelle Blog-Adresse.")}
+                  checked={Boolean(section.content.blogFeed?.archiveLink)}
+                  onChange={archiveLink => content("blogFeed", { ...section.content.blogFeed, archiveLink })}
+                />
+                {onOpenPosts && !hiddenReason && <Button onClick={onOpenPosts}>{adminText("Beiträge öffnen")}</Button>}
+              </Block>
+            )}
+            {!capabilities.feed && !liveFixtures && (capabilities.items || (items.length > 0 && !hero)) && (
+              <Block>
+                <CollectionManager
+                  key={section.id}
+                  focusRequest={settingsRequest?.itemId ? settingsRequest : undefined}
+                  title={
+                    section.type === "faq" || section.type === "accordion"
+                      ? adminText("Fragen & Antworten")
+                      : section.type === "cards"
+                        ? adminText("Karten")
+                        : hero
+                          ? adminText("Porträts im Einstieg")
+                          : adminText("Einträge")
+                  }
+                  note={note && adminText(note)}
+                  entries={items.map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    search: item.text,
+                    picture: pictureOf(item),
+                  }))}
+                  selected={selectedItemId}
+                  quickAdd={!motionStory && !scroll3d && !hero && !section.type.startsWith("creator-")}
+                  max={guide?.maxItems ?? (hero ? 2 : 150)}
+                  onAdd={titles => {
+                    const created = (titles?.length ? titles : [""]).map(title => {
+                      const item: ContentItem = {
+                        id: newId(),
+                        title: "",
+                        text: "",
+                        ...(section.type === "creator-shop"
+                          ? { productId: products[0]?.id ?? "", title: products[0]?.title ?? "Produktverweis" }
+                          : {}),
+                        ...(section.type === "creator-social"
+                          ? { platform: "youtube" as const, placeholder: true, format: "video" as const }
+                          : {}),
+                        ...(section.type === "creator-remix" ? { remixSelection: [] } : {}),
+                        ...(section.type === "creator-journey" ? { tags: ["journey", "event"] } : {}),
+                        ...(section.type === "creator-lens" ? { lens: { x: 50, y: 50, radius: 25 } } : {}),
+                        ...(capabilities.icons ? { icon: "ArrowUpRight" } : {}),
+                      };
+                      return title ? { ...item, title } : item;
+                    });
+                    content("items", [...items, ...created]);
+                    return created[0]?.id;
+                  }}
+                  onMove={(id, target) => {
+                    const next = moveCollectionItem(
+                      items,
+                      items.findIndex(item => item.id === id),
+                      items.findIndex(item => item.id === target),
+                    );
+                    if (next !== items) content("items", [...next]);
+                  }}
+                  onDuplicate={id => {
+                    const index = items.findIndex(item => item.id === id);
+                    if (index < 0) return;
+                    const copy = { ...clone(items[index]), id: newId() };
+                    content("items", items.toSpliced(index + 1, 0, copy));
+                    return copy.id;
+                  }}
+                  onRemove={id =>
+                    content(
+                      "items",
+                      items.filter(item => item.id !== id),
+                    )
+                  }
+                >
+                  {(_id, index) => {
+                    const item = items[index];
+                    const change = (next: ContentItem) =>
+                      content(
+                        "items",
+                        items.map(candidate => (candidate.id === item.id ? next : candidate)),
+                      );
+                    if (guide?.item)
+                      return (
+                        <ComondiItemFields
+                          key={item.id}
+                          names={guide.item}
+                          item={item}
+                          index={index}
+                          media={media}
+                          onUpload={onUpload}
+                          onChange={change}
+                        />
+                      );
+                    return (
+                      <ItemFields
+                        key={item.id}
+                        motionStory={motionStory || scroll3d}
+                        scroll3d={scroll3d}
+                        projectIndex={section.type === "project-index"}
+                        topicSearch={capabilities.topicSearch}
+                        affiliateLinks={section.type === "affiliate-links"}
+                        socialExample={section.type === "creator-social"}
+                        shopExample={section.type === "creator-shop"}
+                        products={products}
+                        item={item}
+                        index={index}
+                        supportsImage={capabilities.itemImages}
+                        supportsIcon={capabilities.icons}
+                        supportsTool={section.type === "creator-tools"}
+                        toolTemplates={items}
+                        media={media}
+                        onUpload={onUpload}
+                        onChange={change}
                       />
-                    </Field>
-                  )}
-                </div>
-              )}
-              {section.type === "project-index" && (
-                <p className="cms-hint">
-                  {adminText("Das erste Projekt mit Bild wird hervorgehoben, wenn alle Projekte angezeigt werden.")}
-                </p>
-              )}
-              {showcase && (
-                <Field label={adminText("Bildunterschrift")} hint={adminText("Optionaler Text unter dem großen Bild.")}>
+                    );
+                  }}
+                </CollectionManager>
+              </Block>
+            )}
+            <More detail={adminText("Sichtbarkeit, Name, Link hierher")}>
+              {visibility}
+              <SectionCopyFields section={section} base={capabilities.base} content={content} />
+              {!guide && !showcase && !CAPTION_IS_VIEW.has(section.type) && (
+                <Field label={adminText("Zeile unter dem Bild oder Video")}>
                   <Input
                     value={section.content.caption || ""}
                     onChange={event => content("caption", event.target.value)}
                   />
                 </Field>
               )}
-              {(capabilities.image || section.content.image) && (
-                <ImageEditor
-                  label={
-                    scroll3d
-                      ? adminText("Standbild der 3D-Szene")
-                      : motionStory
-                        ? section.design.motionEffect === "studio"
-                          ? adminText("Standbild der 3D-Szene")
-                          : section.design.motionEffect
-                            ? adminText("Freigestelltes Hauptmotiv")
-                            : adminText("Startmotiv")
-                        : undefined
-                  }
-                  value={section.content.image}
-                  onChange={image => content("image", image)}
-                  media={media}
-                  onUpload={onUpload}
-                />
-              )}
-              {motionStory && (
-                <Field label={adminText("Art der Animation")}>
-                  <Select
-                    value={section.design.motionEffect || ""}
-                    onChange={event => {
-                      const value = event.target.value;
-                      design(
-                        "motionEffect",
-                        value === "studio" || value === "glaze" || value === "assembly" ? value : undefined,
-                      );
-                    }}
-                  >
-                    {!section.design.motionEffect && <option value="">{adminText("Gespeicherter Bildablauf")}</option>}
-                    <option value="studio">{adminText("3D-Szene")}</option>
-                    <option value="glaze">{adminText("Material verwandeln")}</option>
-                    <option value="assembly">{adminText("Elemente zusammenführen")}</option>
-                  </Select>
-                </Field>
-              )}
-              {(scroll3d || (motionStory && section.design.motionEffect === "studio")) && (
-                <details className="cms-details">
-                  <summary>{adminText("Eigene 3D-Szene verwenden")}</summary>
-                  <p className="cms-hint">
-                    {adminText(
-                      "Der Abschnitt startet mit dem mitgelieferten Sideboard. Für ein eigenes Modell hinterlegt das Projektteam eine GLB-Datei mit eingebetteten Texturen und einer Animation. Wählen Sie dazu ein Standbild für die Vorschau.",
-                    )}
-                  </p>
-                  <Field
-                    label={adminText("Pfad zum 3D-Modell")}
-                    hint={adminText(
-                      "Leer lassen für das Sideboard. Eigene Dateien liegen unter /assets/motion-story/models/.",
-                    )}
-                  >
-                    <Input
-                      value={section.content.motionModel || ""}
-                      onChange={event => content("motionModel", event.target.value)}
-                      placeholder="/assets/motion-story/models/mein-modell.glb"
-                      maxLength={160}
-                      aria-invalid={Boolean(
-                        section.content.motionModel && !motionStoryModelUrl(section.content.motionModel),
-                      )}
-                    />
-                  </Field>
-                </details>
-              )}
-              {motionStory && (
+              {capabilities.newsletter && (
                 <Field
-                  label={adminText("Animation startet")}
+                  label={adminText("Nur für eine Gruppe anmelden")}
                   hint={adminText(
-                    "Im Editor können Sie beide Einstellungen über „Animation testen“ als Schleife ansehen.",
+                    "Die Kennung steht im Newsletter-Bereich bei der Gruppe. Leer lassen für die allgemeine Anmeldung.",
                   )}
-                >
-                  <Select
-                    value={section.design.motionTrigger || "loop"}
-                    onChange={event => design("motionTrigger", event.target.value === "scroll" ? "scroll" : "loop")}
-                  >
-                    <option value="loop">{adminText("Automatisch im Sichtbereich")}</option>
-                    <option value="scroll">{adminText("Beim Scrollen")}</option>
-                  </Select>
-                </Field>
-              )}
-              {motionStory && section.design.motionEffect !== "studio" && (
-                <Toggle
-                  label={adminText("Texte mit den Szenen wechseln")}
-                  checked={sceneText}
-                  onChange={enabled => design("motionText", enabled)}
-                  hint={adminText(
-                    "Kurze Titel und ein Satz je Szene. Die Schaltflächen des Heros bleiben an ihrem Platz.",
-                  )}
-                />
-              )}
-              {section.type === "creator-engagement" && (
-                <div className="cms-inspector-group">
-                  <h3>{adminText("Gerätebilder")}</h3>
-                  <p className="cms-hint">
-                    {adminText(
-                      "Das erste Motiv ist die Laptopansicht, das zweite die iPhoneansicht. Verwenden Sie Bilder mit derselben Geräteposition, damit die Live-Inhalte im Bildschirm bleiben.",
-                    )}
-                  </p>
-                  {(["Laptop · Desktop", "iPhone · Mobil"] as const).map((label, index) => (
-                    <ImageEditor
-                      key={label}
-                      label={adminText(label)}
-                      value={section.content.images?.[index]}
-                      media={media}
-                      onUpload={onUpload}
-                      onChange={image => {
-                        const images = [...(section.content.images || [])];
-                        images[index] = image
-                          ? engagementPhotoValue(section.content.images?.[index], image)
-                          : { src: "", alt: "", position: "50% 50%" };
-                        content("images", images);
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-              {capabilities.gallery && section.type !== "creator-engagement" && (
-                <div className="cms-inspector-group">
-                  <h3>
-                    {adminText("Bilder")} <span>{section.content.images?.length || 0}</span>
-                  </h3>
-                  {(section.content.images || []).map((image, index) => (
-                    <details key={`${section.id}-image-${index}`} className="cms-details" open={index === 0}>
-                      <summary>
-                        {adminText("Bild")} {index + 1}
-                        {image.alt ? ` · ${image.alt}` : ""}
-                      </summary>
-                      <ImageEditor
-                        value={image}
-                        onChange={next => {
-                          const images = [...(section.content.images || [])];
-                          if (next) images[index] = next;
-                          else images.splice(index, 1);
-                          content("images", images);
-                        }}
-                        media={media}
-                        onUpload={onUpload}
-                      />
-                      <div className="cms-row">
-                        <IconButton
-                          label={adminText("Bild {p1} nach vorn verschieben", { p1: String(index + 1) })}
-                          disabled={index === 0}
-                          onClick={() => {
-                            const images = [...(section.content.images || [])];
-                            [images[index - 1], images[index]] = [images[index], images[index - 1]];
-                            content("images", images);
-                          }}
-                        >
-                          <ArrowUp size={15} />
-                        </IconButton>
-                        <IconButton
-                          label={adminText("Bild {p1} nach hinten verschieben", { p1: String(index + 1) })}
-                          disabled={index === (section.content.images?.length || 0) - 1}
-                          onClick={() => {
-                            const images = [...(section.content.images || [])];
-                            [images[index + 1], images[index]] = [images[index], images[index + 1]];
-                            content("images", images);
-                          }}
-                        >
-                          <ArrowDown size={15} />
-                        </IconButton>
-                      </div>
-                    </details>
-                  ))}
-                  <GalleryAdd
-                    media={media}
-                    onUpload={onUpload}
-                    onAdd={image => content("images", [...(section.content.images || []), image])}
-                  />
-                </div>
-              )}
-              {capabilities.feed ? (
-                <div className="cms-inspector-group">
-                  <h3>{adminText("Beiträge auswählen")}</h3>
-                  <p className="cms-hint">{adminText("Die neuesten veröffentlichten Beiträge erscheinen zuerst.")}</p>
-                  <Field label={adminText("Anzahl der Beiträge")}>
-                    <Select
-                      value={section.content.blogFeed?.limit ?? ""}
-                      onChange={event =>
-                        content("blogFeed", {
-                          ...section.content.blogFeed,
-                          limit: event.target.value ? Number(event.target.value) : undefined,
-                        })
-                      }
-                    >
-                      <option value="">{adminText("Alle")}</option>
-                      {Array.from({ length: 30 }, (_, index) => index + 1).map(count => (
-                        <option key={count} value={count}>
-                          {count}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Toggle
-                    label={adminText("Link zu allen Beiträgen anzeigen")}
-                    hint={adminText("Verwendet automatisch die aktuelle Blog-Adresse.")}
-                    checked={Boolean(section.content.blogFeed?.archiveLink)}
-                    onChange={archiveLink => content("blogFeed", { ...section.content.blogFeed, archiveLink })}
-                  />
-                </div>
-              ) : (
-                !liveFixtures &&
-                (capabilities.items || (items.length > 0 && capabilities.base !== "hero")) && (
-                  <div className="cms-inspector-group">
-                    <p className="cms-hint">
-                      {capabilities.base === "hero"
-                        ? adminText(
-                            "Die Einträge des Auftakts erscheinen je nach Entwurf als Porträts, Ansprechpartner oder Fakten; die Reihenfolge bestimmt die Auswahl. Bilder und Namen lassen sich auch direkt in der Vorschau ändern.",
-                          )
-                        : motionStory
-                          ? section.design.motionEffect === "assembly"
-                            ? adminText(
-                                "Die ersten zwei Einträge mit Bild bewegen sich mit dem Hauptmotiv. Weitere Einträge erscheinen darunter.",
-                              )
-                            : section.design.motionEffect === "glaze"
-                              ? adminText(
-                                  "Kurze Texte beschreiben die Verwandlung des Hauptmotivs. Zusätzliche Bilder stehen unter der Animation.",
-                                )
-                              : adminText(
-                                  "Die ersten zwei Einträge mit Bild gehören zur Animation. Die Reihenfolge bestimmt den Ablauf.",
-                                )
-                          : scroll3d
-                            ? adminText(
-                                "Legen Sie die Reihenfolge, den Startpunkt und die Gestaltung der 3D-Kapitel fest.",
-                              )
-                            : adminText(
-                                "Jeder Eintrag hat eigene Felder. Sie können ihn auch direkt auf der Seite verschieben, kopieren oder entfernen.",
-                              )}
-                    </p>
-                    <CollectionManager
-                      key={section.id}
-                      focusRequest={settingsRequest?.itemId ? settingsRequest : undefined}
-                      title={
-                        section.type === "faq" || section.type === "accordion"
-                          ? adminText("Fragen & Antworten")
-                          : section.type === "cards"
-                            ? adminText("Karten")
-                            : adminText("Einträge")
-                      }
-                      translate={adminText}
-                      entries={items.map(item => ({ id: item.id, title: item.title, search: item.text }))}
-                      selected={selectedItemId}
-                      quickAdd={
-                        !motionStory &&
-                        !scroll3d &&
-                        capabilities.base !== "hero" &&
-                        !section.type.startsWith("creator-")
-                      }
-                      max={guide?.maxItems ?? (capabilities.base === "hero" ? 2 : 150)}
-                      onAdd={titles => {
-                        const created = (titles?.length ? titles : [""]).map(title => {
-                          const item: ContentItem = {
-                            id: newId(),
-                            title: "",
-                            text: "",
-                            ...(section.type === "creator-shop"
-                              ? { productId: products[0]?.id ?? "", title: products[0]?.title ?? "Produktverweis" }
-                              : {}),
-                            ...(section.type === "creator-social"
-                              ? { platform: "youtube" as const, placeholder: true, format: "video" as const }
-                              : {}),
-                            ...(section.type === "creator-remix" ? { remixSelection: [] } : {}),
-                            ...(section.type === "creator-journey" ? { tags: ["journey", "event"] } : {}),
-                            ...(section.type === "creator-lens" ? { lens: { x: 50, y: 50, radius: 25 } } : {}),
-                            ...(capabilities.icons ? { icon: "ArrowUpRight" } : {}),
-                          };
-                          return title ? { ...item, title } : item;
-                        });
-                        content("items", [...items, ...created]);
-                        return created[0]?.id;
-                      }}
-                      onMove={(id, target) => {
-                        const next = moveCollectionItem(
-                          items,
-                          items.findIndex(item => item.id === id),
-                          items.findIndex(item => item.id === target),
-                        );
-                        if (next !== items) content("items", [...next]);
-                      }}
-                      onDuplicate={id => {
-                        const index = items.findIndex(item => item.id === id);
-                        if (index < 0) return;
-                        const copy = { ...clone(items[index]), id: newId() };
-                        const next = [...items];
-                        next.splice(index + 1, 0, copy);
-                        content("items", next);
-                        return copy.id;
-                      }}
-                      onRemove={id =>
-                        content(
-                          "items",
-                          items.filter(item => item.id !== id),
-                        )
-                      }
-                    >
-                      {(_id, index) => {
-                        const item = items[index];
-                        return (
-                          <ItemFields
-                            managed
-                            key={item.id}
-                            labels={guide?.item}
-                            motionStory={motionStory || scroll3d}
-                            scroll3d={scroll3d}
-                            projectIndex={section.type === "project-index"}
-                            socialExample={section.type === "creator-social"}
-                            shopExample={section.type === "creator-shop"}
-                            products={products}
-                            item={item}
-                            index={index}
-                            active={item.id === selectedItemId}
-                            supportsImage={capabilities.itemImages}
-                            supportsIcon={capabilities.icons}
-                            supportsTool={section.type === "creator-tools"}
-                            toolTemplates={items}
-                            canUp={index > 0}
-                            canDown={index < items.length - 1}
-                            media={media}
-                            onUpload={onUpload}
-                            onFocusText={() => focus(item.id)}
-                            onChange={next =>
-                              content(
-                                "items",
-                                items.map(candidate => (candidate.id === item.id ? next : candidate)),
-                              )
-                            }
-                            onMove={direction => moveItem(index, direction)}
-                            onDuplicate={() => duplicateItem(index)}
-                            onDelete={() =>
-                              content(
-                                "items",
-                                items.filter(candidate => candidate.id !== item.id),
-                              )
-                            }
-                          />
-                        );
-                      }}
-                    </CollectionManager>
-                  </div>
-                )
-              )}
-              {capabilities.newsletter ? (
-                <div className="cms-inspector-group">
-                  <h3>{adminText("Anmeldung")}</h3>
-                  <Field label={adminText("Beschriftung des Anmeldebuttons")}>
-                    <Input
-                      value={section.content.primaryLabel || ""}
-                      onChange={event => content("primaryLabel", event.target.value)}
-                    />
-                  </Field>
-                  <Field
-                    label={adminText("Öffentliche Gruppenkennung (optional)")}
-                    hint={adminText(
-                      "Die Kennung steht im Newsletter-Bereich bei der Gruppe. Leer lassen für die allgemeine Anmeldung.",
-                    )}
-                  >
-                    <Input
-                      value={section.content.newsletterGroupId || ""}
-                      onChange={event => content("newsletterGroupId", event.target.value.trim())}
-                    />
-                  </Field>
-                </div>
-              ) : (
-                !capabilities.showcase &&
-                (label("primary", "") !== null || label("secondary", "") !== null) && (
-                  <details
-                    className="cms-details"
-                    open={Boolean(section.content.primaryLabel || section.content.secondaryLabel)}
-                  >
-                    <summary>{adminText("Schaltflächen und Links")}</summary>
-                    {label("primary", "") !== null && (
-                      <>
-                        <Field
-                          label={
-                            guide?.section.primary
-                              ? `${label("primary", "")} · ${adminText("Beschriftung")}`
-                              : adminText("Erste Schaltfläche · Beschriftung")
-                          }
-                        >
-                          <Input
-                            value={section.content.primaryLabel || ""}
-                            onChange={event => content("primaryLabel", event.target.value)}
-                          />
-                        </Field>
-                        {!section.content.blogFeed?.archiveLink && (
-                          <Field
-                            label={
-                              guide?.section.primary
-                                ? `${label("primary", "")} · ${adminText("Linkziel")}`
-                                : adminText("Erste Schaltfläche · Linkziel")
-                            }
-                          >
-                            <LinkPicker
-                              allowEmpty={false}
-                              label={adminText("Ziel der ersten Schaltfläche")}
-                              value={section.content.primaryHref || ""}
-                              onChange={href => content("primaryHref", href)}
-                            />
-                          </Field>
-                        )}
-                      </>
-                    )}
-                    {label("secondary", "") !== null && (
-                      <>
-                        <Field
-                          label={
-                            guide?.section.secondary
-                              ? `${label("secondary", "")} · ${adminText("Beschriftung")}`
-                              : adminText("Zweite Schaltfläche · Beschriftung")
-                          }
-                        >
-                          <Input
-                            value={section.content.secondaryLabel || ""}
-                            onChange={event => content("secondaryLabel", event.target.value)}
-                          />
-                        </Field>
-                        <Field
-                          label={
-                            guide?.section.secondary
-                              ? `${label("secondary", "")} · ${adminText("Linkziel")}`
-                              : adminText("Zweite Schaltfläche · Linkziel")
-                          }
-                        >
-                          <LinkPicker
-                            allowEmpty={false}
-                            label={adminText("Ziel der zweiten Schaltfläche")}
-                            value={section.content.secondaryHref || ""}
-                            onChange={href => content("secondaryHref", href)}
-                          />
-                        </Field>
-                      </>
-                    )}
-                  </details>
-                )
-              )}
-              <details className="cms-details cms-inspector-text-fields">
-                <summary>{adminText("Textfelder bei Bedarf öffnen")}</summary>
-                <p className="cms-hint">
-                  {adminText("Diese einzelnen Felder bearbeiten dieselben Texte wie die Vorschau.")}
-                </p>
-                <Field label={label("heading", "Überschrift")!}>
-                  <Input value={section.content.heading} onChange={event => content("heading", event.target.value)} />
-                </Field>
-                {label("subheading", "Unterüberschrift") !== null && (
-                  <Field label={label("subheading", "Unterüberschrift")!}>
-                    <Input
-                      value={section.content.subheading || ""}
-                      onChange={event => content("subheading", event.target.value)}
-                    />
-                  </Field>
-                )}
-                {label("text", "Abschnittstext") !== null && (
-                  <Field label={label("text", "Abschnittstext")!}>
-                    <Textarea
-                      rows={5}
-                      value={section.content.text || ""}
-                      onChange={event => content("text", event.target.value)}
-                    />
-                  </Field>
-                )}
-                {guide ? (
-                  <>
-                    {guide.section.quote && (
-                      <Field
-                        label={label("quote", "Zitat")!}
-                        hint={guide.quoteLines ? adminText("Eine Angabe je Zeile.") : undefined}
-                      >
-                        <Textarea
-                          rows={guide.quoteLines ? 7 : 4}
-                          value={section.content.quote || ""}
-                          onChange={event => content("quote", event.target.value)}
-                        />
-                      </Field>
-                    )}
-                    {guide.section.attribution && (
-                      <Field label={label("attribution", "Quelle oder Name")!}>
-                        <Input
-                          value={section.content.attribution || ""}
-                          onChange={event => content("attribution", event.target.value)}
-                        />
-                      </Field>
-                    )}
-                  </>
-                ) : (
-                  (capabilities.quote || section.content.quote !== undefined) && (
-                    <>
-                      <Field label={adminText("Zitat")}>
-                        <Textarea
-                          value={section.content.quote || ""}
-                          onChange={event => content("quote", event.target.value)}
-                        />
-                      </Field>
-                      <Field label={adminText("Quelle oder Name")}>
-                        <Input
-                          value={section.content.attribution || ""}
-                          onChange={event => content("attribution", event.target.value)}
-                        />
-                      </Field>
-                    </>
-                  )
-                )}
-                {label("caption", "Bild- oder Medienunterschrift") !== null && (!guide || guide.section.caption) && (
-                  <Field label={label("caption", "Bild- oder Medienunterschrift")!}>
-                    <Input
-                      value={section.content.caption || ""}
-                      onChange={event => content("caption", event.target.value)}
-                    />
-                  </Field>
-                )}
-              </details>
-              {capabilities.base === "map" ? (
-                <>
-                  <Field
-                    label={adminText("Adresse auf der Karte")}
-                    hint={adminText(
-                      "Leer lassen für die Unternehmensanschrift aus den allgemeinen Einstellungen. Eine andere Anschrift hier vollständig eingeben.",
-                    )}
-                  >
-                    <Input
-                      value={section.content.mapAddress || ""}
-                      placeholder={adminText("Unternehmensanschrift verwenden")}
-                      onChange={event =>
-                        onChange({
-                          ...section,
-                          content: { ...section.content, mapAddress: event.target.value, videoUrl: "" },
-                        })
-                      }
-                    />
-                  </Field>
-                  <p className="cms-hint">
-                    {adminText(
-                      "Google Maps wird erst nach Zustimmung geladen. Die Routen-Schaltfläche bearbeiten Sie unter „Schaltflächen und Links“.",
-                    )}
-                  </p>
-                  <details className="cms-details">
-                    <summary>{adminText("Andere Kartenquelle verwenden")}</summary>
-                    <Field
-                      label={adminText("Einbettungslink")}
-                      hint={adminText(
-                        "Optional: Google Maps → Teilen → Karten einbetten. Nur die HTTPS-Adresse verwenden. Ein Link hier ersetzt die automatische Adresssuche. Auch OpenStreetMap-Einbettungslinks sind möglich.",
-                      )}
-                    >
-                      <Input
-                        type="url"
-                        value={section.content.videoUrl || ""}
-                        onChange={event => content("videoUrl", event.target.value)}
-                      />
-                    </Field>
-                  </details>
-                </>
-              ) : (
-                !motionStory &&
-                (capabilities.base === "video" || section.content.videoUrl !== undefined) && (
-                  <Field
-                    label={adminText("Video-Adresse")}
-                    hint={adminText("Vollständige HTTPS-Adresse. Externe Medien werden erst nach Zustimmung geladen.")}
-                  >
-                    <Input
-                      type="url"
-                      value={section.content.videoUrl || ""}
-                      onChange={event => content("videoUrl", event.target.value)}
-                    />
-                  </Field>
-                )
-              )}
-              <details className="cms-details">
-                <summary>{adminText("Abschnitt-Einstellungen")}</summary>
-                <Field
-                  label={adminText("Name im Seitenaufbau")}
-                  hint={adminText("Dieser Name erscheint nur in der Verwaltung.")}
-                >
-                  <Input value={section.name} onChange={event => onChange({ ...section, name: event.target.value })} />
-                </Field>
-                <Field
-                  label={adminText("Sprungmarke")}
-                  hint={adminText("Ohne #, zum Beispiel beratung. Erreichbar über /seite#beratung.")}
-                >
-                  <DraftAddressInput
-                    key={section.id}
-                    value={section.anchor || ""}
-                    maxLength={100}
-                    normalize={value => value.replace(/[^a-zA-Z0-9_-]/g, "")}
-                    validate={value =>
-                      usedAnchors.includes(value || section.id)
-                        ? adminText("Diese Sprungmarke ist auf der Seite bereits vergeben.")
-                        : undefined
-                    }
-                    onCommit={anchor => onChange({ ...section, anchor })}
-                  />
-                </Field>
-              </details>
-            </>
-          )
-        ) : (
-          <>
-            <Field label={adminText("Farbschema")}>
-              <div className="cms-theme-options" role="group" aria-label={adminText("Farbschema")}>
-                {(
-                  [
-                    { value: "light", label: "Hell" },
-                    { value: "dark", label: "Dunkel" },
-                    { value: "soft", label: "Sanft" },
-                    { value: "accent", label: "Akzent" },
-                  ] as const
-                ).map(theme => (
-                  <button
-                    type="button"
-                    key={theme.value}
-                    aria-pressed={section.design.theme === theme.value}
-                    onClick={() => design("theme", theme.value)}
-                  >
-                    <span className={`cms-theme-swatch cms-theme-swatch--${theme.value}`}>Aa</span>
-                    {adminText(theme.label)}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            {capabilities.heroLayout && (
-              <Field
-                label={adminText("Darstellung des Einstiegs")}
-                hint={adminText("Wählen Sie, wie Text und Bilder in diesem Einstieg angeordnet werden.")}
-              >
-                <Select
-                  value={
-                    showcase && !["portrait", "panorama"].includes(section.design.heroLayout || "")
-                      ? "split"
-                      : section.design.heroLayout || "auto"
-                  }
-                  onChange={event => design("heroLayout", event.target.value as SectionDesign["heroLayout"])}
-                >
-                  {!showcase && <option value="auto">{adminText("Automatisch")}</option>}
-                  <option value="panorama">{adminText(showcase ? "Panorama" : "Bildwand")}</option>
-                  <option value="split">{adminText("Nebeneinander")}</option>
-                  <option value="portrait">{adminText("Porträtfokus")}</option>
-                  {!showcase && (
-                    <>
-                      <option value="compact">{adminText("Kompakter Einstieg")}</option>
-                      <option value="bento">{adminText("Bildraster")}</option>
-                    </>
-                  )}
-                </Select>
-              </Field>
-            )}
-            <details className="cms-details cms-inspector-more">
-              <summary>{adminText("Mehr Gestaltung: Farben, Schrift, Abstände, Bewegung")}</summary>
-              <SectionColorEditor design={section.design} onChange={design => onChange({ ...section, design })} />
-              <AppearanceFields
-                value={section.design}
-                onChange={appearance => onChange({ ...section, design: { ...section.design, ...appearance } })}
-              />
-              {guide?.planet && (
-                <Field
-                  label={adminText("Planet und Motiv")}
-                  hint={adminText(
-                    "Bestimmt den Planeten des Einstiegs und das Motiv des Leistungsbilds. Der Planet des Einstiegs färbt die ganze Seite ein.",
-                  )}
-                >
-                  <Select
-                    value={section.design.comondiPlanet ?? "jupiter"}
-                    onChange={event =>
-                      design(
-                        "comondiPlanet",
-                        COMONDI_PLANETS.find(planet => planet === event.target.value) ?? "jupiter",
-                      )
-                    }
-                  >
-                    {COMONDI_PLANETS.map(planet => (
-                      <option key={planet} value={planet}>
-                        {adminText(comondiPlanetLabels[planet])}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              )}
-              {scroll3d && (
-                <Field label={adminText("Wiedergabe")}>
-                  <Select
-                    value={section.design.scroll3dPlayback ?? "scroll"}
-                    onChange={event => design("scroll3dPlayback", event.target.value === "loop" ? "loop" : undefined)}
-                  >
-                    <option value="scroll">{adminText("Beim Scrollen")}</option>
-                    <option value="loop">{adminText("Automatische Schleife")}</option>
-                  </Select>
-                </Field>
-              )}
-              {scroll3d && section.design.scroll3dPlayback !== "loop" && (
-                <Field
-                  label={adminText("Scrollstrecke pro Kapitel")}
-                  hint={adminText("In Bildschirmhöhen. Die Kamerafahrt folgt dem Scrollen in beide Richtungen.")}
                 >
                   <Input
-                    type="range"
-                    min=".5"
-                    max="1.8"
-                    step=".1"
-                    value={section.design.scroll3dLength ?? 0.9}
-                    onChange={event => design("scroll3dLength", Number(event.target.value))}
+                    value={section.content.newsletterGroupId || ""}
+                    onChange={event => content("newsletterGroupId", event.target.value.trim())}
                   />
-                  <output>{section.design.scroll3dLength ?? 0.9}×</output>
                 </Field>
               )}
-              <div className="cms-inspector-group">
-                <h3>{adminText("Typografie")}</h3>
-                <Field label={adminText("Überschriftenschrift")}>
-                  <Select
-                    value={section.design.headingFont}
-                    onChange={event => design("headingFont", event.target.value as SectionDesign["headingFont"])}
-                  >
-                    <option value="display">{adminText("Markenschrift")}</option>
-                    <option value="sans">{adminText("Textschrift")}</option>
-                  </Select>
-                </Field>
+              {map && (
                 <Field
-                  label={adminText("Schriftgröße · {p1} %", { p1: String(Math.round(section.design.fontScale * 100)) })}
+                  label={adminText("Eigener Kartenlink")}
+                  hint={adminText(
+                    "Optional: Google Maps → Teilen → Karten einbetten. Nur die HTTPS-Adresse verwenden. Ein Link hier ersetzt die automatische Adresssuche. Auch OpenStreetMap-Einbettungslinks sind möglich.",
+                  )}
                 >
-                  <input
-                    type="range"
-                    className="cms-range"
-                    min="0.75"
-                    max="1.4"
-                    step="0.05"
-                    value={section.design.fontScale}
-                    onChange={event => design("fontScale", Number(event.target.value))}
+                  <Input
+                    type="url"
+                    value={section.content.videoUrl || ""}
+                    onChange={event => content("videoUrl", event.target.value)}
                   />
                 </Field>
-                <Field label={adminText("Textausrichtung")}>
-                  <Select
-                    value={section.design.align}
-                    onChange={event => design("align", event.target.value as SectionDesign["align"])}
-                  >
-                    <option value="left">{adminText("Linksbündig")}</option>
-                    <option value="center">{adminText("Zentriert")}</option>
-                  </Select>
-                </Field>
-              </div>
-              <div className="cms-inspector-group">
-                <h3>{adminText("Aufbau")}</h3>
-                <Field label={adminText("Abstände")}>
-                  <Select
-                    value={section.design.spacing}
-                    onChange={event => design("spacing", event.target.value as SectionDesign["spacing"])}
-                  >
-                    <option value="compact">{adminText("Kompakt")}</option>
-                    <option value="normal">Normal</option>
-                    <option value="airy">{adminText("Großzügig")}</option>
-                  </Select>
-                </Field>
-                <Field label={adminText("Inhaltsbreite")}>
-                  <Select
-                    value={section.design.width}
-                    onChange={event => design("width", event.target.value as SectionDesign["width"])}
-                  >
-                    <option value="normal">{adminText("Lesebreite")}</option>
-                    <option value="wide">{adminText("Breit")}</option>
-                    <option value="full">{adminText("Volle Breite")}</option>
-                  </Select>
-                </Field>
-                {capabilities.imageSide && (
-                  <Field label={adminText("Bildposition im Layout")}>
-                    <Select
-                      value={section.design.imageSide}
-                      onChange={event => design("imageSide", event.target.value as SectionDesign["imageSide"])}
-                    >
-                      <option value="left">{adminText("Bild links")}</option>
-                      <option value="right">{adminText("Bild rechts")}</option>
-                    </Select>
-                  </Field>
-                )}
-                {capabilities.columns && templateSlot !== "shop-product" && (
-                  <Field label={adminText("Spalten auf großen Bildschirmen")}>
-                    <Select
-                      value={section.design.columns}
-                      onChange={event => design("columns", Number(event.target.value) as SectionDesign["columns"])}
-                    >
-                      <option value="2">{adminText("2 Spalten")}</option>
-                      <option value="3">{adminText("3 Spalten")}</option>
-                      <option value="4">{adminText("4 Spalten")}</option>
-                    </Select>
-                  </Field>
-                )}
-                <p className="cms-hint">
-                  {adminText("Die Anordnung auf kleinen Bildschirmen passt sich automatisch an.")}
-                </p>
-              </div>
-              <div className="cms-inspector-group">
-                <h3>Details</h3>
-                <Field label={adminText("Eckenradius · {p1} px", { p1: String(section.design.radius) })}>
-                  <input
-                    type="range"
-                    className="cms-range"
-                    min="0"
-                    max="40"
-                    step="2"
-                    value={section.design.radius}
-                    onChange={event => design("radius", Number(event.target.value))}
-                  />
-                </Field>
-                {!shopSlot && !announcement && (
-                  <>
-                    <Field label={adminText("Rahmenstärke · {p1} px", { p1: String(section.design.border) })}>
-                      <input
-                        type="range"
-                        className="cms-range"
-                        min="0"
-                        max="4"
-                        step="1"
-                        value={section.design.border}
-                        onChange={event => design("border", Number(event.target.value))}
-                      />
-                    </Field>
-                    <Field label={adminText("Bewegung")}>
-                      <Select
-                        value={section.design.animation}
-                        onChange={event => design("animation", event.target.value as SectionDesign["animation"])}
-                      >
-                        <option value="none">{adminText("Keine Animation")}</option>
-                        <option value="reveal">{adminText("Sanft einblenden")}</option>
-                        <option value="parallax">{adminText("Dezente Bildbewegung")}</option>
-                      </Select>
-                    </Field>
-                    <p className="cms-hint">
-                      {adminText("Die Einstellung „Bewegung reduzieren“ des Geräts wird berücksichtigt.")}
-                    </p>
-                  </>
-                )}
-              </div>
-            </details>
+              )}
+              <Field label={adminText("Name im Aufbau")} hint={adminText("Diesen Namen sehen nur Sie.")}>
+                <Input value={section.name} onChange={event => onChange({ ...section, name: event.target.value })} />
+              </Field>
+              <Field
+                label={adminText("Name für Links hierher")}
+                hint={
+                  anchorLock ||
+                  adminText(
+                    "Ein Wort ohne #, zum Beispiel beratung. Der Link /seite#beratung führt dann genau hierher.",
+                  )
+                }
+              >
+                <DraftAddressInput
+                  key={section.id}
+                  disabled={Boolean(anchorLock)}
+                  value={section.anchor || ""}
+                  maxLength={100}
+                  normalize={value => value.replace(/[^a-zA-Z0-9_-]/g, "")}
+                  validate={value =>
+                    usedAnchors.includes(value || section.id)
+                      ? adminText("So heißt auf dieser Seite schon ein anderer Abschnitt.")
+                      : undefined
+                  }
+                  onCommit={anchor => onChange({ ...section, anchor })}
+                />
+              </Field>
+            </More>
+            <button type="button" className={styles.write} onClick={() => focus(selectedItemId)}>
+              <Pencil size={16} strokeWidth={1.7} aria-hidden="true" />
+              {adminText("Texte direkt auf der Seite schreiben")}
+            </button>
           </>
         )}
+        {!templateSlot && (
+          <div className={styles.foot}>
+            <Button onClick={onDuplicate}>
+              <Copy size={15} aria-hidden="true" />
+              {adminText("Verdoppeln")}
+            </Button>
+            <Button variant="danger" onClick={onDelete}>
+              <Trash2 size={15} aria-hidden="true" />
+              {adminText("Löschen")}
+            </Button>
+          </div>
+        )}
       </div>
-      {!templateSlot && (
-        <div className="cms-inspector-footer">
-          <Button onClick={onDuplicate}>
-            <Copy size={15} />
-            {adminText("Duplizieren")}
-          </Button>
-          <IconButton label={adminText("Abschnitt entfernen")} className="cms-danger-text" onClick={onDelete}>
-            <Trash2 size={17} />
-          </IconButton>
-        </div>
-      )}
     </>
   );
 }

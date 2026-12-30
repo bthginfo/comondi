@@ -1,0 +1,313 @@
+/*
+ * The wall of pictures (picture-wall.tsx). Rows of equal height: --r is width divided by height, --row the height a
+ * row aims for. The pictures share what is left of a row in the same proportion, so nothing is cropped.
+ */
+.wall {
+  --row: clamp(168px, 15.5vw, 264px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wall[data-compact] {
+  --row: 148px;
+}
+/* Takes the rest of the last row, so its pictures keep their size. */
+.wall::after {
+  content: "";
+  flex: 1000000 1 0;
+}
+.wall > li {
+  position: relative;
+  flex: var(--r) 1 calc(var(--r) * var(--row));
+  min-width: 0;
+}
+.wall .tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--r);
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  border-radius: 9px;
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: inherit;
+  text-align: left;
+}
+.wall button.tile {
+  cursor: pointer;
+}
+.wall .tile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wall button.tile:focus-visible {
+  outline: 3px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.paper {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 16px;
+  background: var(--cms-surface);
+  box-shadow: inset 0 0 0 1px var(--cms-line);
+  border-radius: inherit;
+}
+.paper > svg {
+  color: var(--cms-muted);
+}
+.paper > strong {
+  overflow-wrap: anywhere;
+  font-weight: 560;
+}
+
+/* The name appears where the pointer rests. */
+.name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 12px 9px;
+  overflow: hidden;
+  background: linear-gradient(to top, rgb(8 12 16 / 0.72), transparent);
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+}
+.mark {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.94);
+  color: #1b2126;
+  box-shadow: 0 1px 4px rgb(8 12 16 / 0.28);
+}
+@media (hover: hover) {
+  .wall button.tile:hover > .name,
+  .wall button.tile:focus-visible > .name {
+    opacity: 1;
+  }
+  .wall button.tile:hover > .name:has(+ .mark) {
+    padding-right: 44px;
+  }
+}
+
+/* ---------- Choosing several ---------- */
+.check {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+.check > svg {
+  box-sizing: content-box;
+  padding: 3.5px;
+  border-radius: 50%;
+  background: rgb(8 12 16 / 0.32);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+@media (hover: hover) {
+  .wall > li:hover > .check {
+    opacity: 1;
+  }
+}
+.wall[data-selecting] .check {
+  opacity: 1;
+}
+.wall > li[data-selected] > .check {
+  color: var(--cms-on-ink);
+  opacity: 1;
+}
+.wall > li[data-selected] > .check > svg {
+  background: var(--cms-ink-solid);
+}
+.wall > li[data-selected] > .tile {
+  scale: 0.94;
+  box-shadow:
+    0 0 0 3px var(--cms-sheet),
+    0 0 0 6px var(--cms-ink);
+}
+.wall > li[data-current] > .tile {
+  box-shadow:
+    0 0 0 3px var(--cms-surface),
+    0 0 0 6px var(--cms-ring);
+}
+
+/* ---------- On their way in ---------- */
+.place .tile {
+  background: var(--cms-accent-tint);
+  outline: 2px dashed var(--cms-ring);
+  outline-offset: -2px;
+}
+.wall > li[data-stage] > .tile > img {
+  filter: saturate(0.6);
+  opacity: 0.55;
+}
+.progress {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.progress > svg {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: 0 2px 12px rgb(8 12 16 / 0.18);
+}
+.failed {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--cms-surface) 90%, transparent);
+  color: var(--cms-ink);
+  font-size: 13px;
+  line-height: 18px;
+  overflow: auto;
+}
+.failed > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.failed > strong + span {
+  color: var(--cms-danger);
+}
+.failedActions {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0 -8px;
+}
+.failedActions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cms-ink);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.failedActions > button:hover {
+  background: var(--cms-fill);
+}
+
+/* ---------- Bar for the chosen ones ---------- */
+/* In the place of the command line or the dock (both step aside, cms-collections.css). */
+.selection {
+  position: fixed;
+  z-index: 62;
+  inset: auto var(--cms-frame) calc(20px + var(--cms-frame)) var(--cms-rail, 0px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-3);
+}
+.selection > strong {
+  padding: 0 14px 0 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.clear {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--cms-ink-2);
+  cursor: pointer;
+}
+.clear:hover {
+  background: var(--cms-fill);
+}
+
+@media (max-width: 860px) {
+  .wall {
+    --row: 106px;
+    gap: 4px;
+  }
+  .wall .tile {
+    border-radius: 7px;
+  }
+  .check {
+    width: 44px;
+    height: 44px;
+  }
+}
+/* With a finger the box for choosing appears once choosing has begun. */
+@media (hover: none) {
+  .wall:not([data-selecting]) > li:not([data-selected]) > .check {
+    display: none;
+  }
+  .selection > button {
+    min-height: 48px;
+  }
+  .clear {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (max-width: 760px) {
+  .selection {
+    inset: auto 10px max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    min-height: 62px;
+    border-radius: 22px;
+  }
+  .selection > strong {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+  }
+}
+@media (forced-colors: active) {
+  .wall > li[data-selected] > .tile,
+  .wall > li[data-current] > .tile {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

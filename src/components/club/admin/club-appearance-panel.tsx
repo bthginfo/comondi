@@ -1,24 +1,6 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowUp,
-  CalendarDays,
-  Check,
-  Flag,
-  Image as ImageIcon,
-  ImageOff,
-  Layers3,
-  LoaderCircle,
-  Monitor,
-  Newspaper,
-  Save,
-  Shield,
-  Smartphone,
-  Upload,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Upload } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   CLUB_LAYOUTS,
@@ -30,52 +12,53 @@ import {
   type ClubLayout,
   type ClubTheme,
 } from "@/lib/club/appearance-model";
+import { clubFormat } from "@/lib/club/clock";
 import type { ClubWorkspace } from "@/lib/club/model";
-import { MemberHomeGrid, memberCoverSource, memberThemeStyle, memberWelcomeTitle } from "../member/member-appearance";
-import {
-  ClubRequestError,
-  clubRequest,
-  requestProblem,
-  useClubDates,
-  type Copy,
-  type Language,
-  type Text,
-} from "./club-admin-data";
-import { Action, Notice } from "./club-admin-ui";
+import { equal } from "@/lib/publication-changes";
+import { memberCoverSource, memberThemeStyle, memberWelcomeTitle } from "../member/member-appearance";
+import { StageCover } from "../member/member-screen";
+import { clubTime, MemberCrest, MemberPoster, MemberShirt, useMemberTimeZone } from "../member/member-shared";
+import { AdminScreen } from "./club-admin-frame";
+import { ClubRequestError, clubRequest, requestProblem, type Copy, type Language, type Text } from "./club-admin-data";
+import { Action, Field, Notice, paint, Segments } from "./club-admin-ui";
+import base from "./club-admin.module.css";
 import styles from "./club-appearance-panel.module.css";
 
 const themeLabels: Record<ClubTheme, Copy> = {
   pitch: ["Rasen", "Pitch"],
   coast: ["Küste", "Coast"],
   dusk: ["Abendlicht", "Dusk"],
-  sand: ["Sand", "Sand"],
+  sand: ["Asche", "Cinder"],
 };
 const layoutLabels: Record<ClubLayout, Copy> = {
   balanced: ["Zwei Spalten", "Two columns"],
-  focus: ["Erste Karte groß", "Featured first"],
+  focus: ["Erstes groß", "First one large"],
   stack: ["Eine Spalte", "One column"],
 };
-const cards: Record<ClubHomeBlock, { label: Copy; icon: LucideIcon }> = {
-  training: { label: ["Training", "Training"], icon: CalendarDays },
-  news: { label: ["Vereinsnews", "Club news"], icon: Newspaper },
-  fixtures: { label: ["Spiele", "Matches"], icon: Flag },
-  tactics: { label: ["Taktiken", "Tactics"], icon: Layers3 },
-  teams: { label: ["Teams", "Teams"], icon: UsersRound },
+/** The headings under which the sections stand on the start page of a member. */
+const sections: Record<ClubHomeBlock, Copy> = {
+  training: ["Als Nächstes", "Coming up"],
+  news: ["Neues aus dem Verein", "News from the club"],
+  fixtures: ["Zuletzt gespielt", "Latest results"],
+  tactics: ["Spielzüge für dich", "Plays for you"],
+  teams: ["Teams", "Teams"],
 };
 const imageChoices = [
-  { mode: "default", label: ["Vereinsmotiv", "Club cover"], icon: ImageIcon },
-  { mode: "none", label: ["Ohne Bild", "No photo"], icon: ImageOff },
-  { mode: "upload", label: ["Eigenes Foto", "Custom photo"], icon: Upload },
+  { mode: "default", label: ["Spielfeldlinien", "Field markings"] },
+  { mode: "none", label: ["Nur Farbe", "Colour only"] },
+  { mode: "upload", label: ["Eigenes Foto", "Own photo"] },
 ] as const;
 const photoTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-type Feedback = { tone: "saved" | "error" | "conflict"; message: Copy };
+/** How long the button confirms what it has done, as in the CMS. */
+const CONFIRMED = 1600;
+type Feedback = { conflict?: boolean; message: Copy };
 
 function editableAppearance(value: ClubAppearance): ClubAppearanceInput {
   const { imageVersion: _imageVersion, ...input } = value;
   return input;
 }
 
-function availableHomeCards(home: ClubAppearanceInput["home"], coachStudio: boolean) {
+function availableSections(home: ClubAppearanceInput["home"], coachStudio: boolean) {
   return coachStudio ? home : home.filter(block => block.id !== "tactics");
 }
 
@@ -98,112 +81,153 @@ async function saveAppearance(draft: ClubAppearanceInput, photo: File | null, ow
   return payload as { appearance: ClubAppearance };
 }
 
-function Panel({ title, children, description }: { title: string; children: ReactNode; description?: string }) {
-  return (
-    <section className={styles.panel}>
-      <h2>{title}</h2>
-      {description && <p className={styles.description}>{description}</p>}
-      {children}
-    </section>
-  );
-}
-
 function Choice({
   name,
   value,
   checked,
   onChange,
+  label,
   children,
 }: {
   name: string;
   value: string;
   checked: boolean;
   onChange: () => void;
+  label: string;
+  /** A small piece of the stage with this choice. */
   children: ReactNode;
 }) {
   return (
-    <label className={styles.choice} data-selected={checked || undefined}>
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} />
+    <label className={styles.choice} data-chosen={checked || undefined}>
+      <input type="radio" className="club-member-sr" name={name} value={value} checked={checked} onChange={onChange} />
       {children}
-      {checked && <Check size={15} className={styles.choiceCheck} aria-hidden="true" />}
+      <span>
+        {label}
+        {checked && <Check size={16} strokeWidth={2.25} aria-hidden="true" />}
+      </span>
     </label>
   );
 }
 
+/** The start page of a member as it will look: the poster, the question and the sections with what is in them. */
 function Preview({
   draft,
   cover,
   workspace,
+  now,
+  logo,
   language,
   t,
-  compact,
+  phone,
 }: {
   draft: ClubAppearanceInput;
   cover?: string;
   workspace: ClubWorkspace;
+  now: number;
+  logo?: string;
   language: Language;
   t: Text;
-  compact: boolean;
+  phone: boolean;
 }) {
-  const { formatClubDate } = useClubDates(language);
-  const now = Date.now();
-  const greeting = draft.copy[language];
-  const date = formatClubDate(now, { weekday: "long", day: "numeric", month: "long" });
-  const training = workspace.trainings.find(entry => Date.parse(entry.startsAt) > now);
-  const fixture = workspace.matches.find(entry => entry.status === "scheduled" && Date.parse(entry.startsAt) > now);
-  const news = workspace.news.find(entry => entry.published);
-  const play = workspace.capabilities.coachStudio ? workspace.plays[0] : undefined;
-  const titles: Record<ClubHomeBlock, string> = {
-    training: training?.title || t("Kein kommendes Training", "No upcoming training"),
-    news: (language === "en" && news?.titleEn) || news?.title || t("Noch keine Meldungen", "No news yet"),
-    fixtures: fixture ? t("Gegen ", "vs ") + fixture.opponent : t("Keine kommenden Spiele", "No upcoming matches"),
-    tactics: play?.copy?.[language]?.title || play?.title || t("Noch keine Taktiken", "No tactics yet"),
-    teams: workspace.teams[0]?.name || t("Noch keine Teams", "No teams yet"),
+  const zone = useMemberTimeZone();
+  const { teams, trainings, matches, plays, news } = workspace;
+  const { title, subtitle } = draft.copy[language];
+  const training = trainings
+    .filter(entry => Date.parse(entry.startsAt) > now)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  const time = training ? clubTime(training.startsAt, language, zone) : language === "en" ? "6:30 pm" : "18:30";
+  const played = matches
+    .filter(entry => entry.status === "final" && entry.ourScore !== null)
+    .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
+    .slice(0, 2);
+  const article = news.find(entry => entry.published);
+  const play = plays[0];
+  const lines: Record<ClubHomeBlock, ReactNode> = {
+    training: trainings
+      .filter(entry => entry !== training && Date.parse(entry.startsAt) > now)
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .slice(0, 2)
+      .map(entry => (
+        <p key={entry.id}>
+          <b>{clubTime(entry.startsAt, language, zone)}</b> {entry.title}
+        </p>
+      )),
+    news: article && <p>{(language === "en" && article.titleEn) || article.title}</p>,
+    fixtures: played.map(entry => (
+      <p key={entry.id}>
+        <b>
+          {entry.home ? entry.ourScore : entry.theirScore}:{entry.home ? entry.theirScore : entry.ourScore}
+        </b>{" "}
+        {t("gegen", "vs")} {entry.opponent}
+      </p>
+    )),
+    tactics: play && <p>{play.copy?.[language]?.title || play.title}</p>,
+    teams: teams.length > 0 && (
+      <div className={styles.shirts}>
+        {teams.slice(0, 5).map(team => (
+          <span key={team.id} {...paint(team)}>
+            <MemberShirt />
+          </span>
+        ))}
+      </div>
+    ),
   };
-  const blocks = availableHomeCards(draft.home, workspace.capabilities.coachStudio)
-    .filter(block => block.enabled)
-    .map(block => block.id);
-
-  function previewCard(block: ClubHomeBlock) {
-    const { icon: Icon, label } = cards[block];
-    return (
-      <article className={styles.previewCard} data-feature={block === "training" || undefined}>
-        <span>
-          <Icon size={14} aria-hidden="true" />
-          {t(...label)}
-        </span>
-        <strong>{titles[block]}</strong>
-      </article>
-    );
-  }
-
+  const shown = availableSections(draft.home, workspace.capabilities.coachStudio).filter(block => block.enabled);
+  const middle = Math.ceil(shown.length / 2);
+  const columns =
+    !phone && draft.layout === "balanced" && shown.length > 1 ? [shown.slice(0, middle), shown.slice(middle)] : [shown];
   return (
     <div
-      className={styles.previewFrame}
-      data-compact={compact || undefined}
+      className={styles.device + " club-tokens"}
+      data-phone={phone || undefined}
+      data-scheme="light"
       lang={language}
       style={memberThemeStyle(draft.theme)}
     >
-      <div className={styles.previewTop}>
-        <span className={styles.previewMark} aria-hidden="true">
-          <Shield size={16} />
-        </span>
-        <strong>{workspace.brandName}</strong>
-        <span className={styles.previewLanguage}>{language.toUpperCase()}</span>
-      </div>
-      <div className={styles.previewBody}>
-        <div className={styles.previewHero} data-cover={Boolean(cover) || undefined}>
-          {cover && <img src={cover} alt="" decoding="async" />}
-          <div>
-            <strong>{memberWelcomeTitle(greeting.title, workspace.actor.name, language)}</strong>
-            <p>{greeting.subtitle || date}</p>
+      <div className={"club-member-stage " + styles.stage}>
+        <StageCover
+          cover={{ image: draft.imageMode === "upload" ? cover : undefined, lines: draft.imageMode !== "none" }}
+        />
+        <div className={styles.brand}>
+          <MemberCrest name={workspace.brandName} logo={logo} size={22} />
+          <strong>{workspace.brandName}</strong>
+        </div>
+        <div className={styles.day}>
+          <MemberPoster
+            rows={[
+              { text: t("Training", "Training"), size: 20 },
+              { text: time, size: 38 },
+              { text: t("Bist du", "Are you"), size: 23 },
+              { text: t("dabei?", "coming?"), size: 28 },
+            ]}
+          />
+          <div className={styles.answer}>
+            {!phone && (
+              <p>
+                <strong>{memberWelcomeTitle(title, workspace.actor.name, language)}</strong>
+                {clubFormat(now, language, { weekday: "long", day: "numeric", month: "long" }, zone)}
+              </p>
+            )}
+            <span data-yes>{t("Ja", "Yes")}</span>
+            <span>{t("Nein", "No")}</span>
           </div>
         </div>
-        {blocks.length ? (
-          <MemberHomeGrid layout={draft.layout} blocks={blocks} render={previewCard} compact={compact} />
-        ) : (
-          <p className={styles.emptyPreview}>{t("Keine Startkarten eingeblendet.", "No home cards are shown.")}</p>
-        )}
+      </div>
+      <div className={styles.paper} data-layout={phone ? "stack" : draft.layout}>
+        {subtitle.trim() && <p className={styles.welcome}>{subtitle}</p>}
+        {columns.map((entries, index) => (
+          <div key={index}>
+            {entries.map(({ id }) => {
+              const content = lines[id];
+              return (
+                <section key={id}>
+                  <strong>{t(...sections[id])}</strong>
+                  {content && (!Array.isArray(content) || content.length > 0) ? content : <i aria-hidden="true" />}
+                </section>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -212,11 +236,15 @@ function Preview({
 export function ClubAppearancePanel({
   workspace,
   language,
+  now,
+  logo,
   t,
   onSaved,
 }: {
   workspace: ClubWorkspace;
   language: Language;
+  now: number;
+  logo?: string;
   t: Text;
   onSaved: (appearance: ClubAppearance) => void;
 }) {
@@ -224,24 +252,20 @@ export function ClubAppearancePanel({
   const [saved, setSaved] = useState(current);
   const [draft, setDraft] = useState(() => editableAppearance(current));
   const [copyLanguage, setCopyLanguage] = useState<Language>(language);
-  const [compact, setCompact] = useState(false);
+  const [device, setDevice] = useState<"phone" | "computer">("phone");
   const [photo, setPhoto] = useState<File | null>(null);
   const [localCover, setLocalCover] = useState<string>();
   const [busy, setBusy] = useState<"save" | "reload" | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const formId = useId();
-  const previewId = formId + "-preview";
   const hasPhoto = Boolean(photo || saved.imageVersion);
-  const dirty =
-    (draft.imageMode === "upload" && Boolean(photo)) ||
-    JSON.stringify(draft) !== JSON.stringify(editableAppearance(saved));
+  const dirty = (draft.imageMode === "upload" && Boolean(photo)) || !equal(draft, editableAppearance(saved));
   const cover =
-    draft.imageMode === "upload" && localCover
-      ? localCover
-      : memberCoverSource({ imageMode: draft.imageMode, imageVersion: saved.imageVersion }, workspace.actor.owner);
+    localCover ?? memberCoverSource({ imageMode: "upload", imageVersion: saved.imageVersion }, workspace.actor.owner);
   const previewText: Text = (de, en) => (copyLanguage === "de" ? de : en);
-  const homeCards = availableHomeCards(draft.home, workspace.capabilities.coachStudio);
+  const order = availableSections(draft.home, workspace.capabilities.coachStudio);
 
   useEffect(() => {
     if (!photo) {
@@ -264,6 +288,12 @@ export function ClubAppearancePanel({
   }, [language]);
 
   useEffect(() => {
+    if (!confirmed) return;
+    const timer = window.setTimeout(() => setConfirmed(false), CONFIRMED);
+    return () => window.clearTimeout(timer);
+  }, [confirmed]);
+
+  useEffect(() => {
     if (!dirty) return;
     function keepDraft(event: BeforeUnloadEvent) {
       event.preventDefault();
@@ -275,16 +305,17 @@ export function ClubAppearancePanel({
 
   function change<K extends keyof ClubAppearanceInput>(key: K, value: ClubAppearanceInput[K]) {
     setDraft(previous => ({ ...previous, [key]: value }));
-    setFeedback(previous => (previous?.tone === "conflict" ? previous : null));
+    setConfirmed(false);
+    setFeedback(previous => (previous?.conflict ? previous : null));
   }
 
-  function moveCard(index: number, offset: -1 | 1, button: HTMLButtonElement) {
-    const current = homeCards[index];
-    const next = homeCards[index + offset];
-    if (!current || !next) return;
+  function moveSection(index: number, offset: -1 | 1, button: HTMLButtonElement) {
+    const from = order[index];
+    const to = order[index + offset];
+    if (!from || !to) return;
     change(
       "home",
-      draft.home.map(block => (block.id === current.id ? next : block.id === next.id ? current : block)),
+      draft.home.map(block => (block.id === from.id ? to : block.id === to.id ? from : block)),
     );
     requestAnimationFrame(() => {
       if (!button.disabled) button.focus();
@@ -296,8 +327,7 @@ export function ClubAppearancePanel({
     if (!file) return;
     if (!photoTypes.has(file.type) || file.size > 3 * 1024 * 1024 || file.size === 0) {
       setFeedback({
-        tone: "error",
-        message: ["Wähle ein JPEG, PNG, WebP oder AVIF bis 3 MB.", "Choose a JPEG, PNG, WebP or AVIF up to 3 MB."],
+        message: ["Nimm ein JPEG, PNG, WebP oder AVIF bis 3 MB.", "Use a JPEG, PNG, WebP or AVIF of up to 3 MB."],
       });
       return;
     }
@@ -326,29 +356,25 @@ export function ClubAppearancePanel({
       if (!appearance) throw new ClubRequestError(502);
       resetTo(appearance);
       onSaved(appearance);
-      setFeedback({
-        tone: "saved",
-        message: ["Die Änderungen sind im Mitgliederbereich sichtbar.", "Your changes are visible in the member area."],
-      });
+      setConfirmed(true);
     } catch (error) {
       if (error instanceof ClubRequestError && error.status === 409) {
         setFeedback({
-          tone: "conflict",
+          conflict: true,
           message: [
-            "Das Design wurde inzwischen geändert. Lade die aktuelle Version, um weiterzuarbeiten.",
-            "The design was changed elsewhere. Load the latest version to continue.",
+            "Jemand anderes hat die Darstellung inzwischen geändert. Lade den aktuellen Stand, um weiterzumachen.",
+            "Somebody else has changed the appearance. Load the latest version to go on.",
           ],
         });
       } else if (error instanceof ClubRequestError && [400, 413].includes(error.status) && photo) {
         setFeedback({
-          tone: "error",
           message: [
-            "Das Foto konnte nicht gespeichert werden. Wähle ein anderes Bild bis 3 MB.",
-            "The photo could not be saved. Choose a different image up to 3 MB.",
+            "Das Foto ließ sich nicht speichern. Nimm ein anderes bis 3 MB.",
+            "The photo could not be saved. Use a different one of up to 3 MB.",
           ],
         });
       } else {
-        setFeedback({ tone: "error", message: requestProblem(error) });
+        setFeedback({ message: requestProblem(error) });
       }
     } finally {
       setBusy(null);
@@ -364,57 +390,44 @@ export function ClubAppearancePanel({
       resetTo(appearance);
       onSaved(appearance);
     } catch (error) {
-      setFeedback({ tone: "conflict", message: requestProblem(error) });
+      setFeedback({ conflict: true, message: requestProblem(error) });
     } finally {
       setBusy(null);
     }
   }
 
   if (!workspace.capabilities.design) return null;
+  const copy = (field: "title" | "subtitle", value: string) =>
+    change("copy", { ...draft.copy, [copyLanguage]: { ...draft.copy[copyLanguage], [field]: value } });
   return (
-    <form className={styles.form} onSubmit={submit}>
-      <div className={styles.editor}>
-        <aside className={styles.preview} id={previewId} aria-labelledby={previewId + "-title"}>
-          <header className={styles.previewHead}>
-            <h2 id={previewId + "-title"}>{t("Live-Vorschau", "Live preview")}</h2>
-            <div className={styles.devicePicker} role="group" aria-label={t("Vorschaugröße", "Preview size")}>
-              <button
-                type="button"
-                aria-label={t("Desktop-Vorschau", "Desktop preview")}
-                aria-pressed={!compact}
-                title={t("Desktop", "Desktop")}
-                onClick={() => setCompact(false)}
-              >
-                <Monitor size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label={t("Mobil-Vorschau", "Mobile preview")}
-                aria-pressed={compact}
-                title={t("Mobil", "Mobile")}
-                onClick={() => setCompact(true)}
-              >
-                <Smartphone size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </header>
+    <AdminScreen title={t("Das sehen die Mitglieder zuerst", "What members see first")}>
+      <form className={styles.form} onSubmit={submit}>
+        <aside className={styles.preview} aria-label={t("Vorschau der Startseite", "Preview of the start page")}>
           <Preview
             draft={draft}
             cover={cover}
             workspace={workspace}
+            now={now}
+            logo={logo}
             language={copyLanguage}
             t={previewText}
-            compact={compact}
+            phone={device === "phone"}
+          />
+          <Segments
+            label={t("Vorschau auf", "Preview on")}
+            value={device}
+            options={[
+              { value: "phone", label: t("Handy", "Phone") },
+              { value: "computer", label: t("Computer", "Computer") },
+            ]}
+            onChange={setDevice}
           />
         </aside>
 
         <div className={styles.settings}>
-          <Panel title={t("Farbschema", "Color scheme")}>
-            <fieldset
-              className={styles.themeChoices}
-              aria-label={t("Farbschema wählen", "Choose a color scheme")}
-              disabled={Boolean(busy)}
-            >
+          <section className={base.section}>
+            <h2>{t("Vereinsfarbe", "Club colour")}</h2>
+            <fieldset className={styles.choices} aria-label={t("Vereinsfarbe", "Club colour")} disabled={Boolean(busy)}>
               {CLUB_THEMES.map(theme => (
                 <Choice
                   key={theme}
@@ -422,124 +435,92 @@ export function ClubAppearancePanel({
                   value={theme}
                   checked={draft.theme === theme}
                   onChange={() => change("theme", theme)}
+                  label={t(...themeLabels[theme])}
                 >
-                  <span className={styles.themeSwatches} style={memberThemeStyle(theme)} aria-hidden="true">
-                    <i />
-                    <i />
+                  <span
+                    className={styles.swatch + " club-tokens"}
+                    data-scheme="light"
+                    style={memberThemeStyle(theme)}
+                    aria-hidden="true"
+                  >
+                    18:30
                     <i />
                   </span>
-                  <strong>{t(...themeLabels[theme])}</strong>
                 </Choice>
               ))}
             </fieldset>
-          </Panel>
+          </section>
 
-          <Panel title={t("Titelbild", "Cover photo")}>
+          <section className={base.section}>
+            <h2>{t("Hinter dem Plakat", "Behind the poster")}</h2>
             <fieldset
-              className={styles.imageChoices}
-              aria-label={t("Titelbild wählen", "Choose a cover photo")}
+              className={styles.choices}
+              aria-label={t("Hinter dem Plakat", "Behind the poster")}
               disabled={Boolean(busy)}
             >
-              {imageChoices.map(({ mode, label, icon: Icon }) => (
+              {imageChoices.map(({ mode, label }) => (
                 <Choice
                   key={mode}
                   name={formId + "-image"}
                   value={mode}
                   checked={draft.imageMode === mode}
-                  onChange={() => change("imageMode", mode)}
+                  onChange={() => {
+                    change("imageMode", mode);
+                    if (mode === "upload" && !hasPhoto) fileInput.current?.click();
+                  }}
+                  label={t(label[0], label[1])}
                 >
-                  <Icon size={17} aria-hidden="true" />
-                  <strong>{t(label[0], label[1])}</strong>
+                  <span
+                    className={"club-member-stage club-tokens " + styles.backdrop}
+                    data-scheme="light"
+                    style={memberThemeStyle(draft.theme)}
+                    aria-hidden="true"
+                  >
+                    {mode === "upload" && !cover ? (
+                      <Upload size={20} strokeWidth={1.75} />
+                    ) : (
+                      <StageCover cover={{ image: mode === "upload" ? cover : undefined, lines: mode === "default" }} />
+                    )}
+                  </span>
                 </Choice>
               ))}
             </fieldset>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              hidden
+              onChange={event => {
+                selectPhoto(event.currentTarget.files?.[0]);
+                event.currentTarget.value = "";
+              }}
+            />
             {draft.imageMode === "upload" && (
               <div className={styles.upload}>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  hidden
-                  onChange={event => {
-                    selectPhoto(event.currentTarget.files?.[0]);
-                    event.currentTarget.value = "";
-                  }}
-                />
                 <Action icon={Upload} disabled={Boolean(busy)} onClick={() => fileInput.current?.click()}>
-                  {hasPhoto ? t("Foto ersetzen", "Replace photo") : t("Foto wählen", "Choose photo")}
+                  {hasPhoto ? t("Anderes Foto", "Another photo") : t("Foto auswählen", "Choose a photo")}
                 </Action>
-                <p>
-                  {photo?.name ||
-                    (saved.imageVersion
-                      ? t("Eigenes Foto gespeichert", "Custom photo saved")
-                      : t("JPEG, PNG, WebP oder AVIF bis 3 MB", "JPEG, PNG, WebP or AVIF up to 3 MB"))}
+                <p className="club-member-muted">
+                  {t(
+                    "Es wird in der Vereinsfarbe gedruckt, damit die Schrift darauf immer lesbar bleibt. JPEG, PNG, WebP oder AVIF bis 3 MB.",
+                    "It is printed in the club colour, so the letters on it always stay readable. JPEG, PNG, WebP or AVIF of up to 3 MB.",
+                  )}
                 </p>
               </div>
             )}
-          </Panel>
+          </section>
 
-          <Panel
-            title={t("Aufbau der Startseite", "Home layout")}
-            description={t(
-              "Wähle, welche Karten erscheinen und in welcher Reihenfolge.",
-              "Choose which cards appear and set their order.",
-            )}
-          >
-            <fieldset
-              className={styles.layoutChoices}
-              aria-label={t("Kartenlayout wählen", "Choose a card layout")}
-              disabled={Boolean(busy)}
-            >
-              {CLUB_LAYOUTS.map(layout => (
-                <Choice
-                  key={layout}
-                  name={formId + "-layout"}
-                  value={layout}
-                  checked={draft.layout === layout}
-                  onChange={() => change("layout", layout)}
-                >
-                  <span className={styles.layoutSketch} data-layout={layout} aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  <strong>{t(...layoutLabels[layout])}</strong>
-                </Choice>
-              ))}
-            </fieldset>
-            <ol className={styles.cardOrder} aria-label={t("Reihenfolge der Startkarten", "Home card order")}>
-              {homeCards.map(({ id, enabled }, index) => {
-                const { label, icon: Icon } = cards[id];
-                const name = t(...label);
+          <section className={base.section}>
+            <h2>{t("Darunter", "Below it")}</h2>
+            <ol className={styles.order} aria-label={t("Reihenfolge der Abschnitte", "Order of the sections")}>
+              {order.map(({ id, enabled }, index) => {
+                const name = t(...sections[id]);
                 return (
-                  <li key={id} data-enabled={enabled || undefined}>
-                    <Icon size={18} aria-hidden="true" />
-                    <strong>{name}</strong>
-                    <div className={styles.move}>
-                      <button
-                        type="button"
-                        disabled={Boolean(busy) || index === 0}
-                        title={t("Nach oben", "Move up")}
-                        aria-label={t(name + " nach oben verschieben", "Move " + name + " up")}
-                        onClick={event => moveCard(index, -1, event.currentTarget)}
-                      >
-                        <ArrowUp size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(busy) || index === homeCards.length - 1}
-                        title={t("Nach unten", "Move down")}
-                        aria-label={t(name + " nach unten verschieben", "Move " + name + " down")}
-                        onClick={event => moveCard(index, 1, event.currentTarget)}
-                      >
-                        <ArrowDown size={16} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <label className={styles.switch}>
+                  <li key={id} data-off={!enabled || undefined}>
+                    <label className={styles.show}>
                       <input
                         type="checkbox"
                         role="switch"
-                        aria-label={t(name + " anzeigen", "Show " + name)}
                         checked={enabled}
                         disabled={Boolean(busy)}
                         onChange={event =>
@@ -551,112 +532,121 @@ export function ClubAppearancePanel({
                           )
                         }
                       />
-                      <span aria-hidden="true" />
+                      <span>{name}</span>
                     </label>
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || index === 0}
+                      title={t("Nach oben", "Move up")}
+                      aria-label={t(`„${name}“ nach oben`, `Move “${name}” up`)}
+                      onClick={event => moveSection(index, -1, event.currentTarget)}
+                    >
+                      <ArrowUp size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || index === order.length - 1}
+                      title={t("Nach unten", "Move down")}
+                      aria-label={t(`„${name}“ nach unten`, `Move “${name}” down`)}
+                      onClick={event => moveSection(index, 1, event.currentTarget)}
+                    >
+                      <ArrowDown size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
                   </li>
                 );
               })}
             </ol>
-          </Panel>
-
-          <Panel title={t("Begrüßung", "Welcome text")}>
-            <div
-              className={styles.textLanguages}
-              role="group"
-              aria-label={t("Sprache der Begrüßung", "Welcome text language")}
-            >
-              <button
-                type="button"
-                lang="de"
-                aria-pressed={copyLanguage === "de"}
-                onClick={() => setCopyLanguage("de")}
-              >
-                Deutsch
-              </button>
-              <button
-                type="button"
-                lang="en"
-                aria-pressed={copyLanguage === "en"}
-                onClick={() => setCopyLanguage("en")}
-              >
-                English
-              </button>
+            <div className={styles.layout}>
+              <h3 id={formId + "-layout"}>{t("Auf großen Bildschirmen", "On large screens")}</h3>
+              <Segments
+                label={t("Auf großen Bildschirmen", "On large screens")}
+                value={draft.layout}
+                options={CLUB_LAYOUTS.map(layout => ({ value: layout, label: t(...layoutLabels[layout]) }))}
+                onChange={layout => {
+                  if (busy) return;
+                  change("layout", layout);
+                  setDevice("computer");
+                }}
+              />
             </div>
-            <div className={styles.copyFields}>
-              <label>
-                {t("Überschrift", "Headline")}
+          </section>
+
+          <section className={base.section}>
+            <div className={base.sectionHead}>
+              <h2>{t("Begrüßung", "Welcome")}</h2>
+              <Segments
+                label={t("Sprache der Begrüßung", "Language of the welcome")}
+                value={copyLanguage}
+                options={[
+                  { value: "de", label: "Deutsch" },
+                  { value: "en", label: "English" },
+                ]}
+                onChange={setCopyLanguage}
+              />
+            </div>
+            <fieldset className={base.formGrid} disabled={Boolean(busy)} lang={copyLanguage}>
+              <Field
+                label={t("Anrede", "Greeting")}
+                hint={t(
+                  "{name} wird zum Vornamen. Am Handy steht die Anrede an Tagen ohne Termin.",
+                  "{name} becomes the first name. Phones show the greeting on days without an entry.",
+                )}
+                wide
+              >
                 <input
                   maxLength={100}
                   value={draft.copy[copyLanguage].title}
-                  disabled={Boolean(busy)}
-                  lang={copyLanguage}
                   placeholder={previewText("Hallo, {name}.", "Hi, {name}.")}
-                  onChange={event =>
-                    change("copy", {
-                      ...draft.copy,
-                      [copyLanguage]: { ...draft.copy[copyLanguage], title: event.target.value },
-                    })
-                  }
+                  onChange={event => copy("title", event.target.value)}
                 />
-              </label>
-              <label>
-                {t("Unterzeile", "Subtitle")}
+              </Field>
+              <Field label={t("Ein Satz an alle", "A sentence to everybody")} wide>
                 <textarea
                   maxLength={200}
                   rows={2}
                   value={draft.copy[copyLanguage].subtitle}
-                  disabled={Boolean(busy)}
-                  lang={copyLanguage}
-                  placeholder={previewText("Das aktuelle Datum", "Today’s date")}
-                  onChange={event =>
-                    change("copy", {
-                      ...draft.copy,
-                      [copyLanguage]: { ...draft.copy[copyLanguage], subtitle: event.target.value },
-                    })
-                  }
+                  onChange={event => copy("subtitle", event.target.value)}
                 />
-              </label>
-            </div>
-            <p className={styles.description}>
-              {t(
-                "Ein leeres Feld verwendet den Standardtext. {name} setzt den Vornamen in die Überschrift ein.",
-                "Leave a field blank to use its default. Add {name} to include the member’s first name in the headline.",
-              )}
-            </p>
-          </Panel>
+              </Field>
+            </fieldset>
+          </section>
         </div>
-      </div>
 
-      <footer className={styles.footer}>
-        {feedback && (
-          <Notice error={feedback.tone !== "saved"} message={t(...feedback.message)}>
-            {feedback.tone === "conflict" && (
-              <Action disabled={Boolean(busy)} onClick={() => void reload()}>
-                {t("Aktuelle Version laden", "Load latest version")}
-              </Action>
-            )}
-          </Notice>
-        )}
-        <div className={styles.footerRow}>
-          <span>{dirty ? t("Ungespeicherte Änderungen", "Unsaved changes") : t("Aktueller Stand", "Up to date")}</span>
-          <div className={styles.footerActions}>
-            <Action tone="quiet" disabled={!dirty || Boolean(busy)} onClick={() => resetTo(saved)}>
-              {t("Zurücksetzen", "Reset")}
+        <div className={styles.foot} data-open={dirty || confirmed || Boolean(feedback) || undefined}>
+          {feedback && (
+            <Notice error message={t(...feedback.message)}>
+              {feedback.conflict && (
+                <Action disabled={Boolean(busy)} onClick={() => void reload()}>
+                  {t("Aktuellen Stand laden", "Load the latest version")}
+                </Action>
+              )}
+            </Notice>
+          )}
+          <div>
+            <Action
+              tone="quiet"
+              disabled={!dirty || Boolean(busy)}
+              onClick={() => {
+                resetTo(saved);
+              }}
+            >
+              {t("Verwerfen", "Discard")}
             </Action>
             <Action
               tone="primary"
               type="submit"
-              icon={busy === "save" ? LoaderCircle : Save}
-              aria-busy={busy === "save" || undefined}
-              disabled={
-                !dirty || Boolean(busy) || feedback?.tone === "conflict" || (draft.imageMode === "upload" && !hasPhoto)
-              }
+              icon={confirmed ? Check : undefined}
+              busy={busy === "save"}
+              disabled={!dirty || Boolean(busy) || feedback?.conflict || (draft.imageMode === "upload" && !hasPhoto)}
             >
-              {busy === "save" ? t("Speichert …", "Saving…") : t("Speichern", "Save")}
+              {confirmed ? t("Gespeichert", "Saved") : t("Speichern", "Save")}
             </Action>
           </div>
+          <p className="club-member-sr" role="status">
+            {confirmed ? t("Gespeichert. Die Mitglieder sehen es ab jetzt.", "Saved. Members see it from now on.") : ""}
+          </p>
         </div>
-      </footer>
-    </form>
+      </form>
+    </AdminScreen>
   );
 }

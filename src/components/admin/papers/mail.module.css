@@ -1,0 +1,128 @@
+/*
+ * A message as it arrives (mail.tsx): the line in the mailbox, the open message and its content. It belongs to the
+ * mailbox of somebody else, so it stays light and in the plain typeface of a mailbox, in the dark appearance too.
+ */
+.letter {
+  width: 100%;
+  max-width: 680px;
+  overflow: hidden;
+  border-radius: var(--cms-r-sm);
+  background: #fff;
+  color: #1b1f24;
+  color-scheme: light;
+  box-shadow:
+    0 0 0 1px rgb(10 16 24 / 0.08),
+    0 28px 60px -28px rgb(10 16 24 / 0.42);
+}
+.letter[data-width="phone"] {
+  max-width: 375px;
+  border-radius: var(--cms-r-phone);
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(84px, 24%) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 16px;
+  width: 100%;
+  padding: 13px 18px;
+  border: 0;
+  border-bottom: 1px solid #e3e6ea;
+  background: #f5f7f9;
+  color: inherit;
+  font:
+    400 14px / 20px Arial,
+    Helvetica,
+    sans-serif;
+  text-align: start;
+}
+button.line {
+  cursor: pointer;
+}
+button.line:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1.5px #1f6feb;
+  outline: 0;
+}
+.line[data-active] {
+  box-shadow: inset 0 0 0 2px #1f6feb;
+}
+.line > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line b {
+  font-weight: 700;
+}
+.line span > span,
+.line time {
+  color: #5b6470;
+}
+.letter[data-width="phone"] .line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 12px;
+  padding: 16px 20px 13px;
+}
+.letter[data-width="phone"] .line > span {
+  grid-area: 2 / 1 / auto / -1;
+  white-space: normal;
+}
+.letter[data-width="phone"] .line b {
+  display: block;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.letter[data-width="phone"] .line > span > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.open {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 12px;
+  padding: 20px 18px 18px;
+  font:
+    400 14px / 20px Arial,
+    Helvetica,
+    sans-serif;
+}
+.open.open > .subject {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: inherit;
+  font:
+    400 21px / 27px Arial,
+    Helvetica,
+    sans-serif;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.stamp {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.35);
+}
+.open.open > .from {
+  margin: 0;
+  color: #5b6470;
+  overflow-wrap: anywhere;
+}
+.open strong {
+  color: #1b1f24;
+}
+.letter > iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}

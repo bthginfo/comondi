@@ -48,7 +48,9 @@ export async function requestBooking(
   now: Date,
 ) {
   const { requestId, ...guest } = input;
+  let created = false;
   await mutateRecord<BookingDay>(reservationCollection, guest.date, { bookings: [] }, day => {
+    created = false;
     const bookings = dayBookings(day);
     const prior = bookings.find(booking => booking.id === requestId);
     if (prior) {
@@ -81,8 +83,10 @@ export async function requestBooking(
       holdUntil: new Date(now.getTime() + settings.holdHours * 3600000).toISOString(),
       version: 1,
     };
+    created = true;
     return { bookings: [...bookings, booking] };
   });
+  return { created };
 }
 
 export async function decideBooking(

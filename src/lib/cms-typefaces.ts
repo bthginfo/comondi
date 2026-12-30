@@ -14,6 +14,20 @@ export const CMS_TYPEFACES = {
 } as const;
 
 export type CmsTypeface = keyof typeof CMS_TYPEFACES;
+/** How wide words in capitals run, compared with the typeface the table in capital-fit.ts describes. */
+export const TYPEFACE_BREADTH: Record<CmsTypeface, number> = {
+  "dm-sans": 1,
+  manrope: 1,
+  inter: 1.05,
+  outfit: 1.02,
+  archivo: 1.09,
+  oswald: 0.81,
+  "space-grotesk": 0.97,
+  fraunces: 1.13,
+  "playfair-display": 1.05,
+  "cormorant-garamond": 1.02,
+  "fira-code": 1.08,
+};
 export function cmsTypeface(value: unknown): string | undefined {
   if (typeof value !== "string" || !Object.hasOwn(CMS_TYPEFACES, value)) return;
   const [name, fallback] = CMS_TYPEFACES[value as CmsTypeface];

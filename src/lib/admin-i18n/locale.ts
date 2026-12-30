@@ -4,7 +4,6 @@ export type AdminMessage = { message: string; values?: AdminMessageValues };
 export type AdminTranslator = (message: string, values?: AdminMessageValues) => string;
 
 export const ADMIN_LANGUAGE_COOKIE = "ws_admin_language";
-export const REQUEST_LANGUAGE_HEADER = "x-ws-language";
 export const DEFAULT_ADMIN_LANGUAGE: AdminLanguage = "de";
 
 export function parseAdminLanguage(value: unknown): AdminLanguage | undefined {
@@ -37,6 +36,7 @@ const adminRouteTitles = {
   "/admin/sicherheit": { de: "Sicherheit", en: "Security" },
   "/admin/social": { de: "Social-Studio", en: "Social Studio" },
   "/admin/social/planner": { de: "Post-Planer", en: "Post planner" },
+  "/admin/flyers": { de: "Design Studio", en: "Design Studio" },
   "/admin/presentations": { de: "Präsentationen", en: "Presentations" },
   "/admin/coach": { de: "Coach Studio", en: "Coach Studio" },
   "/admin/club": { de: "Vereinsverwaltung", en: "Club management" },

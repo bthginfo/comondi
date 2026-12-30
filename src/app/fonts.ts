@@ -28,9 +28,14 @@ export const creatorDisplayFont = localFont({
       style: "normal",
     },
   ],
-  display: "optional",
+  // Only design 3 and the creator module set type in Barlow Condensed; the default design does not, so
+  // its four files are no longer preloaded on every page. `swap` still shows it on a first visit. The
+  // size-adjusted stand-in "Barlow Condensed Fallback" (globals.css) keeps line breaks and heights
+  // until it arrives. It carries the metrics adjustFontFallback:'Arial' computes, under a fixed name:
+  // the generated fallback family is named differently by each bundler, like the variables above.
+  display: "swap",
   preload: false,
-  variable: "--ws-preloaded-creator-display",
+  variable: "--ws-creator-display",
   adjustFontFallback: false,
   declarations: [{ prop: "font-family", value: "Barlow Condensed" }],
 });

@@ -1,4 +1,4 @@
-import type { PageContent, Section, WebsiteContent } from "./types";
+import type { PageContent, PageSeo, Section, WebsiteContent } from "./types";
 type FieldChange = { name: string; before?: string; after?: string };
 type Change = { id: string; name: string; kind: "added" | "removed" | "changed"; fields: FieldChange[] };
 type DisplayValue = string | boolean | number | null | undefined;
@@ -13,16 +13,70 @@ const templateNames: Record<string, string> = {
   "shop-search": "Shop · Suchergebnisse",
 };
 
-/** Deep equality for stored content, independent of key order. */
+/**
+ * Deep equality for stored content, independent of key order: the database (`jsonb`) returns the keys of an object in
+ * an order of its own, so the same content has another JSON text there. A missing key and `undefined` are the same.
+ */
 export function equal(a: unknown, b: unknown): boolean {
   if (a === b) return true;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => equal(value, b[i]));
-  }
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b))
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, i) => equal(value, b[i]));
   const first = a as Record<string, unknown>,
     second = b as Record<string, unknown>;
-  return [...new Set([...Object.keys(first), ...Object.keys(second)])].every(key => equal(first[key], second[key]));
+  return (
+    Object.keys(first).every(key => equal(first[key], second[key])) &&
+    Object.keys(second).every(key => second[key] === undefined || Object.hasOwn(first, key))
+  );
+}
+
+/**
+ * The content of the editor after an answer of the server: the answer itself where both are equal, so every later
+ * comparison sees one order of keys; otherwise what was typed meanwhile stays as it is.
+ */
+export function adoptAnswer(ours: WebsiteContent | null, answer: WebsiteContent): WebsiteContent {
+  return !ours || equal(ours, answer) ? structuredClone(answer) : ours;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const byId = (value: unknown) =>
+  Array.isArray(value) && value.every(item => isRecord(item) && typeof item.id === "string")
+    ? new Map((value as Record<string, unknown>[]).map(item => [item.id as string, item]))
+    : undefined;
+
+/**
+ * The answer of the server with everything on top that was written while it was on its way. Both sides started from
+ * `sent`: what only one of them changed comes from there, field by field, and where both did, the written word stays.
+ */
+export function keepWritten<T>(sent: T, ours: T, answer: T): T {
+  if (equal(ours, sent)) return structuredClone(answer);
+  if (equal(answer, sent)) return ours;
+  const before = byId(sent),
+    here = byId(ours),
+    there = byId(answer);
+  if (before && here && there)
+    return [
+      ...[...there].filter(([id]) => !before.has(id) && !here.has(id)).map(([, item]) => item),
+      // What the server took away stays away; what is new here stays here.
+      ...[...here]
+        .filter(([id]) => there.has(id) || !before.has(id))
+        .map(([id, item]) => (there.has(id) ? keepWritten(before.get(id), item, there.get(id)) : item)),
+    ] as T;
+  if (!isRecord(sent) || !isRecord(ours) || !isRecord(answer)) return ours;
+  const fields = [...new Set([...Object.keys(answer), ...Object.keys(ours)])].map(
+    key => [key, keepWritten<unknown>(sent[key], ours[key], answer[key])] as const,
+  );
+  return Object.fromEntries(fields.filter(([, value]) => value !== undefined)) as T;
+}
+
+/** Whether publishing would change the website. Nobody sees an unfinished post there, so a new one is no change. */
+export function somethingToPublish(draft: WebsiteContent, published: WebsiteContent): boolean {
+  const seen = (content: WebsiteContent) => ({
+    ...content,
+    posts: (content.posts ?? []).filter(post => post.status === "published"),
+  });
+  return !equal(seen(draft), seen(published));
 }
 
 function scalar(name: string, before: DisplayValue, after: DisplayValue): FieldChange[] {
@@ -82,6 +136,14 @@ function sectionFields(before: Section[], after: Section[]): FieldChange[] {
   return changes;
 }
 
+/** Changes of the share texts and the own share picture (pages, posts and templates). */
+function shareFields(before: Partial<PageSeo> | undefined, after: Partial<PageSeo> | undefined): FieldChange[] {
+  return [
+    ...(!equal(before?.share, after?.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
+    ...(!equal(before?.image, after?.image) ? [{ name: "Vorschaubild geändert" }] : []),
+  ];
+}
+
 function pageFields(before: PageContent, after: PageContent, beforePath: string, afterPath: string) {
   return [
     ...scalar("Seitenadresse", beforePath, afterPath),
@@ -89,8 +151,7 @@ function pageFields(before: PageContent, after: PageContent, beforePath: string,
     ...scalar("SEO-Titel", before.seo.title, after.seo.title),
     ...scalar("Meta-Beschreibung", before.seo.description, after.seo.description),
     ...scalar("Sprache", before.locale, after.locale),
-    ...(!equal(before.seo.image, after.seo.image) ? [{ name: "Vorschaubild geändert" }] : []),
-    ...(!equal(before.seo.share, after.seo.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
+    ...shareFields(before.seo, after.seo),
     ...(!equal(Boolean(before.seo.noindex), Boolean(after.seo.noindex)) ? [{ name: "Indexierung geändert" }] : []),
     ...sectionFields(before.sections, after.sections),
   ];
@@ -133,7 +194,7 @@ export function publicationChanges(
       fields: [
         ...scalar("SEO-Titel", a?.seo?.title, b?.seo?.title),
         ...scalar("Meta-Beschreibung", a?.seo?.description, b?.seo?.description),
-        ...(!equal(a?.seo?.share, b?.seo?.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
+        ...shareFields(a?.seo, b?.seo),
         ...sectionFields(a?.sections ?? [], b?.sections ?? []),
       ],
     });
@@ -179,7 +240,7 @@ export function publicationChanges(
       fields: [
         ...scalar("Seitentitel", a?.title, b?.title),
         ...scalar("Seitenadresse", a?.slug, b?.slug),
-        ...(!equal(a?.seo.share, b?.seo.share) ? [{ name: "Texte beim Teilen geändert" }] : []),
+        ...(a && b ? shareFields(a.seo, b.seo) : []),
         ...sectionFields(a?.sections ?? [], b?.sections ?? []),
       ],
     });

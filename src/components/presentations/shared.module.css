@@ -1,19 +1,14 @@
-/* Share pages of the Presentation Studio: a quiet bar above the studio, nothing else.
-   co:mondi: the night colours of the Kosmos design and the pink accent; the type of the CMS. */
+/* Share pages of the Presentation Studio: a quiet bar above the studio, nothing else. */
 .page {
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  background: #060a15;
-  color: #f4f5fa;
+  background: #0c0f14;
+  color: #f4f6fa;
   font:
-    15px/1.4 -apple-system,
-    BlinkMacSystemFont,
-    "SF Pro Text",
-    "Inter Variable",
-    "Inter",
-    system-ui,
+    15px/1.4 system-ui,
+    -apple-system,
     "Segoe UI",
     Roboto,
     sans-serif;
@@ -24,8 +19,8 @@
   gap: 10px;
   min-height: 52px;
   padding: 6px 12px;
-  background: #0b1024;
-  border-bottom: 1px solid rgba(200, 215, 255, 0.12);
+  background: #141922;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   min-width: 0;
 }
 .title {
@@ -41,7 +36,7 @@
 }
 .title span {
   font-size: 12.5px;
-  color: rgba(186, 195, 214, 0.82);
+  color: rgba(244, 246, 250, 0.66);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -55,7 +50,7 @@
   min-height: 40px;
   padding: 0 14px;
   border-radius: 12px;
-  background: rgba(205, 215, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
   color: inherit;
   cursor: pointer;
   font-size: 14px;
@@ -63,10 +58,10 @@
   white-space: nowrap;
 }
 .button:hover {
-  background: rgba(237, 98, 185, 0.18);
+  background: rgba(255, 255, 255, 0.14);
 }
 .button:focus-visible {
-  outline: 2px solid #ed62b9;
+  outline: 2px solid #8ab4ff;
   outline-offset: 2px;
 }
 .button:disabled {
@@ -92,7 +87,7 @@
   font-size: 11px;
   font-weight: 700;
   background: hsl(var(--hue, 210) 62% 46%);
-  box-shadow: 0 0 0 2px #0b1024;
+  box-shadow: 0 0 0 2px #141922;
 }
 .card {
   margin: auto;
@@ -101,11 +96,9 @@
   justify-items: start;
   max-width: 460px;
   padding: 32px;
-  border-radius: 24px;
-  background: #131b30;
-  box-shadow:
-    0 30px 80px -30px rgba(0, 0, 0, 0.6),
-    inset 0 0 0 1px rgba(200, 215, 255, 0.12);
+  border-radius: 20px;
+  background: #141922;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.6);
 }
 .card h1 {
   margin: 0;
@@ -113,10 +106,71 @@
 }
 .card p {
   margin: 0;
-  color: rgba(226, 231, 245, 0.8);
+  color: rgba(244, 246, 250, 0.75);
+}
+.dialog {
+  box-sizing: border-box;
+  width: min(620px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+  overflow: auto;
+  border: 0;
+  border-radius: 20px;
+  background: #141922;
+  color: inherit;
+  color-scheme: dark;
+}
+.dialog::backdrop {
+  background: rgba(6, 8, 12, 0.66);
+}
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.dialog p {
+  margin: 0;
+  color: rgba(244, 246, 250, 0.75);
+}
+.dialog fieldset {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+}
+.dialog legend {
+  padding: 0 6px;
+  font-weight: 650;
+}
+.dialog label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.dialog input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #8ab4ff;
+}
+.dialog input:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+.dialog footer {
+  margin-top: 18px;
+}
+.dialog .error {
+  margin-top: 14px;
+  color: #ffb4ab;
 }
 .error {
-  color: #ff6b7d;
+  color: #ffb4ab;
 }
 .status {
   font-size: 12.5px;

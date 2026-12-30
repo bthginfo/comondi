@@ -1,6 +1,7 @@
-/* Visual guides of the Help page (help-guide-viewer.tsx). Tokens from src/styles/cms-glass.css,
-   so light and dark both work. The spotlight follows the look of the guided tour: dimmed, slightly desaturated surroundings,
-   the element clear inside a white rounded frame with a soft ring in the accent colour. */
+/* Visual guides of the Help page (help-guide-viewer.tsx). All colours come from the CMS tokens in src/styles/cms-glass.css,
+   so light and dark mode, the accent from the brand colour, "reduce transparency" and higher contrast apply here as well.
+   The spotlight follows the guided tour: dimmed, slightly desaturated surroundings, the element clear inside a white
+   rounded frame with a soft ring in the accent colour. */
 
 .sectionHead {
   display: flex;
@@ -12,14 +13,14 @@
 }
 .guides .sectionHead h2 {
   margin: 0;
-  font-size: 19px;
-  line-height: 1.3;
+  font-size: 20px;
+  line-height: 26px;
   color: var(--cms-ink);
 }
 .sectionHead p {
   margin: 0;
   color: var(--cms-muted);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 /* ---------- Picture with spotlight ---------- */
@@ -103,15 +104,10 @@
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
-/* Phone pictures: as wide as fits the available height, centred. */
-.frame[data-portrait] {
-  width: min(100%, calc(min(62dvh, 720px) * var(--frame-aspect)));
-  margin-inline: auto;
-}
 
 /* ---------- Cards ---------- */
 .guides {
-  margin: 0 0 40px;
+  margin: 0;
 }
 .cards {
   list-style: none;
@@ -119,33 +115,22 @@
   padding: 0;
   display: grid;
   align-items: stretch;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 32px 24px;
 }
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 8px;
   color: var(--cms-ink);
-  background: var(--cms-surface);
-  border-radius: var(--cms-r-lg, 20px);
-  box-shadow: var(--cms-shadow-1);
-  transition:
-    box-shadow var(--cms-fast, 160ms) ease,
-    transform var(--cms-fast, 160ms) ease;
-}
-.card:hover {
-  box-shadow: var(--cms-shadow-2);
-  transform: translateY(-1px);
 }
 .guides .card .cardTitle {
   margin: 0;
-  font-size: 15.5px;
-  line-height: 1.3;
-  font-weight: 640;
-  letter-spacing: -0.01em;
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 600;
+  letter-spacing: -0.014em;
 }
 .cardTitle button {
   padding: 0;
@@ -172,6 +157,13 @@
 }
 .cardFrame {
   border-radius: 14px;
+  box-shadow: var(--cms-shadow-1);
+  transition: box-shadow 200ms var(--cms-ease);
+}
+@media (hover: hover) {
+  .card:hover .cardFrame {
+    box-shadow: var(--cms-shadow-2);
+  }
 }
 .cardFrame .ring {
   animation: none;
@@ -179,20 +171,20 @@
 .cardBody {
   display: grid;
   gap: 4px;
-  padding: 12px 10px 8px;
+  padding: 14px 2px 0;
 }
 .cardSummary {
   color: var(--cms-ink-2);
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 21px;
 }
 .cardMeta {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--cms-muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .cardMeta > span {
   display: inline-flex;
@@ -208,20 +200,16 @@
   padding: 0;
   margin: auto;
   border: 0;
-  border-radius: var(--cms-r-xl, 26px);
+  border-radius: var(--cms-r-sheet, 22px);
   color: var(--cms-ink);
   font-family: var(--cms-font, inherit);
-  background: var(--cms-glass-strong, #fff);
-  -webkit-backdrop-filter: var(--cms-blur);
-  backdrop-filter: var(--cms-blur);
-  box-shadow: var(--cms-shadow-3), var(--cms-specular);
+  background: var(--cms-surface);
+  box-shadow: var(--cms-shadow-3);
   overflow: auto;
   overscroll-behavior: contain;
 }
 .viewer::backdrop {
   background: var(--cms-scrim, rgba(18, 20, 26, 0.45));
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
 }
 .viewer[open] {
   animation: viewer-in var(--cms-medium, 260ms) var(--cms-ease, ease);
@@ -250,13 +238,12 @@
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--cms-ink);
 }
-.eyebrow {
-  margin: 0;
-  color: var(--cms-accent-text);
-  font-size: 12.5px;
-  font-weight: 620;
-  letter-spacing: 0.01em;
+.extent {
+  margin: 4px 0 0;
+  color: var(--cms-muted);
+  font-size: 14px;
 }
 .close {
   flex: none;
@@ -337,13 +324,10 @@
   height: 34px;
   border-radius: 50%;
   flex: none;
-  background: var(--cms-accent);
-  color: var(--cms-on-accent);
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
   font-size: 15px;
-  font-weight: 700;
-  box-shadow:
-    0 0 0 4px var(--cms-accent-tint),
-    0 6px 16px -6px var(--cms-accent-glow);
+  font-weight: 650;
 }
 .stepCopy {
   animation: copy-in 260ms var(--cms-ease-out, ease-out) both;
@@ -392,20 +376,22 @@
   height: 9px;
   border-radius: 50%;
   background: var(--cms-fill-2);
+  box-shadow: inset 0 0 0 1px var(--cms-line-strong);
   transition:
     width var(--cms-fast, 160ms) ease,
     background var(--cms-fast, 160ms) ease;
 }
 .dot[data-done] > span {
-  background: color-mix(in oklab, var(--cms-accent) 45%, var(--cms-fill-2));
+  background: var(--cms-muted);
 }
 .dot[aria-current="step"] > span {
   width: 22px;
   border-radius: 6px;
-  background: var(--cms-accent);
+  background: var(--cms-ink);
+  box-shadow: none;
 }
 .dot:hover > span {
-  background: color-mix(in oklab, var(--cms-accent) 70%, var(--cms-fill-2));
+  background: var(--cms-ink-2);
 }
 .dot:focus-visible {
   outline: 2px solid var(--cms-ring);
@@ -424,7 +410,7 @@
 .keys {
   margin: -4px 0 0;
   color: var(--cms-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .keys kbd {
   display: inline-block;
@@ -452,7 +438,7 @@
 }
 .cmsLink > span {
   color: var(--cms-muted);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -467,6 +453,7 @@
   }
 }
 @media (max-width: 640px) {
+  /* A solid full-height sheet: the picture zooms onto the highlighted part (focusZoom), the step text follows below. */
   .viewer {
     width: 100%;
     max-height: 100dvh;
@@ -494,14 +481,8 @@
   .viewer .stepCopy h3 {
     font-size: 19px;
   }
-  .stepCopy p {
-    font-size: 15px;
-  }
   .keys {
     display: none;
-  }
-  .frame[data-portrait] {
-    width: min(100%, calc(min(56dvh, 620px) * var(--frame-aspect)));
   }
   .cards {
     gap: 12px;
@@ -518,5 +499,17 @@
   .card {
     animation: none !important;
     transition: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .ring {
+    border-color: Highlight;
+    box-shadow: none;
+  }
+  .dot > span {
+    background: ButtonText;
+  }
+  .dot[aria-current="step"] > span {
+    background: Highlight;
   }
 }

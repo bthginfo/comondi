@@ -1,0 +1,805 @@
+/* This composition uses the standard showcase, editorial index and timeline renderers. */
+.ws-site.ws-design-1 {
+  --nf-mono: "CMS Fira Code", ui-monospace, monospace;
+  --nf-display: "CMS Oswald", "Arial Narrow", sans-serif;
+  --ws-page-gutter: clamp(20px, 5cqi, 78px);
+}
+.ws-site.ws-design-1 :is(.ws-header-inner, .ws-section-inner) {
+  width: min(1300px, calc(100% - 2 * var(--ws-page-gutter)));
+}
+.ws-site.ws-design-1 .ws-header {
+  background: var(--ws-ink);
+  color: var(--ws-paper);
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-paper) 24%, var(--ws-ink));
+}
+.ws-site.ws-design-1 .ws-header-inner {
+  min-height: 67px;
+  border: 0;
+}
+.ws-site.ws-design-1 .ws-brand {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ws-site.ws-design-1 .ws-brand::before {
+  content: "";
+  display: block;
+  width: 25px;
+  height: 24px;
+  background: var(--ws-accent);
+  clip-path: polygon(
+    0 34%,
+    12% 34%,
+    12% 65%,
+    0 65%,
+    0 34%,
+    21% 34%,
+    21% 13%,
+    34% 13%,
+    34% 88%,
+    21% 88%,
+    21% 34%,
+    44% 34%,
+    44% 0,
+    57% 0,
+    57% 100%,
+    44% 100%,
+    44% 34%,
+    66% 34%,
+    66% 20%,
+    79% 20%,
+    79% 77%,
+    66% 77%,
+    66% 34%,
+    88% 34%,
+    100% 34%,
+    100% 61%,
+    88% 61%,
+    88% 34%
+  );
+}
+.ws-site.ws-design-1 .ws-brand-name,
+.ws-site.ws-design-1 .ws-footer-brand {
+  font: 700 1.55rem/0.98 var(--nf-display);
+  letter-spacing: -0.045em;
+}
+.ws-site.ws-design-1 .ws-brand-name {
+  color: inherit;
+}
+.ws-site.ws-design-1 :is(.ws-desktop-nav, .ws-menu-toggle) {
+  color: inherit;
+}
+.ws-site.ws-design-1 .ws-desktop-nav {
+  gap: clamp(24px, 2.8cqi, 42px);
+  margin-left: auto;
+}
+.ws-site.ws-design-1 .ws-desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 500 0.78rem/1.3 var(--nf-mono);
+  letter-spacing: 0.005em;
+  color: inherit;
+}
+.ws-site.ws-design-1 .ws-desktop-nav a:is(:hover, :focus-visible, .is-current) {
+  color: var(--ws-accent);
+}
+.ws-site.ws-design-1 .ws-menu-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+/* The open menu is as dark as the hero below it. An edge and a deep shadow mark where the menu ends. */
+.ws-site.ws-design-1 .ws-mobile-menu {
+  background: var(--ws-ink);
+  color: var(--ws-paper);
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-paper) 24%, var(--ws-ink));
+  box-shadow: 0 32px 48px #000000b8;
+}
+.ws-site.ws-design-1 .ws-mobile-menu nav a {
+  color: inherit;
+}
+.ws-site.ws-design-1 .ws-mobile-phone[href="tel:"] {
+  display: none;
+}
+
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-section-inner {
+  padding-block: clamp(35px, 4cqi, 68px);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-hero {
+  gap: clamp(28px, 5.5cqi, 85px);
+  align-items: center;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-copy .ws-visual-label {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  margin-bottom: clamp(21px, 2.2cqi, 34px);
+  color: var(--section-accent);
+  font: 500 clamp(0.75rem, 0.83cqi, 0.8rem)/1.5 var(--nf-mono);
+  letter-spacing: 0.055em;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-copy .ws-visual-label::before {
+  content: "";
+  display: block;
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-title {
+  max-width: 100%;
+  font-weight: 650;
+  font-size: calc(clamp(3.8rem, 9.8cqi, 9.8rem) * var(--section-scale));
+  line-height: 0.94;
+  letter-spacing: -0.058em;
+  text-transform: uppercase;
+  text-wrap: initial;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-lead {
+  max-width: 42ch;
+  font-size: clamp(1rem, 1.27cqi, 1.175rem);
+  line-height: 1.52;
+  margin-top: clamp(18px, 2.1cqi, 32px);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-actions {
+  margin-top: clamp(21px, 2.15cqi, 34px);
+  gap: 9px 23px;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-button {
+  min-height: 46px;
+  padding: 11px 17px;
+  gap: 18px;
+  border-radius: var(--section-radius);
+  font-size: 0.93rem;
+  font-weight: 740;
+  transition:
+    transform 0.22s ease,
+    background-color 0.22s ease;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-text-button {
+  color: inherit;
+  min-height: 46px;
+  font-size: 0.92rem;
+  font-weight: 560;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-button:is(:hover, :focus-visible) svg,
+.ws-site.ws-design-1 .ws-inline-link:is(:hover, :focus-visible) svg {
+  transform: translate(3px, -3px);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-text-button:is(:hover, :focus-visible) svg {
+  transform: translateX(4px);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] :is(.ws-button, .ws-text-button):active {
+  transform: translateY(2px);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-art {
+  margin: 0;
+  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  background: var(--section-bg);
+  color: var(--section-fg);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.46;
+  border-radius: var(--section-radius);
+}
+/* The caption is a printed strip below the picture, not the label the start designs lay over a photograph. */
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-art > .ws-visual-caption {
+  position: static;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 0;
+  border-top: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+  color: inherit;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font: 500 clamp(0.75rem, 0.8cqi, 0.8rem)/1.45 var(--nf-mono);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-visual-caption::after {
+  content: "";
+  flex: 0 0 38px;
+  height: 12px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 1px,
+    transparent 1px 3px,
+    currentColor 3px 6px,
+    transparent 6px 9px
+  );
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-section-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px 24px;
+  margin: 0 0 23px;
+  flex-wrap: wrap;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-section-heading {
+  font-size: calc(clamp(2.75rem, 4.6cqi, 4.7rem) * var(--section-scale));
+  line-height: 1.06;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: -0.047em;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-section-text {
+  font: 500 0.76rem/1.6 var(--nf-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  margin: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry {
+  position: relative;
+  align-items: center;
+  gap: 12px 30px;
+  padding: 19px 0;
+  border-color: color-mix(in srgb, currentColor 37%, transparent);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry-title,
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry-copy {
+  display: grid;
+  align-items: center;
+  gap: 10px 22px;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry .ws-visual-label {
+  font: 500 0.78rem/1.5 var(--nf-mono);
+  letter-spacing: 0.015em;
+  margin: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-visual-title {
+  font-size: calc(clamp(1.7rem, 2.65cqi, 2.65rem) * var(--section-scale));
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 550;
+  margin: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry .ws-visual-text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-inline-link {
+  position: static;
+  justify-self: end;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  color: inherit;
+  border: 1px solid currentColor;
+  font-size: 0;
+  border-radius: 50%;
+}
+.ws-site.ws-design-1:not(.ws-site-editable) [data-section-id="nf-spielplan"] .ws-inline-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-inline-link svg {
+  width: 20px;
+  height: 20px;
+}
+.ws-site.ws-design-1
+  [data-section-id="nf-spielplan"]
+  .ws-editorial-entry:has(.ws-inline-link:focus-visible)
+  .ws-inline-link {
+  background: var(--section-accent);
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry:hover .ws-inline-link {
+    background: var(--section-accent);
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry:hover .ws-inline-link svg {
+    transform: translate(2px, -2px);
+  }
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline {
+  max-width: 880px;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline li {
+  padding: 16px 0;
+  border-top: 1px solid currentColor;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline li::after,
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-dot {
+  display: none;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-date {
+  font: 500 0.9rem/1.8 var(--nf-mono);
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-content h3 {
+  margin: 0 0 5px;
+}
+/* The card sits below the record: on the left it would lie over lede and main action on a laptop screen. */
+.ws-site.ws-design-1 .ws-consent-wrap {
+  left: auto;
+  right: 14px;
+  bottom: 14px;
+  width: min(430px, calc(100% - 28px));
+}
+.ws-site.ws-design-1 .ws-consent {
+  padding: 17px;
+  border: 1px solid var(--ws-ink);
+  border-radius: 0;
+}
+.ws-site.ws-design-1 .ws-consent :is(.ws-button, .ws-text-button) {
+  min-height: 44px;
+  border-radius: 0;
+}
+.ws-site.ws-design-1 .ws-consent-actions {
+  margin-top: 10px;
+  gap: 3px 8px;
+}
+.ws-site.ws-design-1 .ws-consent-links {
+  margin-top: 6px;
+}
+/* The footer keeps the left edge of header and sections. */
+.ws-site.ws-design-1 .ws-footer {
+  padding-inline: max(var(--ws-page-gutter), (100% - 1300px) / 2);
+}
+.ws-site.ws-design-1 .ws-footer-top {
+  border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.ws-site.ws-design-1 .ws-footer-brand {
+  font-size: clamp(2.4rem, 6.2cqi, 6rem);
+}
+.ws-site.ws-design-1 .ws-footer-contact-link {
+  min-height: 44px;
+}
+/* The ring takes the text colour of the band it lies on. A filled button would otherwise draw it in its own
+   text colour, which is the colour of the band. */
+.ws-site.ws-design-1 :focus-visible {
+  outline: 2px solid var(--section-fg, currentColor);
+  outline-offset: 4px;
+}
+@container ws-site (min-width: 751px) {
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-hero:has(.ws-showcase-art) {
+    grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry-title {
+    grid-template-columns: minmax(9rem, 0.72fr) 1fr;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry-copy {
+    grid-template-columns: 1fr auto;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-besuch"] .ws-editorial-entry-title {
+    grid-template-columns: 4rem 1fr;
+  }
+}
+@container ws-site (max-width: 750px) {
+  .ws-site.ws-design-1 .ws-header-inner {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+  .ws-site.ws-design-1 .ws-brand-name {
+    font-size: 1.35rem;
+  }
+  .ws-site.ws-design-1 .ws-footer-top {
+    display: flex;
+    flex-flow: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ws-site.ws-design-1 :is(.ws-footer-brand, .ws-footer-contact-link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-image {
+    aspect-ratio: 1.85;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-title {
+    font-size: calc(clamp(3.65rem, 15.8cqi, 7.3rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-showcase-copy .ws-visual-label {
+    margin-bottom: 15px;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-section-intro {
+    gap: 7px 15px;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 16px 0;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry {
+    grid-template-columns: minmax(0, 1fr) 46px;
+    column-gap: 16px;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-editorial-entry-title {
+    gap: 4px;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry-title {
+    grid-area: 1 / 1;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry-copy {
+    display: contents;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-visual-text {
+    grid-area: 2 / 1;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-inline-link {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline li {
+    grid-template-columns: 4rem 1fr;
+    gap: 10px;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-content {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-site.ws-design-1 [data-section-id^="nf-"] :is(.ws-button, .ws-text-button, .ws-inline-link, svg) {
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .ws-site.ws-design-1 .ws-brand::before,
+  .ws-site.ws-design-1 .ws-visual-caption::after {
+    background: CanvasText;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-"] .ws-button {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* The signal pressing is one sleeve across both columns. A new CMS photograph falls back to the showcase layout. */
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-section-inner {
+  padding-block: clamp(20px, 2.6cqi, 40px) clamp(22px, 2cqi, 32px);
+}
+.ws-site.ws-design-1 #nf-auftakt .ws-showcase-hero:has(.nf-score) {
+  --nf-disc-size: min(39cqi, 580px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.03fr);
+  grid-template-rows: auto 1fr auto auto auto;
+  align-items: center;
+  gap: 0 clamp(20px, 4cqi, 76px);
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) :is(.ws-showcase-copy, .ws-showcase-art, .nf-score) {
+  display: contents;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-visual-label {
+  grid-area: 1 / 1;
+  align-self: start;
+  margin: 0;
+  padding-bottom: 15px;
+  letter-spacing: 0.08em;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-showcase-title {
+  grid-area: 2 / 1;
+  align-self: center;
+  z-index: 1;
+  margin: 0;
+  font-size: calc(clamp(5rem, 12.9cqi, 12.8rem) * var(--section-scale));
+  line-height: 0.88;
+  letter-spacing: -0.064em;
+  font-weight: 660;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-showcase-lead {
+  grid-area: 3 / 1;
+  align-self: end;
+  margin: 20px 0 0;
+  max-width: 39ch;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-actions {
+  grid-area: 4 / 1;
+  margin: 18px 0 25px;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) :is(.ws-showcase-image, .nf-record-pad) {
+  grid-area: 1 / 2 / 5 / 3;
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(100%, var(--nf-disc-size));
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-showcase-image {
+  overflow: visible;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-showcase-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  clip-path: circle(47.7% at 49.6% 49.3%);
+  transform-origin: 49.6% 49.3%;
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-image-edit-button {
+  top: 12%;
+  right: 12%;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-record-pad {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #15160b;
+  cursor: pointer;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-record-pad:focus-visible {
+  outline: 2px dashed var(--section-accent);
+  outline-offset: -2px;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-stamp {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: 11%;
+  font:
+    500 1.8rem/1 ui-sans-serif,
+    sans-serif;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-record-pad:is(:hover, :focus-visible) .nf-stamp {
+  transform: rotate(24deg);
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-visual-caption {
+  grid-area: 5 / 1;
+  align-self: stretch;
+  justify-content: flex-start;
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+}
+.ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-visual-caption::after {
+  display: none;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-instrument {
+  grid-area: 5 / 2;
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  border-top: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-instrument-name {
+  font: 500 0.75rem/1.4 var(--nf-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* The keys stand first in the row: the consent card sits in the right corner and covers the name of the row only. */
+.ws-site.ws-design-1 #nf-auftakt .nf-rhythms {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-key {
+  min-height: 44px;
+  padding: 6px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font: 500 0.8125rem/1.25 var(--nf-mono);
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-key::before {
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-key:is([aria-pressed="true"], [data-active="true"]) {
+  color: var(--section-accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-key:is([aria-pressed="true"], [data-active="true"])::before {
+  background: currentColor;
+}
+.ws-site.ws-design-1 #nf-auftakt .nf-key:is(:hover, :focus-visible) {
+  color: var(--section-accent);
+}
+
+/* The running order uses the dates as reading stops. The live sheet uses times in the same position. */
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-section-heading,
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-section-heading {
+  font-size: calc(clamp(3.2rem, 6cqi, 6rem) * var(--section-scale));
+  letter-spacing: -0.06em;
+}
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry {
+  padding-block: clamp(16px, 1.7cqi, 25px);
+}
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry .ws-visual-label {
+  white-space: pre-line;
+  line-height: 1.45;
+  font-size: 0.75rem;
+}
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry .ws-visual-label::first-line {
+  font: 590 clamp(1.95rem, 3.4cqi, 3.4rem)/1.1 var(--nf-display);
+  letter-spacing: -0.045em;
+}
+.ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-visual-title {
+  font-size: calc(clamp(2rem, 3.5cqi, 3.6rem) * var(--section-scale));
+  letter-spacing: -0.042em;
+}
+.ws-site.ws-design-1 #nf-buehne .ws-showcase-title {
+  font-size: calc(clamp(3.3rem, 6.5cqi, 6.8rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 #nf-buehne .ws-showcase-art {
+  border: 0;
+}
+.ws-site.ws-design-1 #nf-buehne .ws-showcase-image {
+  aspect-ratio: 1.65;
+}
+.ws-site.ws-design-1 #nf-detail-tiefer-takt .ws-showcase-copy .ws-visual-label {
+  color: inherit;
+}
+.ws-site.ws-design-1 #nf-detail-tiefer-takt .ws-showcase-title {
+  font-size: calc(clamp(4rem, 9.2cqi, 9.5rem) * var(--section-scale));
+  line-height: 0.94;
+}
+.ws-site.ws-design-1 #nf-detail-tiefer-takt .ws-showcase-art {
+  border: 0;
+}
+.ws-site.ws-design-1 #nf-detail-tiefer-takt .ws-showcase-image {
+  aspect-ratio: 1.58;
+}
+.ws-site.ws-design-1 #nf-detail-tiefer-takt .ws-visual-caption {
+  padding-inline: 0;
+  border: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  max-width: none;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline li {
+  display: grid;
+  grid-template-columns: clamp(80px, 9cqi, 130px) minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 20px;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-date {
+  padding-top: 0;
+  font: 580 clamp(2.2rem, 3.1cqi, 3.2rem)/1.07 var(--nf-display);
+  letter-spacing: -0.05em;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-content {
+  grid-column: 2;
+}
+.ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline-content h3 {
+  font-weight: 550;
+}
+@container ws-site (max-width: 750px) {
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-section-inner {
+    padding-block: 20px 18px;
+  }
+  .ws-site.ws-design-1 #nf-auftakt .ws-showcase-hero:has(.nf-score) {
+    --nf-disc-size: 100%;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    grid-template-rows: auto auto auto auto auto auto;
+    column-gap: 0;
+  }
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-visual-label {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-bottom: 18px;
+  }
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-showcase-title {
+    grid-area: 2 / 1;
+    font-size: calc(clamp(3.4rem, 15cqi, 7.1rem) * var(--section-scale));
+    padding-block: 4px;
+    line-height: 0.93;
+  }
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) :is(.ws-showcase-image, .nf-record-pad) {
+    grid-area: 2 / 2;
+  }
+  .ws-site.ws-design-1 #nf-auftakt .nf-stamp {
+    width: 30px;
+    height: 30px;
+    font-size: 1.4rem;
+  }
+  .ws-site.ws-design-1 #nf-auftakt .nf-instrument {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-top: 9px;
+  }
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-visual-caption {
+    grid-area: 4 / 1 / 5 / -1;
+    border-top-style: dashed;
+    padding: 12px 0 0;
+  }
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-showcase-lead {
+    grid-area: 5 / 1 / 6 / -1;
+    margin: 10px 0 0;
+  }
+  .ws-site.ws-design-1 #nf-auftakt:has(.nf-score) .ws-actions {
+    grid-area: 6 / 1 / 7 / -1;
+    margin: 16px 0 2px;
+  }
+  .ws-site.ws-design-1 #nf-auftakt .nf-rhythms {
+    order: 0;
+    gap: 0;
+  }
+  .ws-site.ws-design-1 #nf-auftakt .nf-key {
+    padding-inline: 6px;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry {
+    grid-template-columns: 72px minmax(0, 1fr) 46px;
+    gap: 4px 9px;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry-title {
+    display: contents;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-editorial-entry .ws-visual-label {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: start;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-visual-title {
+    grid-area: 1 / 2;
+    font-size: calc(clamp(1.6rem, 7cqi, 2.8rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-visual-text {
+    grid-area: 2 / 2;
+    font-size: 0.9375rem;
+  }
+  .ws-site.ws-design-1 [data-section-id="nf-spielplan"] .ws-inline-link {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+  .ws-site.ws-design-1 #nf-detail-tiefer-takt .ws-showcase-hero {
+    gap: 22px;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .ws-site.ws-design-1 [data-section-id^="nf-ablauf-"] .ws-timeline li {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-site.ws-design-1 #nf-auftakt .nf-stamp {
+    transition: transform 0.2s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-site.ws-design-1 #nf-auftakt .nf-stamp {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .ws-site.ws-design-1 #nf-auftakt .nf-stamp {
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  .ws-site.ws-design-1 #nf-auftakt .nf-key[aria-pressed="true"] {
+    color: Highlight;
+  }
+}

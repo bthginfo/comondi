@@ -2,11 +2,12 @@ import { createAssistantShowcaseContent } from "./assistant/showcase";
 import { createPostPlannerItem } from "./creator/tools";
 import { createScrollStoryContent } from "./creator/story";
 import { createLensContent, createOrbitContent } from "./creator/scenes";
+import { placeholderImage } from "./motif/images.mjs";
 import { createRemixContent } from "./creator/remix";
 import { createEngagementContent } from "./creator/engagement";
 import { createJourneyContent } from "./creator/journey";
 import { motionStoryStudioPoster } from "./motion-story";
-import { createStarterVisualContent } from "./starter-visuals.mjs";
+import { createStarterVisualContent, createTopicSearchContent } from "./starter-visuals.mjs";
 import { ContentItem, Section, SectionContent, SectionDesign, SectionType, SiteConfig } from "./types";
 import { comondiPageSectionTypes } from "./comondi-sections";
 
@@ -411,6 +412,22 @@ export const sectionLibrary: {
     icon: "LayoutGrid",
   },
   {
+    type: "topic-search",
+    name: "Themen-Suche",
+    description:
+      "Ab etwa acht Themen: Suchfeld mit Beispielbegriffen, Filter nach Kategorie und sofortige Treffer. Suchbegriffe und Synonyme pflegen Sie je Thema.",
+    category: "Service",
+    icon: "Search",
+  },
+  {
+    type: "face-row",
+    name: "Gesichterreihe",
+    description:
+      "Runde Porträts der Personen von der Teamseite mit einem Link dorthin. Die Personen pflegen Sie auf der Teamseite.",
+    category: "Inhalte",
+    icon: "Users",
+  },
+  {
     type: "editorial-index",
     name: "Themenverzeichnis",
     description: "Angebote und Themen als redaktionelle Liste mit Beschreibungen, kleinen Bildern und Links.",
@@ -454,7 +471,7 @@ export const sectionLibrary: {
   },
   {
     type: "restaurant-menu",
-    name: "Speisen & Getränke",
+    name: "Speisekarte",
     description: "Zentrale Karte als Liste, Vorschau oder Auswahl einfügen.",
     category: "Gastronomie",
     icon: "list",
@@ -868,11 +885,6 @@ export const defaultDesign: SectionDesign = {
   align: "left",
 };
 const point = (title: string, text = ""): ContentItem => ({ id: crypto.randomUUID(), title, text });
-const placeholderImage = {
-  src: "/media/placeholder-landscape.svg",
-  alt: "Bildplatzhalter; durch ein eigenes Motiv ersetzen",
-  position: "50% 50%" as const,
-};
 const defaults: Partial<Record<SectionType, () => SectionContent>> = {
   "showcase-hero": () => createStarterVisualContent("showcase-hero"),
   "scroll-story": () => createStarterVisualContent("scroll-story"),
@@ -882,6 +894,13 @@ const defaults: Partial<Record<SectionType, () => SectionContent>> = {
   "affiliate-links": () => ({ heading: "Empfehlungen und Partner", items: [] }),
   "project-index": () => createStarterVisualContent("project-index"),
   "editorial-index": () => createStarterVisualContent("editorial-index"),
+  "topic-search": () => createTopicSearchContent(),
+  "face-row": () => ({
+    heading: "Ihre Ansprechpersonen",
+    text: "",
+    primaryLabel: "Team kennenlernen",
+    primaryHref: "/team",
+  }),
   "newsletter-signup": () => ({
     heading: "Post von uns",
     text: "Melden Sie sich für Neuigkeiten und Termine an.",
@@ -909,7 +928,7 @@ const defaults: Partial<Record<SectionType, () => SectionContent>> = {
   "creator-hero": () => ({
     heading: "Dein eigener Auftritt.",
     text: "Mit eigenen Inhalten und eigener Gestaltung.",
-    image: { ...placeholderImage },
+    image: placeholderImage("landscape"),
     primaryLabel: "Mehr erfahren",
     primaryHref: "#inhalte",
   }),
@@ -954,7 +973,7 @@ const defaults: Partial<Record<SectionType, () => SectionContent>> = {
     primaryHref: "/kontakt",
     secondaryLabel: "Unsere Leistungen",
     secondaryHref: "/leistungen",
-    image: { ...placeholderImage },
+    image: placeholderImage("landscape"),
   }),
   statement: () => ({
     heading: "Eine klare Aussage.",
@@ -990,11 +1009,11 @@ const defaults: Partial<Record<SectionType, () => SectionContent>> = {
   split: () => ({
     heading: "Ihr Unternehmen.",
     text: "Ergänzen Sie hier eigene Informationen und ein freigegebenes Bild.",
-    image: { ...placeholderImage },
+    image: placeholderImage("landscape"),
     primaryLabel: "Mehr erfahren",
     primaryHref: "/ueber-uns",
   }),
-  gallery: () => ({ heading: "Einblicke.", images: [{ ...placeholderImage }] }),
+  gallery: () => ({ heading: "Einblicke.", images: [placeholderImage("landscape")] }),
   downloads: () => ({
     heading: "Informationen zum Mitnehmen.",
     text: "Hier verlinken Sie eigene freigegebene Dateien.",
@@ -1148,7 +1167,8 @@ export function createSection(type: SectionType): Section {
     text: "",
     items: [],
   };
-  if (visual && content.items) content.items = content.items.map(item => ({ ...item, id: crypto.randomUUID() }));
+  if ((visual || type === "topic-search") && content.items)
+    content.items = content.items.map(item => ({ ...item, id: crypto.randomUUID() }));
   const design: SectionDesign = { ...defaultDesign };
   if (type === "motion-story")
     Object.assign(design, { spacing: "compact", motionTrigger: "loop", motionEffect: "studio" });
@@ -1176,8 +1196,11 @@ export function createSection(type: SectionType): Section {
   if (type === "comondi-planet-hero" || type === "comondi-service-work") design.comondiPlanet = "jupiter";
   if (type === "scene-sequence") Object.assign(design, { theme: "dark", width: "full", spacing: "compact" });
   if (type === "workflow-demo") design.theme = "soft";
+  if (type === "topic-search") design.theme = "soft";
+  if (type === "face-row") design.spacing = "compact";
   if (
     visual ||
+    type === "topic-search" ||
     [
       "statement",
       "services",

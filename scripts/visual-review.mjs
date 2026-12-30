@@ -6,7 +6,7 @@
 //   npm run review:visual -- http://localhost:3000
 //   npm run review:visual -- http://localhost:3000 / /leistungen --design 2 --tablet
 //
-// Optionen: --pages <n> (automatisch gefundene Unterseiten, Standard 4), --design <1-5>,
+// Optionen: --pages <n> (automatisch gefundene Unterseiten, Standard 4), --design <1-8>,
 // --tablet, --out <ordner>, --no-fail. Die Prüfung liest nur; sie speichert oder sendet nichts.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -312,6 +312,25 @@ function inspect({ viewportName }) {
   result.images = result.images.slice(0, 10);
 
   const description = document.querySelector('meta[name="description"]')?.content || '';
+  // Search and AI search (1.53): skipped heading levels in the main content and the schema.org types of the JSON-LD.
+  let previousLevel = 0;
+  result.headingJumps = [];
+  for (const heading of document.querySelectorAll('main :is(h1,h2,h3,h4,h5,h6)')) {
+    const level = Number(heading.tagName[1]);
+    if (previousLevel && level > previousLevel + 1)
+      result.headingJumps.push(
+        `h${previousLevel} → h${level} „${heading.textContent.replace(/­/g, '').trim().slice(0, 50)}“`,
+      );
+    previousLevel = level;
+  }
+  result.jsonLd = [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap(script => {
+    try {
+      const data = JSON.parse(script.textContent);
+      return (data['@graph'] ?? [data]).map(node => [].concat(node['@type'] ?? '?').join('+'));
+    } catch {
+      return ['ungültig'];
+    }
+  });
   result.meta = {
     ...result.meta,
     title: document.title,
@@ -515,6 +534,13 @@ function focusRing() {
   if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 1) return null;
   const ring = rgba(cs.outlineColor);
   if (ring.a < 0.9) return null;
+  const contrast = (one, two) => {
+    const [light, dark] = [luminance(one), luminance(two)].sort((x, y) => y - x);
+    return (light + 0.05) / (dark + 0.05);
+  };
+  // A ring with a contrasting halo of its own (box-shadow around the outline) shows on every surface.
+  const halo = cs.boxShadow.match(/^(rgba?\([^)]*\)|#\w+)/)?.[0];
+  if (halo && rgba(halo).a > 0.9 && contrast(ring, rgba(halo)) >= 3) return null;
   // The ring lies outside the element, on the first opaque surface among its ancestors. A photo or gradient
   // in between cannot be judged from styles alone.
   let surface = null;
@@ -528,10 +554,9 @@ function focusRing() {
     }
   }
   surface ||= { r: 255, g: 255, b: 255 };
-  const [light, dark] = [luminance(ring), luminance(surface)].sort((a, b) => b - a);
   const text = (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 28);
   const name = el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '');
-  return { element: name, text, ratio: Math.round(((light + 0.05) / (dark + 0.05)) * 10) / 10 };
+  return { element: name, text, ratio: Math.round(contrast(ring, surface) * 10) / 10 };
 }
 
 async function focusRings(page) {
@@ -768,6 +793,10 @@ for (const entry of report.pages) {
     if (v.failedRequests.length)
       add('warning', `Fehlgeschlagene Anfragen: ${v.failedRequests.slice(0, 3).join(' · ')}`);
     if (v.findings.meta.h1.length !== 1) add('warning', `${v.findings.meta.h1.length} sichtbare H1-Überschriften`);
+    if (name === 'desktop' && v.findings.headingJumps.length)
+      add('warning', `Überschriftenebene übersprungen: ${v.findings.headingJumps.slice(0, 3).join(' · ')}`);
+    if (name === 'desktop' && (!v.findings.jsonLd.length || v.findings.jsonLd.includes('ungültig')))
+      add('error', `Strukturierte Daten fehlen oder sind ungültig (${v.findings.jsonLd.join(', ') || 'keine'})`);
     if (entry.path === '/' && !v.firstScreenAction.length)
       add('warning', 'Keine Hauptaktion im ersten Bildschirm (außerhalb der Navigation)');
     if (v.consent?.hides.length)
