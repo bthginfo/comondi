@@ -121,6 +121,24 @@ function designMotion(site: SiteConfig, editable: boolean, paused: boolean): Des
   };
 }
 
+/**
+ * The privacy page gets its notes on statistics and newsletter from the website itself, as plain text sections
+ * (published-page.tsx). They continue the legal text of the design: one more clause with its own jump mark.
+ */
+function asClause(section: Section): Section {
+  const { heading, text, ...content } = section.content;
+  return {
+    ...section,
+    type: "comondi-legal",
+    content: {
+      ...content,
+      heading: "",
+      text: "",
+      items: [{ id: `${section.id}-text`, title: heading, text: text ?? "" }],
+    },
+  };
+}
+
 /** A page in one of the designs of this folder. */
 export function DesignSite({
   design,
@@ -139,7 +157,9 @@ export function DesignSite({
   onToggleMotion: () => void;
 }) {
   const { Shell } = stageDesigns[design];
-  const sections = page.sections.filter(section => section.visible || editable);
+  const sections = page.sections
+    .filter(section => section.visible || editable)
+    .map(section => (section.type === "richtext" && !editable ? asClause(section) : section));
   const world = pageWorld(sections);
   const parent = site.navigation.find(link => link.href !== "/" && `/${page.slug}`.startsWith(`${link.href}/`));
   const designPage: DesignPage = { type: pageType(page.slug), slug: page.slug, id: page.id, world, parent, sections };

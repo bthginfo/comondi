@@ -698,8 +698,7 @@
 }
 
 /* ------------------------------------------------------------------ sections from outside the design
-   The privacy page gets its notes on statistics and newsletter from the frame of the website, in foreign markup. They
-   continue the legal text; any other foreign section at least keeps the margins of the page. */
+   A section of the general library in foreign markup keeps the margins of the page. */
 .main > section:not(.section) {
   position: relative;
   z-index: 1;
@@ -711,37 +710,4 @@
   max-width: 1240px;
   margin-inline: auto;
   padding: 0;
-}
-.main > section:not(.section)[data-section-type="comondi-legal"] > div > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
-  gap: 12px clamp(30px, 5cqi, 84px);
-  max-width: none;
-  margin: 0;
-  padding: clamp(28px, 3cqi, 44px) 0 0;
-  border-top: 3px solid var(--wine);
-}
-.main > section:not(.section)[data-section-type="comondi-legal"] h2 {
-  margin: 0;
-  color: inherit;
-  letter-spacing: 0;
-  font-family: var(--kb-display), "Arial Black", sans-serif;
-  font-weight: 860;
-  font-stretch: 84%;
-  font-size: clamp(1.5rem, 1.1rem + 1cqi, 2.1rem);
-  line-height: 1.04;
-  text-wrap: balance;
-}
-.main > section:not(.section)[data-section-type="comondi-legal"] p {
-  max-width: 40em;
-  margin: 0;
-  color: inherit;
-  font: inherit;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-@container ws-site (max-width: 760px) {
-  .main > section:not(.section)[data-section-type="comondi-legal"] > div > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

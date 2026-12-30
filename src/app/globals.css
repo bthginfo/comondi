@@ -179,6 +179,13 @@ body::-webkit-scrollbar-thumb {
   }
 }
 
+/* Dark letters on the pink of the website: white ones would be too faint. */
+.comondi-site-root > .ws-skip-link.ws-skip-link {
+  background: #ed62b9;
+  color: #0b1020;
+  font-weight: 700;
+}
+
 /* The co:mondi footer includes the native privacy-settings action. */
 .comondi-site-root .ws-native-consent-entry {
   display: none;

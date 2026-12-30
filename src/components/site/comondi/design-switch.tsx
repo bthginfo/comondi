@@ -108,12 +108,32 @@ export function DesignSwitch({ design, onChange }: { design: ComondiDesign; onCh
       document.removeEventListener("keydown", escape);
     };
   }, [open]);
+  // On a phone the bar shrinks to one round button while somebody reads, so it covers no button of the page.
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const phone = window.matchMedia("(max-width: 760px)");
+    const update = () => setSmall(phone.matches && window.scrollY > 160);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    phone.addEventListener("change", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      phone.removeEventListener("change", update);
+    };
+  }, []);
   const step = (offset: number) => {
     const at = COMONDI_DESIGNS.indexOf(design);
     onChange(COMONDI_DESIGNS[(at + offset + COMONDI_DESIGNS.length) % COMONDI_DESIGNS.length]);
   };
   return (
-    <div ref={root} className={css.switch} role="group" aria-label="Website-Entwurf wählen" lang="de">
+    <div
+      ref={root}
+      className={css.switch}
+      data-small={small && !open ? "" : undefined}
+      role="group"
+      aria-label="Website-Entwurf wählen"
+      lang="de"
+    >
       {open && (
         <div id={id} className={css.list}>
           <p>Entwürfe vergleichen</p>
@@ -152,7 +172,7 @@ export function DesignSwitch({ design, onChange }: { design: ComondiDesign; onCh
           onClick={() => setOpen(!open)}
         >
           <Colors design={design} />
-          {comondiDesigns[design].name}
+          <span>{comondiDesigns[design].name}</span>
           <ChevronUp size={15} aria-hidden="true" style={open ? { rotate: "180deg" } : undefined} />
         </button>
         <button type="button" aria-label="Nächster Entwurf" onClick={() => step(1)}>

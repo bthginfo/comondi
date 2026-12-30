@@ -126,6 +126,19 @@
     bottom: max(10px, env(safe-area-inset-bottom, 0px));
   }
 }
+.switch[data-small] .bar > button:not(.current),
+.switch[data-small] .current > :is(span:not(.colors), svg) {
+  display: none;
+}
+.switch[data-small] .bar .current {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.switch[data-small] .bar {
+  padding: 2px;
+}
 @media print {
   .switch {
     display: none;
