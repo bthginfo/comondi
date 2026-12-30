@@ -4,6 +4,8 @@ Eigenständiger Relaunch der comondi GmbH auf Grundlage von `bthginfo/website-st
 
 Die 15 redaktionellen Seiten verbinden einen dunklen Liquid-Glass-Auftritt mit einer echten Three.js-Szene, interaktiven Leistungswelten und dem sechsstufigen Road2Goat-Prozess. Eigene Unterseiten behandeln Projektmanagement, agile Transformation, hybride Zusammenarbeit und KI im Arbeitsalltag. Bestehende Beiträge und geprüfte Anbieterangaben stammen aus comondi.de.
 
+Alle Seiten gibt es in fünf Entwürfen: **Kosmos**, **Atlas**, **Gipfel**, **Miniwelten** und **Kugelbahn**. In der Abstimmung wechselt der Umschalter unten rechts oder `?entwurf=<name>`; festgelegt wird der Entwurf im CMS unter **Design**. Einzelheiten: [docs/comondi-designs.md](docs/comondi-designs.md). Das [Präsentations-Studio](docs/presentation-studio.md) baut Folien im selben Look.
+
 Der Quellstand stammt aus dem Produktionsdeployment vom 23. November 2026. Die laufende Website ist unter der Vercel-Adresse erreichbar. [co:mondi](https://comondi.vercel.app)
 
 ## Lokal
@@ -44,3 +46,5 @@ Zwei Generator-Tests werden in Kundeninstallationen ausgelassen: Sie dürfen aus
 ## Medien
 
 Planetentexturen: Solar System Scope, CC BY 4.0, https://www.solarsystemscope.com/textures/. Die lokal bereitgestellten Texturen wurden in WebP umgewandelt. Das Comondi-Logo und die redaktionellen Ausgangsinhalte stammen aus der bestehenden Unternehmenswebsite. Keine erfundenen Kundenlogos, Erfolgszahlen oder Teamfotos.
+
+Die Szenen der Entwürfe Gipfel, Miniwelten und Kugelbahn sind eigens für co:mondi in Blender gebaut (`blender/`). Ihre Schriften (Instrument Sans, Gabarito, Anybody, Hanken Grotesk) stehen unter der SIL Open Font License; die Lizenztexte liegen neben den Dateien.

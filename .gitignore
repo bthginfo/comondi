@@ -16,3 +16,6 @@ coverage/
 
 # Private design work and local review reports
 .impeccable/
+
+# Blender sources (blender/)
+__pycache__/

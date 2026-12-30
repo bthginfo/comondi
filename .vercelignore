@@ -11,3 +11,4 @@ skills
 /project/
 profiles/*
 !profiles/creator-*.json
+blender
