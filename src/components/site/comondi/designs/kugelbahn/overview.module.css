@@ -1,0 +1,743 @@
+/* Overviews and explanations: plan of all services, pairs, forms of support, route, terms, people, values, places. */
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 24px clamp(36px, 5cqi, 84px);
+  align-items: end;
+}
+.small.small {
+  font-size: 1rem;
+  font-weight: 620;
+  line-height: 1.35;
+}
+.note {
+  font-weight: 620;
+}
+.after {
+  margin-top: 44px;
+  display: grid;
+  gap: 18px;
+}
+
+/* ------------------------------------------------------------------ plan of all services */
+.mapIntro {
+  padding-top: clamp(24px, 2.6cqi, 44px);
+  padding-bottom: clamp(36px, 3.4cqi, 56px);
+}
+.mapHead,
+.routeHead,
+.portraitsHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 24px clamp(36px, 5cqi, 84px);
+  align-items: start;
+}
+.mapLead {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+.plan {
+  list-style: none;
+  padding: 0;
+}
+.plan[data-stairs] {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: repeat(calc(var(--n) + 1), auto);
+}
+.plan[data-stairs] .field {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.plan[data-stairs] .fieldPart {
+  grid-row: var(--row);
+  padding-top: 92px;
+  margin-inline: -4%;
+}
+.plan[data-stairs] .field:first-child .fieldPart {
+  padding-top: 0;
+}
+.plan[data-stairs] .fieldText {
+  grid-row: var(--from) / var(--to);
+  /* the pipe to the next station crosses above the text */
+  padding: 84px clamp(18px, 2cqi, 34px) 48px;
+}
+.plan[data-stairs] .field[data-above] .fieldText {
+  align-self: start;
+  padding: 44px clamp(18px, 2cqi, 34px) 40px;
+}
+/* a station in between: what it is about stands above its part, the subjects below */
+.plan[data-stairs] .field[data-between] .fieldText {
+  display: contents;
+}
+.plan[data-stairs] .field[data-between] .fieldText > :first-child {
+  grid-row: 1 / var(--row);
+  padding: 44px clamp(18px, 2cqi, 34px) 0;
+}
+.plan[data-stairs] .field[data-between] .fieldText > :last-child {
+  grid-row: var(--from) / var(--to);
+  padding: 84px clamp(18px, 2cqi, 34px) 48px;
+}
+.fieldText,
+.fieldText > div {
+  --below-kind: 0px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  justify-items: start;
+}
+.fieldText > div {
+  width: 100%;
+}
+.fieldText > div > * {
+  margin: 0;
+}
+.fieldText .link {
+  max-width: 100%;
+}
+.fieldList {
+  list-style: none;
+  padding: 0;
+  width: 100%;
+}
+.fieldList li {
+  padding: 8px 0;
+  border-top: 2px solid var(--line);
+  font-weight: 640;
+  line-height: 1.3;
+}
+.methods > span:first-child {
+  font-weight: 700;
+}
+/* more than four subjects: panels below each other */
+.plan:not([data-stairs]) .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 110px 0 60px;
+}
+.plan:not([data-stairs]) .field:nth-child(even) .fieldPart {
+  order: 1;
+}
+.plan:not([data-stairs]) .fieldText {
+  padding: 0 var(--edge);
+}
+
+/* ------------------------------------------------------------------ pairs */
+.pairList {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(44px, 5cqi, 80px) !important;
+  display: grid;
+  gap: clamp(44px, 5cqi, 76px);
+}
+.pairList > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 22px 26px;
+  align-items: center;
+}
+.merge {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  padding-right: 34%;
+}
+.topic {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 74px;
+  padding: 10px 24px 10px 16px;
+  border: 3px solid var(--s-ink, var(--ink));
+  border-right: 0;
+  border-radius: 38px 0 0 38px;
+  background: var(--s-panel, var(--panel));
+  color: var(--panel-ink);
+  font: 860 clamp(1.15rem, 0.8rem + 0.75cqi, 1.5rem) / 1.05 var(--kb-display);
+  font-stretch: 78%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.topic > :first-child {
+  --d: 44px;
+}
+.topic :global(img) {
+  clip-path: circle(23.4% at 25.9% 29.2%);
+}
+.merge svg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 34.2%;
+  height: 100%;
+  overflow: visible;
+}
+.tubeOut,
+.tubeIn {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.tubeOut {
+  stroke: var(--s-ink, var(--ink));
+  stroke-width: 74px;
+}
+.tubeIn {
+  stroke: var(--s-panel, var(--panel));
+  stroke-width: 68px;
+}
+/* sleeve on the common end */
+.merge::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  right: -8px;
+  top: calc(50% - 49px);
+  width: 18px;
+  height: 98px;
+  border-radius: 9px;
+  background: var(--s-ink, var(--ink));
+}
+.pairText {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-left: clamp(8px, 2cqi, 36px);
+}
+
+/* ------------------------------------------------------------------ gear and rack */
+.gearLine {
+  display: none;
+  margin-top: 28px !important;
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.gearing {
+  --gear: min(38cqi, 470px);
+  --step: calc(var(--gear) * 3.14159265 / 24);
+  margin-top: clamp(44px, 5cqi, 80px);
+  display: grid;
+  grid-template-columns: var(--gear) minmax(0, 1fr);
+}
+.gearTrack {
+  position: relative;
+}
+.gear {
+  position: sticky;
+  top: max(96px, calc(50svh - var(--gear) / 2 + 20px));
+  width: var(--gear);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.gear > * {
+  grid-area: 1 / 1;
+}
+/* the pitch circle (radius 100 of 108) touches the rack */
+.gear svg {
+  width: 108%;
+  height: 108%;
+  margin: -4%;
+  overflow: visible;
+}
+.gear path {
+  fill: var(--s-accent, var(--dot));
+}
+.gear .hole {
+  fill: var(--s-ground, var(--ground));
+}
+.gear .hub {
+  fill: var(--s-ink, var(--ink));
+}
+.gearName {
+  max-width: calc(var(--gear) * 0.44);
+  text-align: center;
+  font: 880 clamp(1.3rem, 2.5cqi, 2rem) / 1 var(--kb-display);
+  font-stretch: 80%;
+  color: var(--s-ground, var(--ground));
+}
+.rack {
+  list-style: none;
+  position: relative;
+  padding: 0 0 0 clamp(64px, 6cqi, 100px);
+}
+.rack::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--gear) * -0.03);
+  top: 0;
+  bottom: 0;
+  width: calc(var(--gear) * 0.1);
+  background: var(--s-ink, var(--ink));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26.18' preserveAspectRatio='none'%3E%3Cpath d='M40 0H13.5L13.5 1.5 0 5.8V9.2L13.5 13.5V26.18H40z'/%3E%3C/svg%3E")
+    0 calc(var(--gear) / 2 + var(--step) * 0.215) / 100% var(--step) repeat-y;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26.18' preserveAspectRatio='none'%3E%3Cpath d='M40 0H13.5L13.5 1.5 0 5.8V9.2L13.5 13.5V26.18H40z'/%3E%3C/svg%3E")
+    0 calc(var(--gear) / 2 + var(--step) * 0.215) / 100% var(--step) repeat-y;
+}
+.rack li {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  min-height: clamp(210px, 26svh, 300px);
+  padding: 26px 0;
+}
+.rack li + li {
+  border-top: 3px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ route */
+.route {
+  overflow-x: clip;
+}
+.routeHead {
+  max-width: calc(1240px + 2 * var(--edge));
+  margin-inline: auto;
+  padding: clamp(28px, 3cqi, 52px) var(--edge) 0;
+}
+.start {
+  margin: clamp(20px, 2.4cqi, 40px) 0 0 max(12cqi, calc(50cqi - 540px)) !important;
+  width: fit-content;
+  padding: 12px 22px;
+  border-radius: 26px;
+  background: var(--s-ink, var(--ink));
+  color: var(--ground);
+  font-weight: 700;
+}
+.stages {
+  list-style: none;
+  padding: 0;
+}
+.stages li {
+  position: relative;
+}
+.stages li + li {
+  padding-top: 20px;
+}
+.ramp {
+  width: min(100%, 1360px) !important;
+  margin-inline: auto;
+}
+.start + .stages li:first-child .ramp {
+  margin-top: -56px;
+}
+.stageText {
+  max-width: 1120px;
+  margin: -14px auto 0;
+  padding: 0 calc(var(--edge) + 34px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px clamp(30px, 4cqi, 64px);
+  align-items: start;
+}
+.stageLine {
+  margin-top: 12px !important;
+  font-size: clamp(1.15rem, 1rem + 0.45cqi, 1.45rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.chips {
+  list-style: none;
+  padding: 0;
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips li,
+.stages .chips li {
+  padding: 7px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tint, var(--s-ink, var(--ink))) var(--tint-part, 13%), transparent);
+  font-weight: 640;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+/* clear of the pipe that leaves the last stage on the left or on the right */
+.goal {
+  margin: clamp(56px, 6cqi, 96px) 0 0;
+  padding: 0 max(calc(var(--edge) + 60px), calc(50cqi - 526px + var(--edge))) clamp(96px, 9cqi, 148px);
+}
+
+/* ------------------------------------------------------------------ terms */
+.termGroups {
+  margin-top: clamp(44px, 5cqi, 80px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 48px clamp(36px, 5cqi, 84px);
+}
+.termHead {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  /* the shadow of the marble ends above the first line */
+  padding-bottom: 72px;
+}
+.termHead > :first-child {
+  --d: 104px;
+}
+.termHead .title,
+.termHead > :last-child {
+  font-size: clamp(1.8rem, 3.4cqi, 3rem) !important;
+}
+.termGroups ul {
+  list-style: none;
+  padding: 0;
+}
+.termGroups li {
+  padding: 18px 0 20px;
+  border-top: 3px solid var(--s-ink, var(--ink));
+}
+.termTitle.termTitle {
+  font: 740 1.1875rem/1.3 var(--font-body);
+  letter-spacing: 0;
+  margin-bottom: 4px;
+}
+.pace {
+  margin-top: clamp(48px, 6cqi, 96px);
+  display: grid;
+  gap: 16px;
+}
+
+/* ------------------------------------------------------------------ people */
+.portraits {
+  padding-top: clamp(24px, 2.6cqi, 44px);
+}
+.pair {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(48px, 5cqi, 84px) !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 64px clamp(120px, 13cqi, 200px);
+}
+.pair li {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.pair li:nth-child(even) {
+  margin-top: clamp(40px, 10cqi, 150px);
+}
+.pair li > * {
+  margin: 0;
+}
+.midTop,
+.midEnd {
+  left: 47%;
+}
+.midTop {
+  top: 30px;
+}
+.midEnd {
+  bottom: -40px;
+}
+.portrait {
+  width: 100%;
+  max-width: 350px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--s-panel, var(--panel));
+  color: var(--panel-ink);
+  font: 880 5rem/1 var(--kb-display);
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pair li > .portrait {
+  margin-bottom: 10px;
+}
+.reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+
+/* ------------------------------------------------------------------ values */
+.words {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(48px, 6cqi, 96px) !important;
+  display: grid;
+  gap: clamp(40px, 4.6cqi, 72px);
+}
+.wordText {
+  width: min(100%, 560px);
+  margin-top: 18px;
+  display: grid;
+  gap: 6px;
+}
+.words li:nth-child(3n + 2) .wordText {
+  margin-left: 26cqi;
+}
+.words li:nth-child(3n) .wordText {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ marbles with names */
+.names {
+  list-style: none;
+  margin-top: clamp(44px, 5cqi, 80px) !important;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  gap: 34px 10px;
+  padding: 0;
+}
+.names li {
+  text-align: center;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.nameBall {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-bottom: 22px;
+}
+/* the tray they lie in */
+.nameBall::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  bottom: 6px;
+  height: 18px;
+  background: var(--s-accent, var(--dot));
+  z-index: 1;
+}
+.names li:first-child .nameBall::after {
+  border-radius: 9px 0 0 9px;
+}
+.names li:last-child .nameBall::after {
+  border-radius: 0 9px 9px 0;
+}
+.nameBall > :first-child {
+  --d: min(100%, 196px);
+  width: min(100%, 196px);
+  height: auto;
+  aspect-ratio: 1;
+  z-index: 2;
+  transition: rotate 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.nameBall :global(img) {
+  clip-path: circle(23.4% at 25.9% 29.2%);
+}
+.nameText.nameText {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 22px;
+  margin: auto;
+  width: min(74%, 146px);
+  height: fit-content;
+  color: var(--wine);
+  font: 880 1.3rem/1.02 var(--kb-display);
+  font-stretch: 62%;
+  letter-spacing: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.names p {
+  padding-inline: 8px;
+}
+
+/* ------------------------------------------------------------------ places */
+.join {
+  margin-top: clamp(44px, 5cqi, 80px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 30px 10px calc(40% - 60px);
+  border: 3px solid var(--s-ink, var(--ink));
+  border-radius: 40px;
+  background: linear-gradient(#0000 14%, #ffffff99 14% 22%, #0000 22%);
+}
+.join > span {
+  --d: 48px;
+}
+.join :global(img) {
+  clip-path: circle(23.4% at 25.9% 29.2%);
+}
+.join > p {
+  margin-left: 14px;
+}
+.placeList {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 40px clamp(36px, 5cqi, 84px);
+}
+.placeList li {
+  position: relative;
+  padding-top: 88px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+}
+/* short pipe down to each place */
+.placeList li::before {
+  content: "";
+  position: absolute;
+  left: 44px;
+  top: -3px;
+  width: 62px;
+  height: 74px;
+  border: 3px solid var(--s-ink, var(--ink));
+  border-block: 0;
+}
+.address {
+  white-space: pre-line;
+}
+
+@container ws-site (max-width: 1080px) {
+  .stageText {
+    padding-left: calc(var(--edge) + 60px);
+  }
+  .side,
+  .mapHead,
+  .routeHead,
+  .portraitsHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container ws-site (max-width: 899px) {
+  .goal {
+    margin-top: 44px;
+    padding: 0 var(--edge) 64px;
+  }
+  .plan[data-stairs] {
+    display: block;
+  }
+  .plan[data-stairs] .field,
+  .plan:not([data-stairs]) .field {
+    display: block;
+    padding: 34px 0 48px;
+  }
+  .plan[data-stairs] .fieldPart,
+  .plan .fieldPart {
+    padding-top: 0;
+    margin: 0 auto;
+    width: min(100%, 560px);
+  }
+  .plan[data-stairs] .field[data-between] .fieldText {
+    display: grid;
+  }
+  .plan[data-stairs] .field[data-between] .fieldText > :nth-child(n) {
+    padding: 0;
+  }
+  .plan[data-stairs] .fieldText,
+  .plan[data-stairs] .field[data-between] .fieldText,
+  .plan[data-stairs] .field[data-above] .fieldText,
+  .plan:not([data-stairs]) .fieldText {
+    padding: 20px var(--edge) 0;
+  }
+  .pairList > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pairText {
+    padding-left: 0;
+  }
+  .stageText {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--edge);
+    margin-top: 12px;
+  }
+  .stages li + li {
+    padding-top: 36px;
+  }
+  .midTop,
+  .midEnd {
+    display: none;
+  }
+  .pair {
+    gap: 48px 40px;
+  }
+  .start + .stages li:first-child .ramp {
+    margin-top: 4px;
+  }
+}
+@container ws-site (max-width: 760px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pair li:nth-child(even) {
+    margin-top: 0;
+  }
+  .portrait {
+    max-width: 280px;
+  }
+  .merge {
+    padding-right: 21%;
+    gap: 14px;
+  }
+  .merge svg {
+    width: 21.4%;
+  }
+  .merge::after {
+    right: -4px;
+    top: calc(50% - 41px);
+    width: 14px;
+    height: 82px;
+  }
+  .topic {
+    min-height: 62px;
+  }
+  .topic > :first-child {
+    --d: 34px;
+  }
+  .tubeOut {
+    stroke-width: 62px;
+  }
+  .tubeIn {
+    stroke-width: 56px;
+  }
+  /* the gear peeks in from the left and still rolls down the rack */
+  .gearing {
+    --gear: 250px;
+    grid-template-columns: 74px minmax(0, 1fr);
+    margin-left: calc(var(--edge) * -1);
+  }
+  .gear {
+    margin-left: -176px;
+  }
+  .gearName {
+    display: none;
+  }
+  .gearLine {
+    display: block;
+  }
+  .rack {
+    padding-left: 44px;
+  }
+  .words li:nth-child(n) .wordText {
+    margin-left: 0;
+  }
+  .names {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .names li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: 50%;
+    justify-self: center;
+  }
+  .join {
+    padding-left: 20px;
+  }
+  .termHead {
+    padding-bottom: 50px;
+  }
+  .termHead > :first-child {
+    --d: 72px;
+  }
+}

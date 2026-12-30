@@ -1,0 +1,403 @@
+/* ------------------------------------------------------------------ opening */
+.hero {
+  --scene: min(100cqi, calc((100svh - 118px) * 1.847));
+  display: grid;
+  min-height: max(560px, calc(var(--scene) / 1.847));
+  overflow-x: clip;
+}
+.heroScene {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  width: max(var(--scene), 1034px);
+}
+.heroText {
+  grid-area: 1 / 1;
+  align-self: start;
+  width: min(57cqi, 900px);
+  padding: clamp(18px, 2.4cqi, 44px) 0 0 var(--edge);
+}
+.heroText .actions,
+.heroText > :global(*) + :global(*) {
+  margin-top: 0;
+}
+.heroText > p:not(:first-child) {
+  max-width: 31em;
+  margin: clamp(14px, 1.5cqi, 24px) 0 clamp(16px, 1.7cqi, 28px);
+}
+.heroFoot {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
+  margin-left: calc(100cqi - var(--scene) * 0.87);
+  padding-bottom: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  max-width: 42cqi;
+}
+.place {
+  font-weight: 640;
+}
+.heroHint {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  padding: 0 var(--edge) 20px 0;
+  display: grid;
+  text-align: right;
+  font-size: 1rem;
+}
+.heroPicture {
+  position: relative;
+  z-index: 2;
+  width: 46cqi;
+  aspect-ratio: 5 / 4;
+  margin: 30px var(--edge) 40px auto;
+  overflow: hidden;
+  border-radius: 28px;
+}
+.heroPicture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* lanes in which the pipe runs beside the text */
+.laneTop,
+.laneEnd {
+  left: 5.42cqi;
+}
+.laneTop {
+  top: 0;
+}
+.laneEnd {
+  bottom: 0;
+}
+.laneRight,
+.laneRightEnd {
+  right: calc(var(--edge) * 0.5 + 6px);
+}
+.laneRight {
+  top: 44px;
+}
+.laneRightEnd {
+  bottom: 44px;
+}
+
+/* ------------------------------------------------------------------ experience */
+.proof {
+  padding: clamp(40px, 4.2cqi, 68px) var(--edge) clamp(44px, 4.6cqi, 76px) calc(5.42cqi + 100px);
+}
+.proofHeading.proofHeading {
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  font-size: 1.125rem;
+  font-weight: 640;
+  line-height: 1.3;
+  margin-bottom: 20px;
+}
+.word {
+  display: inline-block;
+}
+.proofInner li:nth-child(odd) .word {
+  color: var(--s-accent, var(--pink));
+}
+
+/* ------------------------------------------------------------------ stations */
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 28px clamp(36px, 5cqi, 84px);
+  align-items: end;
+}
+.worldsIntro {
+  padding-left: calc(5.42cqi + 100px);
+  padding-bottom: clamp(48px, 5cqi, 84px);
+}
+.station {
+  display: grid;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  align-items: center;
+  padding: clamp(104px, 10.5cqi, 168px) 0 clamp(60px, 6cqi, 96px);
+}
+.station:nth-of-type(1) {
+  padding-top: 0;
+}
+.station[data-side="right"] {
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+}
+.station[data-side="right"] .stationPart {
+  grid-column: 2;
+  grid-row: 1;
+}
+.stationText {
+  --below-kind: 0px;
+  display: grid;
+  gap: 18px;
+  align-content: center;
+  padding: 0 var(--edge) 0 clamp(10px, 1.5cqi, 28px);
+  max-width: 660px;
+}
+.station[data-side="right"] .stationText {
+  padding: 0 clamp(10px, 1.5cqi, 28px) 0 var(--edge);
+  justify-self: end;
+  width: 100%;
+}
+.stationText > * {
+  margin: 0;
+}
+.stationText {
+  justify-items: start;
+}
+.stationText > ul,
+.stationText > div {
+  width: 100%;
+}
+.stationLine {
+  font-size: clamp(1.25rem, 1.05rem + 0.5cqi, 1.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+/* part services as marbles in their lanes */
+.lanes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.lanes li {
+  position: relative;
+  padding: 10px 18px 10px 46px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--tint, var(--s-ink, var(--ink))) var(--tint-part, 9%), transparent);
+  font-weight: 620;
+  line-height: 1.3;
+}
+.lanes li::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0 7%, #0000 26%), var(--s-accent, var(--dot));
+}
+.stationPhoto {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 3 / 2;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.stationPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.worldsEnd {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 20px;
+  border-top: 2px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ statements */
+.statements .side,
+.team .side {
+  padding-right: 40px;
+}
+.lines {
+  list-style: none;
+  padding: 0;
+  margin-top: clamp(44px, 5cqi, 84px) !important;
+  padding-right: 40px;
+}
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 16px clamp(36px, 5cqi, 84px);
+  align-items: center;
+  padding: clamp(24px, 2.8cqi, 44px) 0;
+  border-top: 3px solid var(--s-ink, var(--ink));
+}
+.lines li:last-child {
+  border-bottom: 3px solid var(--s-ink, var(--ink));
+}
+.after {
+  margin-top: 40px;
+  display: grid;
+  gap: 20px;
+}
+
+/* ------------------------------------------------------------------ people */
+.people {
+  list-style: none;
+  padding: 0 40px 0 0;
+  margin-top: clamp(44px, 5cqi, 80px) !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px clamp(32px, 4cqi, 64px);
+}
+.people li {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.people li:nth-child(even) {
+  margin-top: clamp(0px, 7cqi, 110px);
+}
+.portrait {
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 380px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--s-panel, var(--panel));
+  display: grid;
+  place-items: center;
+  font: 880 4.5rem/1 var(--kb-display);
+  color: var(--panel-ink);
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.people li > div:last-child {
+  display: grid;
+  gap: 8px;
+}
+.role {
+  font-weight: 640;
+}
+.reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+
+/* ------------------------------------------------------------------ goal */
+.goal {
+  overflow-x: clip;
+}
+/* above the colon of the wordmark; the pipe crosses the wall above the text */
+.goalMouth {
+  left: 31.58cqi;
+  top: 176px;
+}
+.goalText {
+  width: min(56cqi, 860px);
+  margin-left: 40cqi;
+  padding: 190px var(--edge) 0 0;
+  display: grid;
+  gap: 22px;
+}
+.goalText > * {
+  margin: 0;
+}
+.goalPart {
+  margin-top: clamp(-90px, -5cqi, -20px);
+}
+
+@container ws-site (max-width: 1080px) {
+  .side,
+  .lines li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    gap: 22px;
+  }
+}
+@container ws-site (max-width: 899px) {
+  .station,
+  .station[data-side="right"] {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 44px 0 56px;
+  }
+  .station[data-side="right"] .stationPart {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .stationPart {
+    width: min(100%, 620px);
+    margin-inline: auto;
+  }
+  .stationText,
+  .station[data-side="right"] .stationText {
+    padding: 22px var(--edge) 0;
+    max-width: 700px;
+    justify-self: center;
+    width: 100%;
+  }
+  .laneTop,
+  .laneEnd,
+  .laneRight,
+  .laneRightEnd,
+  .goalMouth {
+    display: none;
+  }
+  .proof {
+    padding-left: var(--edge);
+  }
+  .worldsIntro {
+    padding-left: var(--edge);
+    padding-bottom: 24px;
+  }
+  .statements .side,
+  .team .side,
+  .lines,
+  .people {
+    padding-right: 0;
+  }
+  .goalText {
+    margin-left: 0;
+    width: auto;
+    padding: 64px var(--edge) 0;
+  }
+  .goalPart {
+    margin-top: 36px;
+  }
+}
+@container ws-site (max-width: 760px) {
+  .hero {
+    display: block;
+    min-height: 0;
+  }
+  .heroScene:not([data-own]) {
+    width: 166cqi;
+    margin-left: -66cqi;
+    margin-top: -14px;
+  }
+  .heroText {
+    --below-kind: 10px;
+    width: auto;
+    padding: 0 var(--edge);
+    margin-top: -22px;
+  }
+  .heroText > p:not(:first-child) {
+    margin: 12px 0 16px;
+  }
+  .heroFoot {
+    margin: 0;
+    max-width: none;
+    padding: 18px var(--edge) 30px;
+  }
+  .heroHint {
+    padding: 0 var(--edge) 20px;
+    text-align: left;
+  }
+  .heroPicture {
+    width: auto;
+    margin: 16px var(--edge) 28px;
+  }
+  .people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .people li:nth-child(even) {
+    margin-top: 0;
+  }
+}

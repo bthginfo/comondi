@@ -1,0 +1,747 @@
+/* Kugelbahn: colours, page frame and everything all sections share. Flat walls in pink, tomato, wine and rosé; type in
+   Anybody (its width is the design tool) and Hanken Grotesk. */
+.site {
+  --pink: #ed62b9;
+  --tomato: #ff4a26;
+  --wine: #3a0726;
+  --rose: #ffe3f2;
+  --white: #fff8fc;
+  --font-body: var(--kb-body), "Helvetica Neue", Arial, sans-serif;
+  --ws-ink: var(--wine);
+  --ws-paper: var(--rose);
+  --ws-accent: var(--tomato);
+  /* lane beside the text in which the pipe runs, and the outer margin */
+  --lane: 0px;
+  --edge: 72px;
+  --kb-u: 44px;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: var(--rose);
+  color: var(--wine);
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.52;
+  font-weight: 430;
+  -webkit-font-smoothing: antialiased;
+}
+:where(.site) :is(p, ul, ol, h2, h3, h4, figure, blockquote, address) {
+  margin: 0;
+}
+.site :where(address) {
+  font-style: normal;
+}
+.site :where(a) {
+  color: inherit;
+}
+.site :focus-visible {
+  outline: 3px solid var(--ink, var(--wine));
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* what shows when the page is pulled beyond its ends */
+:global(html):has(:global(.comondi-site-root) > .site) {
+  background: #ffe3f2;
+}
+/* the skip link stands before the page frame and keeps the colours of the design */
+:global(.ws-site):has(> .site) > :global(.ws-skip-link.ws-skip-link) {
+  background: #3a0726;
+  color: #ffe3f2;
+  outline-color: #ffe3f2;
+}
+
+/* ------------------------------------------------------------------ grounds */
+.pink {
+  --ground: var(--pink);
+  --tint: initial;
+  --tint-part: initial;
+  --ink: var(--wine);
+  --button: var(--wine);
+  --button-ink: var(--rose);
+  --dot: var(--tomato);
+  --panel: var(--rose);
+  --panel-ink: var(--wine);
+  --line: #3a072652;
+}
+.tomato {
+  --ground: var(--tomato);
+  --ink: var(--wine);
+  /* wine on tomato needs a lighter chip, not a darker one */
+  --tint: var(--rose);
+  --tint-part: 20%;
+  --button: var(--wine);
+  --button-ink: var(--rose);
+  --dot: var(--pink);
+  --panel: var(--rose);
+  --panel-ink: var(--wine);
+  --line: #3a072652;
+}
+.rose {
+  --ground: var(--rose);
+  --tint: initial;
+  --tint-part: initial;
+  --ink: var(--wine);
+  --button: var(--tomato);
+  --button-ink: var(--wine);
+  --dot: var(--wine);
+  --panel: var(--white);
+  --panel-ink: var(--wine);
+  --line: #3a07263d;
+}
+.wine {
+  --ground: var(--wine);
+  --tint: initial;
+  --tint-part: initial;
+  --ink: var(--rose);
+  --button: var(--pink);
+  --button-ink: var(--wine);
+  --dot: var(--tomato);
+  --panel: #520f38;
+  --panel-ink: var(--rose);
+  --line: #ffe3f24d;
+}
+.section,
+.panel {
+  position: relative;
+  background-color: var(--ground);
+  color: var(--s-ink, var(--ink));
+}
+.section {
+  background-color: var(--s-ground, var(--ground));
+  scroll-margin-top: 76px;
+}
+.pad {
+  --pad: clamp(72px, 8.4cqi, 132px);
+  padding: var(--pad) var(--edge);
+}
+.section[data-cm-spacing="compact"] {
+  --pad: clamp(48px, 5.4cqi, 84px);
+}
+.section[data-cm-spacing="airy"] {
+  --pad: clamp(96px, 11cqi, 176px);
+}
+/* Text and controls lie above the marbles. */
+.text {
+  position: relative;
+  z-index: 5;
+}
+.hold {
+  position: relative;
+  max-width: 1240px;
+  margin-inline: auto;
+}
+.section[data-cm-width="normal"] .hold {
+  max-width: 1080px;
+}
+.section[data-cm-align="center"] .intro {
+  text-align: center;
+  margin-inline: auto;
+}
+.section[data-cm-align="center"] .intro .actions,
+.section[data-cm-align="center"] .intro .kind {
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------ type */
+.kind.kind {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--below-kind, 18px);
+  font-weight: 640;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+/* the colon of the name: two marbles */
+.kind::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 24px;
+  background:
+    radial-gradient(circle at 50% 4.5px, var(--s-accent, var(--dot)) 4.4px, #0000 5px),
+    radial-gradient(circle at 50% calc(100% - 4.5px), var(--s-accent, var(--dot)) 4.4px, #0000 5px);
+}
+.lead {
+  font-size: clamp(1.125rem, 0.98rem + 0.42cqi, 1.375rem);
+  line-height: 1.46;
+  max-width: 35em;
+  text-wrap: pretty;
+}
+.small {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.title.title {
+  letter-spacing: 0;
+  font-family: var(--kb-display), "Arial Black", sans-serif;
+  font-weight: 860;
+  font-stretch: 84%;
+  font-size: calc(clamp(1.5rem, 1.1rem + 1cqi, 2.1rem) * var(--s-scale, 1));
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ lane beside the text, single marbles, stills */
+.lane.laneRight {
+  right: calc(var(--edge) * 0.5 + 6px);
+}
+.lane.laneLeft {
+  left: calc(var(--edge) * 0.5 + 6px);
+}
+.lane.laneTop {
+  top: 44px;
+}
+.lane.laneEnd {
+  bottom: 44px;
+}
+.clearRight {
+  padding-right: 44px;
+}
+.clearLeft {
+  padding-left: 74px;
+}
+.pearl {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--d, 28px);
+  height: var(--d, 28px);
+}
+.pearl img {
+  position: absolute;
+  left: -6%;
+  top: -6%;
+  width: 216%;
+  max-width: none;
+  height: auto;
+}
+.still {
+  display: block;
+  overflow: hidden;
+  border-radius: 28px;
+}
+.still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ------------------------------------------------------------------ controls: a button is a pipe with a marble in it */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 30px;
+}
+.button.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 10px 28px 10px 54px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--s-button, var(--button));
+  color: var(--s-button-ink, var(--button-ink)) !important;
+  font: 680 1.0625rem/1.2 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button > * {
+  transition: translate 0.42s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.button::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff 0 7%, #0000 26%), var(--s-accent, var(--dot));
+  transition: left 0.42s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+[data-cm-feedback="on"] .button:hover::before,
+[data-cm-feedback="on"] .button:focus-visible::before {
+  left: calc(100% - 40px);
+}
+[data-cm-feedback="on"] .button:hover > *,
+[data-cm-feedback="on"] .button:focus-visible > * {
+  translate: -26px 0;
+}
+[data-cm-feedback="on"] .button:active {
+  scale: 0.98;
+}
+.link.link {
+  font-size: 1.0625rem;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 0 14px;
+  font-weight: 660;
+  line-height: 1.25;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  height: 2px;
+  background: currentColor;
+}
+.link::before {
+  content: "";
+  position: absolute;
+  bottom: 2.5px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: left 0.5s cubic-bezier(0.4, 0, 0.3, 1);
+}
+[data-cm-feedback="on"] .link:hover::before,
+[data-cm-feedback="on"] .link:focus-visible::before {
+  left: calc(100% - 11px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .button::before,
+  .button > *,
+  .link::before {
+    transition: none;
+  }
+}
+
+/* an entry that leads to its article as a whole: the name of the entry inside the link covers it */
+[data-link] .whole.whole {
+  position: static;
+  padding-bottom: 6px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+[data-link] .whole::before,
+[data-link] .whole::after {
+  display: none;
+}
+[data-link] .whole > span:last-child {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  font-size: 0;
+}
+[data-link] .whole > span:last-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* ------------------------------------------------------------------ header */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--ground);
+  color: var(--ink);
+  --logo-word: var(--ink);
+  --logo-colon: var(--tomato);
+  --logo-from: var(--wine);
+  --logo-to: var(--tomato);
+}
+.header.tomato {
+  --logo-colon: var(--rose);
+  --logo-to: var(--rose);
+}
+.header.wine {
+  --logo-from: var(--pink);
+  --logo-to: var(--tomato);
+}
+.header.rose {
+  --logo-from: #e10686;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 76px;
+  padding: 0 var(--edge);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.logo {
+  width: auto;
+  height: 46px;
+  display: block;
+}
+.nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.1cqi, 34px);
+}
+.nav > span > * {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 620;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+.nav > span > *::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 4.5px);
+  bottom: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  scale: 0;
+  transition: scale 0.2s;
+}
+.nav > span[data-here] > *::after {
+  scale: 1;
+}
+[data-cm-feedback="on"] .nav > span > *:hover::after {
+  scale: 1;
+}
+.navButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 22px;
+  border-radius: 24px;
+  background: var(--button);
+  color: var(--button-ink) !important;
+  font-weight: 680;
+  text-decoration: none;
+}
+.menuButton {
+  display: none;
+  margin-left: auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 4px 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 680 1.0625rem/1 var(--font-body);
+  cursor: pointer;
+}
+.menuButton i {
+  width: 11px;
+  height: 27px;
+  background:
+    radial-gradient(circle at 50% 5.5px, currentColor 5.2px, #0000 5.8px),
+    radial-gradient(circle at 50% calc(100% - 5.5px), currentColor 5.2px, #0000 5.8px);
+  transition: rotate 0.3s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.menuButton[aria-expanded="true"] i {
+  rotate: 90deg;
+}
+.menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0 20px 28px;
+  border: 0;
+  background: var(--wine);
+  color: var(--rose);
+  overflow: auto;
+}
+.menu[open] {
+  display: flex;
+  flex-direction: column;
+}
+.site[data-cm-editable] .menu {
+  position: absolute;
+  height: auto;
+  min-height: 560px;
+}
+.menuTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  --logo-word: var(--rose);
+  --logo-colon: var(--tomato);
+  --logo-from: var(--pink);
+  --logo-to: var(--tomato);
+}
+.close {
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 680 1.0625rem/1 var(--font-body);
+  cursor: pointer;
+}
+.menuList {
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 28px;
+}
+.menuList li > * {
+  display: block;
+  padding: 9px 0;
+  font-family: var(--kb-display), "Arial Black", sans-serif;
+  font-weight: 880;
+  font-size: clamp(2rem, 11.5vw, 3.4rem);
+  line-height: 1;
+  text-decoration: none;
+}
+.menuList li:nth-child(4n + 1) {
+  font-stretch: 112%;
+}
+.menuList li:nth-child(4n + 2) {
+  font-stretch: 78%;
+}
+.menuList li:nth-child(4n + 3) {
+  font-stretch: 124%;
+}
+.menuList li:nth-child(4n) {
+  font-stretch: 92%;
+}
+.menuList li[data-here] {
+  color: var(--pink);
+}
+.menuFoot {
+  margin-top: auto;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.back {
+  background: var(--ground);
+  color: var(--ink);
+  padding: 6px var(--edge) 0;
+}
+.back > a {
+  z-index: 6;
+}
+
+/* ------------------------------------------------------------------ footer */
+.footer {
+  position: relative;
+  background: var(--wine);
+  color: var(--rose);
+  padding: clamp(56px, 6cqi, 88px) var(--edge) 34px;
+  --ink: var(--rose);
+  --logo-word: var(--rose);
+  --logo-colon: var(--tomato);
+  --logo-from: var(--pink);
+  --logo-to: var(--tomato);
+}
+.footTop {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 40px 48px;
+}
+.footTop .logo {
+  height: 62px;
+}
+.footTop.footTop p {
+  margin-top: 18px;
+  max-width: 24em;
+}
+.footLinks {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+.footLinks a,
+.footBottom a,
+.footBottom button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.footLinks a {
+  font-weight: 620;
+}
+.footLinks a:hover,
+.footBottom a:hover,
+.footBottom button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+.footContact {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  justify-items: start;
+}
+.footBottom {
+  margin-top: 46px;
+  padding-top: 14px;
+  border-top: 2px solid #ffe3f240;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 30px;
+  font-size: 1rem;
+}
+.footBottom > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+.footBottom > :last-child {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ narrower */
+@container ws-site (max-width: 1180px) {
+  .site {
+    --edge: 48px;
+    --kb-u: 38px;
+  }
+}
+@container ws-site (max-width: 899px) {
+  .lane {
+    display: none;
+  }
+  .clearRight,
+  .clearLeft {
+    padding-inline: 0;
+  }
+}
+@container ws-site (max-width: 960px) {
+  .nav {
+    display: none;
+  }
+  .menuButton {
+    display: inline-flex;
+  }
+  .bar {
+    height: 64px;
+  }
+  .logo {
+    height: 40px;
+  }
+  .section {
+    scroll-margin-top: 64px;
+  }
+}
+@container ws-site (max-width: 760px) {
+  .site {
+    --edge: 20px;
+    --kb-u: 25px;
+    font-size: 1.0625rem;
+  }
+  .footTop {
+    grid-template-columns: 1fr;
+  }
+  .footBottom > :last-child {
+    margin-left: 0;
+  }
+  .button.button {
+    min-height: 54px;
+  }
+}
+.main {
+  outline: none;
+}
+.menuMotion button {
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+/* ------------------------------------------------------------------ sections from outside the design
+   The privacy page gets its notes on statistics and newsletter from the frame of the website, in foreign markup. They
+   continue the legal text; any other foreign section at least keeps the margins of the page. */
+.main > section:not(.section) {
+  position: relative;
+  z-index: 1;
+  padding: 0 var(--edge) clamp(72px, 8.4cqi, 132px);
+  background: var(--rose);
+  color: var(--wine);
+}
+.main > section:not(.section) > div {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: 0;
+}
+.main > section:not(.section)[data-section-type="comondi-legal"] > div > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: 12px clamp(30px, 5cqi, 84px);
+  max-width: none;
+  margin: 0;
+  padding: clamp(28px, 3cqi, 44px) 0 0;
+  border-top: 3px solid var(--wine);
+}
+.main > section:not(.section)[data-section-type="comondi-legal"] h2 {
+  margin: 0;
+  color: inherit;
+  letter-spacing: 0;
+  font-family: var(--kb-display), "Arial Black", sans-serif;
+  font-weight: 860;
+  font-stretch: 84%;
+  font-size: clamp(1.5rem, 1.1rem + 1cqi, 2.1rem);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.main > section:not(.section)[data-section-type="comondi-legal"] p {
+  max-width: 40em;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@container ws-site (max-width: 760px) {
+  .main > section:not(.section)[data-section-type="comondi-legal"] > div > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
