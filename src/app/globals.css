@@ -272,6 +272,35 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
   outline: 2px solid #cbdafe;
   outline-offset: 3px;
 }
+/* On a wide screen the question lies flat along the lower edge: a tall card stood on the main button of a page. */
+@media (min-width: 1000px) {
+  .comondi-site-root .ws-consent-wrap {
+    width: min(1120px, calc(100vw - 270px));
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+    padding: 14px 20px 10px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent > :is(.ws-consent-heading, p) {
+    grid-column: 1;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent > p {
+    margin-top: 4px;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-actions {
+    grid-area: 1 / 2 / span 2;
+    flex-wrap: nowrap;
+    align-self: start;
+    margin-top: 0;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-links {
+    grid-area: 2 / 2;
+    align-self: end;
+  }
+}
 /* The starter's phone card is a grid of twelve columns with its heading for screen readers only (site.css, container up
    to 600 px). The co:mondi card keeps its own layout: heading, both answers in one row, settings and legal links below.
    These rules put back the values the starter changes; the block for 540 px below still decides the phone layout. */
