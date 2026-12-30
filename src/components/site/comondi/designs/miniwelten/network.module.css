@@ -1,0 +1,811 @@
+:global(.miniwelten) {
+  /* ---------------------------------------------------------------- the whole network */
+  .map {
+    --mw-pad: clamp(34px, 4cqi, 64px);
+    padding-bottom: 0;
+    overflow-x: clip;
+  }
+  .mapHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    align-items: end;
+    gap: 24px clamp(30px, 6cqi, 90px);
+  }
+  .mapHead :is(h1, h2) {
+    font-size: calc(clamp(2.6rem, 5.4cqi, 5.8rem) * var(--s-scale, 1));
+  }
+  .network {
+    --planet: clamp(150px, 23cqi, 380px);
+    position: relative;
+    isolation: isolate;
+    margin-top: clamp(0px, 1cqi, 16px);
+  }
+  .network > ul {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  }
+  @container ws-site (min-width: 1001px) {
+    .network[data-many] {
+      --planet: clamp(150px, 17cqi, 260px);
+    }
+    .region[data-below] {
+      margin-top: calc(var(--planet) * -0.4);
+    }
+    .network[data-many] .region:not([data-below]) .regionCopy {
+      padding-bottom: calc(var(--planet) * 0.6);
+    }
+  }
+  /* The main line runs through all four worlds. */
+  .trunk {
+    position: absolute;
+    z-index: 0;
+    top: calc(var(--planet) * 0.52);
+    left: 0;
+    right: 0;
+    height: 9px;
+    background: var(--mw-ink);
+  }
+  /* The interchange has its sign on a post above the line, where the planets leave room. */
+  .hub {
+    position: absolute;
+    z-index: 4;
+    bottom: calc(100% + var(--planet) * 0.34);
+    left: 50%;
+    width: max-content;
+    max-width: 230px;
+    padding: 10px 20px 12px;
+    border-radius: 16px;
+    background: var(--mw-ink);
+    color: #fff;
+    font: 800 clamp(1.0625rem, 1.5cqi, 1.35rem) / 1.05 var(--mw-display);
+    text-align: center;
+    translate: -50% 0;
+  }
+  .hub::before {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 8px;
+    height: calc(var(--planet) * 0.34);
+    margin-left: -4px;
+    background: var(--mw-ink);
+  }
+  .hub::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + var(--planet) * 0.34 - 11px);
+    left: 50%;
+    width: 31px;
+    height: 31px;
+    margin-left: -15.5px;
+    border: 8px solid var(--mw-ink);
+    border-radius: 50%;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .mapTrain {
+    position: absolute;
+    z-index: 3;
+    right: auto;
+    bottom: 7px;
+    left: calc((var(--at) + 0.5) * 100% / var(--count));
+    width: clamp(110px, 12.5cqi, 190px);
+    max-width: none;
+    translate: calc(-50% + var(--planet) * 0.66) 0;
+    transition: left 0.9s var(--mw-ease);
+  }
+  .region {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  } /* Each region rises like a horizon in the colour of its world. */
+  .region::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--planet) * 0.5) 0 0;
+    border-radius: 50% 50% 0 0 / clamp(60px, 8cqi, 130px) clamp(60px, 8cqi, 130px) 0 0;
+    background: var(--s-panel, var(--world));
+  }
+  .planet {
+    position: relative;
+    z-index: 2;
+    width: var(--planet);
+    height: var(--planet);
+    margin-inline: auto;
+    transition: scale 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .region:hover .planet {
+    scale: 1.07;
+  }
+  .regionCopy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 6px clamp(18px, 2.2cqi, 36px) calc(var(--mw-dome) + 40px);
+    color: var(--mw-panel-ink, var(--mw-ink));
+  }
+  .region:first-child .regionCopy {
+    padding-left: max(var(--mw-gut), 18px);
+  }
+  .region:last-child .regionCopy {
+    padding-right: max(var(--mw-gut), 18px);
+  }
+  .regionTitle {
+    margin-top: 4px;
+    font: 850 clamp(1.6rem, 2.5cqi, 2.5rem) / 1 var(--mw-display);
+    letter-spacing: -0.028em;
+    hyphens: auto;
+  }
+  .regionTitle + p {
+    margin-top: 12px;
+  }
+  .branch {
+    position: relative;
+    width: 100%;
+    margin-top: 22px;
+  }
+  .branch::before {
+    content: "";
+    position: absolute;
+    top: 24px;
+    bottom: 24px;
+    left: 9px;
+    width: 7px;
+    background: var(--mw-ink);
+  }
+  .branch li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding-left: 38px;
+    font: 750 clamp(1.05rem, 1.4cqi, 1.25rem) / 1.12 var(--mw-display);
+  }
+  @container ws-site (min-width: 1001px) and (max-width: 1200px) {
+    .branch li {
+      padding-left: 34px;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      hyphens: auto;
+    }
+    .branch li > * {
+      min-width: 0;
+    }
+    .regionCopy {
+      padding-inline: 14px;
+    }
+  }
+  .branch li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 25px;
+    height: 25px;
+    border: 6px solid var(--mw-ink);
+    border-radius: 50%;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 0;
+  }
+  .tags li {
+    padding: 5px 13px 6px;
+    border: 3px solid var(--mw-ink);
+    border-radius: 20px;
+    background: #fff;
+    font: 700 1rem/1.15 var(--mw-display);
+    color: var(--mw-ink);
+  }
+  .regionLink {
+    margin-top: auto;
+    padding-top: 22px;
+  }
+
+  /* ---------------------------------------------------------------- pairs */
+  .pairs {
+    overflow-x: clip;
+  }
+  .pairList {
+    display: grid;
+    gap: clamp(44px, 6cqi, 90px);
+    margin-top: clamp(30px, 4cqi, 60px);
+  }
+  .pairList > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(24px, 4cqi, 64px);
+  }
+  .pairList > li:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+  .pairList > li:nth-child(even) .duo {
+    order: 2;
+    margin: 0 calc(var(--mw-gut) * -1) 0 0;
+  } /* Two grounds meet in the middle, the railway runs across. */
+  .duo {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-left: calc(var(--mw-gut) * -1);
+    color: var(--mw-ink);
+  }
+  .duo > span {
+    position: absolute;
+    inset: 0 50% 0 0;
+    background: var(--world);
+  }
+  .duo > span + span {
+    inset: 0 0 0 50%;
+  }
+  .pairList > li:nth-child(odd) .duo > span + span {
+    border-radius: 0 999px 999px 0;
+  }
+  .pairList > li:nth-child(even) .duo > span:first-child {
+    border-radius: 999px 0 0 999px;
+  }
+  .duo > img {
+    position: relative;
+    grid-column: 1 / -1;
+    width: 100%;
+    padding: 10px 0 0;
+  }
+  .duo > p {
+    position: relative;
+    padding: 0 8% 26px;
+    font: 800 clamp(1.05rem, 1.7cqi, 1.5rem) / 1.08 var(--mw-display);
+    letter-spacing: -0.015em;
+    text-align: center;
+  }
+  .pairList > li:nth-child(odd) .duo > p:last-child {
+    padding-inline: 4% 20%;
+  }
+  .pairList > li:nth-child(even) .duo > p:nth-of-type(1) {
+    padding-inline: 20% 4%;
+  }
+  .pairCopy > p {
+    margin-top: 14px;
+  }
+  .pairCopy > :is(a, [data-content-link]) {
+    margin-top: 14px;
+  }
+  .pairCopy :is(h2, h3) {
+    font-size: clamp(1.6rem, 2.6cqi, 2.5rem);
+  }
+
+  /* ---------------------------------------------------------------- rings around the team */
+  .formatGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: clamp(24px, 4cqi, 70px);
+    margin-top: clamp(16px, 2cqi, 30px);
+  }
+  .rings {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .orbit {
+    position: absolute;
+    inset: 0;
+  }
+  .orbit svg {
+    display: block;
+  }
+  .orbitGlow {
+    fill: none;
+    stroke: transparent;
+    transition: stroke 0.25s;
+  }
+  .orbit[data-on] .orbitGlow {
+    stroke: #fff;
+  }
+  .core {
+    position: absolute;
+    inset: 31%;
+    display: grid;
+    place-items: center;
+  }
+  .core img {
+    width: 104%;
+    max-width: none;
+  }
+  .core p {
+    position: absolute;
+    bottom: -2%;
+    width: max-content;
+    padding: 7px 16px 9px;
+    border-radius: 12px;
+    background: var(--mw-ink);
+    color: #fff;
+    font: 800 clamp(1rem, 1.5cqi, 1.3rem) / 1 var(--mw-display);
+  }
+  .formatList li {
+    position: relative;
+    border-top: 4px solid var(--mw-ink);
+  }
+  .formatList li:last-child {
+    border-bottom: 4px solid var(--mw-ink);
+  }
+  .format {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 18px;
+    width: 100%;
+    min-height: 58px;
+    padding: 16px 0 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .formatMeta {
+    font-weight: 650;
+  }
+  .formatList li > p {
+    max-width: 36em;
+    padding-bottom: 18px;
+  }
+  .formatList li::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 0;
+    width: 0;
+    height: 4px;
+    background: #fff;
+    transition: width 0.7s var(--mw-ease);
+  }
+  .formatList li[data-on]::before {
+    width: 100%;
+  }
+  .format:hover > :first-child {
+    text-decoration: underline;
+    text-decoration-thickness: 4px;
+    text-underline-offset: 6px;
+  }
+  .formatEnd {
+    max-width: 34em;
+    margin-top: 28px;
+    font-weight: 700;
+  }
+
+  /* ---------------------------------------------------------------- the route */
+  .route {
+    --mw-pad: clamp(30px, 4cqi, 60px);
+    overflow-x: clip;
+    transition: background-color 0.7s;
+  }
+  .routeHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: 20px;
+  }
+  .routePicture {
+    width: min(118%, 74svh);
+    max-width: none;
+    margin: 0 -8% 0 auto;
+  }
+  .line {
+    padding-top: 150px;
+    padding-bottom: 190px;
+  }
+  .lineDrawing {
+    position: absolute;
+    inset: 0 auto auto 0;
+    overflow: visible;
+  }
+  .startSign,
+  .goalSign {
+    position: absolute;
+    z-index: 4;
+    width: max-content;
+    max-width: min(420px, 74%);
+    padding: 12px 22px 14px;
+    border: 7px solid var(--mw-ink);
+    border-radius: 22px;
+    background: #fff;
+    color: var(--mw-ink);
+    font: 800 clamp(1.1rem, 1.6cqi, 1.45rem) / 1.12 var(--mw-display);
+  }
+  .startSign {
+    top: 96px;
+    right: 2%;
+    translate: 0 -50%;
+  }
+  .goalSign {
+    bottom: 40px;
+    left: 0;
+    translate: 0 50%;
+  }
+  .line > ol {
+    position: relative;
+    z-index: 2;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.5fr);
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stage:nth-child(even) {
+    grid-template-columns: minmax(0, 0.5fr) minmax(0, 0.38fr);
+  }
+  .stage:nth-child(even) > :first-child {
+    order: 2;
+  }
+  .stage + .stage {
+    margin-top: clamp(60px, 9cqi, 130px);
+  }
+  .stage > img {
+    width: 116%;
+    max-width: none;
+    margin: 0 0 0 -12%;
+  }
+  .stage:nth-child(even) > img {
+    margin: 0 -12% 0 -4%;
+  }
+  .stagePhoto {
+    overflow: hidden;
+    border-radius: 50%;
+    aspect-ratio: 1;
+  }
+  .stagePhoto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .stageClaim {
+    margin-top: 12px;
+    font: 750 clamp(1.15rem, 1.7cqi, 1.5rem) / 1.2 var(--mw-display);
+  }
+  .stageClaim + p {
+    max-width: 34em;
+    margin-top: 12px;
+  }
+  .stageList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .stageList li {
+    padding: 7px 16px 9px;
+    border-radius: 22px;
+    background: var(--mw-ink);
+    color: #fff;
+    font: 700 1rem/1.15 var(--mw-display);
+  }
+
+  /* ---------------------------------------------------------------- competences */
+  .stars {
+    overflow-x: clip;
+  }
+  .lines {
+    display: grid;
+    gap: clamp(20px, 3cqi, 40px);
+    margin-top: clamp(30px, 4cqi, 56px);
+  }
+  .lineRow {
+    --planet: clamp(110px, 15cqi, 210px);
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--planet) minmax(0, 1fr);
+    column-gap: clamp(18px, 3cqi, 44px);
+    align-items: center;
+  }
+  .lineRow > img {
+    position: relative;
+    z-index: 1;
+    grid-row: 1 / 3;
+    width: var(--planet);
+  }
+  .lineName {
+    align-self: end;
+    color: var(--world);
+    font: 800 clamp(1.3rem, 2cqi, 1.8rem) / 1.1 var(--mw-display);
+  }
+  .lineRow ul {
+    position: relative;
+    display: flex;
+    align-self: start;
+    margin-top: 16px;
+    padding-top: 40px;
+  }
+  .lineRow ul::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: calc(var(--planet) * -0.6);
+    right: -100cqi;
+    height: 11px;
+    background: var(--world);
+  }
+  .lineRow li {
+    position: relative;
+    flex: 1 1 0;
+    min-width: min-content;
+    padding-right: 18px;
+  }
+  .lineRow li::before {
+    content: "";
+    position: absolute;
+    top: -40px;
+    left: 0;
+    width: 31px;
+    height: 31px;
+    border: 8px solid var(--world);
+    border-radius: 50%;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .starName {
+    font: 850 clamp(1.5rem, 2.9cqi, 2.9rem) / 1 var(--mw-display);
+    letter-spacing: -0.03em;
+  }
+  .lineRow[data-many] .starName {
+    font-size: clamp(1.15rem, 1.75cqi, 1.8rem);
+    letter-spacing: -0.02em;
+  }
+  .starText {
+    margin-top: 8px;
+  }
+
+  /* ---------------------------------------------------------------- after the message */
+  .after {
+    overflow-x: clip;
+  }
+  .afterLine {
+    position: relative;
+    margin-top: clamp(70px, 8cqi, 110px);
+  }
+  .afterLine::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: -50cqi;
+    right: -50cqi;
+    height: 9px;
+    background: var(--mw-ink);
+  }
+  .afterTrain {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% - 14px);
+    left: calc(var(--run, 0) * 78%);
+    width: clamp(150px, 19cqi, 270px);
+  }
+  .afterLine ol {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    gap: 0 clamp(18px, 2.6cqi, 40px);
+  }
+  .afterLine li {
+    position: relative;
+    padding-top: 56px;
+  }
+  .afterLine li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 33px;
+    height: 33px;
+    border: 8px solid var(--mw-ink);
+    border-radius: 50%;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .afterLine li p {
+    margin-top: 8px;
+  }
+  @container ws-site (max-width: 1000px) {
+    .network > ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .network {
+      --planet: clamp(150px, 30cqi, 260px);
+    }
+    .region .regionCopy {
+      padding-inline: var(--mw-gut);
+    }
+    .region:nth-child(n + 3) {
+      margin-top: calc(var(--planet) * -0.35);
+    }
+    .mapTrain {
+      display: none;
+    }
+  }
+  @container ws-site (max-width: 760px) {
+    .mapHead,
+    .formatGrid,
+    .routeHead {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mapHead :is(h1, h2) {
+      font-size: clamp(2.4rem, 11cqi, 4rem);
+    }
+    .network {
+      --planet: min(56cqi, 270px);
+      margin-top: 16px;
+    }
+    .network > ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .trunk {
+      display: block;
+      top: calc(var(--planet) * 0.5);
+    }
+    .hub {
+      right: var(--mw-gut);
+      bottom: calc(100% + 26px);
+      left: auto;
+      max-width: 46cqi;
+      padding: 8px 13px 10px;
+      font-size: 1.0625rem;
+      translate: none;
+    }
+    .hub::before {
+      height: 26px;
+    }
+    .hub::after {
+      top: calc(100% + 15px);
+    }
+    .region + .region,
+    .region:nth-child(n + 3) {
+      margin-top: calc(var(--planet) * -0.36);
+    }
+    .region::before {
+      bottom: -120px;
+      border-radius: 50% 50% 0 0 / 60px 60px 0 0;
+    }
+    .region:last-child::before {
+      bottom: 0;
+    }
+    .planet {
+      margin-inline: calc(var(--mw-gut) - 10px) auto;
+    }
+    .region:nth-child(even) .planet {
+      margin-inline: auto calc(var(--mw-gut) - 10px);
+    }
+    .regionCopy {
+      padding-bottom: calc(var(--planet) * 0.36 + 44px);
+    }
+    .region:last-child .regionCopy {
+      padding-bottom: 80px;
+    }
+    .regionTitle {
+      font-size: 2.1rem;
+    }
+    .regionLink {
+      margin-top: 0;
+    }
+    .pairList > li,
+    .pairList > li:nth-child(even) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
+    .pairList > li:nth-child(even) .duo {
+      order: 0;
+    }
+    .pairList > li:nth-child(odd) .duo > span + span {
+      border-radius: 0 64px 64px 0;
+    }
+    .pairList > li:nth-child(even) .duo > span:first-child {
+      border-radius: 64px 0 0 64px;
+    }
+    .pairList > li .duo > p:is(:nth-of-type(1), :last-child) {
+      padding-inline: 12px;
+    }
+    .rings {
+      width: calc(100% + 16px);
+      margin-inline: -8px;
+    }
+    .routePicture {
+      width: min(92%, 46svh);
+      margin: -6px auto -20px;
+    }
+    .line {
+      padding-top: 128px;
+      padding-bottom: 120px;
+    }
+    .startSign {
+      top: 82px;
+      right: 0;
+    }
+    .goalSign {
+      bottom: 0;
+      max-width: 92%;
+      translate: none;
+    }
+    .stage,
+    .stage:nth-child(even) {
+      grid-template-columns: minmax(0, 1fr);
+      padding-left: 58px;
+    }
+    .stage:nth-child(even) > :first-child {
+      order: 0;
+    }
+    .stage > img,
+    .stage:nth-child(even) > img {
+      width: min(100%, 290px);
+      margin: 0 auto 0 0;
+    }
+    .stage + .stage {
+      margin-top: 54px;
+    }
+    .lineRow {
+      --planet: 104px;
+    }
+    .lineRow > img {
+      grid-row: 1;
+    }
+    .lineName {
+      align-self: center;
+    }
+    .lineRow ul {
+      grid-column: 1 / -1;
+      display: grid;
+      margin: -14px 0 0 44px;
+      padding: 22px 0 0;
+    }
+    .lineRow ul::before {
+      top: -20px;
+      bottom: 26px;
+      left: 2px;
+      right: auto;
+      width: 10px;
+      height: auto;
+    }
+    .lineRow li {
+      padding: 10px 0 10px 46px;
+    }
+    .lineRow li::before {
+      top: 11px;
+      left: -8px;
+    }
+    .afterLine {
+      margin-top: 40px;
+      padding-left: 54px;
+    }
+    .afterLine::before {
+      top: 0;
+      bottom: 30px;
+      left: 12px;
+      right: auto;
+      width: 9px;
+      height: auto;
+    }
+    .afterLine ol {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 30px;
+    }
+    .afterLine li {
+      padding: 0;
+    }
+    .afterLine li::before {
+      left: -54px;
+    }
+    .afterTrain {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .route,
+    .mapTrain {
+      transition: none;
+    }
+  }
+}

@@ -1,0 +1,525 @@
+:global(.miniwelten) {
+  .track {
+    position: relative;
+    background: var(--s-ground, var(--mw-yellow));
+    color: var(--s-ink, var(--mw-ink));
+  }
+  .track[data-ride] {
+    height: calc(100svh - var(--mw-header) + 4 * 92svh);
+  }
+  @media (scripting: none) {
+    .track[data-ride] {
+      height: auto;
+    }
+  }
+  .stage {
+    --at: 0;
+    --grow: 0;
+    /* 0 at the opening, 1 as soon as the train is on its way: then the picture reaches every edge of the screen. */
+    --away: min(1, var(--at) * 4);
+    --cover: calc((100svh - var(--mw-header)) * 1.7778);
+    position: relative;
+    height: calc(100svh - var(--mw-header));
+    min-height: 560px;
+    max-height: 1180px;
+    overflow: clip;
+    background: var(--s-ground, var(--ground-now, var(--mw-yellow)));
+  }
+  .track[data-ride] .stage {
+    position: sticky;
+    top: var(--mw-header);
+    max-height: none;
+    cursor: grab;
+  }
+  .track[data-ride] .stage:active {
+    cursor: grabbing;
+  } /* The colour of the next world grows out of the side it comes from: flat, with a round edge. */
+  .next {
+    position: absolute;
+    inset: 0;
+    background: var(--s-ground, var(--ground-next, transparent));
+    clip-path: circle(calc(var(--grow) * 165%) at var(--from, 50% 50%));
+  }
+  .scene {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: max(100cqi, min(var(--cover), 108cqi + 16cqi * var(--away)));
+    aspect-ratio: 16 / 9;
+    max-width: none;
+    pointer-events: none;
+  }
+  .scene :is(img, canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .scene canvas {
+    opacity: 0;
+  }
+  .scene[data-film-ready] canvas {
+    opacity: 1;
+  }
+  .scene[data-film-ready] img {
+    visibility: hidden;
+  }
+  .copy {
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: grid;
+    width: 100%;
+    padding: clamp(28px, 6.4svh, 76px) var(--mw-gut) 0;
+    pointer-events: none;
+  }
+  .copy > * {
+    grid-area: 1 / 1;
+    pointer-events: auto;
+  }
+  .title {
+    font: 850 clamp(3rem, min(5.7cqi, 10.4svh), 6.6rem) / 0.92 var(--mw-display);
+    letter-spacing: -0.035em;
+  }
+  .opening {
+    width: min(41cqi, 640px);
+  }
+  .lead {
+    max-width: 27em;
+    margin-top: clamp(16px, 2.6svh, 28px);
+  }
+  .quote {
+    margin-top: 10px;
+    font-weight: 700;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .track[data-ride] .opening {
+    opacity: calc(1 - var(--at) * 5);
+    translate: 0 calc(var(--at) * -90px);
+  }
+  .track[data-ride] .opening[inert] {
+    visibility: hidden;
+  }
+  .stop {
+    align-self: start;
+    width: min(34cqi, 560px);
+    padding-top: clamp(10px, 9svh, 110px);
+    opacity: 0;
+    translate: 0 26px;
+    transition:
+      opacity 0.22s,
+      translate 0.4s var(--mw-ease);
+  }
+  .stop[data-on] {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 0.08s;
+  }
+  .stage[data-moving] .stop {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+  .hill {
+    display: none;
+  }
+  .stopTitle {
+    margin-top: 6px;
+    font: 850 clamp(2.3rem, min(4.4cqi, 9svh), 5rem) / 0.94 var(--mw-display);
+    letter-spacing: -0.032em;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+  .stopText {
+    max-width: 17em;
+    margin-top: 18px;
+    font-size: clamp(1.1rem, 1.5cqi, 1.35rem);
+    line-height: 1.4;
+  }
+  .stopLink {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-top: 22px;
+    border-radius: 50%;
+    background: var(--mw-ink);
+    color: #fff;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .stopLink:hover {
+    background: var(--mw-pink);
+    color: var(--mw-ink);
+  } /* Line plan at the lower edge: where the train is, and a way to every stop. */
+  .line {
+    position: absolute;
+    isolation: isolate;
+    inset: auto 0 0 0;
+    display: grid;
+    grid-template-columns: repeat(var(--stops), 1fr);
+    padding: 34px var(--mw-gut) clamp(10px, 2svh, 20px);
+    color: var(--mw-ink);
+  }
+  /* Below the rail begins the platform: the white ground of the next section. */
+  .line::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 44px 0 0;
+    background: #fff;
+  }
+  .line::before {
+    content: "";
+    position: absolute;
+    top: 42px;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: var(--mw-ink);
+  }
+  .line > * {
+    position: relative;
+    min-height: 44px;
+    padding: 24px 12px 0 0;
+    border: 0;
+    background: none;
+    font: 700 clamp(0.95rem, 1.15cqi, 1.12rem) / 1.2 var(--mw-display);
+    text-align: left;
+    color: inherit;
+  }
+  .line > button {
+    cursor: pointer;
+  }
+  .line > :is(button, .start)::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 22px;
+    height: 22px;
+    border: 5px solid var(--mw-ink);
+    border-radius: 50%;
+    background: #fff;
+    transition: background-color 0.2s;
+  }
+  .line > [aria-current]::before,
+  .line > .start[data-on]::before {
+    background: var(--mw-pink);
+  }
+  @media (hover: hover) {
+    .line > button:hover::before {
+      background: var(--mw-pink);
+    }
+  }
+  .start > button {
+    position: absolute;
+    inset: -12px 0 0 -12px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .line > .train {
+    position: absolute;
+    top: 10px;
+    left: calc(var(--mw-gut) + 30px + var(--at) * (100% - 2 * var(--mw-gut)) / var(--stops));
+    width: 150px;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+  .hint {
+    margin-top: 14px;
+    font-weight: 650;
+  }
+  .note {
+    position: absolute;
+    left: var(--mw-gut);
+    bottom: calc(clamp(12px, 2.4svh, 24px) + 74px);
+  }
+  .hintTouch {
+    display: none;
+  }
+  &[data-cm-editable] .hintTouch {
+    display: block;
+  }
+  @container ws-site (max-width: 1240px) {
+    .title {
+      font-size: clamp(2.8rem, min(5.3cqi, 10svh), 4.4rem);
+    }
+    .stage {
+      --cover: calc((100svh - var(--mw-header) - 44px) * 1.7778);
+    }
+    .scene {
+      width: calc(100cqi + max(0cqi, min(var(--cover), 124cqi) - 100cqi) * var(--away));
+      bottom: calc(60px - 16px * var(--away));
+    }
+    .stopTitle {
+      font-size: clamp(2.3rem, min(3.9cqi, 9svh), 4.4rem);
+    }
+  }
+  /* Tablet and phone: the scene on top in its own framing, the text below it in the same screen. During the ride a
+     white horizon stands in front of the scene; the worlds rise and set behind it. */
+  @container ws-site (max-width: 999px) {
+    .stage {
+      --copy: 404px;
+      --opening: clamp(140px, 100svh - var(--mw-header) - var(--copy), 100cqi);
+      --scene: calc(var(--opening) + (100cqi - var(--opening)) * var(--away));
+      --hill: min(96cqi, 100svh - var(--mw-header) - 296px);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      touch-action: pan-y;
+    }
+    @media (max-height: 720px) {
+      .stage {
+        --copy: 390px;
+      }
+    }
+    .scene {
+      position: relative;
+      inset: auto;
+      flex: none;
+      align-self: center;
+      width: var(--scene);
+      aspect-ratio: 1;
+    }
+    .hill {
+      position: absolute;
+      inset: var(--hill) -14cqi 0;
+      display: block;
+      border-radius: 50% 50% 0 0 / 44px 44px 0 0;
+      background: #fff;
+      translate: 0 calc((1 - var(--away)) * 101%);
+    }
+    .copy {
+      position: static;
+      flex: 1;
+      align-content: start;
+      padding-top: 6px;
+    }
+    .opening {
+      width: auto;
+    }
+    .title {
+      font-size: clamp(2.35rem, min(11cqi, 5.8svh), 4.6rem);
+    }
+    .lead {
+      margin-top: 10px;
+    }
+    .stop {
+      position: absolute;
+      top: calc(var(--hill) + clamp(34px, (100svh - var(--mw-header) - var(--hill) - 250px) / 2, 72px));
+      left: var(--mw-gut);
+      right: var(--mw-gut);
+      width: auto;
+      max-width: 760px;
+      padding: 0;
+      color: var(--mw-ink);
+    }
+    .stage[data-moving] .stop[data-on] {
+      opacity: 1;
+    }
+    .stopTitle {
+      font-size: clamp(2rem, min(11.6cqi, 6.6svh), 3.5rem);
+    }
+    .stopText {
+      max-width: none;
+      margin-top: 8px;
+      padding-right: 76px;
+    }
+    .stopLink {
+      position: absolute;
+      right: 0;
+      bottom: -36px;
+      width: 58px;
+      height: 58px;
+      margin: 0;
+    }
+    .line {
+      padding: 26px var(--mw-gut) 12px;
+      transition: opacity 0.25s;
+    }
+    /* The opening needs the whole screen; the line plan comes as soon as the train is on its way. */
+    .track[data-ride] .stage[data-at="0"]:not([data-moving]) .line {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .line::after {
+      inset: 34px 0 0;
+    }
+    .line::before {
+      top: 32px;
+      height: 4px;
+    }
+    .line > * {
+      min-height: 34px;
+      padding: 20px 0 0;
+      font-size: 0.95rem;
+    }
+    .line > :is(button, .start)::before {
+      top: -2px;
+      width: 18px;
+      height: 18px;
+      border-width: 4px;
+    }
+    .line > button::after {
+      content: "";
+      position: absolute;
+      inset: -14px -8px -2px;
+    }
+    .line > button > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .start > span {
+      display: block;
+      white-space: nowrap;
+    }
+    .line > .train {
+      top: 10px;
+      left: calc(var(--mw-gut) + 22px + var(--at) * (100% - 2 * var(--mw-gut)) / var(--stops));
+      width: 84px;
+    }
+    .hint {
+      margin-top: 6px;
+    }
+    @media (max-height: 600px) {
+      .stage {
+        --copy: 336px;
+      }
+      .copy {
+        padding-top: 0;
+      }
+      .title {
+        font-size: 2rem;
+      }
+      .lead {
+        margin-top: 6px;
+        font-size: 1rem;
+        line-height: 1.38;
+      }
+      .opening > div:not(.lead) {
+        margin-top: 10px;
+        row-gap: 0;
+      }
+      .hint {
+        margin-top: 0;
+      }
+    }
+    .hintMouse {
+      display: none;
+    }
+    &[data-cm-editable] .hintMouse,
+    .hintTouch {
+      display: block;
+    }
+  }
+  /* A large tablet held upright: the wide scene on top, the texts on the horizon below it. */
+  @container ws-site (min-width: 1000px) {
+    @media (max-aspect-ratio: 1/1) {
+      .track[data-ride] .scene {
+        inset: 0 0 auto;
+        width: 100cqi;
+      }
+      .track[data-ride] .copy {
+        top: 57cqi;
+      }
+      .track[data-ride] .hill {
+        position: absolute;
+        inset: 55.5cqi -14cqi 0;
+        display: block;
+        border-radius: 50% 50% 0 0 / 80px 80px 0 0;
+        background: #fff;
+        translate: 0 calc((1 - var(--away)) * 101%);
+      }
+      .track[data-ride] .opening,
+      .stop {
+        width: min(78cqi, 760px);
+      }
+      .stop {
+        color: var(--mw-ink);
+      }
+      .title,
+      .stopTitle {
+        font-size: 5rem;
+      }
+    }
+  }
+  /* Without the ride (canvas of the CMS, no worlds on the page) the opening is as tall as its texts. */
+  .track:not([data-ride]) .stage {
+    height: auto;
+    max-height: none;
+    min-height: min(100svh - var(--mw-header), 820px);
+  }
+  .track:not([data-ride]) .copy {
+    position: relative;
+    padding-bottom: 130px;
+  }
+  @container ws-site (max-width: 999px) {
+    .track:not([data-ride]) .stage {
+      --scene: min(100cqi, 420px);
+    }
+  }
+  /* A phone on its side: picture and text next to each other. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    @container ws-site (max-width: 999px) {
+      .track[data-ride] .stage {
+        --opening: min(46cqi, 100svh - var(--mw-header) - 10px);
+        --scene: calc(var(--opening) + (52cqi - var(--opening)) * var(--away));
+        flex-direction: row-reverse;
+      }
+      .scene {
+        align-self: flex-start;
+      }
+      .hill {
+        inset: -14svh 49cqi -14svh 0;
+        border-radius: 0 44px 44px 0 / 0 50% 50% 0;
+        translate: calc((1 - var(--away)) * -101%) 0;
+      }
+      .stop {
+        top: 16px;
+        right: 54cqi;
+      }
+      .copy {
+        width: auto;
+        padding-top: 12px;
+        padding-right: 10px;
+      }
+      .title,
+      .stopTitle {
+        font-size: 2rem;
+      }
+      .lead {
+        font-size: 1rem;
+        line-height: 1.4;
+      }
+      .line {
+        display: none;
+      }
+    }
+  }
+  @media (hover: none) {
+    .hintTouch {
+      display: block;
+    }
+    .hintMouse {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stop {
+      transition: none;
+    }
+  }
+}

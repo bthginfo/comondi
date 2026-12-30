@@ -1,0 +1,145 @@
+:global(.miniwelten) {
+  .table {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    border-radius: 50%;
+  }
+  .table:active {
+    cursor: grabbing;
+  }
+  .table > img,
+  .table > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .table > canvas {
+    opacity: 0;
+  }
+  .table[data-ready] > canvas {
+    opacity: 1;
+  }
+  .table[data-ready]:not([data-front]) > img {
+    visibility: hidden;
+  }
+  .table[data-ready][data-front] > canvas {
+    opacity: 0;
+  }
+  .marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .mark {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 0;
+    height: 0;
+    transition: opacity 0.2s;
+  }
+  .mark button,
+  .mark > i {
+    position: absolute;
+    left: -24px;
+    bottom: 0;
+    display: grid;
+    place-items: end center;
+    width: 48px;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  } /* A pin on a needle: the point of the needle is the place. */
+  .mark i {
+    position: relative;
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin-bottom: 20px;
+    border: 4px solid var(--mw-ink);
+    border-radius: 50%;
+    background: #fff;
+    transition:
+      transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+      background-color 0.2s;
+  }
+  .mark > i {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    left: -11px;
+  }
+  .mark i::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 4px;
+    height: 20px;
+    margin-left: -2px;
+    background: var(--mw-ink);
+  }
+  .mark b {
+    position: absolute;
+    left: 0;
+    bottom: 54px;
+    width: max-content;
+    max-width: 210px;
+    padding: 7px 14px 8px;
+    border-radius: 12px;
+    background: var(--mw-ink);
+    color: #fff;
+    font: 700 1rem/1.15 var(--mw-display);
+    translate: -50% 0;
+    opacity: 0;
+    scale: 0.8;
+    transform-origin: 50% 100%;
+    transition:
+      opacity 0.2s,
+      scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+    pointer-events: none;
+  }
+  .mark[data-active] i,
+  .mark button:hover i {
+    background: var(--mw-pink);
+    transform: scale(1.22);
+    transform-origin: 50% 200%;
+  }
+  .mark[data-active] {
+    z-index: 2;
+  }
+  .mark[data-active] b,
+  .mark:has(button:hover) b,
+  .mark:has(button:focus-visible) b {
+    opacity: 1;
+    scale: 1;
+  }
+  .mark[data-behind] {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .mark button:focus-visible {
+    outline: none;
+  }
+  .mark button:focus-visible i {
+    outline: 3px solid var(--mw-ink);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mark,
+    .mark i,
+    .mark b {
+      transition: none;
+    }
+  }
+}

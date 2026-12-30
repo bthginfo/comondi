@@ -1,0 +1,362 @@
+/*
+ * Miniwelten: four small planets joined by one railway. Flat grounds in the colours of the worlds, large round edges,
+ * Gabarito for headings and labels, Figtree for running text. Breakpoints follow the ws-site container, so the previews
+ * of the CMS lay out like the device. All rules stand below .miniwelten, so they win against the resets of the site.
+ */
+.root {
+  --mw-yellow: #ffd23f;
+  --mw-sky: #7cc6ff;
+  --mw-mint: #6fd8a8;
+  --mw-lilac: #b9a2ff;
+  --mw-ink: #1c1533;
+  --mw-pink: #ed62b9;
+  --mw-white: #fff;
+  --mw-display: var(--mw-font-display), "Arial Rounded MT Bold", system-ui, sans-serif;
+  --mw-text: var(--mw-font-text), system-ui, sans-serif;
+  --mw-gut: clamp(20px, 5cqi, 84px);
+  --mw-max: 1340px;
+  --mw-pad: clamp(60px, 7.4cqi, 116px);
+  --mw-dome: clamp(34px, 6.4cqi, 104px);
+  --mw-header: 72px;
+  --mw-ease: cubic-bezier(0.22, 0.9, 0.28, 1);
+  --ws-ink: var(--mw-ink);
+  --ws-paper: #fff;
+  --ws-accent: var(--mw-pink);
+  --font-body: var(--mw-text);
+  --font-heading: var(--mw-display);
+  color: var(--mw-ink);
+  color-scheme: light;
+  font: 450 clamp(1.0625rem, 1.25cqi, 1.1875rem) / 1.55 var(--mw-text);
+  -webkit-font-smoothing: antialiased;
+}
+.site {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: #fff;
+}
+.site main:focus {
+  outline: none;
+}
+:where(.root) :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) {
+  margin: 0;
+}
+:where(.root) :where(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
+:where(.root) :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.root) :where(button) {
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+:where(.root) :where(img) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.root :is(a, button, summary, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus, var(--mw-ink));
+  outline-offset: 4px;
+}
+.root [hidden] {
+  display: none !important;
+}
+.root ::selection {
+  background: var(--mw-pink);
+  color: var(--mw-ink);
+}
+.root :global([data-world="0"]) {
+  --world: var(--mw-yellow);
+}
+.root :global([data-world="1"]) {
+  --world: var(--mw-sky);
+}
+.root :global([data-world="2"]) {
+  --world: var(--mw-mint);
+}
+.root :global([data-world="3"]) {
+  --world: var(--mw-lilac);
+}
+.site[data-reveal-on] [data-reveal]:not([data-shown]) {
+  opacity: 0;
+  translate: 0 44px;
+}
+.site[data-reveal-on] [data-reveal] {
+  transition:
+    opacity 0.5s,
+    translate 0.8s var(--mw-ease);
+}
+:global(.miniwelten) {
+  /* ---------------------------------------------------------------- sections */
+  .section {
+    position: relative;
+    padding-block: var(--mw-pad) calc(var(--mw-pad) + var(--mw-dome));
+    background: var(--s-ground, var(--ground, #fff));
+    color: var(--s-ink, var(--mw-ink));
+    scroll-margin-top: calc(var(--mw-header) - 2px);
+  }
+  .section[data-cm-spacing="compact"] {
+    --mw-pad: clamp(44px, 5.5cqi, 84px);
+  }
+  .section[data-cm-spacing="airy"] {
+    --mw-pad: clamp(84px, 12cqi, 190px);
+  }
+  .section[data-cm-width="normal"] {
+    --mw-max: 1120px;
+  }
+  .section[data-cm-align="center"] .intro {
+    margin-inline: auto;
+    text-align: center;
+  }
+  .section[data-cm-align="center"] .intro .lead {
+    margin-inline: auto;
+  }
+  /* The upper edge of a section is the horizon of its planet. */
+  .dome::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% - 1px);
+    left: -6%;
+    right: -6%;
+    height: var(--mw-dome);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: inherit;
+    pointer-events: none;
+  }
+  /* Sections without an own composition (text blocks and the like) keep the measure and the voice of the design. */
+  main > section[data-section-type]:not(.section, [data-own]) {
+    scroll-margin-top: calc(var(--mw-header) + 28px);
+    padding: 0 var(--mw-gut) clamp(60px, 7cqi, 110px);
+    background: #fff;
+    color: var(--mw-ink);
+    font: 450 1.0625rem/1.6 var(--mw-text);
+  }
+  main > section[data-section-type]:not(.section, [data-own]) > div {
+    width: auto;
+    max-width: var(--mw-max);
+    margin-inline: auto;
+    padding: 0;
+  }
+  main > section[data-section-type]:not(.section, [data-own]) :is(h1, h2) {
+    margin-bottom: 18px;
+    color: inherit;
+    font: 850 clamp(1.8rem, 3cqi, 2.9rem) / 1 var(--mw-display);
+    letter-spacing: -0.025em;
+  }
+  main > section[data-section-type]:not(.section, [data-own]) p {
+    max-width: 44em;
+    color: inherit;
+    font: inherit;
+  }
+  .in {
+    position: relative;
+    width: min(100% - 2 * var(--mw-gut), var(--mw-max));
+    margin-inline: auto;
+  }
+  .yellow {
+    --ground: var(--mw-yellow);
+  }
+  .sky {
+    --ground: var(--mw-sky);
+  }
+  .mint {
+    --ground: var(--mw-mint);
+  }
+  .lilac {
+    --ground: var(--mw-lilac);
+  }
+  .white {
+    --ground: #fff;
+  }
+  .night {
+    --ground: var(--mw-ink);
+    --focus: #fff;
+    color: var(--s-ink, #fff);
+  }
+
+  /* ---------------------------------------------------------------- type */
+  .h1,
+  .h2,
+  .h3 {
+    font-family: var(--mw-display);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .h1 {
+    font-size: calc(clamp(2.7rem, 6.1cqi, 6.4rem) * var(--s-scale, 1));
+    font-weight: 850;
+    line-height: 0.93;
+    letter-spacing: -0.035em;
+  }
+  .h2 {
+    font-size: calc(clamp(2.3rem, 4.9cqi, 5rem) * var(--s-scale, 1));
+    font-weight: 850;
+    line-height: 0.95;
+    letter-spacing: -0.032em;
+  }
+  .h3 {
+    font-size: clamp(1.45rem, 2.1cqi, 2.05rem);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+  }
+  .intro {
+    max-width: 900px;
+  }
+  .lead {
+    max-width: 34em;
+    margin-top: clamp(16px, 2cqi, 28px);
+    font-size: clamp(1.0625rem, 1.4cqi, 1.3rem);
+    line-height: 1.5;
+  }
+  .kicker {
+    font-weight: 750;
+  }
+
+  /* ---------------------------------------------------------------- actions */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 30px;
+    margin-top: clamp(20px, 2.4cqi, 34px);
+  }
+  .button {
+    --knob: 42px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 58px;
+    padding: 7px 8px 7px 26px;
+    border: 0;
+    border-radius: 30px;
+    background: var(--s-button, var(--button, var(--mw-ink)));
+    color: var(--s-button-ink, var(--button-ink, #fff));
+    font: 750 1.125rem/1.15 var(--mw-display);
+    cursor: pointer;
+  }
+  .night .button {
+    --button: #fff;
+    --button-ink: var(--mw-ink);
+  }
+  .arrow {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .button .arrow {
+    width: var(--knob);
+    height: var(--knob);
+    padding: 9px;
+    border-radius: 50%;
+    background: var(--mw-pink);
+    color: var(--mw-ink);
+    transition: translate 0.3s var(--mw-ease);
+  }
+  .button:hover .arrow {
+    translate: 5px 0;
+  }
+  .button:active {
+    scale: 0.98;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font: 750 1.125rem/1.2 var(--mw-display);
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--s-accent, var(--line-colour, var(--mw-pink)));
+    text-underline-offset: 6px;
+    cursor: pointer;
+  }
+  .link .arrow {
+    width: 22px;
+    height: 22px;
+    transition: translate 0.25s var(--mw-ease);
+  }
+  .link:hover .arrow {
+    translate: 5px 0;
+  }
+  :is(.lilac, .yellow, .sky, .mint) .link {
+    --line-colour: var(--mw-ink);
+  }
+
+  /* ---------------------------------------------------------------- railway from above */
+  .rails path {
+    fill: none;
+  }
+  .sleepers {
+    stroke: #d99f58;
+    stroke-dasharray: 7 12;
+  }
+  .rail {
+    stroke: var(--mw-ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  .topTrain {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 3;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .topTrain img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--car);
+    max-width: none;
+    height: auto;
+  }
+  .srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .note {
+    padding: 12px 16px;
+    border: 2px dashed currentColor;
+    border-radius: 14px;
+    font-size: 1rem;
+  }
+
+  /* Soft arrival; only where movement is allowed (see useReveal). */
+  @media (prefers-reduced-motion: reduce) {
+    .button .arrow,
+    .link .arrow {
+      transition: none;
+    }
+  }
+  @container ws-site (max-width: 760px) {
+    .root {
+      --mw-header: 64px;
+    }
+    .button {
+      min-height: 56px;
+    }
+  }
+  @container ws-site (max-width: 420px) {
+    .actions {
+      gap: 10px 22px;
+    }
+  }
+}
