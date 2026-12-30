@@ -68,7 +68,7 @@
     "@vercel/queue": "0.12.1",
     "ai": "7.1.21",
     "fflate": "0.8.4",
-    "lucide-react": "^0.577.0",
+    "lucide-react": "^1.96.0",
     "mediabunny": "1.66.8",
     "next": "16.5.3",
     "nodemailer": "^10.1.7",
