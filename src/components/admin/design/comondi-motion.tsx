@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext } from "react";
+import { isStageDesign } from "@/lib/comondi-designs";
 import { comondiMotion } from "@/lib/comondi-motion";
 import type { ComondiMotionSettings, SiteConfig } from "@/lib/types";
 import { useAdminLanguage } from "../admin-language";
@@ -24,6 +25,8 @@ export function ComondiMotion({ config }: { config: SiteConfig }) {
   const { keep } = useContext(TryContext);
   const settings = comondiMotion(config.comondiMotion);
   const kosmos = comondiDesignOf(config) === "kosmos";
+  // Gipfel, Miniwelten and Kugelbahn have a scene and a timing of their own: only what they follow is offered.
+  const ownScene = isStageDesign(comondiDesignOf(config));
   const change = (patch: Partial<ComondiMotionSettings>) => withMotion(config, patch);
   const set = (patch: Partial<ComondiMotionSettings>) => keep({ config: change(patch) });
   const share = (value: number) => `${value} %`;
@@ -50,12 +53,14 @@ export function ComondiMotion({ config }: { config: SiteConfig }) {
               onChange={heroJourney => set({ heroJourney })}
             />
           )}
-          <Toggle
-            label={t("Planeten beim Scrollen bewegen")}
-            checked={settings.planetScroll}
-            onChange={planetScroll => set({ planetScroll })}
-          />
-          {settings.planetScroll && (
+          {!ownScene && (
+            <Toggle
+              label={t("Planeten beim Scrollen bewegen")}
+              checked={settings.planetScroll}
+              onChange={planetScroll => set({ planetScroll })}
+            />
+          )}
+          {!ownScene && settings.planetScroll && (
             <Slide
               label={t("Weg der Planeten")}
               value={settings.parallaxStrength}
@@ -69,7 +74,7 @@ export function ComondiMotion({ config }: { config: SiteConfig }) {
             checked={settings.textReveal}
             onChange={textReveal => set({ textReveal })}
           />
-          {settings.textReveal && (
+          {!ownScene && settings.textReveal && (
             <Slide
               label={t("Dauer der Einblendung")}
               value={settings.revealDuration}
