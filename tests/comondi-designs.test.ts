@@ -95,3 +95,18 @@ test("the planet of the older designs gives way to a scene, also as a small pict
   assert.equal(ownPicture(picture("/media/team.webp"))?.src, "/media/team.webp");
   assert.equal(ownPicture(undefined), undefined);
 });
+
+test("every design names its typefaces itself, so that two designs on one screen keep their own letters", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(entry =>
+      entry.isDirectory() ? files(`${dir}/${entry.name}`) : /\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : [],
+    );
+  const names = files("src/components").flatMap(file =>
+    [...read(file).matchAll(/const (\w+) = localFont\(/g)].map(match => match[1]),
+  );
+  assert(names.length >= 8);
+  assert.deepEqual(
+    names.filter((name, index) => names.indexOf(name) !== index),
+    [],
+  );
+});

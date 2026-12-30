@@ -8,13 +8,13 @@ import { BrandLogo } from "../brand-logo";
 import type { DesignShellProps } from "../contract";
 import { contactAction, contactSource, footerContent, menuLinks, useMenu } from "../kit";
 import { useReveal } from "../motion";
-import { display, running } from "./fonts";
+import { worldsDisplay, worldsText } from "./fonts";
 import { Arrow, cx, Still } from "./lib";
 import base from "./base.module.css";
 import css from "./shell.module.css";
 
 /** "miniwelten" is the scope of all stylesheets of this design: they have to win against the resets of the site. */
-export const rootClass = cx("miniwelten", base.root, display.variable, running.variable);
+export const rootClass = cx("miniwelten", base.root, worldsDisplay.variable, worldsText.variable);
 
 export function Shell({
   site,

@@ -295,6 +295,11 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
   .comondi-site-root .ws-consent-wrap {
     width: min(1120px, calc(100vw - 270px));
   }
+  /* The bar is as wide as a card on a phone and would move above the headline for the same reasons; here it stays. */
+  .comondi-site-root .ws-consent-wrap[data-corner="top"] {
+    top: auto;
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
   .comondi-site-root .ws-consent-wrap .ws-consent {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -8,7 +8,7 @@ import { useReducedMotion } from "../motion";
 import glyphs from "./glyphs.json";
 import s from "./type.module.css";
 
-const display = localFont({
+const marbleDisplay = localFont({
   src: "./fonts/anybody-latin-standard-normal.woff2",
   variable: "--kb-display",
   weight: "100 900",
@@ -18,7 +18,7 @@ const display = localFont({
   adjustFontFallback: false,
   fallback: ["Arial Black", "Arial", "sans-serif"],
 });
-const body = localFont({
+const marbleText = localFont({
   src: "./fonts/hanken-grotesk-latin-wght-normal.woff2",
   variable: "--kb-body",
   weight: "100 900",
@@ -26,7 +26,7 @@ const body = localFont({
   preload: false,
   fallback: ["Helvetica Neue", "Arial", "sans-serif"],
 });
-export const fonts = `${display.variable} ${body.variable}`;
+export const fonts = `${marbleDisplay.variable} ${marbleText.variable}`;
 
 /* ------------------------------------------------------------------ width of a line, without measuring in the browser */
 
