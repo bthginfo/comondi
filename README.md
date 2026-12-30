@@ -1,8 +1,8 @@
 # co:mondi
 
-Eigenständiger Relaunch der comondi GmbH auf Grundlage von `bthginfo/website-starter` 1.36.0 (Commit `17b8eb900910338c05192a7fc38d8814f216c2b8`). Next.js 16.4, React 19, TypeScript, Node 24 und Three.js.
+Eigenständiger Relaunch der comondi GmbH auf Grundlage von `bthginfo/website-starter`, aktuell auf Version 1.62.0 (`project/origin.json`). Next.js 16.5, React 19, TypeScript, Node 24 und Three.js.
 
-Die 15 redaktionellen Seiten verbinden einen dunklen Liquid-Glass-Auftritt mit einer echten Three.js-Szene, interaktiven Leistungswelten und dem sechsstufigen Road2Goat-Prozess. Eigene Unterseiten behandeln Projektmanagement, agile Transformation, hybride Zusammenarbeit und KI im Arbeitsalltag. Bestehende Beiträge und geprüfte Anbieterangaben stammen aus comondi.de.
+Die 15 redaktionellen Seiten verbinden eine räumliche Szene mit interaktiven Leistungswelten und dem sechsstufigen Road2Goat-Prozess. Eigene Unterseiten behandeln Projektmanagement, agile Transformation, hybride Zusammenarbeit und KI im Arbeitsalltag. Bestehende Beiträge und geprüfte Anbieterangaben stammen aus comondi.de.
 
 Alle Seiten gibt es in fünf Entwürfen: **Kosmos**, **Atlas**, **Gipfel**, **Miniwelten** und **Kugelbahn**. In der Abstimmung wechselt der Umschalter unten rechts oder `?entwurf=<name>`; festgelegt wird der Entwurf im CMS unter **Design**. Einzelheiten: [docs/comondi-designs.md](docs/comondi-designs.md). Das [Präsentations-Studio](docs/presentation-studio.md) baut Folien im selben Look.
 
