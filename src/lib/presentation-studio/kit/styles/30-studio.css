@@ -999,6 +999,9 @@ kbd {
     width: 1920px;
     height: 1080px;
     overflow: hidden;
+    /* One piece for the printer: without it the browser moves the last row of a grid that touches the edge of the
+       page (tiles, tables) to the next page, where it is cut off. */
+    contain: size;
     break-after: page;
     page-break-after: always;
     -webkit-print-color-adjust: exact;

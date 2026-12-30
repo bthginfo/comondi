@@ -242,3 +242,10 @@ test("the guide explains the brand: tokens table, typography and the template ov
   assert.match(guide, /Schrift \*\*Inter\*\*/);
   assert.equal((guide.match(/^- `[a-z0-9-]+` \([a-z]+(?: · [^)]+)?\) – /gm) || []).length, 227);
 });
+
+test("a printed slide stays in one piece, so a picture or grid at its edge is not cut in the PDF", () => {
+  const css = readFileSync(new URL("../src/lib/presentation-studio/kit/styles/30-studio.css", import.meta.url), "utf8");
+  const page = css.match(/\.kn-print-page \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(page, /contain: size;/);
+  assert.match(page, /break-after: page;/);
+});
