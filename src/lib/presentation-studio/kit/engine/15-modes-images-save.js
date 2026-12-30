@@ -19,19 +19,22 @@ function setSlideMode(index, mode) {
   const deck = DECK.meta.mode === 'light' ? 'light' : 'dark';
   if (!mode || mode === deck) delete slide.mode;
   else slide.mode = mode;
-  afterModeChange(L(slideMode(slide) === 'light' ? 'mode.slide.light' : 'mode.slide.dark', { n: index + 1 }));
+  afterModeChange(L(stageMode(slide) === 'light' ? 'mode.slide.light' : 'mode.slide.dark', { n: index + 1 }));
 }
 
-/** The deck's design: "canvas" (Leinwand) or the one with light spots and cards that every deck without `design:` has. */
+/** The deck's design: "poster" (Plakat), "canvas" (Leinwand) or the one with light spots and cards that every deck without `design:` has. */
+const DECK_LOOKS = ['poster', 'canvas', 'classic'];
+const deckLook = () => (posterDeck() ? 'poster' : canvasDeck() ? 'canvas' : 'classic');
+
 function setDeckLook(look) {
   commitActiveEdit();
   pushUndo();
-  if (look === 'canvas') DECK.meta.design = 'canvas';
-  else delete DECK.meta.design;
-  afterModeChange(L(look === 'canvas' ? 'mode.look.canvas.done' : 'mode.look.classic.done'));
+  if (look === 'classic') delete DECK.meta.design;
+  else DECK.meta.design = look;
+  afterModeChange(L(`mode.look.${look}.done`));
 }
 
-const toggleSlideMode = index => setSlideMode(index, slideMode(DECK.slides[index]) === 'light' ? 'dark' : 'light');
+const toggleSlideMode = index => setSlideMode(index, stageMode(DECK.slides[index]) === 'light' ? 'dark' : 'light');
 
 function afterModeChange(message) {
   markDirty();
@@ -51,20 +54,23 @@ function openModeDialog() {
   openModal(
     `<div class="kn-modepick"><header class="kn-modal-head"><div><strong>${esc(L('mode.title'))}</strong><span>${esc(L('mode.lead'))}</span></div><button type="button" class="kn-icon-btn" data-close aria-label="${esc(L('close'))}">${icon('close')}</button></header>
 <div class="kn-modepick-body">
+<section><h3>${esc(L('mode.look'))}</h3><div class="kn-looks">${DECK_LOOKS.map(look => `<button type="button" class="kn-look is-${look}${look === deckLook() ? ' is-on' : ''}" data-look="${look}" aria-pressed="${look === deckLook()}"><span class="kn-look-pic" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${esc(L(`mode.look.${look}`))}</b><small>${esc(L(`mode.look.${look}.note`))}</small></span></button>`).join('')}</div></section>
+${posterDeck() ? posterPickers(slide) : ''}
 <section><h3>${esc(L('mode.deck'))} <span class="kn-modepick-keys"><kbd>D</kbd></span></h3><div class="kn-segs">${seg('deck', 'dark', deck, 'darkMode', L('mode.dark'))}${seg('deck', 'light', deck, 'lightMode', L('mode.light'))}</div></section>
 <section><h3>${esc(L('mode.slide', { n: S.index + 1 }))} <span class="kn-modepick-keys"><kbd>Shift</kbd>+<kbd>D</kbd></span></h3><div class="kn-segs">${seg('slide', '', own, '', L('mode.inherit'))}${seg('slide', 'dark', own, 'darkMode', L('mode.dark'))}${seg('slide', 'light', own, 'lightMode', L('mode.light'))}</div></section>
-<section><h3>${esc(L('mode.look'))}</h3><div class="kn-segs">${seg('look', 'canvas', canvasDeck() ? 'canvas' : 'classic', '', L('mode.look.canvas'))}${seg('look', 'classic', canvasDeck() ? 'canvas' : 'classic', '', L('mode.look.classic'))}</div><p class="kn-modepick-note">${esc(L(canvasDeck() ? 'mode.look.canvas.note' : 'mode.look.classic.note'))}</p></section>
 <p class="kn-modepick-note">${esc(others.length ? L('mode.others', { list: others.join(', ') }) : L('mode.none'))}</p>
 ${others.length ? `<button type="button" class="kn-btn" data-reset>${icon('replay')}${esc(L('mode.reset'))}</button>` : ''}
 </div></div>`,
     'is-mode',
   );
   UI.modal.addEventListener('click', event => {
-    const button = event.target.closest('[data-deck], [data-slide], [data-look], [data-reset]');
+    const button = event.target.closest('[data-deck], [data-slide], [data-look], [data-palette], [data-ground], [data-reset]');
     if (!button) return;
     if (button.dataset.deck !== undefined) setDeckMode(button.dataset.deck);
     else if (button.dataset.slide !== undefined) setSlideMode(S.index, button.dataset.slide || null);
     else if (button.dataset.look !== undefined) setDeckLook(button.dataset.look);
+    else if (button.dataset.palette !== undefined) setDeckPalette(button.dataset.palette);
+    else if (button.dataset.ground !== undefined) setSlideGround(S.index, button.dataset.ground);
     else {
       commitActiveEdit();
       pushUndo();
@@ -102,8 +108,8 @@ function studioSync(light = false) {
     $('[data-t="save"]', toolbar).classList.toggle('is-dirty', S.dirty);
     $('[data-t="data"]', toolbar).hidden = !GRID_SCHEMAS[slide.layout];
     const modeButton = $('[data-t="mode"]', toolbar);
-    modeButton.innerHTML = icon(slideMode(slide) === 'light' ? 'lightMode' : 'darkMode');
-    modeButton.title = `${L('t.mode')} · ${L(slideMode(slide) === 'light' ? 'mode.light' : 'mode.dark')} (D / Shift+D)`;
+    modeButton.innerHTML = icon(stageMode(slide) === 'light' ? 'lightMode' : 'darkMode');
+    modeButton.title = `${L('t.mode')} · ${L(stageMode(slide) === 'light' ? 'mode.light' : 'mode.dark')} (D / Shift+D)`;
     $('[data-t="copylink"]', toolbar).hidden = !serverMode() || HOST.on;
     $('[data-t="save"]', toolbar).hidden = serverMode();
     $('[data-t="download"]', toolbar).hidden = !serverMode();
@@ -428,9 +434,11 @@ function commitActiveEdit(cancel = false) {
       if (patchCustom(slide, EDIT.k, node => (node.innerHTML = html), 'data-k', [customTextField(slide, EDIT.k)])) markDirty();
       else HISTORY.past.pop();
     } else if (EDIT.path) {
-      const value = EDIT.raw ? el.innerText.replace(/\n+$/, '') : unfmt(el).replace(/^\s+|\s+$/g, '').replace(/\n{3,}/g, '\n\n');
-      const before = getText(slide, EDIT.path) ?? '';
-      if (value !== String(before)) {
+      // A space typed next to another one shows as one: it is stored as one, so the text stays the same at the next click.
+      const value = EDIT.raw ? el.innerText.replace(/\n+$/, '') : unfmt(el).replace(/ {2,}/g, ' ').replace(/^\s+|\s+$/g, '').replace(/\n{3,}/g, '\n\n');
+      const before = String(getText(slide, EDIT.path) ?? '');
+      const plain = text => text.replace(/[ \u00a0]+/g, ' ').trim();
+      if (EDIT.raw ? value !== before : plain(value) !== plain(before)) {
         pushUndo();
         setText(slide, EDIT.path, value);
         markDirty();

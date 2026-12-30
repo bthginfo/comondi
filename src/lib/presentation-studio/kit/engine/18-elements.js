@@ -21,7 +21,11 @@ const THEMES = [
   ['compare', 'Tabellen & Vergleiche', 'Tables & comparisons'],
   ['flows', 'Abläufe & Prozesse', 'Flows & processes'],
   ['journeys', 'Journeys & Roadmaps', 'Journeys & roadmaps'],
+  ['strategy', 'Strategie & Wandel', 'Strategy & change'],
+  ['workshop', 'Workshop & Moderation', 'Workshops & facilitation'],
+  ['media', 'Bilder & Geschichten', 'Pictures & stories'],
   ['product', 'Produkt & Technik', 'Product & technology'],
+  ['design', 'Design & Nutzer', 'Design & users'],
   ['team', 'Team & Abschluss', 'Team & closing'],
   ['shapes', 'Formen & Dekor', 'Shapes & decor'],
 ];

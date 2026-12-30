@@ -499,7 +499,7 @@ test("slide operations and outlines of the MCP tools keep the other slides and t
   assert.equal(after[0].id, before[2].id);
   assert.equal(after[2].id, before[1].id, "a replaced slide keeps its id");
   assert.throws(() => applySlideOperations(script, { remove: ["s-nicht"] }), /gibt es nicht/);
-  assert.equal(layoutCatalogue().length, 58);
+  assert.equal(layoutCatalogue().length, 95);
   assert(elementCatalogue().length >= 70);
   assert.equal(
     (catalogue({ kind: "templates", id: "roadmap" }) as { template: { layout: string } }).template.layout,
@@ -616,7 +616,7 @@ test("layout variety: the CMS check, the outline default and the AI guide follow
   assert.deepEqual(run.stdout.trim().split("\n").map(Number), [6, 0, 1]);
 });
 
-test("every AI way knows all layouts and all 155 templates: studio prompt, CMS prompt, offline file and MCP", async () => {
+test("every AI way knows all layouts and all 227 templates: studio prompt, CMS prompt, offline file and MCP", async () => {
   const { readKit } = await import("../src/lib/presentation-studio/kit-files.mjs");
   const { composeStudio, renderGuide, normalizeBrand } = await import("../src/lib/presentation-studio/compose.mjs");
   const { readBrand } = await import("../src/lib/presentation-studio/kit-files.mjs");
@@ -624,7 +624,7 @@ test("every AI way knows all layouts and all 155 templates: studio prompt, CMS p
   const { aiPromptParts, guideSections } = await import("../src/lib/presentations/agent");
   const kit = readKit();
   const ids = kit.library.flatMap(category => category.templates.map(template => template.id));
-  assert.equal(ids.length, 155);
+  assert.equal(ids.length, 227);
   const missing = (text: string, names: readonly string[]) => names.filter(name => !text.includes(`\`${name}\``));
   // The short guide names every layout (custom only as the one that needs the full guide).
   for (const short of [kit.guide.shortDe, kit.guide.shortEn]) assert.deepEqual(missing(short, LAYOUT_NAMES), []);

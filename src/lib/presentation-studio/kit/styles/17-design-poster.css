@@ -1,0 +1,937 @@
+/* Design "Plakat" (head block: design: poster, see 39-design-poster.js). It sits on the design "Leinwand": slides carry
+   kn-canvas-look and kn-poster-look. Full flat colours from the palette, heavy type, cards as colour fields. */
+.kn-slide.kn-canvas-look.kn-poster-look:not(#_) {
+  --kn-bg: var(--p-ground);
+  --kn-ink: var(--p-ink);
+  --kn-soft: color-mix(in srgb, var(--p-ink) 88%, var(--p-ground));
+  --kn-muted: color-mix(in srgb, var(--p-ink) 76%, var(--p-ground));
+  --kn-faint: color-mix(in srgb, var(--p-ink) 62%, var(--p-ground));
+  --kn-line: color-mix(in srgb, var(--p-ink) 20%, transparent);
+  --kn-line-strong: color-mix(in srgb, var(--p-ink) 42%, transparent);
+  --kn-surface: color-mix(in srgb, var(--p-ink) 8%, var(--p-ground));
+  --kn-glass: color-mix(in srgb, var(--p-ink) 6%, var(--p-ground));
+  --kn-glass-strong: color-mix(in srgb, var(--p-ink) 12%, var(--p-ground));
+  --kn-accent: var(--p-accent);
+  --kn-accent-strong: var(--p-accent);
+  --kn-brand: var(--p-lead);
+  --kn-blue: var(--p-lead);
+  --kn-blue-deep: var(--p-lead);
+  --kn-chart-1: var(--p1);
+  --kn-chart-2: var(--p2);
+  --kn-chart-3: var(--p3);
+  --kn-chart-4: var(--p4);
+  --kn-chart-5: var(--p5);
+  --kn-chart-6: var(--p6);
+  --kn-size-hero: 176px;
+  --kn-size-xl: 200px;
+  --kn-size-title: 100px;
+  --kn-size-statement: 158px;
+  --kn-size-eyebrow: 30px;
+  --kn-radius-s: 20px;
+  --kn-radius-m: 32px;
+  --kn-radius-l: 44px;
+  background: var(--p-ground);
+  color: var(--p-ink);
+}
+.kn-poster-look :is(.kn-title, .kn-hero-title, .kn-statement, .kn-quote, .kn-bigtext) {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.96;
+}
+.kn-poster-look :is(h3, strong, b) {
+  font-weight: 700;
+}
+.kn-poster-look .kn-title > .kn-muted {
+  font-weight: 500;
+}
+.kn-poster-look .kn-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--p-ink);
+  font-weight: 700;
+}
+.kn-poster-look .kn-eyebrow::before {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--p-lead);
+  content: "";
+}
+.kn-poster-look :is(.kn-chip, .kn-badge, .kn-tag) {
+  background: var(--p-ink);
+  color: var(--p-ground);
+  font-weight: 700;
+}
+
+/* Name and number of the slide. A coloured logo stands on paper only; on a colour it is drawn in one tone. */
+.kn-top[data-poster] {
+  color: var(--p-ink);
+}
+.kn-top[data-poster] :is(strong, span, b) {
+  color: var(--p-ink) !important;
+}
+.kn-mode-light .C-mark img,
+.kn-poster-look.is-coloured .C-mark img {
+  filter: none;
+}
+.kn-poster-look.is-coloured .C-mark img,
+.kn-canvas-look:not(.kn-poster-look) .C-cover:not(.has-picture) .C-mark img,
+.kn-top[data-poster="coloured"] .kn-brand img {
+  filter: brightness(0);
+}
+.kn-poster-look.is-coloured.kn-mode-dark .C-mark img,
+.kn-canvas-look:not(.kn-poster-look) .C-cover:not(.has-picture) .C-mark img,
+:is(.kn, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-poster-look.is-coloured.kn-mode-dark) .kn-top[data-poster="coloured"] .kn-brand img {
+  filter: brightness(0) invert(1);
+}
+
+/* Tiles ------------------------------------------------------------------------------------------- */
+.P-tiles {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), 270px);
+  grid-template-columns: repeat(var(--cols), 270px);
+}
+.P-tile {
+  display: block;
+  width: 270.5px;
+  height: 270.5px;
+}
+.C-cover.has-tiles > .P-tiles {
+  position: absolute;
+  top: -104px;
+  right: -120px;
+}
+.kn-poster-look .C-cover.has-tiles .C-cover-text {
+  max-width: 950px;
+}
+.kn-poster-look .C-cover {
+  /* The longest word decides, too: it stays beside the tiles. */
+  --kn-size-hero: min(clamp(92px, calc(184px - (var(--c-title, 0) - 14) * 2.2px), 184px), calc(930px / (var(--c-title-word, 1) * 0.53)));
+}
+.kn-poster-look .C-cover.has-picture .C-picture {
+  left: auto;
+  width: 810px;
+}
+.kn-poster-look .C-cover.has-picture .C-veil {
+  display: none;
+}
+.kn-poster-look .C-cover.has-picture .C-cover-text {
+  max-width: 950px;
+}
+.kn-poster-look .C-chapter .kn-title.kn-xl {
+  max-width: 1420px;
+  font-size: calc(min(var(--kn-size-xl), 1350px / (var(--c-title-word, 1) * 0.53)) * var(--fit, 1));
+}
+.kn-poster-look .C-chapter {
+  padding-bottom: 250px;
+}
+.kn-poster-look .C-chapter > .P-tiles {
+  position: absolute;
+  right: -120px;
+  bottom: -140px;
+  left: -120px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 274.3px;
+}
+.kn-poster-look .C-chapter .P-tile {
+  width: calc(100% + 0.5px);
+  height: 274.5px;
+}
+.P-number {
+  position: absolute;
+  top: -64px;
+  right: -10px;
+  color: var(--p-accent);
+  font-size: 560px;
+  letter-spacing: -0.07em;
+  line-height: 0.96;
+}
+
+/* Cards are colour fields ------------------------------------------------------------------------- */
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area, .kn-tcol, .kn-stat, .kn-kpi, .kn-check, .kn-persona-col, .kn-jr-card, .kn-swot-q, .kn-pipe-list, .kn-prow, .kn-ringcard, .kn-faq-item) {
+  --cc: var(--p1);
+  --ci: var(--p1-ink);
+}
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area, .kn-tcol, .kn-stat, .kn-kpi, .kn-persona-col, .kn-swot-q, .kn-faq-item):nth-child(6n + 2) {
+  --cc: var(--p2);
+  --ci: var(--p2-ink);
+}
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area, .kn-tcol, .kn-stat, .kn-kpi, .kn-persona-col, .kn-swot-q, .kn-faq-item):nth-child(6n + 3) {
+  --cc: var(--p3);
+  --ci: var(--p3-ink);
+}
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area, .kn-tcol, .kn-stat, .kn-kpi, .kn-persona-col, .kn-swot-q, .kn-faq-item):nth-child(6n + 4) {
+  --cc: var(--p4);
+  --ci: var(--p4-ink);
+}
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area, .kn-tcol, .kn-stat, .kn-kpi, .kn-persona-col, .kn-swot-q, .kn-faq-item):nth-child(6n + 5) {
+  --cc: var(--p5);
+  --ci: var(--p5-ink);
+}
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area, .kn-tcol, .kn-stat, .kn-kpi, .kn-persona-col, .kn-swot-q, .kn-faq-item):nth-child(6n) {
+  --cc: var(--p6);
+  --ci: var(--p6-ink);
+}
+.kn-poster-look :is(.L-cards .kn-card, .kn-igrid-tile, .kn-area, .L-textcols:not(.is-rows) .kn-tcol, .L-stats .kn-stat, .kn-kpi, .kn-persona-col, .kn-swot-q) {
+  --kn-ink: var(--ci);
+  --kn-soft: color-mix(in srgb, var(--ci) 88%, var(--cc));
+  --kn-muted: color-mix(in srgb, var(--ci) 76%, var(--cc));
+  --kn-accent: var(--ci);
+  --kn-line: color-mix(in srgb, var(--ci) 22%, transparent);
+  --kn-success: var(--ci);
+  --kn-danger: var(--ci);
+  --kn-warning: var(--ci);
+  --c-mark: var(--ci);
+  border: 0;
+  border-radius: var(--kn-radius-l);
+  background: var(--cc);
+  color: var(--ci);
+}
+.kn-poster-look .L-cards .kn-cards {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 24px;
+}
+.kn-poster-look .L-cards .kn-cards:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.kn-poster-look .L-cards .kn-cards:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.kn-poster-look .L-cards .kn-cards:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.kn-poster-look .L-cards .kn-cards:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.kn-poster-look .L-cards .kn-card,
+.kn-poster-look .L-cards.is-dense .kn-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 40px 40px 38px;
+}
+.kn-poster-look .L-cards .kn-card .kn-icon-tile {
+  display: grid;
+  margin: 0 0 auto;
+  color: inherit;
+  font-size: 92px;
+}
+.kn-poster-look .L-cards .kn-cards:has(> :nth-child(5)) .kn-icon-tile {
+  font-size: 60px;
+}
+.kn-poster-look .L-cards .kn-card:not(:has(.kn-icon-tile)) h3 {
+  margin-top: auto;
+}
+.kn-poster-look .L-cards .kn-card h3,
+.kn-poster-look .L-cards.is-dense .kn-card h3 {
+  color: inherit;
+  font-size: calc(min(58px, 400px / (var(--c-word, 8) * 0.56)) * max(0.72, var(--fit, 1)));
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.kn-poster-look .L-cards .kn-card p,
+.kn-poster-look .L-cards.is-dense .kn-card p {
+  margin: 0;
+  color: var(--kn-soft);
+  font-size: calc(30px * max(0.76, var(--fit, 1)));
+  line-height: 1.32;
+}
+.kn-poster-look .L-cards .kn-card-foot {
+  padding-top: 8px;
+}
+.kn-poster-look :is(.kn-card, .kn-igrid-tile, .kn-area) :is(.kn-tag, .kn-badge, .kn-chip) {
+  background: var(--ci);
+  color: var(--cc);
+}
+
+/* Lists: large figures in place of hairlines */
+.kn-poster-look .L-bullets {
+  grid-template-columns: 660px minmax(0, 1fr);
+  gap: 100px;
+}
+.kn-poster-look .L-bullets .kn-list {
+  counter-reset: p;
+}
+.kn-poster-look .L-bullets .kn-list > li,
+.kn-poster-look .L-bullets .kn-list > li:first-child {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 40px 24px 190px;
+  border: 0;
+  border-radius: var(--kn-radius-l);
+  background: var(--kn-surface);
+  counter-increment: p;
+}
+.kn-poster-look .L-bullets .kn-list {
+  gap: 20px;
+}
+.kn-poster-look .L-bullets .kn-list > li::before {
+  position: absolute;
+  top: 50%;
+  left: 44px;
+  color: var(--p-accent);
+  font-size: 124px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  content: counter(p);
+  translate: 0 -50%;
+}
+.kn-poster-look .L-bullets .kn-list strong {
+  font-size: calc(48px * max(0.7, var(--fit, 1)));
+  letter-spacing: -0.035em;
+}
+.kn-poster-look .L-bullets.has-image {
+  grid-template-columns: minmax(0, 1fr) 810px;
+}
+.kn-poster-look .L-bullets.has-image .kn-list > li {
+  padding: 18px 30px 18px 110px;
+}
+.kn-poster-look .L-bullets.has-image .kn-list > li::before {
+  left: 32px;
+  font-size: 68px;
+}
+.kn-poster-look .L-bullets.has-image .kn-list strong {
+  font-size: calc(32px * max(0.8, var(--fit, 1)));
+}
+.kn-poster-look .kn-agenda b {
+  font-weight: 700;
+}
+.kn-poster-look .kn-agenda > li {
+  border-top-width: 3px;
+  border-color: var(--kn-line-strong);
+}
+
+/* Grids fill the slide */
+.kn-poster-look .L-icongrid,
+.kn-poster-look .L-areas {
+  gap: 60px;
+}
+.kn-poster-look .kn-igrid {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 24px;
+  margin: 0;
+}
+.kn-poster-look .kn-igrid-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 34px 36px 32px;
+}
+.kn-poster-look .kn-igrid-tile .kn-icon-tile {
+  margin: 0;
+  color: inherit;
+  font-size: 72px;
+}
+.kn-poster-look .L-icongrid.is-dense .kn-igrid-tile .kn-icon-tile {
+  font-size: 48px;
+}
+.kn-poster-look .kn-igrid-tile h3 {
+  font-size: calc(min(46px, 380px / (var(--c-word, 8) * 0.58)) * max(0.72, var(--fit, 1)));
+  letter-spacing: -0.035em;
+}
+.kn-poster-look .kn-igrid-tile.is-word {
+  align-items: center;
+  justify-content: center;
+}
+.kn-poster-look .kn-areas {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 24px;
+}
+.kn-poster-look .kn-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 34px 38px;
+}
+.kn-poster-look .kn-area h3 {
+  font-size: calc(min(68px, 460px / (var(--c-word, 8) * 0.56)) * max(0.7, var(--fit, 1)));
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.kn-poster-look .kn-area p {
+  font-size: calc(28px * max(0.8, var(--fit, 1)));
+}
+.kn-poster-look .kn-area svg {
+  color: inherit;
+}
+
+/* Text columns */
+.kn-poster-look .L-textcols:not(.is-rows) > .kn-heading {
+  margin-bottom: 56px;
+}
+.kn-poster-look .L-textcols:not(.is-rows) .kn-tcols {
+  flex: 1;
+  gap: 24px;
+}
+.kn-poster-look .L-textcols:not(.is-rows) .kn-tcol {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 40px 42px;
+}
+.kn-poster-look .L-textcols:not(.is-rows) .kn-tcol-icon {
+  margin-bottom: auto;
+  color: inherit;
+  font-size: 84px;
+}
+.kn-poster-look .kn-tcol h3,
+.kn-poster-look .kn-tcols[style*="--n:2"] .kn-tcol h3 {
+  color: inherit;
+  letter-spacing: -0.04em;
+}
+.kn-poster-look .L-textcols:not(.is-rows) .kn-tcol :is(.kn-rt-li)::before {
+  color: inherit;
+}
+.kn-poster-look .L-textcols.is-rows .kn-tcol {
+  border-top-width: 3px;
+  border-color: var(--kn-line-strong);
+}
+.kn-poster-look .L-textcols.is-rows .kn-tcol h3 {
+  font-weight: 700;
+}
+.kn-poster-look .kn-prose-aside,
+.kn-poster-look .kn-letter {
+  --kn-ink: var(--p-lead-ink);
+  --kn-soft: var(--p-lead-ink);
+  --kn-muted: var(--p-lead-ink);
+  --kn-accent: var(--p-lead-ink);
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-letter {
+  --kn-ink: var(--p-ground);
+  --kn-soft: var(--p-ground);
+  --kn-muted: color-mix(in srgb, var(--p-ground) 80%, var(--p-ink));
+  background: var(--p-ink);
+}
+
+/* Numbers */
+.kn-poster-look .L-stats .kn-stats {
+  flex: 1;
+  gap: 24px;
+  margin: 0;
+}
+.kn-poster-look .L-stats .kn-stat,
+.kn-poster-look .L-stats .kn-stat + .kn-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 44px 44px 42px;
+}
+.kn-poster-look .L-stats .kn-stat-value {
+  color: inherit;
+  font-size: calc(210px * var(--fit, 1));
+  font-weight: 700;
+}
+.kn-poster-look .L-stats.n-3 .kn-stat-value {
+  font-size: calc(158px * var(--fit, 1));
+}
+.kn-poster-look .L-stats.n-4 .kn-stat-value {
+  font-size: calc(108px * var(--fit, 1));
+}
+.kn-poster-look .C-number-row > b {
+  font-weight: 700 !important;
+}
+.kn-poster-look .kn-kpi {
+  padding: 34px 36px;
+}
+.kn-poster-look .kn-kpi-value {
+  color: inherit;
+  letter-spacing: -0.045em;
+}
+.kn-poster-look .kn-kpi :is(.kn-delta, .kn-kpi-delta) {
+  color: inherit;
+}
+
+/* Two surfaces, a highlighted one */
+.kn-poster-look .L-compare .kn-panel.is-before,
+.kn-poster-look .kn-vs-side:not(.is-hi) {
+  background: var(--kn-surface);
+}
+.kn-poster-look .L-compare .kn-panel.is-after {
+  --kn-bg: var(--p-lead);
+  --kn-ink: var(--p-lead-ink);
+  --kn-soft: var(--p-lead-ink);
+  --kn-line: color-mix(in srgb, var(--p-lead-ink) 26%, transparent);
+  background: var(--p-lead);
+}
+.kn-poster-look .L-compare .L-compare-label,
+.kn-poster-look .kn-vs-value {
+  font-weight: 700;
+}
+.kn-poster-look .kn-check {
+  border-top-width: 3px;
+  border-color: var(--kn-line-strong);
+}
+
+/* A sequence: thick line, large dots */
+.kn-poster-look .C-seg {
+  top: 28px;
+  height: 10px;
+}
+.kn-poster-look .C-line.has-dates .C-seg {
+  top: 102px;
+}
+.kn-poster-look .C-dot {
+  width: 66px;
+  height: 66px;
+  margin-bottom: 40px;
+  border: 0;
+  background: var(--c-mark);
+}
+.kn-poster-look .C-step.is-current .C-dot {
+  background: var(--p-lead);
+  outline-width: 8px;
+}
+.kn-poster-look .C-step.is-future .C-dot {
+  border: 10px solid var(--kn-line-strong);
+}
+.kn-poster-look .C-step h3 {
+  font-weight: 700;
+}
+
+/* Charts in flat colours */
+.kn-poster-look .kn-col-bar,
+.kn-poster-look .kn-wf-bar {
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--kn-surface);
+}
+.kn-poster-look .kn-col-bar {
+  background: color-mix(in srgb, var(--p-lead) 46%, var(--p-ground));
+}
+.kn-poster-look .kn-col.is-hi .kn-col-bar,
+.kn-poster-look .kn-wf-bar {
+  background: var(--p-lead);
+}
+.kn-poster-look :is(.kn-bar, .kn-prow-bar) {
+  height: 40px;
+  border-radius: 40px;
+  background: var(--kn-surface);
+}
+.kn-poster-look :is(.kn-bar > i, .kn-prow-bar > i) {
+  border-radius: 40px;
+  background: var(--p-lead);
+}
+
+/* Quote: as large as a statement */
+.kn-poster-look .kn-quote {
+  font-size: calc(clamp(76px, 140px - (var(--c-title, 0) - 30) * 0.42px, 128px) * var(--fit, 1));
+}
+
+/* Tables: one strong column, heavy row titles, thick rules */
+.kn-poster-look .kn-tb-row {
+  border-top: 3px solid var(--kn-line-strong);
+}
+.kn-poster-look .kn-tb-row.is-head {
+  border-top: 0;
+}
+.kn-poster-look :is(.kn-tb-title, .kn-tb-cell, .kn-tb-head) {
+  min-height: 104px;
+}
+.kn-poster-look .kn-tb-title {
+  font-size: calc(33px * max(0.72, var(--fit, 1)));
+  letter-spacing: -0.03em;
+}
+.kn-poster-look .kn-tb-cell {
+  color: var(--p-ink);
+  font-size: calc(29px * max(0.72, var(--fit, 1)));
+}
+.kn-poster-look .kn-tb-head {
+  color: var(--p-ink);
+  font-size: 24px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.kn-poster-look .kn-tb-cell svg {
+  font-size: 48px;
+}
+.kn-poster-look .kn-tb-cell .kn-light {
+  width: 34px;
+  height: 34px;
+  box-shadow: none;
+}
+.kn-poster-look .kn-tb-cell.is-g {
+  color: var(--kn-green);
+}
+.kn-poster-look .kn-tb-cell:is(.is-a, .is-part) {
+  color: var(--kn-amber);
+}
+.kn-poster-look .kn-tb-cell.is-r {
+  color: var(--kn-red);
+}
+.kn-poster-look .kn-tb-cell.is-no {
+  color: var(--kn-faint);
+}
+.kn-poster-look :is(.kn-tb-cell.is-hi, .kn-tb-head.is-hi) {
+  --kn-ink: var(--p-lead-ink);
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-tb-cell.is-hi {
+  margin-top: -3px;
+  padding-top: 17px;
+  font-weight: 700;
+}
+.kn-poster-look .kn-tb-cell.is-hi:is(.is-yes, .is-no, .is-part) {
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-tb-head.is-hi {
+  border-radius: 32px 32px 0 0;
+}
+.kn-poster-look .kn-tb-row:last-child .kn-tb-cell.is-hi {
+  border-radius: 0 0 32px 32px;
+}
+.kn-poster-look .kn-tb-head.is-hi :is(.kn-badge, .kn-chip, .kn-tag) {
+  background: var(--p-lead-ink);
+  color: var(--p-lead);
+}
+
+/* Key figures and options fill the slide */
+.kn-poster-look .L-kpi .kn-kpis,
+.kn-poster-look .L-options .kn-options {
+  flex: 1;
+  align-items: stretch;
+  gap: 24px;
+  margin: 0;
+  margin-top: 56px;
+}
+.kn-poster-look .kn-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kn-poster-look .kn-option {
+  --cc: var(--p2);
+  --ci: var(--p2-ink);
+  display: flex;
+  flex-direction: column;
+  padding: 44px 44px 40px;
+  border: 0;
+  border-radius: var(--kn-radius-l);
+  background: var(--kn-surface);
+  box-shadow: none;
+  transform: none;
+}
+.kn-poster-look .kn-option.is-pick {
+  --kn-ink: var(--p-lead-ink);
+  --kn-soft: var(--p-lead-ink);
+  --kn-muted: var(--p-lead-ink);
+  --kn-accent: var(--p-lead-ink);
+  --kn-line: color-mix(in srgb, var(--p-lead-ink) 26%, transparent);
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-option h3 {
+  font-size: calc(34px * max(0.8, var(--fit, 1)));
+}
+.kn-poster-look .kn-option-value {
+  color: inherit;
+  font-size: calc(68px * max(0.62, var(--fit, 1)));
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.kn-poster-look .kn-option .kn-checklist {
+  margin-top: auto;
+}
+.kn-poster-look .kn-option .kn-checklist > li {
+  font-size: calc(26px * max(0.76, var(--fit, 1)));
+}
+.kn-poster-look .kn-option > p {
+  font-size: calc(30px * max(0.76, var(--fit, 1)));
+  line-height: 1.36;
+}
+.kn-poster-look .kn-option .kn-option-badge {
+  padding: 10px 24px;
+  border: 0;
+  background: var(--p2);
+  color: var(--p2-ink);
+  font-size: 24px;
+  letter-spacing: 0;
+}
+/* A person without a photo stands in a colour of the palette. */
+.kn-poster-look .kn-avatar:not(:has(img)) {
+  background: var(--p1);
+  color: var(--p1-ink);
+}
+.kn-poster-look [data-item]:nth-child(3n + 2) .kn-avatar:not(:has(img)) {
+  background: var(--p2);
+  color: var(--p2-ink);
+}
+.kn-poster-look [data-item]:nth-child(3n) .kn-avatar:not(:has(img)) {
+  background: var(--p3);
+  color: var(--p3-ink);
+}
+
+/* Bars, steps of a sum, funnel: flat fields, one after the other in the colours of the palette */
+.kn-poster-look .kn-col .kn-col-bar,
+.kn-poster-look .kn-wf-col .kn-wf-bar {
+  border: 0;
+  background: color-mix(in srgb, var(--p-lead) 42%, var(--p-ground));
+  box-shadow: none;
+}
+.kn-poster-look .kn-col.is-hi .kn-col-bar:not(#_),
+.kn-poster-look .kn-wf-col.is-total .kn-wf-bar {
+  background: var(--p-lead);
+}
+.kn-poster-look .kn-wf-col.is-down .kn-wf-bar {
+  background: var(--p-accent);
+}
+.kn-poster-look .kn-wf-bar {
+  border-radius: 16px;
+}
+.kn-poster-look .kn-bars > li .kn-bar > i {
+  background: color-mix(in srgb, var(--p-lead) 42%, var(--p-ground));
+  box-shadow: none;
+}
+.kn-poster-look .kn-bars > li.is-hi .kn-bar > i {
+  background: var(--p-lead);
+}
+.kn-poster-look .kn-col-value {
+  font-size: 44px;
+  letter-spacing: -0.04em;
+}
+.kn-poster-look .kn-col-label {
+  color: var(--p-ink);
+  font-size: 24px;
+}
+.kn-poster-look .kn-funnel {
+  gap: 0;
+}
+.kn-poster-look .kn-fun-band {
+  min-height: 128px;
+  background: var(--p1);
+  color: var(--p1-ink);
+}
+.kn-poster-look .kn-fun-stage:nth-child(6n + 2) .kn-fun-band {
+  background: var(--p2);
+  color: var(--p2-ink);
+}
+.kn-poster-look .kn-fun-stage:nth-child(6n + 3) .kn-fun-band {
+  background: var(--p3);
+  color: var(--p3-ink);
+}
+.kn-poster-look .kn-fun-stage:nth-child(6n + 4) .kn-fun-band {
+  background: var(--p4);
+  color: var(--p4-ink);
+}
+.kn-poster-look .kn-fun-stage:nth-child(6n + 5) .kn-fun-band {
+  background: var(--p5);
+  color: var(--p5-ink);
+}
+.kn-poster-look .kn-fun-stage:nth-child(6n) .kn-fun-band {
+  background: var(--p6);
+  color: var(--p6-ink);
+}
+.kn-poster-look :is(.kn-fun-text, .kn-fun-label, .kn-fun-value) {
+  color: inherit;
+}
+.kn-poster-look .kn-fun-value {
+  font-size: calc(48px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.04em;
+}
+.kn-poster-look .kn-fun-rate {
+  border: 0;
+  background: var(--p-ink);
+  color: var(--p-ground);
+}
+
+/* Roadmap */
+.kn-poster-look .kn-roadmap {
+  margin-bottom: 40px;
+}
+.kn-poster-look .kn-rm-row {
+  height: 132px;
+  border-bottom-width: 3px;
+}
+.kn-poster-look .kn-rm-lane {
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+.kn-poster-look .kn-rm-head span {
+  color: var(--p-ink);
+  font-size: 26px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.kn-poster-look :is(.kn-rm-bar, .kn-rm-bar.is-done, .kn-rm-bar.is-next, .kn-rm-bar.is-risk, .kn-rm-bar.is-ongoing) {
+  --kn-ink: var(--p2-ink);
+  --kn-soft: var(--p2-ink);
+  border: 0;
+  border-radius: 999px;
+  background: var(--p2);
+  box-shadow: none;
+  color: var(--p2-ink);
+}
+.kn-poster-look .kn-rm-bar {
+  padding: 0 34px;
+}
+.kn-poster-look .kn-rm-bar.is-ongoing {
+  --kn-ink: var(--p-lead-ink);
+  --kn-soft: var(--p-lead-ink);
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-rm-bar:is(.is-done, .is-next) {
+  --kn-ink: var(--p-ink);
+  --kn-soft: var(--p-ink);
+  background: var(--kn-surface);
+  color: var(--p-ink);
+}
+.kn-poster-look .kn-rm-bar.is-next {
+  background: transparent;
+  box-shadow: inset 0 0 0 4px var(--kn-line-strong);
+}
+.kn-poster-look .kn-rm-bar b {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+.kn-poster-look .kn-rm-bar span {
+  font-size: 19px;
+}
+.kn-poster-look .kn-rm-today {
+  width: 5px;
+  box-shadow: none;
+}
+.kn-poster-look .kn-rm-today span {
+  font-size: 20px;
+}
+
+/* Journey */
+.kn-poster-look :is(.kn-jr-line path, .kn-jr-dots circle) {
+  stroke: var(--p-ink);
+  stroke-width: 7;
+  filter: none;
+}
+.kn-poster-look .kn-jr-dots circle,
+.kn-poster-look .kn-jr-dots circle.is-high {
+  fill: var(--p-lead);
+}
+.kn-poster-look .kn-jr-dots circle.is-low {
+  fill: var(--p-accent);
+}
+.kn-poster-look .kn-jr-card,
+.kn-poster-look .kn-jr-stage.is-pain .kn-jr-card {
+  --kn-ink: var(--p-ink);
+  border: 0;
+  border-radius: 32px;
+  background: var(--kn-surface);
+  color: var(--p-ink);
+}
+.kn-poster-look .kn-jr-stage.is-pain .kn-jr-card {
+  --kn-ink: var(--p-lead-ink);
+  --kn-soft: var(--p-lead-ink);
+  --kn-accent: var(--p-lead-ink);
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-jr-stage header,
+.kn-poster-look .kn-jr-stage.is-pain header {
+  border-top: 0;
+  font-size: calc(30px * max(0.74, var(--fit, 1)));
+  letter-spacing: -0.03em;
+}
+
+/* Steps, layers, loops, trees */
+.kn-poster-look .kn-stair .kn-stair-block {
+  border: 0;
+  border-radius: 32px 32px 0 0;
+  background: var(--kn-surface);
+  box-shadow: none;
+}
+.kn-poster-look .kn-stair.is-current .kn-stair-block:not(#_) {
+  box-shadow: none;
+  --kn-ink: var(--p-lead-ink);
+  --kn-soft: var(--p-lead-ink);
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look :is(.kn-stair h3, .kn-cyc-node b) {
+  letter-spacing: -0.03em;
+}
+.kn-poster-look .kn-cyc-arc path {
+  stroke: var(--p-ink);
+  stroke-width: 7;
+}
+.kn-poster-look .kn-ring-arc {
+  stroke: var(--p-lead);
+}
+.kn-poster-look .kn-ringcard .kn-ring-value {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.kn-poster-look .kn-ringcard:nth-child(3n + 2) .kn-ring-arc {
+  stroke: var(--p2);
+}
+.kn-poster-look .kn-ringcard:nth-child(3n) .kn-ring-arc {
+  stroke: var(--p5);
+}
+.kn-poster-look :is(.kn-tree-node, .kn-pipe-list, .kn-fan-card, .kn-prow) {
+  border: 0;
+  border-radius: 28px;
+  background: var(--kn-surface);
+}
+.kn-poster-look :is(.kn-tree-root, .kn-pipe-result, .kn-hub-core, .kn-venn-core, .kn-quad.is-hi) {
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.kn-poster-look .kn-persona-card {
+  --kn-ink: var(--p-ink);
+  border: 0;
+  border-radius: var(--kn-radius-l);
+  background: var(--kn-surface);
+}
+
+.kn-poster-look .kn-phase .kn-phase-node:not(#_) {
+  border: 0;
+  background: var(--kn-surface);
+  box-shadow: none;
+  color: var(--p-ink);
+}
+.kn-poster-look .kn-phase.is-done .kn-phase-node:not(#_) {
+  background: color-mix(in srgb, var(--p-lead) 42%, var(--p-ground));
+}
+.kn-poster-look .kn-phase.is-current .kn-phase-node:not(#_) {
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+
+/* Picture tiles of a sequence: one colour each. */
+.kn-poster-look .kn-seq-pic:is(.is-person, .is-icon, .is-parts) {
+  border: 0;
+  background: var(--p1);
+  color: var(--p1-ink);
+}
+.kn-poster-look .kn-seq-item:nth-of-type(2) .kn-seq-pic:is(.is-person, .is-icon, .is-parts) {
+  background: var(--p2);
+  color: var(--p2-ink);
+}
+.kn-poster-look .kn-seq-item:nth-of-type(3) .kn-seq-pic:is(.is-person, .is-icon, .is-parts) {
+  background: var(--p3);
+  color: var(--p3-ink);
+}
+.kn-poster-look .kn-seq-item:nth-of-type(4) .kn-seq-pic:is(.is-person, .is-icon, .is-parts) {
+  background: var(--p4);
+  color: var(--p4-ink);
+}
+.kn-poster-look .kn-seq-item:nth-of-type(5) .kn-seq-pic:is(.is-person, .is-icon, .is-parts) {
+  background: var(--p5);
+  color: var(--p5-ink);
+}
+.kn-poster-look .kn-seq-pic:is(.is-person, .is-icon) :is(.kn-seq-avatar, .kn-seq-note, .kn-seq-say, .kn-seq-value) {
+  border-color: currentColor;
+  background: none;
+  color: inherit;
+}

@@ -185,12 +185,15 @@ function slideElement(index, opt = {}) {
   return slideElementFor(slide, index, { ...opt, fit: opt.fit ?? fitFor(slide, index) });
 }
 
-/** Light or dark: the slide's own mode, else the deck's (head block), else dark. */
-function slideMode(slide) {
+/** Light or dark as set: the slide's own mode, else the deck's (head block), else dark. */
+function stageMode(slide) {
   const own = String(slide?.mode || '').trim().toLowerCase();
   if (own === 'light' || own === 'dark') return own;
   return String(DECK.meta.mode || '').trim().toLowerCase() === 'light' ? 'light' : 'dark';
 }
+
+/** Light or dark as drawn: a coloured ground of the design "Plakat" decides for itself which text reads on it. */
+const slideMode = slide => (posterDeck() ? posterMode(slide) : stageMode(slide));
 
 function slideElementFor(slide, index, opt = {}) {
   const out = renderSlide(localized(slide), { edit: opt.edit, static: opt.static, assets: DECK.assets, ctx: renderCtx(index) });
@@ -205,6 +208,8 @@ function slideElementFor(slide, index, opt = {}) {
   el.innerHTML = out.html + (out.css ? `<style>${out.css}</style>` : '');
   enhance(el);
   if (light) lightInline(el);
+  if (posterDeck()) posterSlide(el, slide, index);
+  else if (LAYOUTS[slide.layout]?.tint) tintSlide(el, light);
   applyTweaks(el, slide);
   const builds = applyAnims(el, slide) ? countBuilds(el, slide) : out.builds;
   return { el, builds };

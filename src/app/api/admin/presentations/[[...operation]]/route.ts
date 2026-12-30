@@ -16,6 +16,7 @@ import {
   saveSchema,
   titleSchema,
 } from "@/lib/presentations/model";
+import { startLooks } from "@/lib/presentations/studio";
 import { studioLanguage } from "@/lib/site-languages";
 import { pickedMedia } from "@/lib/presentations/media";
 import { aiPromptParts } from "@/lib/presentations/agent";
@@ -97,6 +98,8 @@ const route = handler(async (request: Request) => {
         ai: await aiConnection(who.siteRole),
         // What a new presentation starts in: the website's language, not the order of two languages.
         language: studioLanguage(config),
+        // The looks it can begin with, and the start deck of the project's brand package.
+        looks: await startLooks(studioLanguage(config)),
       });
     if (operation === "item")
       return json({

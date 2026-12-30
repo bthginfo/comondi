@@ -109,6 +109,7 @@ export const SLIDE_KEYS = new Set([
   'controls',
   'mode',
   'imagelight',
+  'ground',
 ]);
 export const ITEM_KEYS = new Set([
   'title',
@@ -768,7 +769,7 @@ export function parseBlock(lines) {
   return out;
 }
 
-/** The 58 layouts of the engine (kept equal to its defineLayout() calls by tests/presentation-kit.test.ts). */
+/** The 95 layouts of the engine (kept equal to its defineLayout() calls by tests/presentation-kit.test.ts). */
 export const LAYOUT_NAMES = Object.freeze([
   'title',
   'chapter',
@@ -828,6 +829,43 @@ export const LAYOUT_NAMES = Object.freeze([
   'device',
   'persona',
   'mockup',
+  'timer',
+  'poll',
+  'stickies',
+  'kanban',
+  'quiz',
+  'wheel',
+  'scale',
+  'iceberg',
+  'curve',
+  'bridge',
+  'summit',
+  'horizons',
+  'circles',
+  'house',
+  'honeycomb',
+  'mindmap',
+  'fishbone',
+  'swimlane',
+  'modelcanvas',
+  'riskmap',
+  'stacked',
+  'bubble',
+  'radar',
+  'gauge',
+  'sankey',
+  'treemap',
+  'slope',
+  'pictogram',
+  'heatmap',
+  'calendar',
+  'gallery',
+  'reveal',
+  'chat',
+  'words',
+  'myths',
+  'equation',
+  'press',
 ]);
 const LAYOUT_SET = new Set(LAYOUT_NAMES);
 

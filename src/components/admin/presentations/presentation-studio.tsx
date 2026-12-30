@@ -35,16 +35,16 @@ import { transition } from "../cms-motion";
 import { needsTools } from "../studio/overview";
 import { StartPage, StartSection, WorkCard, WorkGrid, type WorkBox } from "../studio/start";
 import type { DeckSlide } from "@/lib/presentation-studio/deck-format.mjs";
-import { startDeckOf, type StartDeckId } from "@/lib/presentations/start-decks";
+import { startDeckOf } from "@/lib/presentations/start-decks";
 import type { MediaAsset } from "@/lib/types";
 import type { AiConnection, Person, PresentationSummary, PresentationView } from "@/lib/presentations/model";
 import { AiGuide } from "./ai-guide";
 import { CreateDialog, type CreateRequest } from "./create-dialog";
 import { deckLanguage } from "./deck-language";
 import { usePresentationText } from "./i18n";
-import { slideLook, type SlideLook } from "./slide-look";
+import { lookOf, slideLook, type SlideLook } from "./slide-look";
 import { SlideSketch } from "./slide-sketch";
-import { DeckShelf } from "./start-slides";
+import { DeckShelf, type DeckId, type StartLooks } from "./start-slides";
 import styles from "./presentations.module.css";
 
 import type PresentationEditor from "./presentation-editor";
@@ -79,6 +79,8 @@ export type Directory = {
   ai?: AiConnection;
   /** Language of the website as the server reads it (German unless the site has English texts and puts them first). */
   language?: "de" | "en";
+  /** Palettes, the look of new presentations and the website's own start deck. */
+  looks?: StartLooks;
 };
 
 /** Overview of presentations; the editor opens in the same place (address /admin/presentations/<id>). */
@@ -95,6 +97,9 @@ export default function PresentationStudio({
   const config = useSiteContent()?.content.config;
   const look = useMemo(() => slideLook(config), [config]);
   const [directory, setDirectory] = useState<Directory | null>(null);
+  // The shelf shows new presentations, so it waits for the look they begin with (unless the overview cannot be loaded).
+  const looks = directory?.looks;
+  const fresh = useMemo(() => (looks ? lookOf(look, looks.look, looks.all) : look), [look, looks]);
   const slideLanguage = deckLanguage(config, directory?.language, websiteLanguage);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -103,7 +108,7 @@ export default function PresentationStudio({
   const [openId, setOpenId] = useState<string | null>(initialId ?? null);
   const [openOptions, setOpenOptions] = useState<{ present?: boolean; importFile?: File; export?: string }>({});
   const [creating, setCreating] = useState<CreateRequest | null>(null);
-  const [starting, setStarting] = useState<StartDeckId | null>(null);
+  const [starting, setStarting] = useState<DeckId | null>(null);
   const [renaming, setRenaming] = useState<PresentationSummary | null>(null);
   const [deleting, setDeleting] = useState<PresentationSummary | null>(null);
 
@@ -201,20 +206,17 @@ export default function PresentationStudio({
     void loadEditor().then(show, show);
   }
   /** A deck from the shelf: created and opened with one click, its title can be changed there. */
-  async function start(id: StartDeckId) {
+  async function start(id: DeckId) {
     if (starting) return;
     setStarting(id);
     const lang = slideLanguage;
-    const deck = startDeckOf(id, lang, look.site);
+    const title =
+      (id === "own" && looks?.own?.title) || startDeckOf(id === "own" ? "project" : id, lang, look.site).title;
     try {
       near();
       const { presentation } = await api<{ presentation: PresentationView }>("/api/admin/presentations", {
         method: "POST",
-        body: JSON.stringify(
-          id === "project"
-            ? { title: deck.title, source: "start", lang }
-            : { title: deck.title, source: "script", lang, script: deck.script },
-        ),
+        body: JSON.stringify({ title, source: "start", lang, deck: id }),
       });
       open(presentation.id);
     } catch (problem) {
@@ -296,11 +298,14 @@ export default function PresentationStudio({
         }
       >
         <DeckShelf
-          look={look}
+          look={fresh}
           lang={slideLanguage}
+          own={looks?.own}
+          picture={looks?.cover ?? undefined}
+          waiting={!directory && !error}
           starting={starting}
           onStart={id => void start(id)}
-          onMore={() => setCreating({ source: "blank" })}
+          onMore={() => setCreating({ source: "start" })}
         />
         <StartSection
           title={t("Weiterarbeiten")}
@@ -428,6 +433,7 @@ export default function PresentationStudio({
           request={creating}
           websiteLanguage={slideLanguage}
           look={look}
+          looks={looks}
           ai={directory?.ai}
           onOpenAgents={
             onOpenAgents

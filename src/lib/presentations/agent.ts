@@ -12,7 +12,8 @@ import { renderTemplateDirectory } from "../presentation-studio/catalogue.mjs";
 import { getDraftConfig, getSettings } from "../db";
 import { deckFacts, normalizeScript, withSlideIds } from "./merge";
 import { validateDeck } from "./validate";
-import { brandGuide, studioKit } from "./studio";
+import { shortGuide } from "../presentation-studio/compose.mjs";
+import { brandGuide, presentationPalettes, studioKit } from "./studio";
 
 // The Presentation Studio for AI assistants: the compact catalogue, the brand guide in sections, the prompt of
 // "Mit KI erstellen" and the slide operations of the MCP tools. Everything here reads the kit or works on scripts;
@@ -125,7 +126,7 @@ const SECTION_INDEX: Record<GuideSection, number> = {
   templates: 4,
   custom: 5,
 };
-/** The brand's AI guide in parts (Markdown). The full catalogue of 155 templates stays out: see catalogue(). */
+/** The brand's AI guide in parts (Markdown). The full catalogue of 227 templates stays out: see catalogue(). */
 export async function guideSections(sections: GuideSection[] = ["overview", "format"]) {
   // Parts start at their numbered heading („# 01 · Design-System“); a comment line in a code block („# Layout-Gruppen …“)
   // must not open a new part, or every section after it shifts by one.
@@ -149,7 +150,7 @@ export async function aiPromptParts(lang: "de" | "en") {
   return {
     brand: config.name || "Website",
     // The short guide plus one line per template, so an AI without file or MCP access knows all of them too.
-    short: `${(lang === "en" ? kit.guide.shortEn : kit.guide.shortDe).trim()}\n\n${renderTemplateDirectory(kit.library, lang)}`,
+    short: `${shortGuide(kit, await presentationPalettes(), lang)}\n\n${renderTemplateDirectory(kit.library, lang)}`,
     layouts: layoutCatalogue().map(entry => entry.name),
     icons: Object.keys(kit.icons.paths)
       .filter(name => name !== "dot")

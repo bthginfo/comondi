@@ -34,7 +34,8 @@ notes: |
 ```
 
 - Head block at the very top between two `---` lines: `title`, `subtitle`, `lang` (`en` or `de`).
-- New presentation: also put `design: canvas` in the head block (large type, calm areas, photos up to the edge) and `mode: light` if wanted. When revising, leave the head block as it is.
+- New presentation: also put the look in the head block. `design: poster` is **Poster**: coloured slides, large type, and a palette with `palette: …` ({{brand.palettes}}). `design: canvas` is **Canvas**: large type, calm areas, photos up to the edge. Add `mode: light` if wanted. When revising, leave the head block as it is.
+- With `design: poster` the slides change their colour by themselves. Only if one slide needs a certain colour: `ground: 1` to `6` (colour of the palette) or `0` (calm ground).
 - Every slide starts with `layout:` and ends before a `---` line.
 - Fields: `field: value`, at the start of the line, lower case, with the field names below.
 - Lists: `items:` and below it `  - title: …`; further fields of the same entry indented by four spaces underneath.
@@ -44,7 +45,7 @@ notes: |
 
 ## Layouts – by the shape of the content
 
-The studio has 58 layouts. For every slide decide the **shape of the content** first (a number, a process, a comparison …), then pick a layout from that group – not `bullets` or `cards` for everything. When a shape comes back, take another layout of the same group. Only these layouts, with these fields. Every slide can have `eyebrow` (kicker line), `title`, `subtitle`, `lead` (one explaining sentence) and `notes`.
+The studio has 95 layouts. For every slide decide the **shape of the content** first (a number, a process, a comparison …), then pick a layout from that group – not `bullets` or `cards` for everything. When a shape comes back, take another layout of the same group. Only these layouts, with these fields. Every slide can have `eyebrow` (kicker line), `title`, `subtitle`, `lead` (one explaining sentence) and `notes`.
 
 **Opening and structure**
 - `title` – opening: `chips: A | B | C`
@@ -127,7 +128,52 @@ The studio has 58 layouts. For every slide decide the **shape of the content** f
 - `kit` – shared building blocks on the left, products using them on the right: `left`, `right`, `items` (title, text, visual: pill | button | input | chip | toggle | check), `rightitems` (icon, title, text)
 - `mockup` – screenshots in MacBook, tablet, phone: `items` (device: laptop | tablet | phone, image)
 
-The 58th layout, `custom` (your own scene in HTML), needs the full guide and is not allowed here.
+**Taking part while presenting (clicks and dragging, the result stays in the session)**
+- `timer` – Clock that counts down while presenting, with the task: `number` (time: `10:00` or `10`), `items` (0–5 tasks, title, text), `sound: no` (no sound at the end)
+- `poll` – Answers that collect votes by clicking while presenting: `items` (2–6, title, value = votes at the start, usually 0)
+- `stickies` – Wall of notes, free or in columns, notes can be dragged: `items` (4–24, title = short sentence, name), `columns` (`Start | Stop | Continue`, then `lane` = number of the column per note)
+- `kanban` – Cards in 2–5 columns that can be moved while presenting: `columns` (`To do | In progress | Done`), `items` (4–16, title, lane = number of the column, optional tag, text)
+- `quiz` – Question with 2–6 answers, a click reveals the solution: `items` (2–6, title; the right one with `state: right`), `result` (sentence for the solution)
+- `wheel` – Wheel with names or questions, a click spins it: `items` (4–12, title with 1–2 words)
+- `scale` – Sliders between two poles that can be moved while presenting: `items` (2–6, from, to = the poles, value 0–100, optional text)
+
+**Change, strategy, causes**
+- `iceberg` – What shows above and what lies below the waterline: `left` + `leftitems` (1–5, visible), `right` + `rightitems` (2–6, below), title with 1–2 words
+- `curve` – 4–7 stations on a curve through the valley: `items` (4–7, title, optional text, y 0–100 = height), `current` (where we are), `yaxis`, `xaxis`
+- `bridge` – From today to the goal, carried by 2–5 pillars: `left` (today), `right` (goal), `items` (2–5 pillars, title, optional icon, text)
+- `summit` – Mountain with 3–7 camps and a flag on the peak: `items` (3–7 camps from the bottom up, title, optional text), `result` (flag on the peak), `current` (where we are)
+- `horizons` – Three time horizons as growing waves: `items` (exactly 3, date, title, text)
+- `circles` – 3–5 circles inside each other, from the core outwards: `items` (3–5, from the core outwards, title with 1–2 words, text for the list on the left)
+- `house` – Roof, 2–5 pillars and foundation: `core` (roof), `items` (2–5 pillars, title, optional icon, text), `result` (foundation)
+- `honeycomb` – 3–11 cells with a symbol and a word: `items` (3–11, icon, title with 1–2 words, optional text)
+- `mindmap` – Topic in the middle with 3–8 branches: `core` (middle), `items` (3–8 branches, title, features = `point | point`)
+- `fishbone` – 4 or 6 causes lead to one problem: `core` (problem at the head), `items` (4 or 6 causes, title, features = `point | point`)
+- `swimlane` – Process across 2–5 areas, step by step: `columns` (areas: `Customer | Sales | Tech`), `items` (4–9 steps in order, title, lane = number of the area)
+- `modelcanvas` – Business model with 9 fields or 4–8 free fields: `items` (9 in fixed order: partners, activities, resources, value, relationships, channels, segments, costs, revenue; otherwise 4–8 free fields; title, `text: |` with `- ` lines)
+- `riskmap` – 2–8 risks on a 5 × 5 field: `items` (2–8, title, text = answer, x, y = 1–5), `xaxis`, `yaxis`
+- `calendar` – One month with up to 10 events: `date` (month: `2027-03`), `items` (1–10, date = day or days such as `8-11`, title)
+
+**More numbers and charts**
+- `stacked` – 2–7 bars made of 2–6 parts: `labels` (`Advice | Training | Software`), `items` (2–7, label, values: 4 | 3 | 1), `unit`, `source`
+- `bubble` – 3–9 bubbles by two axes and size: `items` (3–9, title, x, y = 0–100, value = size), `xaxis`, `yaxis`, `unit`
+- `radar` – 1–3 profiles on 3–8 axes: `labels` (3–8 axes), `max` (highest value, e.g. 5), `items` (1–3, label, values: 4 | 3 | 5 …)
+- `gauge` – 1–3 half circles with a target mark: `items` (1–3, label, value, optional text), `max` (100), `target`, `targetlabel`
+- `sankey` – Quantities that flow from left to right: `items` (2–12 flows, from, to, value; equal names become one node, also over several levels), `unit`
+- `treemap` – 3–10 areas by size: `items` (3–10, label, value), `unit`, `source`
+- `slope` – 2–6 values at two points in time: `left`, `right` (points in time), `items` (2–6, label, from, to, delta), `highlight` (number of the line)
+- `pictogram` – “7 out of 10” as a row of symbols: `number`, `max` (up to 100), `icon` (person), `title` = rest of the sentence “7 out of 10 …”, `source`
+- `heatmap` – Grid of values, the higher the stronger: `labels` (columns: `Mon | Tue | Wed`), `items` (2–8 rows, label, values: 12 | 31 | 14), `unit`
+
+**Pictures and stories**
+- `gallery` – 2–6 pictures as a wall: `items` (2–6, image, title = short caption)
+- `reveal` – Two pictures with a slider between them: `items` (exactly 2: before, after, image, title), `current` (position at the start, 5–95)
+- `chat` – 2–6 messages as a conversation: `items` (2–6, name, text; the first person stands on the right)
+- `words` – 6–18 words by weight: `items` (6–18, title, value = weight)
+- `myths` – 2–4 misconceptions and what is true: `items` (2–4, title = myth, text = what is true), `left`, `right` (column titles)
+- `equation` – 2–4 ingredients and their result: `items` (2–4, icon, title, text), `dots` (signs between them, `+ | ×`), `result`, `resulttext`
+- `press` – Front page that tells the goal as news: `name` (paper), `date`, `eyebrow` (section), `title` (headline), `lead`, `image`, `items` (0–3 news)
+
+The 95th layout, `custom` (your own scene in HTML), needs the full guide and is not allowed here.
 
 **Variants.** When a layout comes back, use a different variant:
 - `prose`: `columns: 1` | `2` | `3`, `headline: side`, `dropcap: yes`, side box with `asidetitle` + `aside: |`
@@ -142,7 +188,7 @@ The 58th layout, `custom` (your own scene in HTML), needs the full guide and is 
 - `roadmap`: `today` + `todaylabel` · `stairs`: `current` + `todaylabel`
 - `hub`, `device`, `mockup`: `side: left` · `device`, `media`: `frame: browser`
 
-**Templates.** Every layout comes with ready-made templates, 155 in all. This guide contains their directory (id, layout with options, when to use it). For every content slide pick the matching template first and use its layout with these options instead of starting from an empty layout. With the offline file or MCP access, fetch its script – `archetyp('id')` or `presentation_catalog` (kind `templates`, `id`) – and adapt it. Always replace the sample data.
+**Templates.** Every layout comes with ready-made templates, 227 in all. This guide contains their directory (id, layout with options, when to use it). For every content slide pick the matching template first and use its layout with these options instead of starting from an empty layout. With the offline file or MCP access, fetch its script – `archetyp('id')` or `presentation_catalog` (kind `templates`, `id`) – and adapt it. Always replace the sample data.
 
 Icons – only these names: `add` · `api` · `apps` · `arrowBack` · `arrowDown` · `arrowForward` · `arrowUp` · `audit` · `award` · `bolt` · `box` · `brain` · `bug` · `building` · `calendar` · `call` · `camera` · `cancel` · `car` · `cart` · `certificate` · `chart` · `chat` · `check` · `checkCircle` · `checklist` · `chevronLeft` · `chevronRight` · `chip` · `clock` · `close` · `cloud` · `code` · `compass` · `construction` · `contrast` · `copy` · `darkMode` · `dashboard` · `database` · `delete` · `devices` · `doc` · `dot` · `download` · `edit` · `energy` · `error` · `euro` · `expand` · `eye` · `eyeOff` · `factory` · `feedback` · `filter` · `fingerprint` · `flag` · `folder` · `fullscreen` · `fullscreenExit` · `globe` · `grid` · `handshake` · `health` · `heart` · `help` · `history` · `home` · `hub` · `idea` · `image` · `info` · `insights` · `inspect` · `key` · `lab` · `language` · `law` · `layers` · `leaf` · `lightMode` · `link` · `lock` · `loop` · `mail` · `map` · `medical` · `mic` · `money` · `more` · `motion` · `move` · `northEast` · `notes` · `palette` · `panelClose` · `panelOpen` · `pause` · `person` · `phone` · `pie` · `pin` · `plane` · `play` · `policy` · `print` · `puzzle` · `question` · `quote` · `recycle` · `redo` · `remove` · `replay` · `robot` · `robotArm` · `rocket` · `route` · `save` · `saveAs` · `school` · `science` · `search` · `sensor` · `settings` · `shield` · `ship` · `slideshow` · `solar` · `sparkle` · `speed` · `star` · `target` · `team` · `terminal` · `text` · `thumb` · `timeline` · `tools` · `train` · `tree` · `trend` · `trendDown` · `trophy` · `truck` · `tune` · `undo` · `upload` · `userCheck` · `verified` · `video` · `warehouse` · `warning` · `water`
 

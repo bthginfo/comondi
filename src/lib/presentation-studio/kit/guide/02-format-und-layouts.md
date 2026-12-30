@@ -28,6 +28,7 @@ notes: |
 
 - **Kopfblock** zwischen zwei `---`: `title` (erscheint oben links auf jeder Folie), `subtitle` (darunter, solange kein Kapitel aktiv ist), `lang` (`de` oder `en`). Optional `mode: light` (helle Bühne für alle Folien; Standard ist dunkel, siehe 01 Abschnitt 1a), `css: |` (eigene Komponenten für alle Folien) und `js: |` (gemeinsame Helfer, siehe 05). Automatisches Abspielen: `autopace: slow | normal | fast` (Tempo für Folien ohne `duration`), `autoloop: yes` (nach der letzten Folie von vorne), `autoplay: yes` (startet beim Öffnen von selbst – für Bildschirme ohne Bedienung).
 - **Gestaltung:** `design: canvas` im Kopfblock schaltet die Gestaltung **Leinwand** ein: große Schrift, ruhige flache Gründe, Fotos bis an den Rand, auf heller und dunkler Bühne. Für neue Präsentationen setzen; bestehende ohne diese Zeile behalten ihr Aussehen. Eine Folie kann mit `imagelight:` ein zweites Bild für die helle Bühne nennen.
+- **Gestaltung Plakat:** `design: poster` im Kopfblock schaltet **Plakat** ein: Jede Folie steht auf einer Farbe der Palette, Titel sind groß, Titelfolien bekommen ein Mosaik aus Kacheln. `palette: …` wählt die Palette ({{brand.palettes}}); ohne Angabe gilt die erste. Der Wechsel der Farben geschieht von selbst; `ground: 1` bis `6` setzt für eine Folie eine bestimmte Farbe, `ground: 0` den ruhigen Grund. Alle Layouts laufen in Plakat, Leinwand und dem klassischen Aussehen, hell und dunkel.
 - **Jede Folie** beginnt mit `layout:` und endet vor der nächsten Zeile `---`. Auf jeder Folie möglich: `mode: dark` / `mode: light` (weicht vom Modus der Präsentation ab), `hidden: yes` (beim Präsentieren übersprungen, bleibt in der Datei), `chrome: off` (Kopfzeile aus), `id:` (vom Studio vergeben, nicht ändern).
 - **Felder**: `feld: Wert` – immer am Zeilenanfang, Kleinbuchstaben.
 - **Listen**: `items:` und darunter Einträge mit `  - `. Ein Eintrag mit mehreren Feldern:
@@ -241,6 +242,50 @@ Light-Mockups (Screens, Phones, Status-Pillen) entstehen aus Text – kein Scree
 | `device` | Text neben Phone oder Browser mit Mock-Screen | Kopf-Felder, `items` (Funktionen links, je `icon`, `title`, optional `text`), `frame: browser` (sonst Phone), `url`, `icon`, `screen`, `status`, `rightitems` (Zeilen im Screen, je `title`, `text`, `value` = Pille, optional `icon`), `cta` (Button), `side: left` |
 | `persona` | Persona-Karte mit Zielen, Hürden, Bedürfnissen | Kopf-Felder (rechts), `name`, `role`, `image` (optional, sonst Avatar-Icon `icon`), `chips`, `quote`, `items` (2–3 Spalten, je `icon`, `title`, `text: \|` mit `- `-Zeilen) |
 | `mockup` | Screenshots in MacBook, Tablet und Phone, schweben sanft | Kopf-Felder, `items` (1–3 Geräte, je `device`: `laptop` \| `tablet` \| `phone`, `image` = Screenshot, bei drei Phones `caption`), `chips`, `caption`, `side: left`, `float: no` (ohne Schweben). Kombinationen: MacBook, MacBook + Phone, Tablet, Tablet + Phone, Phone, zwei oder drei Phones, MacBook + Tablet + Phone. Ohne Screenshot zeigt der Screen eine neutrale Beispiel-Oberfläche |
+
+### Mitmachen, Strategie, weitere Diagramme, Bilder und Geschichten
+
+Die Layouts der Gruppe **Mitmachen** lassen sich beim Präsentieren bedienen: Uhr starten, Stimmen klicken, Zettel und Karten ziehen, Antwort auflösen, Rad drehen, Regler schieben. Was dabei entsteht, gilt für diese Vorführung und steht nicht im Skript. `reveal` hat einen Regler zum Ziehen.
+
+| Layout | Wofür | Felder |
+| --- | --- | --- |
+| `timer` | Uhr, die beim Präsentieren herunterzählt, mit Aufgabe | Kopf-Felder, `number` (Zeit: `10:00` oder `10`), `items` (0–5 Aufgaben, je `title`, `text`), `sound: no` (ohne Ton am Ende) |
+| `poll` | Antworten, auf die man beim Präsentieren Stimmen klickt | Kopf-Felder, `items` (2–6, je `title`, `value` = Stimmen zu Beginn, meist 0) |
+| `stickies` | Zettelwand, frei oder in Spalten, Zettel lassen sich ziehen | Kopf-Felder, `items` (4–24, je `title` = kurzer Satz, `name`), `columns` (`Start \| Stopp \| Weiter`, dann je Zettel `lane` = Nummer der Spalte) |
+| `kanban` | Karten in 2–5 Spalten, beim Präsentieren verschiebbar | Kopf-Felder, `columns` (`Offen \| In Arbeit \| Fertig`), `items` (4–16, je `title`, `lane` = Nummer der Spalte, optional `tag`, `text`) |
+| `quiz` | Frage mit 2–6 Antworten, Klick löst auf | Kopf-Felder, `items` (2–6, je `title`; die richtige mit `state: richtig`), `result` (Satz zur Auflösung) |
+| `wheel` | Rad mit Namen oder Fragen, ein Klick dreht | Kopf-Felder, `items` (4–12, je `title` mit 1–2 Wörtern) |
+| `scale` | Regler zwischen zwei Polen, beim Präsentieren verschiebbar | Kopf-Felder, `items` (2–6, je `from`, `to` = die Pole, `value` 0–100, optional `text`) |
+| `iceberg` | Sichtbares über, Verborgenes unter der Wasserlinie | Kopf-Felder, `left` + `leftitems` (1–5, sichtbar), `right` + `rightitems` (2–6, darunter), je `title` mit 1–2 Wörtern |
+| `curve` | 4–7 Stationen auf einer Kurve durch das Tal | Kopf-Felder, `items` (4–7, je `title`, optional `text`, `y` 0–100 = Höhe), `current` (wo wir stehen), `yaxis`, `xaxis` |
+| `bridge` | Vom Ufer heute zum Ziel, getragen von 2–5 Pfeilern | Kopf-Felder, `left` (heute), `right` (Ziel), `items` (2–5 Pfeiler, je `title`, optional `icon`, `text`) |
+| `summit` | Berg mit 3–7 Lagern und Fahne am Gipfel | Kopf-Felder, `items` (3–7 Lager, von unten nach oben, je `title`, optional `text`), `result` (Fahne am Gipfel), `current` (wo wir stehen) |
+| `horizons` | Drei Zeithorizonte als wachsende Wellen | Kopf-Felder, `items` (genau 3, je `date`, `title`, `text`) |
+| `circles` | 3–5 Kreise ineinander, vom Kern nach außen | Kopf-Felder, `items` (3–5, vom Kern nach außen, je `title` mit 1–2 Wörtern, `text` für die Liste links) |
+| `house` | Dach, 2–5 Säulen und Fundament | Kopf-Felder, `core` (Dach), `items` (2–5 Säulen, je `title`, optional `icon`, `text`), `result` (Fundament) |
+| `honeycomb` | 3–11 Waben mit Symbol und Wort | Kopf-Felder, `items` (3–11, je `icon`, `title` mit 1–2 Wörtern, optional `text`) |
+| `mindmap` | Thema in der Mitte mit 3–8 Ästen | Kopf-Felder, `core` (Mitte), `items` (3–8 Äste, je `title`, `features` = `Punkt \| Punkt`) |
+| `fishbone` | 4 oder 6 Ursachen führen zu einem Problem | Kopf-Felder, `core` (Problem am Kopf), `items` (4 oder 6 Ursachen, je `title`, `features` = `Punkt \| Punkt`) |
+| `swimlane` | Ablauf über 2–5 Bereiche, Schritt für Schritt | Kopf-Felder, `columns` (Bereiche: `Kunde \| Vertrieb \| Technik`), `items` (4–9 Schritte in Reihenfolge, je `title`, `lane` = Nummer des Bereichs) |
+| `modelcanvas` | Geschäftsmodell mit 9 Feldern oder 4–8 freie Felder | Kopf-Felder, `items` (9 in fester Reihenfolge: Partner, Aktivitäten, Ressourcen, Wertangebot, Beziehungen, Kanäle, Kundengruppen, Kosten, Einnahmen; sonst 4–8 freie Felder; je `title`, `text: \|` mit `- `-Zeilen) |
+| `riskmap` | 2–8 Risiken auf einem Feld aus 5 × 5 | Kopf-Felder, `items` (2–8, je `title`, `text` = Gegenmaßnahme, `x`, `y` = 1–5), `xaxis`, `yaxis` |
+| `stacked` | 2–7 Balken aus 2–6 Teilen | Kopf-Felder, `labels` (`Beratung \| Training \| Software`), `items` (2–7, je `label`, `values: 4 \| 3 \| 1`), `unit`, `source` |
+| `bubble` | 3–9 Blasen nach zwei Achsen und Größe | Kopf-Felder, `items` (3–9, je `title`, `x`, `y` = 0–100, `value` = Größe), `xaxis`, `yaxis`, `unit` |
+| `radar` | 1–3 Profile auf 3–8 Achsen | Kopf-Felder, `labels` (3–8 Achsen), `max` (Höchstwert, z. B. 5), `items` (1–3, je `label`, `values: 4 \| 3 \| 5 …`) |
+| `gauge` | 1–3 Halbkreise mit Zielmarke | Kopf-Felder, `items` (1–3, je `label`, `value`, optional `text`), `max` (100), `target`, `targetlabel` |
+| `sankey` | Mengen, die von links nach rechts fließen | Kopf-Felder, `items` (2–12 Flüsse, je `from`, `to`, `value`; gleiche Namen werden zu einem Knoten, auch über mehrere Stufen), `unit` |
+| `treemap` | 3–10 Flächen nach Größe | Kopf-Felder, `items` (3–10, je `label`, `value`), `unit`, `source` |
+| `slope` | 2–6 Werte zu zwei Zeitpunkten | Kopf-Felder, `left`, `right` (Zeitpunkte), `items` (2–6, je `label`, `from`, `to`, `delta`), `highlight` (Nummer der Linie) |
+| `pictogram` | „7 von 10“ als Reihe von Symbolen | Kopf-Felder, `number`, `max` (bis 100), `icon` (person), `title` = Fortsetzung des Satzes „7 von 10 …“, `source` |
+| `heatmap` | Raster aus Werten, je mehr, desto kräftiger | Kopf-Felder, `labels` (Spalten: `Mo \| Di \| Mi`), `items` (2–8 Zeilen, je `label`, `values: 12 \| 31 \| 14`), `unit` |
+| `calendar` | Ein Monat mit bis zu 10 Terminen | Kopf-Felder, `date` (Monat: `2027-03`), `items` (1–10, je `date` = Tag oder Tage wie `8-11`, `title`) |
+| `gallery` | 2–6 Bilder als Wand | Kopf-Felder, `items` (2–6, je `image`, `title` = kurze Unterschrift) |
+| `reveal` | Zwei Bilder mit einem Regler dazwischen | Kopf-Felder, `items` (genau 2: vorher, nachher, je `image`, `title`), `current` (Stellung zu Beginn, 5–95) |
+| `chat` | 2–6 Nachrichten als Gespräch | Kopf-Felder, `items` (2–6, je `name`, `text`; die erste Person steht rechts) |
+| `words` | 6–18 Wörter nach Gewicht | Kopf-Felder, `items` (6–18, je `title`, `value` = Gewicht) |
+| `myths` | 2–4 Irrtümer mit Auflösung | Kopf-Felder, `items` (2–4, je `title` = Mythos, `text` = was stimmt), `left`, `right` (Spaltentitel) |
+| `equation` | 2–4 Zutaten und ihr Ergebnis | Kopf-Felder, `items` (2–4, je `icon`, `title`, `text`), `dots` (Zeichen dazwischen, `+ \| ×`), `result`, `resulttext` |
+| `press` | Titelseite, die das Ziel als Meldung erzählt | Kopf-Felder, `name` (Zeitung), `date`, `eyebrow` (Ressort), `title` (Schlagzeile), `lead`, `image`, `items` (0–3 Meldungen) |
 
 ### `custom` – Eigene Szene (das wichtigste Layout)
 Für jede Folie, die etwas zeigt. Wie du sie entwirfst: Abschnitt **eigene-folien** (05). Felder:

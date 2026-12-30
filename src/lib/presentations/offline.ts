@@ -5,7 +5,7 @@ import { studioLanguage } from "../site-languages";
 import { normalizeScript } from "./merge";
 import { toDataUrl } from "./assets";
 import { dressDeck } from "./deck-pictures";
-import { presentationBrand, siteStartDeck, studioKit } from "./studio";
+import { presentationBrand, siteLook, siteStartDeck, studioKit } from "./studio";
 import { startDeck } from "./start-decks";
 import { blankDeck, requirePresentationStudio } from "./store";
 
@@ -39,6 +39,7 @@ export async function offlineStudio(deck: "start" | "blank"): Promise<{ name: st
     own ?? (deck === "blank" ? blankDeck(title, lang) : startDeck(title, lang)),
     config,
     !own,
+    siteLook(),
   );
   const pictures = Object.entries(look.pictures).map(([name, bytes]) => [name, toDataUrl("image/webp", bytes)]);
   const result = composeStudio({

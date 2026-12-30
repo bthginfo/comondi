@@ -29,6 +29,15 @@ export interface BrandFont {
   lineMetrics?: { ascent: number; descent: number; lineGap?: number } | null;
   typeface?: string;
 }
+/** A palette: 3–6 grounds for slides, the ink of the text and the paper of calm slides, all as #rrggbb. */
+export interface BrandPalette {
+  id: string;
+  name: string;
+  nameEn?: string;
+  grounds: string[];
+  ink: string;
+  paper: string;
+}
 /** Brand package with files resolved to data URLs (readBrand, withSiteFonts). */
 export interface BrandInput {
   id?: string;
@@ -50,6 +59,8 @@ export interface BrandInput {
   colors: { dark: Record<string, unknown>; light: Record<string, unknown>; paper?: Record<string, string> };
   stage?: { dark?: string; light?: string };
   css?: string;
+  /** Colour palettes for the design "Plakat" (kit/engine/39-design-poster.js); the first one is the default. */
+  palettes?: BrandPalette[];
   assets?: Record<string, string>;
   deck?: string;
   texts?: { de?: Record<string, unknown>; en?: Record<string, unknown> };
@@ -69,6 +80,7 @@ export interface NormalizedBrand {
     domain: string;
     lang: "de" | "en";
     claims: string[];
+    palettes: Required<BrandPalette>[];
     studioVersion: string;
     logo: Record<string, unknown>;
     colors: {
@@ -94,6 +106,11 @@ export function contrastReport(colors: {
   dark: Record<string, unknown>;
   light: Record<string, unknown>;
 }): ContrastCheck[];
+/** Every palette a presentation of this brand can use: those of the package, then the brand's own colours. */
+export function brandPalettes(input: Pick<BrandInput, "colors" | "palettes">): Required<BrandPalette>[];
+/** Palettes as a list for the guides, and the short guide with them. */
+export function paletteList(palettes: BrandPalette[], lang: "de" | "en"): string;
+export function shortGuide(kit: KitSources, palettes: BrandPalette[], lang: "de" | "en"): string;
 export function normalizeBrand(input: BrandInput): NormalizedBrand;
 export function fontFacesCss(brand: NormalizedBrand): string;
 export function tokensCss(brand: NormalizedBrand): string;

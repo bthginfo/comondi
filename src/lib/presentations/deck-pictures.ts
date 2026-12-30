@@ -5,8 +5,9 @@ import type { SiteConfig } from "../types";
 import { motifImage } from "../motif/images.mjs";
 import { parseDeck, serializeDeck, type DeckSlide } from "../presentation-studio/deck-format.mjs";
 import { mediaBytes } from "./media";
+import { defaultLook, type DeckLook } from "./looks";
 
-// The look a new presentation starts with: the design "Leinwand" (`design: canvas`, kit/engine/38-design-canvas.js) on the
+// The pictures a new presentation starts with in the design "Leinwand" (`design: canvas`, kit/engine/38-design-canvas.js) on the
 // light stage, with one motif on the title and another one on the closing slide, each for the dark and the light stage.
 // The pictures come from the picture set of the website (`npm run motifs`) and are kept with the presentation: they can be
 // exchanged there, and a new picture set changes no existing presentation.
@@ -91,19 +92,22 @@ type CoverSlide = DeckSlide & Record<"image" | "imagelight" | "visual" | "items"
 
 /**
  * Dresses the script of a new presentation. `fresh`: the script was written for this presentation and names no design,
- * so it gets "Leinwand" on the light stage; any other script keeps what it says. Title and closing slide receive their
+ * so it gets the look of the website for new presentations (looks.ts); any other script keeps what it says. Title and closing slide receive their
  * motif where they bring no picture, visual or list of their own. `plain` is the same deck without pictures.
  */
-export async function dressDeck(script: string, config: Theme, fresh: boolean) {
+export async function dressDeck(script: string, config: Theme, fresh: boolean, look: DeckLook = defaultLook([])) {
   const deck = parseDeck(script);
   if (fresh && !deck.meta.design) {
-    deck.meta.design = "canvas";
-    if (!deck.meta.mode && !deck.slides.some(slide => slide.mode)) deck.meta.mode = "light";
+    deck.meta.design = look.design;
+    if (look.design === "poster" && look.palette && !deck.meta.palette) deck.meta.palette = look.palette;
+    if (!deck.meta.mode && !deck.slides.some(slide => slide.mode)) deck.meta.mode = look.mode;
   }
-  const canvas = String(deck.meta.design ?? "").trim() === "canvas";
+  const design = String(deck.meta.design ?? "").trim();
+  // "Plakat" draws its covers from the palette, so only "Leinwand" receives motifs.
+  const canvas = design === "canvas";
   const covers = canvas ? coverSlides(deck.slides as CoverSlide[]) : [];
   if (!covers.length) {
-    const same = canvas ? serializeDeck(deck) : script;
+    const same = canvas || (fresh && design === "poster") ? serializeDeck(deck) : script;
     return { script: same, plain: same, pictures: {} as DeckPictures };
   }
   const ours = await deckPictures(config).catch((): DeckPictures => ({}));

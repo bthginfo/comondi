@@ -811,6 +811,7 @@ function pxExtract(host, slideEl, metrics) {
         caps: cs.textTransform === 'uppercase',
         spacing: cs.letterSpacing === 'normal' ? 0 : P(cs.letterSpacing) * k,
         underline: /underline/.test(cs.textDecorationLine),
+        strike: /line-through/.test(cs.textDecorationLine),
         tnum: /tabular-nums/.test(cs.fontVariantNumeric) || /tnum/.test(cs.fontFeatureSettings),
         fill: textFill(p, el, cs, c.opacity * opacityBetween(p)),
         stroke: P(cs.webkitTextStrokeWidth) > 0 ? { w: P(cs.webkitTextStrokeWidth) * k, c: color(cs.webkitTextStrokeColor) } : null,
@@ -1723,7 +1724,7 @@ const pxXfrm = ({ x, y, w, h, rot = 0 }) => `<a:xfrm${Math.abs(rot) > 0.01 ? ` r
 
 function pxRun(r, lang) {
   if (r.br) return `<a:br><a:rPr lang="${lang}" sz="${Math.max(100, Math.round((r.size || 20) * 50))}"/></a:br>`;
-  const attrs = [`lang="${lang}"`, `sz="${Math.max(100, Math.round(r.size * 50))}"`, `b="${r.bold ? 1 : 0}"`, r.italic ? 'i="1"' : '', Math.abs(r.spacing || 0) > 0.01 ? `spc="${Math.round(r.spacing * 50)}"` : '', r.caps ? 'cap="all"' : 'cap="none"', r.underline ? 'u="sng"' : '', r.nokern ? 'kern="0"' : 'kern="100"', 'dirty="0"'].filter(Boolean).join(' ');
+  const attrs = [`lang="${lang}"`, `sz="${Math.max(100, Math.round(r.size * 50))}"`, `b="${r.bold ? 1 : 0}"`, r.italic ? 'i="1"' : '', Math.abs(r.spacing || 0) > 0.01 ? `spc="${Math.round(r.spacing * 50)}"` : '', r.caps ? 'cap="all"' : 'cap="none"', r.underline ? 'u="sng"' : '', r.strike ? 'strike="sngStrike"' : '', r.nokern ? 'kern="0"' : 'kern="100"', 'dirty="0"'].filter(Boolean).join(' ');
   const f = r.fill;
   const alpha = f.alpha ?? 1;
   const ln = r.stroke && r.stroke.c ? `<a:ln w="${pxE(r.stroke.w)}">${pxSolid(r.stroke.c, alpha)}</a:ln>` : '';
@@ -1748,7 +1749,9 @@ function pxText(node, sid, name, lang) {
     end += spc + p.lines * lines[i].L;
     return spc;
   });
-  const box = pxPlace(node, node.x, tops[0], node.w, end - tops[0] + 2);
+  // A title on one line gets room to the right: some programs wrap the title placeholder although the box says not to.
+  const slack = node.role === 'title' && !node.wrap && node.paras.every(p => p.align === 'l') ? Math.max(0, Math.min(node.w * 0.25, 1860 - node.x - node.w)) : 0;
+  const box = pxPlace(node, node.x, tops[0], node.w + slack, end - tops[0] + 2);
   const paras = node.paras
     .map((p, i) => {
       const { runs, indent } = pxAdjustRuns(p.runs);

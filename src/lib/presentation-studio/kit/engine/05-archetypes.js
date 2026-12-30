@@ -285,7 +285,8 @@ defineLayout('text', {
     } else if (r.has(s.quote) || r.edit) {
       aside = `<aside class="kn-pull"${r.attrs({ at: 0, d: 550 })}>${r.t('blockquote', '', 'quote', s.quote, { ph: L('ph.quote'), multi: true })}${r.t('span', '', 'source', s.source, { ph: L('ph.source') })}</aside>`;
     }
-    return `<div class="L-text"><div class="L-text-main">${r.heading()}${body}</div>${aside}</div>`;
+    const short = String(s.body || '').length < 460;
+    return `<div class="L-text${short ? ' is-short' : ''}"><div class="L-text-main">${r.heading()}${body}</div>${aside}</div>`;
   },
   sample: () => ({ eyebrow: 'Hintergrund', title: 'Worum es geht.', subtitle: 'Die ganze Geschichte in drei Absätzen.', body: 'Erster Absatz: Was ist passiert? Hier darf es ausführlicher werden als auf anderen Folien – zum Beispiel für Berichte, Handouts oder Folien zum Nachlesen.\nZweiter Absatz: Warum ist das wichtig? Ein Absatz pro Gedanke, kurze Sätze, aktive Sprache.\nDritter Absatz: Was folgt daraus? Mit **Hervorhebungen** für die wichtigsten Begriffe.', items: [{ value: '3', label: 'Standorte' }, { value: '120', label: 'Beteiligte' }, { value: '9 Monate', label: 'Laufzeit' }] }),
 });

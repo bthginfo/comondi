@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, Field, Input, Modal, Notice, Textarea, api, errorMessage } from "../admin-ui";
 import { validateDeck } from "@/lib/presentations/validate";
 import { pptxTitle } from "@/lib/presentations/pptx-title";
-import { startDeckOf, type StartDeckId } from "@/lib/presentations/start-decks";
+import { parseDeck } from "@/lib/presentation-studio/deck-format.mjs";
+import { DECK_DESIGNS, type DeckLook } from "@/lib/presentations/looks";
+import { startDeckOf } from "@/lib/presentations/start-decks";
 import type { AiConnection, PresentationView } from "@/lib/presentations/model";
 import { OfflineStudioLink } from "./ai-guide";
 import { usePresentationText } from "./i18n";
-import { DeckChoice } from "./start-slides";
-import type { SlideLook } from "./slide-look";
+import { DeckChoice, LookChoice, type DeckId, type StartLooks } from "./start-slides";
+import { lookOf, type SlideLook } from "./slide-look";
 import styles from "./presentations.module.css";
 
 export type CreateSource = "start" | "blank" | "script" | "pptx" | "ai";
@@ -60,6 +62,14 @@ export function readOfflineFile(html: string): { script: string; assets: Record<
   return { script, assets };
 }
 
+/** The look a script names in its head block; without one it is the brand's stage, dark. */
+function ownLook(script = ""): DeckLook {
+  const { meta } = parseDeck(script);
+  const design = DECK_DESIGNS.find(name => name === meta.design) ?? "classic";
+  const palette = typeof meta.palette === "string" ? meta.palette : undefined;
+  return { design, palette, mode: meta.mode === "light" ? "light" : "dark" };
+}
+
 /** Date in the name of a presentation without a title of its own. */
 const today = (locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date());
 
@@ -67,6 +77,7 @@ export function CreateDialog({
   request,
   websiteLanguage,
   look,
+  looks,
   ai,
   onOpenAgents,
   onClose,
@@ -76,6 +87,8 @@ export function CreateDialog({
   websiteLanguage: "de" | "en";
   /** Colours, typeface and name of the website, for the slides to choose from. */
   look: SlideLook;
+  /** Palettes and the website's own start deck, once the overview has loaded. */
+  looks?: StartLooks;
   ai?: AiConnection;
   onOpenAgents?: () => void;
   onClose: () => void;
@@ -83,10 +96,15 @@ export function CreateDialog({
 }) {
   const { t, locale, language } = usePresentationText();
   const [source, setSource] = useState<CreateSource>(request.source);
-  const [deck, setDeck] = useState<StartDeckId>("project");
+  const [picked, setDeck] = useState<DeckId | null>(null);
+  // null: nobody chose, so the deck keeps the look it is made for.
+  const [chosen, setChosen] = useState<DeckLook | null>(null);
   const [title, setTitle] = useState("");
   const [touched, setTouched] = useState(false);
   const [lang, setLang] = useState<"de" | "en">(websiteLanguage);
+  // The website's own start deck comes first (also when the overview loads after the dialog opened); it speaks one language.
+  const own = lang === websiteLanguage ? looks?.own : null;
+  const deck: DeckId = picked && (picked !== "own" || own) ? picked : own ? "own" : "project";
   const [script, setScript] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [fileTitle, setFileTitle] = useState("");
@@ -110,7 +128,8 @@ export function CreateDialog({
     if ((source === "script" || source === "ai") && checked?.title) setTitle(checked.title);
     else if (source === "pptx" && file) setTitle(fileTitle || file.name.replace(/\.pptx$/i, ""));
     else if (source === "ai" && topic.trim()) setTitle(topic.trim().split("\n")[0].slice(0, 120));
-    else if (source === "start") setTitle(startDeckOf(deck, lang, look.site).title);
+    else if (source === "start")
+      setTitle(deck === "own" ? (own?.title ?? "") : startDeckOf(deck, lang, look.site).title);
     else setTitle(`${t("Präsentation")} ${today(locale)}`);
   }, [source, deck, lang, checked?.title, file, fileTitle, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -119,6 +138,13 @@ export function CreateDialog({
       .then(setGuide)
       .catch(problem => setError(errorMessage(problem, t)));
   }, [source, promptLang, guide, t]);
+
+  const begins: DeckLook = chosen ??
+    (deck === "own" && source === "start" ? ownLook(own?.script) : looks?.look) ?? {
+      design: "canvas",
+      mode: "light",
+    };
+  const drawn = useMemo(() => lookOf(look, begins, looks?.all ?? []), [look, looks, JSON.stringify(begins)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const prompt = guide ? aiPrompt(guide, { text: topic, lang: promptLang }) : "";
   const site = ai?.site || "Website";
@@ -193,12 +219,13 @@ export function CreateDialog({
     setBusy(true);
     setError("");
     try {
-      const example = source === "start" && deck !== "project" ? startDeckOf(deck, lang, look.site).script : "";
       const body = {
         title: title.trim(),
-        source: example ? "script" : source === "pptx" ? "blank" : source,
+        source: source === "pptx" ? "blank" : source,
         lang,
-        ...(example ? { script: example } : source === "script" || source === "ai" ? { script } : {}),
+        ...(source === "start" ? { deck } : {}),
+        ...((source === "start" || source === "blank") && chosen ? { look: chosen } : {}),
+        ...(source === "script" || source === "ai" ? { script } : {}),
       };
       const { presentation } = await api<{ presentation: PresentationView }>("/api/admin/presentations", {
         method: "POST",
@@ -221,7 +248,7 @@ export function CreateDialog({
   }
 
   const sources: [CreateSource, string, string][] = [
-    ["start", t("Fertige Folien"), t("Vier Vorträge mit Beispielsätzen")],
+    ["start", t("Fertige Folien"), t("Zwölf Vorträge mit Beispielsätzen")],
     ["blank", t("Leer"), t("Nur die erste Folie")],
     ["pptx", t("PowerPoint"), t("Eine vorhandene Datei übernehmen")],
     ["script", t("Text oder Datei"), t("Folienskript oder Datei für unterwegs")],
@@ -288,7 +315,19 @@ export function CreateDialog({
           ))}
         </div>
         <div className={styles.createBody}>
-          {source === "start" && <DeckChoice look={look} lang={lang} value={deck} onChange={setDeck} />}
+          {looks && (source === "start" || source === "blank") && (
+            <LookChoice looks={looks} site={look} value={begins} onChange={setChosen} />
+          )}
+          {source === "start" && (
+            <DeckChoice
+              look={drawn}
+              lang={lang}
+              own={own}
+              picture={looks?.cover ?? undefined}
+              value={deck}
+              onChange={setDeck}
+            />
+          )}
           {source === "blank" && (
             <p className={styles.hint}>
               {t(

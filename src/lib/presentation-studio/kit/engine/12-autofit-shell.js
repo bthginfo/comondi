@@ -7,10 +7,14 @@ function overflows(slideEl) {
   const root = slideEl.firstElementChild;
   if (!root) return false;
   const box = root.getBoundingClientRect();
+  // A drawing that reaches the edges of the slide has the whole slide as its frame.
+  const slideBox = slideEl.getBoundingClientRect();
+  const wide = { bottom: slideBox.bottom, right: slideBox.right };
   return Array.from(root.querySelectorAll(FIT_SELECTOR)).some(node => {
-    if (node.closest('.kn-footnote, [data-nofit], .L-title-visual, .L-fullbleed-bg')) return false;
+    if (node.closest('.kn-footnote, .X-source, [data-nofit], .L-title-visual, .L-fullbleed-bg')) return false;
     const rect = node.getBoundingClientRect();
-    return rect.height > 0 && (rect.bottom > box.bottom + 2 || rect.right > box.right + 4);
+    const frame = node.closest('[data-wide]') ? wide : box;
+    return rect.height > 0 && (rect.bottom > frame.bottom + 2 || rect.right > frame.right + 4);
   });
 }
 
@@ -117,7 +121,7 @@ function chromeHTML(index, visible = false) {
     number = shown.indexOf(index) + 1;
     total = shown.length;
   }
-  return `<header class="kn-top"><div class="kn-brand">${brandLogos()}<div><strong>${fmt(localized(DECK.meta).title || '')}</strong><span>${esc(chapterAt(index))}</span></div></div><p class="kn-counter">${canvasDeck() ? `<b>${number}</b>` : `<b>${pad(number)}</b> / ${pad(total)}`}</p><i class="kn-progress" style="transform:scaleX(${(number / total).toFixed(4)})"></i></header>`;
+  return `<header class="kn-top"${posterDeck() ? posterChrome(index) : ''}><div class="kn-brand">${brandLogos()}<div><strong>${fmt(localized(DECK.meta).title || '')}</strong><span>${esc(chapterAt(index))}</span></div></div><p class="kn-counter">${canvasDeck() ? `<b>${number}</b>` : `<b>${pad(number)}</b> / ${pad(total)}`}</p><i class="kn-progress" style="transform:scaleX(${(number / total).toFixed(4)})"></i></header>`;
 }
 
 /* Shell ---------------------------------------------------------------------------------------- */
@@ -178,6 +182,7 @@ function buildShell() {
     button.innerHTML = icon(document.fullscreenElement ? 'fullscreenExit' : 'fullscreen');
   });
   setupPointer();
+  liveSetup();
 }
 
 function fitCanvas() {
@@ -196,6 +201,11 @@ function updateChrome() {
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const fresh = tpl.content.querySelector('.kn-top');
+    // The design "Plakat" gives name, logo and number the ink of the slide they stand on.
+    for (const name of ['style', 'data-poster']) {
+      if (fresh.hasAttribute(name)) top.setAttribute(name, fresh.getAttribute(name));
+      else top.removeAttribute(name);
+    }
     const sync = selector => {
       const now = top.querySelector(selector);
       const want = fresh.querySelector(selector);
@@ -294,6 +304,7 @@ function show(index, build = 0, transition = true) {
     countUp(el);
   }
   if (!S.edit) syncVideos(el, slide, true);
+  liveEnter(el);
   afterMove();
 }
 

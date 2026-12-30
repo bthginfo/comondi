@@ -1,12 +1,13 @@
 "use client";
 
 // Slides drawn without the studio: the shelf shows what a deck looks like before it exists, and a presentation without a
-// preview picture shows its title. Measures and layouts are those of the design "Leinwand"
-// (src/lib/presentation-studio/kit/styles/16-design-canvas.css) on a slide of 1920 × 1080; the parent scales it.
+// preview picture shows its title. Measures and layouts are those of the designs "Leinwand"
+// and "Plakat" (src/lib/presentation-studio/kit/styles/16-… and 17-…) on a slide of 1920 × 1080; the parent scales it.
 
 import type { CSSProperties } from "react";
 import type { DeckSlide } from "@/lib/presentation-studio/deck-format.mjs";
-import type { SlideLook } from "./slide-look";
+import { PosterTiles } from "./poster-tiles";
+import { inkOn, type SlideLook } from "./slide-look";
 import styles from "./slide-sketch.module.css";
 
 type Item = Record<string, string | undefined>;
@@ -30,29 +31,49 @@ export function SlideSketch({
   /** Across the title slide; without it the title stands on the brand colour. */
   picture?: string;
 }) {
+  const poster = Boolean(look.grounds);
+  if (poster) picture = undefined;
+  const bold = slide.layout === "statement" || (slide.layout === "title" && !picture);
+  // "Plakat": the title in the first colour of the palette, a statement in the second, everything else on its paper.
+  const own = Number(slide.ground) || (slide.layout === "statement" ? 2 : 1);
+  const ground = look.grounds
+    ? bold
+      ? look.grounds[(own - 1) % look.grounds.length]
+      : look.surface
+    : bold
+      ? look.brand
+      : (look.paper ?? "#fff");
+  const ink = look.grounds ? inkOn(ground, look) : bold ? look.onBrand : look.ink;
   return (
     <span
       className={styles.slide}
       data-layout={slide.layout}
-      data-ground={
-        slide.layout === "statement" || (slide.layout === "title" && !picture)
-          ? "brand"
-          : picture
-            ? "picture"
-            : undefined
-      }
+      data-poster={poster || undefined}
+      data-ground={bold ? "brand" : picture ? "picture" : undefined}
       style={
         {
-          "--ink": look.ink,
-          "--surface": look.surface,
+          "--ink": ink,
+          "--paper": ground,
+          "--surface": poster ? `color-mix(in srgb, ${ink} 9%, ${ground})` : look.surface,
           "--brand": look.brand,
           "--on-brand": look.onBrand,
+          ...Object.fromEntries(
+            (look.grounds ?? []).flatMap((color, index) => [
+              [`--p${index + 1}`, color],
+              [`--i${index + 1}`, inkOn(color, look)],
+            ]),
+          ),
           fontFamily: look.font,
           transform: `scale(${width / 1920})`,
         } as CSSProperties
       }
     >
       <Content slide={slide} look={look} picture={picture} />
+      {poster && slide.layout === "title" && (
+        <span className={styles.tiles}>
+          <PosterTiles seed={text(slide.title)} ground={ground} colors={[...look.grounds!, look.paper ?? "#ffffff"]} />
+        </span>
+      )}
     </span>
   );
 }

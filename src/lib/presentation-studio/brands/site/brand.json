@@ -124,6 +124,68 @@
       "danger": "#b42318"
     }
   },
+  "palettes": [
+    {
+      "id": "kosmos",
+      "name": "Kosmos",
+      "nameEn": "Cosmos",
+      "ink": "#0b1024",
+      "paper": "#f7f5fb",
+      "grounds": [
+        "#e10686",
+        "#0b1024",
+        "#c9b2ff",
+        "#5b3fb0",
+        "#f59401",
+        "#b9ecf6"
+      ]
+    },
+    {
+      "id": "kugelbahn",
+      "name": "Kugelbahn",
+      "nameEn": "Marble run",
+      "ink": "#3a0726",
+      "paper": "#fff6fb",
+      "grounds": [
+        "#ed62b9",
+        "#ff4a26",
+        "#3a0726",
+        "#ffd9ef",
+        "#ffc53d",
+        "#8c1257"
+      ]
+    },
+    {
+      "id": "miniwelten",
+      "name": "Miniwelten",
+      "nameEn": "Small worlds",
+      "ink": "#1c1533",
+      "paper": "#fffaf0",
+      "grounds": [
+        "#ffd23f",
+        "#8fd0ff",
+        "#ff7ac2",
+        "#9be8c4",
+        "#1c1533",
+        "#c9b6ff"
+      ]
+    },
+    {
+      "id": "gipfel",
+      "name": "Gipfel",
+      "nameEn": "Summit",
+      "ink": "#0d2f2a",
+      "paper": "#f6fbff",
+      "grounds": [
+        "#0f3b33",
+        "#ff8fcb",
+        "#cfe8ff",
+        "#e10686",
+        "#ff9a3d",
+        "#a9d8c0"
+      ]
+    }
+  ],
   "stage": {
     "dark": "radial-gradient(1200px 680px at 84% -14%, rgba(137, 151, 255, 0.2), transparent 62%),\n    radial-gradient(1100px 760px at -6% 114%, rgba(var(--kn-accent-rgb), 0.14), transparent 60%),\n    linear-gradient(180deg, var(--kn-bg-top) 0%, var(--kn-bg) 58%, var(--kn-bg-bottom) 100%)"
   },

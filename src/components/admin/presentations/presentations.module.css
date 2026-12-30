@@ -213,14 +213,73 @@
 .createBody > :global(.cms-button) {
   justify-self: start;
 }
+/* Look of the new presentation: a palette shows its colours, the pictures below change with it. */
+.look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.look > :global(.cms-label) {
+  flex: 1;
+  margin: 0;
+}
+.looks {
+  display: flex;
+  flex: 1 0 100%;
+  order: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.looks > button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.looks > button > span {
+  display: flex;
+}
+.looks i {
+  width: 20px;
+  height: 20px;
+  margin-left: -8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--cms-fill);
+}
+.looks i:first-child {
+  margin-left: 0;
+}
+.looks > button[aria-checked="true"] {
+  background: var(--cms-accent-tint);
+  color: var(--cms-accent-text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--cms-ring);
+}
+.looks > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
 .decks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px 16px;
 }
+.decks[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .decks > button {
   all: unset;
   display: grid;
+  align-content: start;
   min-width: 0;
   color: var(--cms-ink);
   cursor: pointer;

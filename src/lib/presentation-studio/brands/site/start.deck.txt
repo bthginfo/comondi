@@ -1,6 +1,9 @@
 ---
 title: co:mondi · Vier Welten
 lang: de
+design: poster
+palette: kosmos
+mode: light
 ---
 
 layout: title
@@ -14,7 +17,7 @@ notes: |
 
 ---
 
-layout: cards
+layout: areas
 eyebrow: Leistungen
 title: Wo braucht ihr Unterstützung?
 subtitle: Vom komplexen Projekt bis zur Einführung von KI.
@@ -45,7 +48,7 @@ eyebrow: Bewährte Welt
 title: Projekte & Prozesse.
 lead: Wir bringen Struktur in komplexe Vorhaben – mit Projekt- und Programmmanagement, klaren Prozessen und einem gemeinsamen Verständnis der Anforderungen.
 notes: |
-  Kapitel 1 zeigt Jupiter. Ausführlich auf der Website unter /leistungen/projektmanagement.
+  Die erste Welt. Ausführlich auf der Website unter /leistungen/projektmanagement.
 
 ---
 
@@ -54,7 +57,7 @@ eyebrow: Moderne Welt
 title: Agile Transformation.
 lead: Neue Arbeitsweisen wirken erst, wenn Menschen sie mittragen. Wir begleiten agile Transformation und Veränderungsprozesse.
 notes: |
-  Kapitel 2 zeigt Neptun. Ausführlich auf der Website unter /leistungen/agile-transformation.
+  Die zweite Welt. Ausführlich auf der Website unter /leistungen/agile-transformation.
 
 ---
 
@@ -63,7 +66,7 @@ eyebrow: Hybride Welt
 title: Hybride Zusammenarbeit.
 lead: Wir verbinden etablierte Methoden mit agilen Ansätzen. Ausgangspunkt sind eure Situation, eure Ressourcen und euer Team.
 notes: |
-  Kapitel 3 zeigt Saturn. Ausführlich auf der Website unter /leistungen/hybride-zusammenarbeit.
+  Die dritte Welt. Ausführlich auf der Website unter /leistungen/hybride-zusammenarbeit.
 
 ---
 
@@ -72,31 +75,27 @@ eyebrow: Nächste Welt
 title: KI im Arbeitsalltag.
 lead: Wir machen neue Möglichkeiten greifbar und bewerten gemeinsam, wo künstliche Intelligenz eure Arbeit sinnvoll unterstützt.
 notes: |
-  Kapitel 4 zeigt den Mond. Ausführlich auf der Website unter /leistungen/ki-im-arbeitsalltag.
+  Die vierte Welt. Ausführlich auf der Website unter /leistungen/ki-im-arbeitsalltag.
 
 ---
 
-layout: process
+layout: summit
+ground: 6
 eyebrow: Road2Goat · So arbeiten wir
 title: Von der ersten Frage bis zur Umsetzung.
+result: Übergeben
 items:
-  - icon: search
-    title: Auftrag klären
+  - title: Auftrag klären
     text: Erst verstehen. Dann losgehen.
-  - icon: team
-    title: Gemeinsam anpacken
+  - title: Gemeinsam anpacken
     text: Mit euch im Team.
-  - icon: idea
-    title: Lösung entwickeln
+  - title: Lösung entwickeln
     text: Euer Bedarf gibt die Richtung vor.
-  - icon: speed
-    title: Tempo abstimmen
+  - title: Tempo abstimmen
     text: Fortschritt, der alle mitnimmt.
-  - icon: energy
-    title: Veränderung begleiten
+  - title: Veränderung begleiten
     text: Energie gewinnen. Weiterkommen.
-  - icon: key
-    title: Verantwortung übergeben
+  - title: Verantwortung übergeben
     text: Damit es auch ohne uns weitergeht.
 notes: |
   Die sechs Schritte von Road2Goat, wie auf der Website. Das Tempo richtet sich nach dem Team.

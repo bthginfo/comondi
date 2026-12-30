@@ -83,6 +83,24 @@
       "usage": "WANN: Entwicklungsstufen mit je einer Kennzahl als Bildkacheln mit Pfeilen (visual: number).",
       "usageEn": "WHEN: Stages of development, each with one figure, as picture tiles with arrows (visual: number).",
       "script": "layout: sequence\neyebrow: Reifegrad mit Beispielwerten\neyebrow@en: Maturity with sample values\ntitle: Vier Stufen bis zum vernetzten Arbeiten.\ntitle@en: Four steps to connected work.\nitems:\n  - visual: number\n    title: Papier\n    title@en: Paper\n    value: 0 %\n    text: digital erfasst\n    text@en: captured digitally\n  - visual: number\n    title: Formular\n    title@en: Form\n    value: 35 %\n    text: digital erfasst\n    text@en: captured digitally\n  - visual: number\n    title: App\n    value: 80 %\n    text: digital, auch offline\n    text@en: digital, offline too\n  - visual: number\n    title: Vernetzt\n    title@en: Connected\n    value: 100 %\n    text: digital, in Echtzeit\n    text@en: digital, in real time\ncaption: Heute stehen wir bei Stufe 3 – das Ziel für 2027 ist Stufe 4.\ncaption@en: Today we are at step 3 – the goal for 2027 is step 4."
+    },
+    {
+      "id": "monatskalender",
+      "layout": "calendar",
+      "title": "Der März auf einen Blick.",
+      "titleEn": "March at a glance.",
+      "usage": "WANN: Termine eines Monats, auch über mehrere Tage.",
+      "usageEn": "WHEN: Events of one month, also over several days.",
+      "script": "layout: calendar\neyebrow: Termine\neyebrow@en: Dates\ntitle: Der März auf einen Blick.\ntitle@en: March at a glance.\ndate: 2027-03\nitems:\n  - date: 2\n    title: Auftakt\n    title@en: Kick-off\n  - date: 8-11\n    title: Interviews\n  - date: 16\n    title: Workshop\n  - date: 18-23\n    title: Auswertung\n    title@en: Evaluation\n  - date: 25\n    title: Zwischenstand\n    title@en: Interim status\n  - date: 30-31\n    title: Ergebnisse\n    title@en: Results"
+    },
+    {
+      "id": "energiekurve",
+      "layout": "curve",
+      "title": "Die Mitte braucht Bewegung.",
+      "titleEn": "The middle needs movement.",
+      "usage": "WANN: Verlauf eines Tages oder Projekts mit eigenen Höhen.",
+      "usageEn": "WHEN: The course of a day or project with its own heights.",
+      "script": "layout: curve\neyebrow: Ein Workshoptag\neyebrow@en: A workshop day\ntitle: Die Mitte braucht Bewegung.\ntitle@en: The middle needs movement.\nyaxis: Energie\nyaxis@en: Energy\nxaxis: Uhrzeit\nxaxis@en: Time\nitems:\n  - title: 9 Uhr\n    title@en: 9 am\n    y: 55\n    text: Ankommen\n    text@en: Arriving\n  - title: 11 Uhr\n    title@en: 11 am\n    y: 88\n    text: Ideen sammeln\n    text@en: Collecting ideas\n  - title: 13 Uhr\n    title@en: 1 pm\n    y: 26\n    text: Nach dem Essen\n    text@en: After lunch\n  - title: 15 Uhr\n    title@en: 3 pm\n    y: 74\n    text: Bauen\n    text@en: Building\n  - title: 17 Uhr\n    title@en: 5 pm\n    y: 92\n    text: Zeigen\n    text@en: Showing"
     }
   ]
 }
