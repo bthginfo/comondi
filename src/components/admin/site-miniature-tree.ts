@@ -5,6 +5,7 @@
 // site-miniature.tsx shows them, site-miniature-source.tsx renders the page.
 import { IMAGE_OPTIMIZER, optimizableImage } from "@/lib/responsive-image";
 import { comondiMotion } from "@/lib/comondi-motion";
+import { createSection } from "@/lib/section-library";
 import { defaultPalettes } from "@/lib/theme";
 import type { DesignVariant, PageContent, SiteConfig, WebsiteContent } from "@/lib/types";
 
@@ -246,6 +247,19 @@ export function readLook(site: HTMLElement): MiniatureLook {
   return { root, inner, version: versionOf(site) };
 }
 const versionOf = (site: HTMLElement) => [site.dataset.designVersion, site.dataset.siteAesthetic].join(":");
+
+const emptyPage: PageContent = {
+  id: "look",
+  slug: "",
+  title: "",
+  locale: "de",
+  seo: { title: "", description: "" },
+  sections: [],
+};
+const emptyComondiPage: PageContent = { ...emptyPage, sections: [createSection("comondi-cta")] };
+/** The page a look is read from. co:mondi's sections decide the frame of a page, so its pictures need one here. */
+export const lookPage = (page: PageContent) =>
+  page.sections.some(section => section.type.startsWith("comondi-")) ? emptyComondiPage : emptyPage;
 
 /** Puts a look on a picture. A look of another design does not fit and is left alone. */
 export function wearLook(picture: HTMLElement, look: MiniatureLook) {

@@ -172,6 +172,10 @@
 .textLink svg {
   flex: none;
 }
+/* The choice "Kantig" under Design → Form reaches the filled button by itself; the others go along. */
+:global(.ws-site[data-ws-buttons="square"]) :is(.headerCta, .outlineButton) {
+  border-radius: 2px;
+}
 .headerCta,
 .outlineButton {
   border-color: #c8d7ff31;
@@ -644,7 +648,8 @@
   border-block: 1px solid #afc3f421;
   background: #c4d5ff04;
 }
-.proofInner :is(h1, h2) {
+/* As the first section of a page, or alone in the library, the line is an h1 and still stays small. */
+.section .proofInner :is(h1, h2) {
   color: var(--cm-subtle);
   font-size: 14px;
   line-height: 1.42;

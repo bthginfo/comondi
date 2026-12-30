@@ -41,6 +41,7 @@ import {
   finishedTree,
   imageWidthFor,
   isBrokenTree,
+  lookPage,
   onTree,
   parkedPicture,
   parkPicture,
@@ -83,7 +84,7 @@ export type SiteMiniatureProps = {
 };
 
 type SourceProps = { request: TreeRequest; onReady: (tree: HTMLElement) => void; onError: () => void };
-type LookProps = { config: SiteConfig; onLook: (look: MiniatureLook) => void };
+type LookProps = { config: SiteConfig; page: PageContent; onLook: (look: MiniatureLook) => void };
 let Source: ComponentType<SourceProps> | undefined;
 let LookSource: ComponentType<LookProps> | undefined;
 let sourceRequest: Promise<void> | undefined;
@@ -472,9 +473,10 @@ export function SiteMiniature({
           ))}
         </div>
       )}
-      {dressed && near && Look && (
+      {dressed && near && Look && page && (
         <Look
           config={content.config}
+          page={lookPage(page)}
           onLook={next => {
             look.current = next;
             if (shown.current) wearLook(shown.current.picture, next);

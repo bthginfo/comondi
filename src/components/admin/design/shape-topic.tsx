@@ -50,7 +50,15 @@ export const ShapeTopic = memo(function ShapeTopic({
     config: withTheme(config, { radius, corners: id === "soft" ? undefined : id }),
     chosen: corner === id,
   }));
-  const buttons = settingChoices(config, "buttonShape", "rounded", BUTTON_SHAPES);
+  // The buttons of co:mondi are capsules from the start; there are no corners they could follow.
+  const buttons = isComondiSite(config)
+    ? settingChoices(
+        config,
+        "buttonShape",
+        "pill",
+        BUTTON_SHAPES.filter(shape => shape.id !== "rounded"),
+      )
+    : settingChoices(config, "buttonShape", "rounded", BUTTON_SHAPES);
   const pictures = settingChoices(config, "imageStyle", "natural", IMAGE_STYLES);
   const word = sampleButton(page, config) ?? t("Kontakt");
   const surface = { "--photo": photo ? `url("${photo}")` : "none", "--ground": palette.accent } as CSSProperties;
@@ -96,19 +104,21 @@ export const ShapeTopic = memo(function ShapeTopic({
           )}
         </Choices>
       </div>
-      <div className={styles.setting}>
-        <h3>{t("Bilder")}</h3>
-        <Choices label={t("Bilder")} choices={pictures} className={styles.tiles} style={surface}>
-          {choice => (
-            <>
-              <span className={styles.tile} data-picture={choice.key.split("-")[1]}>
-                <i className={styles.photo} />
-              </span>
-              {t(choice.name)}
-            </>
-          )}
-        </Choices>
-      </div>
+      {shapes.pictures && (
+        <div className={styles.setting}>
+          <h3>{t("Bilder")}</h3>
+          <Choices label={t("Bilder")} choices={pictures} className={styles.tiles} style={surface}>
+            {choice => (
+              <>
+                <span className={styles.tile} data-picture={choice.key.split("-")[1]}>
+                  <i className={styles.photo} />
+                </span>
+                {t(choice.name)}
+              </>
+            )}
+          </Choices>
+        </div>
+      )}
       {shapes.spacing && (
         <Steps label={t("Abstände")} choices={settingChoices(config, "density", "balanced", DENSITIES)} />
       )}

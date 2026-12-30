@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { lookPage } from "../src/components/admin/site-miniature-tree";
 import { StructuredData } from "../src/components/structured-data";
 import { createSection } from "../src/lib/section-library";
 import content from "../src/data/content.json";
@@ -55,4 +56,19 @@ test("the questions of co:mondi pages stand in the structured data as an FAQ", (
   );
   assert.match(html, /"@type":"FAQPage"/);
   assert.match(html, /"name":"Wie beginnt ihr\?"/);
+});
+
+test("the pictures of the design area read their colours from a page in the frame of co:mondi", () => {
+  // SiteView chooses the frame by the sections of a page. An empty page would answer for one of the starter's designs,
+  // whose colours a picture of co:mondi does not take over.
+  const home = (content as unknown as WebsiteContent).pages[0];
+  const framed = (page: WebsiteContent["pages"][number]) =>
+    page.sections.some(section => section.type.startsWith("comondi-"));
+  assert.equal(framed(lookPage(home)), true);
+  assert.equal(lookPage(home), lookPage({ ...home }));
+  assert.equal(framed(lookPage({ ...home, sections: [createSection("columns")] })), false);
+  assert.match(
+    read("src/components/admin/site-miniature.tsx"),
+    /<Look\s+config=\{content\.config\}\s+page=\{lookPage\(page\)\}/,
+  );
 });

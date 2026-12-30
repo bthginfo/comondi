@@ -265,15 +265,26 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
   outline: 2px solid #cbdafe;
   outline-offset: 3px;
 }
-/* Starter 1.59 turns its own phone card into a two-column grid (site.css, container up to 600 px). The co:mondi card
-   keeps its layout from before: both answers in one row, settings and legal links below. These rules put back the
-   values the starter changed; the block for 540 px below still decides the phone layout. */
+/* The starter's phone card is a grid of twelve columns with its heading for screen readers only (site.css, container up
+   to 600 px). The co:mondi card keeps its own layout: heading, both answers in one row, settings and legal links below.
+   These rules put back the values the starter changes; the block for 540 px below still decides the phone layout. */
 @container ws-site (max-width: 600px) {
   .comondi-site-root .ws-consent-actions .ws-button {
     flex: 1;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent {
     display: block;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent-heading {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .comondi-site-root .ws-consent-wrap .ws-consent > p + p {
+    margin-top: 8px;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent-actions {
     display: flex;
@@ -283,11 +294,14 @@ html:has(.comondi-site-root:not(.ws-site-editable)) {
     font-size: 11px;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent-actions .ws-text-button {
+    gap: 13px;
     margin: 0 0 0 5px;
     font-size: 11px;
   }
   .comondi-site-root .ws-consent-wrap .ws-consent-links {
+    grid-column: auto;
     justify-content: flex-start;
+    gap: 18px;
     min-height: 0;
   }
 }

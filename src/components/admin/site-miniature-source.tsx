@@ -93,13 +93,13 @@ const noMedia: never[] = [];
 const view = previewView("desktop");
 const nothing = () => {};
 
-type LookProps = { config: SiteConfig; onLook: (look: MiniatureLook) => void };
+type LookProps = { config: SiteConfig; page: PageContent; onLook: (look: MiniatureLook) => void };
 /**
  * Asks the website itself what a set of colours, typefaces and corners looks like, without drawing a page. Many
  * pictures stand beside a colour wheel: those whose settings stay the same have nothing to do while it turns.
  */
 export const MiniatureLookSource = memo(
-  function MiniatureLookSource({ config, onLook }: LookProps) {
+  function MiniatureLookSource({ config, page, onLook }: LookProps) {
     const root = useRef<HTMLDivElement>(null);
     const latest = useRef(onLook);
     latest.current = onLook;
@@ -114,7 +114,7 @@ export const MiniatureLookSource = memo(
         <Suspense key={[variant, theme.aesthetic, comondiMotion?.design].join(":")} fallback={null}>
           {createPortal(
             <div ref={root}>
-              <SiteView page={emptyPage} site={bare} variant={variant} media={noMedia} editable />
+              <SiteView page={page} site={bare} variant={variant} media={noMedia} editable />
             </div>,
             workshopElement(),
           )}
@@ -130,16 +130,8 @@ export const MiniatureLookSource = memo(
       </Guard>
     );
   },
-  (before, after) => before.config === after.config,
+  (before, after) => before.config === after.config && before.page === after.page,
 );
-const emptyPage: PageContent = {
-  id: "look",
-  slug: "",
-  title: "",
-  locale: "de",
-  seo: { title: "", description: "" },
-  sections: [],
-};
 /** Tells after each drawing, before the browser paints, and again when a part arrives that has a file of its own. */
 function Drawn({
   root,

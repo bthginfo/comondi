@@ -94,7 +94,7 @@ export const comondiWords: Record<ComondiSectionType, Words> = {
     "Kompetenzen als Zeile",
     "Methoden und Nachweise in einer ruhigen Zeile.",
     "kompetenzen qualifikation zertifikate methoden nachweis",
-    4,
+    8,
   ),
   "comondi-constellation": entry(
     "Kompetenz-Sternbild",
@@ -258,6 +258,7 @@ export const comondiSamples: Record<ComondiSectionType, Sample> = {
     secondaryLabel: "Leistungen entdecken",
     secondaryHref: "/leistungen",
     caption: "Ort oder Region",
+    image: { src: "/comondi/planet-poster.webp", alt: "Ringplanet mit Jupiter und Mond", position: "50% 50%" },
   },
   "comondi-planet-hero": {
     subheading: "Welt · Thema",

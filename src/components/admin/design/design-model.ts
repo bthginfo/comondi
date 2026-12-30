@@ -335,14 +335,16 @@ export function settingChoices<Name extends "typeScale" | "buttonShape" | "densi
 
 /**
  * Settings that change something in a design. Corners belong to Panorama and to designs 6–8 (Liquid Glass keeps its
- * own), spacing to Panorama and Liquid Glass. The sections of co:mondi bring both themselves.
+ * own), spacing to Panorama and Liquid Glass. The sections of co:mondi bring both themselves, and their only pictures
+ * are round portraits and planets.
  */
 export function shapesOf(config: SiteConfig, creator: boolean) {
   const variant = variantOf(config);
-  if (isComondiSite(config)) return { corners: false, spacing: false, logo: true };
+  if (isComondiSite(config)) return { corners: false, spacing: false, pictures: false, logo: true };
   return {
     corners: !creator && !isGlass(config) && followsBrandColors(variant),
     spacing: !creator && variant === 1,
+    pictures: true,
     logo: !creator && followsBrandColors(variant),
   };
 }
