@@ -1279,8 +1279,8 @@
   line-height: 1.5;
 }
 .formCard :global(.ws-checkbox-label) input {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   accent-color: #f3b9de;
   margin-top: 0;
   flex: none;

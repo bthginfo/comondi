@@ -516,7 +516,7 @@
 .site[data-cm-design="atlas"] .step[data-active="true"] .stepNumber {
   background: var(--at-pink);
   border-color: var(--at-pink);
-  color: #fff;
+  color: var(--at-ink);
 }
 .site[data-cm-design="atlas"] .stepArrow {
   color: var(--at-pink-ink);
@@ -575,7 +575,7 @@
 }
 .site[data-cm-design="atlas"] .ctaPanel .button {
   background-color: var(--cm-button-fill, var(--at-pink));
-  color: var(--cm-button-text, #fff) !important;
+  color: var(--cm-button-text, var(--at-ink)) !important;
 }
 .site[data-cm-design="atlas"] .ctaPanel .outlineButton {
   border-color: #ffffff52;
