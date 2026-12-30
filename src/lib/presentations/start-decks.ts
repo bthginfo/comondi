@@ -2,6 +2,7 @@
 // different at home. The first one is also the start deck of every new presentation (store.ts); the others are created as
 // a deck script. Shared by the server and the overview of the CMS, which draws their slides on its shelf.
 
+import { informal, type DeckAddress } from "./start-deck-address";
 import { START_DECK_TEXTS } from "./start-deck-texts";
 
 export const START_DECK_IDS = [
@@ -355,7 +356,19 @@ function inLanguage(script: string, lang: Lang): string {
 }
 
 /** Title and script of a deck; `site` is the name of the website for the company's own introduction. */
-export function startDeckOf(id: StartDeckId, lang: Lang, site: string, heading = ""): StartDeck {
+export function startDeckOf(
+  id: StartDeckId,
+  lang: Lang,
+  site: string,
+  heading = "",
+  address: DeckAddress = "Sie",
+): StartDeck {
+  const deck = formalDeck(id, lang, site, heading);
+  if (lang !== "de" || address !== "ihr") return deck;
+  return { id, title: informal(deck.title), script: informal(deck.script) };
+}
+
+function formalDeck(id: StartDeckId, lang: Lang, site: string, heading: string): StartDeck {
   const t = (german: string, english: string) => (lang === "de" ? german : english);
   if (id in START_DECK_TEXTS) {
     const body = inLanguage(START_DECK_TEXTS[id as keyof typeof START_DECK_TEXTS], lang).replaceAll(

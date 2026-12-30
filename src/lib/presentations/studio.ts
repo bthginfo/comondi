@@ -13,6 +13,7 @@ import { getDraftConfig, getSettings } from "../db";
 import { studioLanguage } from "../site-languages";
 import type { SiteConfig } from "../types";
 import { logoVariants, mediaBytes } from "./media";
+import type { DeckAddress } from "./start-deck-address";
 import { RESPONSE_BUDGET_BYTES, type PinnedBrandConfig, type PresentationBrand } from "./model";
 
 // The studio document of the CMS: the kit of src/lib/presentation-studio (one engine, one CSP hash for every website)
@@ -128,11 +129,15 @@ export async function startLooks(lang: "de" | "en") {
   return {
     all: await presentationPalettes(),
     look: siteLook(),
+    address: siteAddress(),
     own: script ? { title: String(parseDeck(script).meta.title || ""), script } : null,
     // Not every website has the starter's picture set; without it the previews show the brand colour.
     cover: (await mediaBytes(cover)) ? cover : null,
   };
 }
+
+/** "Sie" or "ihr" in the German sample talks. */
+export const siteAddress = (): DeckAddress => (siteExtras()?.address === "ihr" ? "ihr" : "Sie");
 
 /** The look a new presentation of this website begins with when nobody chooses one. */
 export const siteLook = (): DeckLook => defaultLook(siteExtras()?.palettes ?? []);

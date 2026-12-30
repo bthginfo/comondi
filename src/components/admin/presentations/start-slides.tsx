@@ -8,6 +8,7 @@ import { useMemo, useRef } from "react";
 import type { BrandPalette } from "@/lib/presentation-studio/compose.mjs";
 import { parseDeck } from "@/lib/presentation-studio/deck-format.mjs";
 import type { DeckLook } from "@/lib/presentations/looks";
+import type { DeckAddress } from "@/lib/presentations/start-deck-address";
 import { startDeckOf, type StartDeckId } from "@/lib/presentations/start-decks";
 import { FormatShelf, useWidth } from "../studio/start";
 import { usePresentationText } from "./i18n";
@@ -56,12 +57,14 @@ export interface StartLooks {
   all: Required<BrandPalette>[];
   look: DeckLook;
   own: { title: string; script: string } | null;
+  /** How the German talks speak to their audience. */
+  address: DeckAddress;
   /** The motif of the title slide in the design "Leinwand", if this website has it. */
   cover: string | null;
 }
 export type DeckId = StartDeckId | "own";
 
-function useDecks(lang: "de" | "en", site: string, own: StartLooks["own"] | undefined) {
+function useDecks(lang: "de" | "en", site: string, own?: StartLooks["own"], address?: DeckAddress) {
   const { t } = usePresentationText();
   return useMemo(() => {
     const decks = SHELF.map(({ label, note, ...entry }) => ({
@@ -69,7 +72,7 @@ function useDecks(lang: "de" | "en", site: string, own: StartLooks["own"] | unde
       id: entry.id as DeckId,
       label: t(label),
       note: t(note),
-      all: parseDeck(startDeckOf(entry.id, lang, site).script).slides,
+      all: parseDeck(startDeckOf(entry.id, lang, site, "", address).script).slides,
     }));
     if (!own) return decks;
     const all = parseDeck(own.script).slides;
@@ -85,7 +88,7 @@ function useDecks(lang: "de" | "en", site: string, own: StartLooks["own"] | unde
       { ...decks[0], tall: 132 },
       ...decks.slice(1),
     ];
-  }, [lang, site, own, t]);
+  }, [lang, site, own, address, t]);
 }
 
 /** Decks as stacks of slides in the colours and the type of the website, and a way to everything else. */
@@ -93,6 +96,7 @@ export function DeckShelf({
   look,
   lang,
   own,
+  address,
   picture,
   waiting,
   starting,
@@ -102,6 +106,7 @@ export function DeckShelf({
   look: SlideLook;
   lang: "de" | "en";
   own?: StartLooks["own"];
+  address?: DeckAddress;
   picture?: string;
   /** The look is not known yet: the places stand, the slides follow. */
   waiting?: boolean;
@@ -110,7 +115,7 @@ export function DeckShelf({
   onMore: () => void;
 }) {
   const { t } = usePresentationText();
-  const decks = useDecks(lang, look.site, own).slice(0, ON_SHELF);
+  const decks = useDecks(lang, look.site, own, address).slice(0, ON_SHELF);
   return (
     <FormatShelf
       label={t("Womit möchten Sie beginnen?")}
@@ -149,6 +154,7 @@ export function DeckChoice({
   look,
   lang,
   own,
+  address,
   picture,
   value,
   onChange,
@@ -156,12 +162,13 @@ export function DeckChoice({
   look: SlideLook;
   lang: "de" | "en";
   own?: StartLooks["own"];
+  address?: DeckAddress;
   picture?: string;
   value: DeckId;
   onChange: (value: DeckId) => void;
 }) {
   const { t } = usePresentationText();
-  const decks = useDecks(lang, look.site, own);
+  const decks = useDecks(lang, look.site, own, address);
   const list = useRef<HTMLDivElement>(null);
   const room = useWidth(list);
   const columns = room > 560 ? 3 : 2;

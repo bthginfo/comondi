@@ -33,7 +33,7 @@ import { dressDeck } from "./deck-pictures";
 import { deckFacts, mergeScripts, normalizeScript, slideLabel } from "./merge";
 import { startDeckOf, type StartDeckId } from "./start-decks";
 import { validateDeck } from "./validate";
-import { pinnedConfigOf, currentLogo, siteLook, siteStartDeck } from "./studio";
+import { pinnedConfigOf, currentLogo, siteLook, siteStartDeck, siteAddress } from "./studio";
 import { withLook, type DeckLook } from "./looks";
 import {
   AUTO_VERSION_MS,
@@ -525,7 +525,7 @@ export async function buildPresentation(
     // goes into the head block only.
     const own = (!input.deck || input.deck === "own") && siteStartDeck(lang);
     const deck = !input.deck || input.deck === "own" ? "project" : input.deck;
-    script = own ? rewriteTitle(own, title) : startDeckOf(deck, lang, config.name, title).script;
+    script = own ? rewriteTitle(own, title) : startDeckOf(deck, lang, config.name, title, siteAddress()).script;
     if (own) fresh = false;
   } else if (
     input.source === "script" ||

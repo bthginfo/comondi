@@ -211,7 +211,8 @@ export default function PresentationStudio({
     setStarting(id);
     const lang = slideLanguage;
     const title =
-      (id === "own" && looks?.own?.title) || startDeckOf(id === "own" ? "project" : id, lang, look.site).title;
+      (id === "own" && looks?.own?.title) ||
+      startDeckOf(id === "own" ? "project" : id, lang, look.site, "", looks?.address).title;
     try {
       near();
       const { presentation } = await api<{ presentation: PresentationView }>("/api/admin/presentations", {
@@ -301,6 +302,7 @@ export default function PresentationStudio({
           look={fresh}
           lang={slideLanguage}
           own={looks?.own}
+          address={looks?.address}
           picture={looks?.cover ?? undefined}
           waiting={!directory && !error}
           starting={starting}

@@ -129,9 +129,9 @@ export function CreateDialog({
     else if (source === "pptx" && file) setTitle(fileTitle || file.name.replace(/\.pptx$/i, ""));
     else if (source === "ai" && topic.trim()) setTitle(topic.trim().split("\n")[0].slice(0, 120));
     else if (source === "start")
-      setTitle(deck === "own" ? (own?.title ?? "") : startDeckOf(deck, lang, look.site).title);
+      setTitle(deck === "own" ? (own?.title ?? "") : startDeckOf(deck, lang, look.site, "", looks?.address).title);
     else setTitle(`${t("Präsentation")} ${today(locale)}`);
-  }, [source, deck, lang, checked?.title, file, fileTitle, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, deck, lang, looks, checked?.title, file, fileTitle, topic, touched]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (source !== "ai" || guide) return;
     api<GuideParts>(`/api/admin/presentations/guide?lang=${promptLang}`)
@@ -320,6 +320,7 @@ export function CreateDialog({
           )}
           {source === "start" && (
             <DeckChoice
+              address={looks?.address}
               look={drawn}
               lang={lang}
               own={own}

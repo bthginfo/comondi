@@ -5,8 +5,8 @@ import { studioLanguage } from "../site-languages";
 import { normalizeScript } from "./merge";
 import { toDataUrl } from "./assets";
 import { dressDeck } from "./deck-pictures";
-import { presentationBrand, siteLook, siteStartDeck, studioKit } from "./studio";
-import { startDeck } from "./start-decks";
+import { presentationBrand, siteLook, siteStartDeck, studioKit, siteAddress } from "./studio";
+import { startDeckOf } from "./start-decks";
 import { blankDeck, requirePresentationStudio } from "./store";
 
 // The offline studio of the overview ("Offline-Studio herunterladen"): the same composition as a presentation's
@@ -36,7 +36,10 @@ export async function offlineStudio(deck: "start" | "blank"): Promise<{ name: st
   const title = lang === "en" ? "New presentation" : "Neue Präsentation";
   const own = deck === "start" ? siteStartDeck(lang) : null;
   const look = await dressDeck(
-    own ?? (deck === "blank" ? blankDeck(title, lang) : startDeck(title, lang)),
+    own ??
+      (deck === "blank"
+        ? blankDeck(title, lang)
+        : startDeckOf("project", lang, config.name, title, siteAddress()).script),
     config,
     !own,
     siteLook(),

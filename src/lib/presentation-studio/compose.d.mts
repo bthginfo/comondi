@@ -45,6 +45,8 @@ export interface BrandInput {
   legalName?: string;
   domain?: string;
   lang?: "de" | "en";
+  /** How German sample talks speak to their audience; default "Sie". */
+  address?: "Sie" | "ihr";
   claims?: string[];
   logo?: {
     dark?: string;

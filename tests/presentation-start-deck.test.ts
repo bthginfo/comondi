@@ -76,3 +76,19 @@ test("Startfolge: the project package's deck in its language, the generic deck o
   );
   assert.match(english.script, /title: What today is about/);
 });
+
+test("the German talks speak to people as the brand package says: every sentence with Sie has its version with ihr", async () => {
+  const { startDeckOf, START_DECK_IDS } = await import("../src/lib/presentations/start-decks");
+  const { informalPairs } = await import("../src/lib/presentations/start-deck-address");
+  const formal = START_DECK_IDS.map(id => startDeckOf(id, "de", "Beispiel").script).join("\n");
+  const titles = START_DECK_IDS.map(id => startDeckOf(id, "de", "Beispiel").title).join("\n");
+  for (const [sentence] of informalPairs)
+    assert.ok((formal + titles).includes(sentence), `"${sentence}" is still said in a talk`);
+  for (const id of START_DECK_IDS) {
+    const relaxed = startDeckOf(id, "de", "Beispiel", "", "ihr");
+    // "Sie" at the beginning of a sentence can be a third person; these are the ones.
+    const said = (relaxed.title + "\n" + relaxed.script).replace("Sie formuliert überzeugend", "");
+    assert.doesNotMatch(said, /\b(?:Sie|Ihre?[mnr]?|Ihnen)\b(?! (?:schreibt|wisst|wollt)\b)/, id);
+    assert.equal(startDeckOf(id, "en", "Example", "", "ihr").script, startDeckOf(id, "en", "Example").script);
+  }
+});

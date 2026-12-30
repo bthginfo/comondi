@@ -290,6 +290,7 @@ Prüfungen: `tests/presentation-kit.test.ts` (Vorlagen, Layouts, Katalog, Parser
   "stage": { "dark": "radial-gradient(…), linear-gradient(…)" },
   "css": "brand.css",
   "assets": { "hero": "bilder/titel.webp" },
+  "address": "ihr", // Anrede in den deutschen Beispielvorträgen, ohne Angabe „Sie“
   "palettes": [{ "id": "sommer", "name": "Sommer", "nameEn": "Summer", "ink": "#…", "paper": "#…", "grounds": ["#…", "#…", "#…", "#…", "#…", "#…"] }],
   "deck": "start.deck.txt",
   "texts": { "de": { "character": ["…"], "imagery": "…", "voice": "…", "footer": "…" } }
