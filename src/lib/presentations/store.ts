@@ -31,9 +31,10 @@ import {
 } from "./assets";
 import { dressDeck } from "./deck-pictures";
 import { deckFacts, mergeScripts, normalizeScript, slideLabel } from "./merge";
-import { startDeck } from "./start-decks";
+import { startDeckOf, type StartDeckId } from "./start-decks";
 import { validateDeck } from "./validate";
-import { pinnedConfigOf, currentLogo, siteStartDeck } from "./studio";
+import { pinnedConfigOf, currentLogo, siteLook, siteStartDeck } from "./studio";
+import { withLook, type DeckLook } from "./looks";
 import {
   AUTO_VERSION_MS,
   MAX_ASSETS,
@@ -327,14 +328,14 @@ export const blankDeck = (title: string, lang: "de" | "en") =>
   `---\ntitle: ${title}\nlang: ${lang}\n---\nlayout: title\ntitle: ${title}\n`;
 
 /**
- * Written for this presentation, so it comes in the design "Leinwand" unless its head block says otherwise. An imported
+ * Written for this presentation, so it comes in the look of new presentations (looks.ts) unless its head block says otherwise. An imported
  * script keeps its look, and so do a copy and the start deck of a project brand package.
  */
 const FRESH = new Set<CreateInput["source"]>(["start", "blank", "ai", "agent"]);
 
 /** The script with its look, and the stored pictures it uses; without them when they cannot be kept. */
 async function dressed(script: string, config: SiteConfig, fresh: boolean) {
-  const look = await dressDeck(script, config, fresh);
+  const look = await dressDeck(script, config, fresh, siteLook());
   try {
     const stored = Object.entries(look.pictures).map(async ([name, bytes]) => {
       const type = "image/webp";
@@ -502,6 +503,10 @@ type CreateInput = {
   lang?: "de" | "en";
   assets?: Record<string, AssetRef>;
   access?: PresentationAccess;
+  /** Which talk of the shelf, for `source: start`. */
+  deck?: StartDeckId | "own";
+  /** The look somebody chose in the dialog; for new decks only, a script or a PowerPoint keeps its own. */
+  look?: DeckLook;
 };
 
 /** The record of a new presentation (not stored yet). */
@@ -518,8 +523,9 @@ export async function buildPresentation(
   if (input.source === "start") {
     // The project's own start deck (brands/site) where there is one in this language, else the generic one; the title
     // goes into the head block only.
-    const own = siteStartDeck(lang);
-    script = own ? rewriteTitle(own, title) : startDeck(title, lang);
+    const own = (!input.deck || input.deck === "own") && siteStartDeck(lang);
+    const deck = !input.deck || input.deck === "own" ? "project" : input.deck;
+    script = own ? rewriteTitle(own, title) : startDeckOf(deck, lang, config.name, title).script;
     if (own) fresh = false;
   } else if (
     input.source === "script" ||
@@ -538,6 +544,7 @@ export async function buildPresentation(
       );
     script = checked.title ? checked.script : rewriteTitle(checked.script, title);
   } else script = blankDeck(title, lang);
+  if (input.look && (input.source === "start" || input.source === "blank")) script = withLook(script, input.look);
   const look = input.source === "duplicate" ? { script, assets: {} } : await dressed(script, config, fresh);
   const assets = { ...look.assets, ...input.assets };
   const normalized = normalizeScript(look.script).script;

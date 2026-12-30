@@ -2,7 +2,23 @@
 // different at home. The first one is also the start deck of every new presentation (store.ts); the others are created as
 // a deck script. Shared by the server and the overview of the CMS, which draws their slides on its shelf.
 
-export type StartDeckId = "project" | "company" | "offer" | "workshop";
+import { START_DECK_TEXTS } from "./start-deck-texts";
+
+export const START_DECK_IDS = [
+  "project",
+  "company",
+  "offer",
+  "workshop",
+  "kickoff",
+  "status",
+  "strategy",
+  "training",
+  "retro",
+  "casestudy",
+  "keynote",
+  "team",
+] as const;
+export type StartDeckId = (typeof START_DECK_IDS)[number];
 type Lang = "de" | "en";
 
 /**
@@ -307,9 +323,49 @@ export interface StartDeck {
   script: string;
 }
 
+/** One language out of a script written in two: in English each `field@en` replaces the field above it. */
+function inLanguage(script: string, lang: Lang): string {
+  const out: string[] = [];
+  let block: { indent: number; keep: boolean } | null = null;
+  for (const line of script.split("\n")) {
+    const indent = line.length - line.trimStart().length;
+    if (block) {
+      // Lines of a block (`body: |`) or a list (`leftitems:`) belong to the field above them.
+      if (line.trim() && indent > block.indent) {
+        if (block.keep) out.push(line);
+        continue;
+      }
+      block = null;
+    }
+    const field = /^(\s*(?:- )?)([a-z]+)@en:(.*)$/.exec(line);
+    if (!field) {
+      out.push(line);
+      continue;
+    }
+    if (lang === "en") {
+      // Takes the German field with its lines away and puts the English one in its place.
+      const start = new RegExp(`^\\s*(?:- )?${field[2]}:`);
+      const at = out.findLastIndex(entry => start.test(entry));
+      const [, lead] = /^(\s*(?:- )?)/.exec(out[at])!;
+      out.splice(at, out.length - at, `${lead}${field[2]}:${field[3]}`);
+    }
+    if (/^\s*\|?\s*$/.test(field[3])) block = { indent, keep: lang === "en" };
+  }
+  return out.join("\n");
+}
+
 /** Title and script of a deck; `site` is the name of the website for the company's own introduction. */
-export function startDeckOf(id: StartDeckId, lang: Lang, site: string): StartDeck {
+export function startDeckOf(id: StartDeckId, lang: Lang, site: string, heading = ""): StartDeck {
   const t = (german: string, english: string) => (lang === "de" ? german : english);
+  if (id in START_DECK_TEXTS) {
+    const body = inLanguage(START_DECK_TEXTS[id as keyof typeof START_DECK_TEXTS], lang).replaceAll(
+      "\n---\n",
+      "\n\n---\n",
+    );
+    const own = /^title: (.+)$/m.exec(body)![1];
+    // The title slide keeps its sentence; the name somebody gives the presentation stands in the head block.
+    return { id, title: own, script: `${head(heading || own, lang)}${body}\n` };
+  }
   // A name on one line without the characters that would end a value of the deck script.
   const name = site.replace(/\s+/g, " ").trim().slice(0, 80);
   const title = {
@@ -317,7 +373,7 @@ export function startDeckOf(id: StartDeckId, lang: Lang, site: string): StartDec
     company: name || t("Das sind wir", "This is us"),
     offer: t("Unser Angebot für Sie", "Our offer for you"),
     workshop: t("Ein Nachmittag, ein Ergebnis", "One afternoon, one result"),
-  }[id];
-  const write = { project: startDeck, company: companyDeck, offer: offerDeck, workshop: workshopDeck }[id];
-  return { id, title, script: write(title, lang) };
+  }[id as "project"];
+  const write = { project: startDeck, company: companyDeck, offer: offerDeck, workshop: workshopDeck }[id as "project"];
+  return { id, title, script: write(heading || title, lang) };
 }

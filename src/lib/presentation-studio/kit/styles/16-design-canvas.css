@@ -847,6 +847,47 @@
   border-radius: 24px;
   font-size: 96px;
 }
+.kn-canvas-look .L-options .kn-options {
+  align-items: stretch;
+}
+.kn-canvas-look .kn-option.is-pick {
+  transform: none;
+}
+.kn-canvas-look .kn-option h3 {
+  font-size: calc(36px * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .kn-option > p {
+  font-size: calc(28px * max(0.76, var(--fit, 1)));
+  line-height: 1.38;
+}
+.kn-canvas-look .kn-option .kn-checklist > li {
+  font-size: calc(26px * max(0.76, var(--fit, 1)));
+}
+.kn-canvas-look .kn-option .kn-option-badge {
+  padding: 9px 22px;
+  border: 0;
+  background: var(--c-ground);
+  color: var(--c-on);
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.kn-canvas-look .kn-avatar:not(:has(img)) {
+  background: var(--c-ground);
+  color: var(--c-on);
+}
+.kn-canvas-look .L-text .kn-prose {
+  font-size: calc(30px * max(0.7, var(--fit, 1)));
+  line-height: 1.5;
+}
+.kn-canvas-look .L-text.is-short .kn-prose {
+  max-width: 1000px;
+  font-size: calc(38px * max(0.7, var(--fit, 1)));
+  line-height: 1.42;
+  columns: 1;
+}
+.kn-canvas-look .kn-facts span {
+  font-size: calc(26px * max(0.8, var(--fit, 1)));
+}
 .kn-canvas-look .L-people-role {
   margin-top: 6px;
   color: var(--kn-soft);
@@ -1439,6 +1480,13 @@
   position: absolute !important;
   top: 100%;
   margin: 0;
+}
+/* An empty list has no width: its button begins at the text edge, one row below the offers of the heading. */
+.kn-canvas-look :is(.kn-chips:not(:has(.kn-chip)), .C-contacts:not(:has(li))) > .kn-ed-add {
+  top: 74px;
+  right: auto;
+  bottom: auto;
+  left: 0;
 }
 .kn-canvas-look .kn-ph {
   background: var(--kn-surface);

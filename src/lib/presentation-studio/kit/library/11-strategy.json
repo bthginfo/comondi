@@ -1,0 +1,223 @@
+{
+  "theme": "strategy",
+  "category": "Strategie & Wandel",
+  "categoryEn": "Strategy & change",
+  "templates": [
+    {
+      "id": "eisberg-kultur",
+      "layout": "iceberg",
+      "title": "Was wir sehen, ist die Spitze.",
+      "titleEn": "What we see is the tip.",
+      "usage": "WANN: Zeigen, was unter der Oberfläche liegt: Kultur, Ursachen, Aufwand.",
+      "usageEn": "WHEN: Showing what lies below the surface: culture, causes, effort.",
+      "script": "layout: iceberg\neyebrow: Zusammenarbeit\neyebrow@en: Working together\ntitle: Was wir sehen, ist die Spitze.\ntitle@en: What we see is the tip.\nleft: Darüber reden wir\nleft@en: We talk about\nleftitems:\n  - title: Prozesse\n    title@en: Processes\n  - title: Werkzeuge\n    title@en: Tools\n  - title: Termine\n    title@en: Deadlines\nright: Darunter\nright@en: Below\nrightitems:\n  - title: Erwartungen\n    title@en: Expectations\n  - title: Vertrauen\n    title@en: Trust\n  - title: Alte Gewohnheiten\n    title@en: Old habits\n  - title: Sorgen\n    title@en: Worries"
+    },
+    {
+      "id": "eisberg-aufwand",
+      "layout": "iceberg",
+      "title": "Ein Knopf, viel Vorarbeit.",
+      "titleEn": "One button, a lot of groundwork.",
+      "usage": "WANN: Sichtbares Ergebnis oben, die Arbeit dafür unten.",
+      "usageEn": "WHEN: The visible result above, the work behind it below.",
+      "script": "layout: iceberg\neyebrow: Hinter der Lösung\neyebrow@en: Behind the solution\ntitle: Ein Knopf, viel Vorarbeit.\ntitle@en: One button, a lot of groundwork.\nleft: Zu sehen\nleft@en: In sight\nleftitems:\n  - title: Ein Klick\n    title@en: One click\n  - title: Ein Bericht\n    title@en: One report\nright: Dahinter\nright@en: Behind it\nrightitems:\n  - title: Saubere Daten\n    title@en: Clean data\n  - title: Klare Zuständigkeit\n    title@en: Clear ownership\n  - title: Sichere Zugänge\n    title@en: Secure access\n  - title: Geschulte Teams\n    title@en: Trained teams\n  - title: Laufender Betrieb\n    title@en: Daily operations"
+    },
+    {
+      "id": "veraenderungskurve",
+      "layout": "curve",
+      "title": "Das Tal gehört dazu.",
+      "titleEn": "The valley is part of the way.",
+      "usage": "WANN: Phasen einer Veränderung mit der Stelle, an der das Team gerade steht.",
+      "usageEn": "WHEN: Phases of a change with the point where the team is now.",
+      "script": "layout: curve\neyebrow: Veränderung\neyebrow@en: Change\ntitle: Das Tal gehört dazu.\ntitle@en: The valley is part of the way.\nyaxis: Zuversicht\nyaxis@en: Confidence\nxaxis: Zeit\nxaxis@en: Time\ncurrent: 4\nitems:\n  - title: Überraschung\n    title@en: Surprise\n  - title: Ablehnung\n    title@en: Denial\n  - title: Ärger\n    title@en: Anger\n  - title: Loslassen\n    title@en: Letting go\n    text: Hier stehen wir.\n    text@en: This is where we are.\n  - title: Ausprobieren\n    title@en: Trying out\n  - title: Verstehen\n    title@en: Understanding\n  - title: Alltag\n    title@en: Daily routine"
+    },
+    {
+      "id": "lernkurve",
+      "layout": "curve",
+      "title": "Nach acht Wochen läuft es.",
+      "titleEn": "After eight weeks it runs.",
+      "usage": "WANN: Verlauf mit frei gesetzten Höhen (y von 0 bis 100).",
+      "usageEn": "WHEN: A course with heights set freely (y from 0 to 100).",
+      "script": "layout: curve\neyebrow: Einführung\neyebrow@en: Roll-out\ntitle: Nach acht Wochen läuft es.\ntitle@en: After eight weeks it runs.\nyaxis: Sicherheit im Umgang\nyaxis@en: Confidence in use\nxaxis: Wochen\nxaxis@en: Weeks\nitems:\n  - title: Start\n    y: 20\n    text: Erste Schulung\n    text@en: First training\n  - title: Woche 2\n    title@en: Week 2\n    y: 48\n    text: Fragen häufen sich\n    text@en: Questions pile up\n  - title: Woche 4\n    title@en: Week 4\n    y: 36\n    text: Ausnahmen tauchen auf\n    text@en: Exceptions show up\n  - title: Woche 6\n    title@en: Week 6\n    y: 70\n    text: Kniffe werden geteilt\n    text@en: Tricks are shared\n  - title: Woche 8\n    title@en: Week 8\n    y: 94\n    text: Teams helfen sich selbst\n    text@en: Teams help themselves"
+    },
+    {
+      "id": "bruecke",
+      "layout": "bridge",
+      "title": "Drei Pfeiler tragen uns hinüber.",
+      "titleEn": "Three pillars carry us across.",
+      "usage": "WANN: Der Weg von heute zum Ziel, getragen von wenigen Maßnahmen.",
+      "usageEn": "WHEN: The way from today to the goal, carried by a few measures.",
+      "script": "layout: bridge\neyebrow: Der Übergang\neyebrow@en: The transition\ntitle: Drei Pfeiler tragen uns hinüber.\ntitle@en: Three pillars carry us across.\nleft: Heute: jeder für sich\nleft@en: Today: everyone on their own\nright: Morgen: ein Team\nright@en: Tomorrow: one team\nitems:\n  - icon: chat\n    title: Zuhören\n    title@en: Listen\n    text: Gespräche mit allen Bereichen\n    text@en: Talks with every area\n  - icon: tools\n    title: Ausprobieren\n    title@en: Try out\n    text: Pilot mit zwei Teams\n    text@en: Pilot with two teams\n  - icon: school\n    title: Befähigen\n    title@en: Enable\n    text: Training mitten im Alltag\n    text@en: Training in daily work"
+    },
+    {
+      "id": "gipfelweg",
+      "layout": "summit",
+      "title": "Schritt für Schritt nach oben.",
+      "titleEn": "Step by step to the top.",
+      "usage": "WANN: Ein Vorhaben als Bergtour mit Lagern bis zum Gipfel.",
+      "usageEn": "WHEN: A project as a mountain tour with camps up to the peak.",
+      "script": "layout: summit\neyebrow: Unser Weg\neyebrow@en: Our way\ntitle: Schritt für Schritt nach oben.\ntitle@en: Step by step to the top.\nresult: Übergeben\nresult@en: Handed over\nitems:\n  - title: Auftrag klären\n    title@en: Clarify the mission\n    text: Ziel, Rahmen, Beteiligte\n    text@en: Goal, frame, people\n  - title: Gemeinsam anpacken\n    title@en: Get going together\n    text: Team und Rollen\n    text@en: Team and roles\n  - title: Lösung entwickeln\n    title@en: Develop the solution\n    text: Entwürfe und Tests\n    text@en: Drafts and tests\n  - title: Tempo abstimmen\n    title@en: Set the pace\n    text: Was zuerst, was später\n    text@en: What first, what later\n  - title: Im Alltag begleiten\n    title@en: Support daily work\n    text: Fragen klären, nachbessern\n    text@en: Answer questions, improve"
+    },
+    {
+      "id": "gipfel-status",
+      "layout": "summit",
+      "title": "Lager drei ist erreicht.",
+      "titleEn": "We have reached camp three.",
+      "usage": "WANN: Bergtour mit dem aktuellen Stand (current).",
+      "usageEn": "WHEN: Mountain tour with the current position (current).",
+      "script": "layout: summit\neyebrow: Zwischenstand\neyebrow@en: Where we are\ntitle: Lager drei ist erreicht.\ntitle@en: We have reached camp three.\nresult: Start im Mai\nresult@en: Launch in May\ncurrent: 3\nitems:\n  - title: Anforderungen\n    title@en: Requirements\n  - title: Auswahl\n    title@en: Selection\n  - title: Pilot\n    title@en: Pilot\n  - title: Schulung\n    title@en: Training"
+    },
+    {
+      "id": "drei-horizonte",
+      "layout": "horizons",
+      "title": "Heute sichern, morgen aufbauen.",
+      "titleEn": "Secure today, build tomorrow.",
+      "usage": "WANN: Was heute trägt, was wächst und was danach kommt.",
+      "usageEn": "WHEN: What carries us today, what grows and what comes next.",
+      "script": "layout: horizons\neyebrow: Drei Horizonte\neyebrow@en: Three horizons\ntitle: Heute sichern, morgen aufbauen.\ntitle@en: Secure today, build tomorrow.\nitems:\n  - date: Jetzt\n    date@en: Now\n    title: Kern stärken\n    title@en: Strengthen the core\n    text: Was heute Kunden überzeugt\n    text@en: What convinces customers today\n  - date: Nächstes Jahr\n    date@en: Next year\n    title: Neues aufbauen\n    title@en: Build new offers\n    text: Erste Angebote mit Partnern\n    text@en: First offers with partners\n  - date: In drei Jahren\n    date@en: In three years\n    title: Zukunft erkunden\n    title@en: Explore the future\n    text: Kleine Wetten, schnell geprüft\n    text@en: Small bets, tested quickly"
+    },
+    {
+      "id": "warum-wie-was",
+      "layout": "circles",
+      "title": "Es beginnt mit dem Warum.",
+      "titleEn": "It starts with why.",
+      "usage": "WANN: Vom Zweck zum Angebot in drei Kreisen.",
+      "usageEn": "WHEN: From purpose to offer in three circles.",
+      "script": "layout: circles\neyebrow: Von innen nach außen\neyebrow@en: From the inside out\ntitle: Es beginnt mit dem Warum.\ntitle@en: It starts with why.\nitems:\n  - title: Warum\n    title@en: Why\n    text: Arbeit soll leichter von der Hand gehen.\n    text@en: Work should come easier.\n  - title: Wie\n    title@en: How\n    text: Gemeinsam mit den Menschen, die sie tun.\n    text@en: Together with the people who do it.\n  - title: Was\n    title@en: What\n    text: Beratung, Training und Begleitung vor Ort.\n    text@en: Advice, training and support on site."
+    },
+    {
+      "id": "einflusskreise",
+      "layout": "circles",
+      "title": "Energie gehört in die Mitte.",
+      "titleEn": "Energy belongs in the middle.",
+      "usage": "WANN: Was wir steuern, beeinflussen oder nur beobachten.",
+      "usageEn": "WHEN: What we control, influence or only watch.",
+      "script": "layout: circles\neyebrow: Fokus\neyebrow@en: Focus\ntitle: Energie gehört in die Mitte.\ntitle@en: Energy belongs in the middle.\nitems:\n  - title: Steuern\n    title@en: Control\n    text: Unsere Termine, unsere Regeln, unser Ton.\n    text@en: Our meetings, our rules, our tone.\n  - title: Beeinflussen\n    title@en: Influence\n    text: Prioritäten der Nachbarteams.\n    text@en: Priorities of neighbouring teams.\n  - title: Beobachten\n    title@en: Watch\n    text: Markt, Vorgaben, Technik.\n    text@en: Market, rules, technology."
+    },
+    {
+      "id": "strategiehaus",
+      "layout": "house",
+      "title": "Ein Dach, vier Säulen.",
+      "titleEn": "One roof, four pillars.",
+      "usage": "WANN: Die Strategie auf einer Seite: Dach, Säulen, Fundament.",
+      "usageEn": "WHEN: The strategy on one page: roof, pillars, foundation.",
+      "script": "layout: house\neyebrow: Strategie 2030\neyebrow@en: Strategy 2030\ntitle: Ein Dach, vier Säulen.\ntitle@en: One roof, four pillars.\ncore: Der verlässlichste Partner der Region\ncore@en: The most reliable partner in the region\nitems:\n  - icon: handshake\n    title: Kunden\n    title@en: Customers\n    text: Antwort am selben Tag\n    text@en: Answer on the same day\n  - icon: loop\n    title: Abläufe\n    title@en: Processes\n    text: Ein Weg statt fünf\n    text@en: One way instead of five\n  - icon: team\n    title: Menschen\n    title@en: People\n    text: Mehr entscheiden vor Ort\n    text@en: More decisions on site\n  - icon: database\n    title: Daten\n    title@en: Data\n    text: Eine Quelle für alle\n    text@en: One source for everyone\nresult: Vertrauen, Klarheit, gute Werkzeuge\nresult@en: Trust, clarity, good tools"
+    },
+    {
+      "id": "waben-faehigkeiten",
+      "layout": "honeycomb",
+      "title": "Neun Fähigkeiten, ein Team.",
+      "titleEn": "Nine skills, one team.",
+      "usage": "WANN: Fähigkeiten oder Themen als Waben mit Symbol.",
+      "usageEn": "WHEN: Skills or topics as honeycomb cells with a symbol.",
+      "script": "layout: honeycomb\neyebrow: Was wir mitbringen\neyebrow@en: What we bring\ntitle: Neun Fähigkeiten, ein Team.\ntitle@en: Nine skills, one team.\nitems:\n  - icon: search\n    title: Analyse\n    title@en: Analysis\n  - icon: mic\n    title: Moderation\n    title@en: Facilitation\n  - icon: tools\n    title: Umsetzung\n    title@en: Delivery\n  - icon: school\n    title: Training\n  - icon: brain\n    title: KI\n    title@en: AI\n  - icon: palette\n    title: Design\n  - icon: chart\n    title: Zahlen\n    title@en: Numbers\n  - icon: language\n    title: Sprachen\n    title@en: Languages\n  - icon: heart\n    title: Kultur\n    title@en: Culture"
+    },
+    {
+      "id": "waben-werte",
+      "layout": "honeycomb",
+      "title": "Vier Worte, die bleiben.",
+      "titleEn": "Four words that last.",
+      "usage": "WANN: Drei oder vier große Waben für Werte.",
+      "usageEn": "WHEN: Three or four large cells for values.",
+      "script": "layout: honeycomb\neyebrow: Unsere Werte\neyebrow@en: Our values\ntitle: Vier Worte, die bleiben.\ntitle@en: Four words that last.\nitems:\n  - icon: shield\n    title: Verlässlich\n    title@en: Reliable\n    text: Zusagen gelten.\n    text@en: Promises hold.\n  - icon: eye\n    title: Offen\n    title@en: Open\n    text: Wissen wird geteilt.\n    text@en: Knowledge is shared.\n  - icon: bolt\n    title: Mutig\n    title@en: Bold\n    text: Neues wird probiert.\n    text@en: New things get a try.\n  - icon: heart\n    title: Nah\n    title@en: Close\n    text: Menschen zuerst.\n    text@en: People first."
+    },
+    {
+      "id": "mindmap-thema",
+      "layout": "mindmap",
+      "title": "Alles, was dazugehört.",
+      "titleEn": "Everything that belongs to it.",
+      "usage": "WANN: Ein Thema mit seinen Ästen im Überblick.",
+      "usageEn": "WHEN: A topic and its branches at a glance.",
+      "script": "layout: mindmap\neyebrow: Überblick\neyebrow@en: Overview\ntitle: Alles, was dazugehört.\ntitle@en: Everything that belongs to it.\ncore: Hybrid arbeiten\ncore@en: Working hybrid\nitems:\n  - title: Termine\n    title@en: Meetings\n    features: Weniger | Kürzer | Mit Ziel\n    features@en: Fewer | Shorter | With a goal\n  - title: Werkzeuge\n    title@en: Tools\n    features: Chat | Board | Ablage\n    features@en: Chat | Board | Files\n  - title: Räume\n    title@en: Rooms\n    features: Fokus | Austausch\n    features@en: Focus | Exchange\n  - title: Regeln\n    title@en: Rules\n    features: Erreichbar | Pausen\n    features@en: Availability | Breaks\n  - title: Führung\n    title@en: Leadership\n    features: Vertrauen | Ergebnisse\n    features@en: Trust | Results\n  - title: Team\n    features: Onboarding | Rituale\n    features@en: Onboarding | Rituals"
+    },
+    {
+      "id": "ursachen-fischgraete",
+      "layout": "fishbone",
+      "title": "Warum es so lange dauert.",
+      "titleEn": "Why it takes so long.",
+      "usage": "WANN: Ursachen eines Problems nach Bereichen.",
+      "usageEn": "WHEN: Causes of a problem by area.",
+      "script": "layout: fishbone\neyebrow: Ursachen\neyebrow@en: Causes\ntitle: Warum es so lange dauert.\ntitle@en: Why it takes so long.\ncore: Drei Wochen bis zum Angebot\ncore@en: Three weeks to a quote\nitems:\n  - title: Menschen\n    title@en: People\n    features: Vertretung unklar | Wissen bei Einzelnen\n    features@en: Cover unclear | Knowledge with few\n  - title: Ablauf\n    title@en: Process\n    features: Vier Freigaben | Doppelte Prüfung\n    features@en: Four approvals | Checked twice\n  - title: Technik\n    title@en: Technology\n    features: Zwei Systeme | Keine Vorlagen\n    features@en: Two systems | No templates\n  - title: Daten\n    title@en: Data\n    features: Preise veraltet | Angaben fehlen\n    features@en: Old prices | Missing details\n  - title: Kunden\n    title@en: Customers\n    features: Rückfragen per Post | Späte Antworten\n    features@en: Questions by mail | Late replies\n  - title: Umfeld\n    title@en: Environment\n    features: Neue Vorgaben | Lieferzeiten\n    features@en: New rules | Delivery times"
+    },
+    {
+      "id": "schwimmbahnen",
+      "layout": "swimlane",
+      "title": "Wer wann übernimmt.",
+      "titleEn": "Who takes over when.",
+      "usage": "WANN: Ein Ablauf über mehrere Bereiche.",
+      "usageEn": "WHEN: A process across several areas.",
+      "script": "layout: swimlane\neyebrow: Ablauf\neyebrow@en: Process\ntitle: Wer wann übernimmt.\ntitle@en: Who takes over when.\ncolumns: Kunde | Vertrieb | Technik | Service\ncolumns@en: Customer | Sales | Tech | Service\nitems:\n  - title: Anfrage\n    title@en: Request\n    lane: 1\n  - title: Bedarf klären\n    title@en: Clarify needs\n    lane: 2\n  - title: Machbar?\n    title@en: Feasible?\n    lane: 3\n  - title: Angebot\n    title@en: Quote\n    lane: 2\n  - title: Zusage\n    title@en: Approval\n    lane: 1\n  - title: Einrichten\n    title@en: Set up\n    lane: 3\n  - title: Begleiten\n    title@en: Support\n    lane: 4"
+    },
+    {
+      "id": "geschaeftsmodell",
+      "layout": "modelcanvas",
+      "title": "Alles auf einer Seite.",
+      "titleEn": "Everything on one page.",
+      "usage": "WANN: Das Geschäftsmodell mit neun Feldern in der üblichen Reihenfolge.",
+      "usageEn": "WHEN: The business model with nine fields in the usual order.",
+      "script": "layout: modelcanvas\neyebrow: Geschäftsmodell\neyebrow@en: Business model\ntitle: Alles auf einer Seite.\ntitle@en: Everything on one page.\nitems:\n  - title: Partner\n    title@en: Partners\n    icon: handshake\n    text: |\n      - Handwerk vor Ort\n      - Softwarehaus\n    text@en: |\n      - Local trades\n      - Software house\n  - title: Aktivitäten\n    title@en: Activities\n    icon: bolt\n    text: |\n      - Beratung\n      - Schulung\n    text@en: |\n      - Advice\n      - Training\n  - title: Ressourcen\n    title@en: Resources\n    icon: box\n    text: |\n      - Erfahrenes Team\n      - Plattform\n    text@en: |\n      - Experienced team\n      - Platform\n  - title: Wertangebot\n    title@en: Value\n    icon: star\n    text: |\n      - Angebot am selben Tag\n      - Ein Ansprechpartner\n      - Fester Preis\n    text@en: |\n      - Quote on the same day\n      - One contact\n      - Fixed price\n  - title: Beziehungen\n    title@en: Relationships\n    icon: heart\n    text: Persönlich und langfristig\n    text@en: Personal and long-term\n  - title: Kanäle\n    title@en: Channels\n    icon: globe\n    text: |\n      - Website\n      - Empfehlung\n    text@en: |\n      - Website\n      - Referrals\n  - title: Kunden\n    title@en: Customers\n    icon: team\n    text: |\n      - Mittlere Betriebe\n      - Öffentliche Träger\n    text@en: |\n      - Medium-sized firms\n      - Public bodies\n  - title: Kosten\n    title@en: Costs\n    icon: pie\n    text: Team, Plattform, Reisen\n    text@en: Team, platform, travel\n  - title: Einnahmen\n    title@en: Revenue\n    icon: euro\n    text: Projekte, Betreuung, Training\n    text@en: Projects, support, training"
+    },
+    {
+      "id": "projekt-auf-einer-seite",
+      "layout": "modelcanvas",
+      "title": "Das Projekt auf einer Seite.",
+      "titleEn": "The project on one page.",
+      "usage": "WANN: Ein Projekt in sechs freien Feldern.",
+      "usageEn": "WHEN: A project in six free fields.",
+      "script": "layout: modelcanvas\neyebrow: Projektsteckbrief\neyebrow@en: Project profile\ntitle: Das Projekt auf einer Seite.\ntitle@en: The project on one page.\nitems:\n  - title: Anlass\n    title@en: Reason\n    icon: flag\n    text: Anfragen bleiben zu lange liegen.\n    text@en: Requests wait too long.\n  - title: Ziel\n    title@en: Goal\n    icon: target\n    text: Antwort innerhalb eines Tages.\n    text@en: Answer within one day.\n  - title: Beteiligte\n    title@en: People\n    icon: team\n    text: Vertrieb, Technik, Service\n    text@en: Sales, tech, service\n  - title: Rahmen\n    title@en: Frame\n    icon: calendar\n    text: Januar bis Mai, zwei Standorte\n    text@en: January to May, two sites\n  - title: Risiken\n    title@en: Risks\n    icon: warning\n    text: Urlaubszeit, alte Datenbestände\n    text@en: Holiday season, old data\n  - title: Erfolg heißt\n    title@en: Success means\n    icon: trophy\n    text: Acht von zehn Anfragen am selben Tag beantwortet.\n    text@en: Eight of ten requests answered on the same day."
+    },
+    {
+      "id": "risikokarte",
+      "layout": "riskmap",
+      "title": "Zwei brauchen Aufmerksamkeit.",
+      "titleEn": "Two need attention.",
+      "usage": "WANN: Risiken nach Wahrscheinlichkeit und Auswirkung mit Gegenmaßnahme.",
+      "usageEn": "WHEN: Risks by likelihood and impact with an answer to each.",
+      "script": "layout: riskmap\neyebrow: Risiken\neyebrow@en: Risks\ntitle: Zwei brauchen Aufmerksamkeit.\ntitle@en: Two need attention.\nyaxis: Auswirkung\nyaxis@en: Impact\nxaxis: Wahrscheinlichkeit\nxaxis@en: Likelihood\nitems:\n  - title: Schlüsselpersonen fehlen\n    title@en: Key people missing\n    text: Vertretung bis Mai benennen\n    text@en: Name deputies by May\n    x: 4\n    y: 4\n  - title: Schnittstelle verzögert\n    title@en: Interface delayed\n    text: Zweiten Weg vorbereiten\n    text@en: Prepare a second way\n    x: 3\n    y: 5\n  - title: Schulung zu kurz\n    title@en: Training too short\n    text: Kurze Videos ergänzen\n    text@en: Add short videos\n    x: 3\n    y: 2\n  - title: Altdaten lückenhaft\n    title@en: Gaps in old data\n    text: Stichprobe vor dem Umzug\n    text@en: Sample check before moving\n    x: 2\n    y: 3"
+    },
+    {
+      "id": "stakeholder-karte",
+      "layout": "bubble",
+      "title": "Diese drei zuerst einbinden.",
+      "titleEn": "Involve these three first.",
+      "usage": "WANN: Beteiligte nach Interesse und Einfluss.",
+      "usageEn": "WHEN: People involved by interest and influence.",
+      "script": "layout: bubble\neyebrow: Beteiligte\neyebrow@en: Stakeholders\ntitle: Diese drei zuerst einbinden.\ntitle@en: Involve these three first.\nyaxis: Einfluss\nyaxis@en: Influence\nxaxis: Interesse\nxaxis@en: Interest\nunit: Größe: Personen in der Gruppe\nunit@en: Size: people in the group\nitems:\n  - title: Leitung\n    title@en: Management\n    value: 6\n    x: 50\n    y: 90\n  - title: Pilotteams\n    title@en: Pilot teams\n    value: 24\n    x: 86\n    y: 56\n  - title: Betriebsrat\n    title@en: Works council\n    value: 7\n    x: 74\n    y: 84\n  - title: Alle anderen\n    title@en: Everyone else\n    value: 120\n    x: 30\n    y: 36\n  - title: Lieferanten\n    title@en: Suppliers\n    value: 15\n    x: 14\n    y: 74"
+    },
+    {
+      "id": "kraftfeld",
+      "layout": "scale",
+      "title": "Was bremst, was treibt?",
+      "titleEn": "What slows us, what drives us?",
+      "usage": "WANN: Was hält zurück, was treibt an? Regler zeigen die Einschätzung.",
+      "usageEn": "WHEN: What holds back, what drives? Sliders show the estimate.",
+      "script": "layout: scale\neyebrow: Kraftfeld\neyebrow@en: Force field\ntitle: Was bremst, was treibt?\ntitle@en: What slows us, what drives us?\nitems:\n  - from: Keine Zeit\n    from@en: No time\n    to: Feste Zeitfenster\n    to@en: Fixed time slots\n    value: 40\n  - from: Unklarer Nutzen\n    from@en: Unclear benefit\n    to: Spürbare Entlastung\n    to@en: Real relief\n    value: 72\n  - from: Alte Technik\n    from@en: Old technology\n    to: Gute Werkzeuge\n    to@en: Good tools\n    value: 55"
+    },
+    {
+      "id": "onboarding-schwimmbahnen",
+      "layout": "swimlane",
+      "title": "Gut ankommen, Schritt für Schritt.",
+      "titleEn": "A good start, step by step.",
+      "usage": "WANN: Die ersten Wochen neuer Kolleginnen und Kollegen über drei Bereiche.",
+      "usageEn": "WHEN: The first weeks of new colleagues across three areas.",
+      "script": "layout: swimlane\neyebrow: Onboarding\ntitle: Gut ankommen, Schritt für Schritt.\ntitle@en: A good start, step by step.\ncolumns: Personal | Team | IT\ncolumns@en: HR | Team | IT\nitems:\n  - title: Vertrag\n    title@en: Contract\n    lane: 1\n  - title: Zugänge\n    title@en: Accounts\n    lane: 3\n  - title: Willkommen\n    title@en: Welcome\n    lane: 2\n  - title: Patenschaft\n    title@en: Buddy\n    lane: 2\n  - title: Erstes Projekt\n    title@en: First project\n    lane: 2\n  - title: Rückblick\n    title@en: Review\n    lane: 1"
+    },
+    {
+      "id": "mindmap-training",
+      "layout": "mindmap",
+      "title": "Vier Wege zum Lernen.",
+      "titleEn": "Four ways to learn.",
+      "usage": "WANN: Ein Trainingsprogramm mit vier Ästen.",
+      "usageEn": "WHEN: A training programme with four branches.",
+      "script": "layout: mindmap\neyebrow: Programm\neyebrow@en: Programme\ntitle: Vier Wege zum Lernen.\ntitle@en: Four ways to learn.\ncore: Lernen im Alltag\ncore@en: Learning at work\nitems:\n  - title: Im Raum\n    title@en: On site\n    features: Workshop | Werkstatt\n    features@en: Workshop | Lab\n  - title: Online\n    features: Kurze Videos | Sprechstunde\n    features@en: Short videos | Office hours\n  - title: Zu zweit\n    title@en: In pairs\n    features: Tandem | Hospitation\n    features@en: Buddy | Job shadowing\n  - title: Allein\n    title@en: Alone\n    features: Lesen | Ausprobieren\n    features@en: Reading | Trying out"
+    },
+    {
+      "id": "risiken-offen",
+      "layout": "riskmap",
+      "title": "Ein Risiko ist neu.",
+      "titleEn": "One risk is new.",
+      "usage": "WANN: Eine kurze Risikokarte mit zwei Einträgen für den Statusbericht.",
+      "usageEn": "WHEN: A short risk map with two entries for the status report.",
+      "script": "layout: riskmap\neyebrow: Risiken im Blick\neyebrow@en: Risks in view\ntitle: Ein Risiko ist neu.\ntitle@en: One risk is new.\nyaxis: Auswirkung\nyaxis@en: Impact\nxaxis: Wahrscheinlichkeit\nxaxis@en: Likelihood\nitems:\n  - title: Lieferung verspätet\n    title@en: Delivery delayed\n    text: Neu. Ersatz ist angefragt.\n    text@en: New. A replacement is requested.\n    x: 4\n    y: 3\n  - title: Testdaten fehlen\n    title@en: Test data missing\n    text: Im Griff, Termin steht.\n    text@en: Under control, date is set.\n    x: 2\n    y: 2"
+    }
+  ]
+}

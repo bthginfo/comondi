@@ -1,14 +1,18 @@
 import "server-only";
 import path from "node:path";
 import { composeStudio, renderGuide, normalizeBrand } from "../presentation-studio/compose.mjs";
-import type { BrandInput, KitSources } from "../presentation-studio/compose.mjs";
+import { brandPalettes, type BrandInput, type BrandPalette, type KitSources } from "../presentation-studio/compose.mjs";
+import { parseDeck } from "../presentation-studio/deck-format.mjs";
+import { motifImage } from "../motif/images.mjs";
+import { DECK_SOURCES } from "./deck-pictures";
+import { defaultLook, type DeckLook } from "./looks";
 import { existsSync } from "node:fs";
 import { readBrand, readKit, withSiteFonts } from "../presentation-studio/kit-files.mjs";
 import { brandFromSiteConfig } from "../presentation-studio/site-brand";
 import { getDraftConfig, getSettings } from "../db";
 import { studioLanguage } from "../site-languages";
 import type { SiteConfig } from "../types";
-import { logoVariants } from "./media";
+import { logoVariants, mediaBytes } from "./media";
 import { RESPONSE_BUDGET_BYTES, type PinnedBrandConfig, type PresentationBrand } from "./model";
 
 // The studio document of the CMS: the kit of src/lib/presentation-studio (one engine, one CSP hash for every website)
@@ -85,7 +89,7 @@ export async function presentationBrand(brand: PresentationBrand) {
 
 /**
  * Optional project brand extras in `src/lib/presentation-studio/brands/site/brand.json` (not part of the starter):
- * brand CSS (motifs, chapter pictures), images, stage backgrounds, texts and claims on top of the brand from the design
+ * brand CSS (motifs, chapter pictures), images, stage backgrounds, texts, claims and colour palettes on top of the brand from the design
  * settings; colours, logo and fonts only when the file names them. Lets a website keep signature elements the design
  * settings cannot express. Read once per server instance.
  */
@@ -109,6 +113,29 @@ function siteExtras(): Partial<BrandInput> | null {
   }
   return extras;
 }
+
+/** Palettes for the design "Plakat": those of the project brand package first, then the colours of the website. */
+export async function presentationPalettes(): Promise<Required<BrandPalette>[]> {
+  const brand = brandFromSiteConfig(await getDraftConfig(), {});
+  const own = siteExtras();
+  return brandPalettes({ colors: own?.colors ?? brand.colors, palettes: own?.palettes });
+}
+
+/** What the dialog "Neue Präsentation" offers: palettes, the look nobody has to choose, the project's own start deck. */
+export async function startLooks(lang: "de" | "en") {
+  const script = siteStartDeck(lang);
+  const cover = motifImage(DECK_SOURCES.light[0]).src;
+  return {
+    all: await presentationPalettes(),
+    look: siteLook(),
+    own: script ? { title: String(parseDeck(script).meta.title || ""), script } : null,
+    // Not every website has the starter's picture set; without it the previews show the brand colour.
+    cover: (await mediaBytes(cover)) ? cover : null,
+  };
+}
+
+/** The look a new presentation of this website begins with when nobody chooses one. */
+export const siteLook = (): DeckLook => defaultLook(siteExtras()?.palettes ?? []);
 
 /**
  * The start deck of the project brand package (`deck` in brands/site/brand.json) for a new presentation in the package's
@@ -141,6 +168,7 @@ function withSiteExtras<T extends BrandInput>(brand: T): T {
     ...(extras.css ? { css: extras.css } : {}),
     ...(extras.stage ? { stage: extras.stage } : {}),
     ...(extras.claims?.length ? { claims: extras.claims } : {}),
+    ...(extras.palettes?.length ? { palettes: extras.palettes } : {}),
     assets: { ...(brand.assets ?? {}), ...(extras.assets ?? {}) },
   };
 }

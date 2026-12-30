@@ -2,7 +2,7 @@
    the whole title and closing slide, a sequence as one line with dots, a comparison as two surfaces. It changes only how
    slides are drawn: fields, editing, clicks and exports stay the same, and a deck without `design:` keeps the look it was
    made with. Layouts that are not listed here use their normal markup. Styles: 16-design-canvas.css. */
-const canvasDeck = () => String(DECK.meta.design || '').trim().toLowerCase() === 'canvas';
+const canvasDeck = () => ['canvas', 'poster'].includes(String(DECK.meta.design || '').trim().toLowerCase());
 
 /**
  * The brand colour as a ground with the ink that reads best on it (else the action colour, made for white text), and
@@ -45,6 +45,7 @@ function canvasSlide(el, slide, light) {
     '--c-mark': light ? mark : 'var(--kn-accent)',
     // Large type follows the text: characters of the title, of the longest item and of its longest word.
     '--c-title': canvasText(slide.layout === 'statement' ? `${said.title ?? said.text ?? ''} ${said.accent ?? ''}` : said.title).length,
+    '--c-title-word': Math.max(longest(canvasText(said.title).split(/[\s\-–/]+/)), 1),
     '--c-item': longest(items),
     '--c-word': Math.max(longest(items.join(' ').split(/[\s\-–/]+/)), 1),
   };

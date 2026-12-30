@@ -70,10 +70,10 @@ const files = (dir: string): string[] =>
     statSync(path.join(dir, name)).isDirectory() ? files(path.join(dir, name)) : [path.join(dir, name)],
   );
 
-test("the kit keeps all 155 templates in nine categories, each a valid one-slide deck", () => {
-  assert.equal(kit.library.length, 9);
-  assert.equal(templates.length, 155);
-  assert.equal(new Set(templates.map(t => t.id)).size, 155, "template ids are unique");
+test("the kit keeps all 227 templates in twelve categories, each a valid one-slide deck", () => {
+  assert.equal(kit.library.length, 12);
+  assert.equal(templates.length, 227);
+  assert.equal(new Set(templates.map(t => t.id)).size, 227, "template ids are unique");
   for (const template of templates) {
     for (const key of ["title", "titleEn", "usage", "usageEn", "script"] as const)
       assert.ok(template[key].trim(), `${template.id}: ${key}`);
@@ -82,8 +82,10 @@ test("the kit keeps all 155 templates in nine categories, each a valid one-slide
     assert.equal(deck.slides.length, 1, `${template.id}: one slide`);
     assert.equal(deck.slides[0].layout, template.layout, `${template.id}: layout`);
     assert.deepEqual(issues, [], `${template.id}: known layout`);
+    for (const [, name] of template.script.matchAll(/^\s*(?:- )?icon: (\S+)$/gm))
+      assert.ok(kit.icons.paths[name] || kit.icons.aliases[name], `${template.id}: icon ${name}`);
   }
-  assert.ok(new Set(templates.map(t => t.layout)).size >= 58, "every layout has a template");
+  assert.ok(new Set(templates.map(t => t.layout)).size >= 95, "every layout has a template");
 });
 
 test("the shared layout list equals the layouts the engine defines", () => {
@@ -95,7 +97,7 @@ test("the shared layout list equals the layouts the engine defines", () => {
 
 test("the catalogue in the guide is the library: written once, read back unchanged", () => {
   const parsed = parseCatalogue(studio.guide);
-  assert.equal(parsed.length, 155);
+  assert.equal(parsed.length, 227);
   assert.deepEqual(parsed, templates);
   assert.deepEqual(
     parseCatalogue(`Python mentions <!-- kn:catalogue --> early.\n${renderCatalogue(kit.library)}`),
@@ -238,5 +240,5 @@ test("the guide explains the brand: tokens table, typography and the template ov
   const guide = renderGuide(kit, normalizeBrand(neutral));
   assert.match(guide, /\| `--kn-accent` \| `#7fd6c2` \| `#1d7462` \|/);
   assert.match(guide, /Schrift \*\*Inter\*\*/);
-  assert.equal((guide.match(/^- `[a-z0-9-]+` \([a-z]+(?: · [^)]+)?\) – /gm) || []).length, 155);
+  assert.equal((guide.match(/^- `[a-z0-9-]+` \([a-z]+(?: · [^)]+)?\) – /gm) || []).length, 227);
 });

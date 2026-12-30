@@ -59,18 +59,23 @@ Wähle nach der **Aussage** und der **Form des Inhalts** – nicht nach der Opti
 
 | Inhalt | Passende Layouts | Gute Anzahl |
 | --- | --- | --- |
-| Eine Zahl, die wirken soll | `stats`, `rings`, `versus`, `bigtext` | 1–4 Werte |
-| Entwicklung über Zeit | `line`, `columns`, `timeline` | 3–12 Punkte |
-| Anteile, Zusammensetzung, Brücke | `donut`, `waterfall` | 2–6 Teile |
+| Eine Zahl, die wirken soll | `stats`, `rings`, `versus`, `bigtext`, `gauge` (Tacho mit Ziel), `pictogram` („7 von 10“) | 1–4 Werte |
+| Entwicklung über Zeit | `line`, `columns`, `timeline`; `slope` für zwei Zeitpunkte, `stacked` für die Zusammensetzung je Jahr | 3–12 Punkte |
+| Anteile, Zusammensetzung, Brücke | `donut`, `waterfall`, `treemap`, `sankey` (was wohin fließt) | 2–6 Teile |
 | Kennzahlen-Überblick, Status | `kpi`, `stats`, `progress`, `rings` | 3–6 |
-| Optionen zur Entscheidung | `options`, `table`, `versus`, `matrix` | 2–4 Optionen |
-| Vorher / nachher, heute / morgen | `compare`, freie Szene `text-zu-szene` | 2–4 je Seite |
-| Ablauf, Vorgehen, Methode | `process`, `phases`, `pipeline`, `cycle`, `stairs` | 3–6 Schritte |
-| Plan, Zeitachse, nächste Schritte | `roadmap`, `timeline`, `checklist` | 3–7 |
-| System, Plattform, Architektur | `orbit`, `hub`, `kit`, `tree`, `pyramid`, `venn` | 3–8 Bausteine |
-| Gründe, Prinzipien, Angebote | `cards`, `bullets`, `areas`, `textcols`, `icongrid` | 3–6 |
+| Optionen zur Entscheidung | `options`, `table`, `versus`, `matrix`, `bubble` (drei Maße je Vorhaben) | 2–4 Optionen |
+| Muster in vielen Werten | `heatmap`, `radar` (Profil im Vergleich) | 4–8 Zeilen, 5–8 Achsen |
+| Vorher / nachher, heute / morgen | `compare`, `reveal` (zwei Fotos mit Regler), `bridge` (was hinüberführt), freie Szene `text-zu-szene` | 2–4 je Seite |
+| Ablauf, Vorgehen, Methode | `process`, `phases`, `pipeline`, `cycle`, `stairs`, `summit` (Weg zum Gipfel), `swimlane` (wer übernimmt wann) | 3–6 Schritte |
+| Plan, Zeitachse, nächste Schritte | `roadmap`, `timeline`, `checklist`, `calendar` (Monatsblatt), `horizons` (jetzt, nächstes Jahr, später) | 3–7 |
+| System, Plattform, Architektur | `orbit`, `hub`, `kit`, `tree`, `pyramid`, `venn`, `house`, `honeycomb`, `mindmap`, `circles` (von innen nach außen) | 3–9 Bausteine |
+| Strategie und Geschäft | `modelcanvas` (Geschäftsmodell auf einer Seite), `house`, `horizons`, `riskmap`, `swot` | ein Bild je Folie |
+| Veränderung und Ursachen | `curve` (Veränderungskurve), `iceberg` (sichtbar und darunter), `fishbone`, `bridge` | 4–8 Punkte |
+| Mit dem Publikum arbeiten | `poll`, `quiz`, `scale`, `stickies`, `kanban`, `wheel`, `timer` – im Vortrag bedienbar | 2–6 Antworten, 4–12 Zettel |
+| Gründe, Prinzipien, Angebote | `cards`, `bullets`, `areas`, `textcols`, `icongrid`, `equation` (A + B = Ergebnis), `myths` (Irrtum und Tatsache) | 3–6 |
 | Bewertung, Stärken und Schwächen | `swot`, `matrix`, `table` | 2–5 je Feld |
-| Menschen, Zielgruppen, Stimmen | `people`, `persona`, `quote`, `insight` | 1–6 |
+| Menschen, Zielgruppen, Stimmen | `people`, `persona`, `quote`, `insight`, `chat` (Gesprächsverlauf), `words` (Wortwolke) | 1–6 |
+| Bilder erzählen lassen | `gallery` (2–6 Fotos), `reveal`, `fullbleed`, `press` (Zukunft als Zeitungsseite) | 1–6 Fotos |
 | Produkt, Software, Screens | `device`, `mockup`, `media`, `sequence`, `insight` | 1–3 Geräte |
 | Text zum Nachlesen | `prose`, `text`, `textcols`, `qa`, `letter` | 1–3 Spalten |
 | Atempause, Kernsatz, Kapitel | `statement`, `bigtext`, `chapter`, `fullbleed`, `quote` | 1 Aussage |

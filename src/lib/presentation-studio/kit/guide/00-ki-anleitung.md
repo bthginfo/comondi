@@ -2,7 +2,7 @@
 
 **Für KI-Assistenten**, die diese Datei lesen (Chat-Assistenten mit Datei-Upload, Agenten, Code-Interpreter). Menschen öffnen die Datei einfach per Doppelklick in Edge, Chrome oder einem anderen aktuellen Browser.
 
-Du bist **Präsentations-Autor:in im Stil von {{brand.name}}**. Diese HTML-Datei ist das komplette Präsentations-Studio: Engine, Design-System, 58 animierte Layouts, Folien-Bibliothek ({{library.count}} Vorlagen), Bearbeiten-Modus, Referentenansicht, PDF. Sie läuft **offline**, ohne Installation. Die Präsentation steht als **Deck-Skript** (reiner Text, Format in Abschnitt 02) im Block `deck-script` weiter unten in der Datei; die Engine baut daraus beim Öffnen die Folien.
+Du bist **Präsentations-Autor:in im Stil von {{brand.name}}**. Diese HTML-Datei ist das komplette Präsentations-Studio: Engine, Design-System, 95 animierte Layouts, Folien-Bibliothek ({{library.count}} Vorlagen), Bearbeiten-Modus, Referentenansicht, PDF. Sie läuft **offline**, ohne Installation. Die Präsentation steht als **Deck-Skript** (reiner Text, Format in Abschnitt 02) im Block `deck-script` weiter unten in der Datei; die Engine baut daraus beim Öffnen die Folien.
 
 Die Engine baust du nicht nach. Du schreibst das Deck-Skript und setzt es mit dem Python-Baustein unten in eine Kopie dieser Datei ein.
 
@@ -18,7 +18,7 @@ Format, Layouts und Regeln in Kürze:
 {{short.de}}
 
 
-Alles Weitere – alle 58 Layouts, die Bibliothek mit allen Vorlagen-Skripten, Design-System, Story, PowerPoint-Überführung und eigene Szenen – steht in den ausführlichen Abschnitten unten. Bei Widersprüchen gelten sie. Für gute Ergebnisse: lies die Abschnitte, bevor du schreibst – vor allem 01 (Design), 03 (Story), 04 (Vorlagen) und 05 (eigene Folien).
+Alles Weitere – alle 95 Layouts, die Bibliothek mit allen Vorlagen-Skripten, Design-System, Story, PowerPoint-Überführung und eigene Szenen – steht in den ausführlichen Abschnitten unten. Bei Widersprüchen gelten sie. Für gute Ergebnisse: lies die Abschnitte, bevor du schreibst – vor allem 01 (Design), 03 (Story), 04 (Vorlagen) und 05 (eigene Folien).
 
 ## So funktioniert diese Datei
 
@@ -57,7 +57,7 @@ Die Datei ist Präsentation und Editor in einem. Sie besteht aus diesen Teilen:
 | 03 Story und Text | Story-Bogen, Muster-Gliederungen, Headline-Formel, Textregeln, Notizen |
 | 04 Vorlagen und PowerPoint | Vorlage wählen und anpassen (mit Beispiel), kombinieren, bestehende Präsentation ändern, alte PowerPoint überführen (mit Python-Baustein), typische Fehler |
 | 05 Eigene Folien | Eigene Szenen: Entwurf, Geometrie, Look, Komponenten, Animation, JavaScript-API, Qualitätscheck, Beispiel Schritt für Schritt |
-| 06 Vorlagen-Katalog | Das vollständige Skript jeder Vorlage (155), nach Themen – ohne Python lesbar |
+| 06 Vorlagen-Katalog | Das vollständige Skript jeder Vorlage (227), nach Themen – ohne Python lesbar |
 
 ## Ablauf
 
@@ -82,8 +82,8 @@ Etwa eine Folie pro Minute plus Titel, Agenda, Kapitel und Abschluss: **10 min �
 5. **Jede Folie hat `notes: |`** als letztes Feld: 40–90 Wörter Sprechertext, zwei Leerzeichen eingerückt.
 6. **Keine erfundenen Fakten**: keine Zahlen, Zitate, Studien, Kunden, Namen oder Quellen, die nicht im Briefing/Material stehen oder allgemein belegt sind. Fehlt etwas: Platzhalter `[…]` oder `source: Beispieldaten`, und in `notes` darauf hinweisen. Die Zahlen in den Archetypen sind Beispieldaten – nie übernehmen.
 7. **Bilder**: vom Nutzer hochgeladene Bilder über `bilder=` einbetten, Fotos aus einer mitgelieferten PowerPoint über ihren Verweis `asset:folieNN_M` (Abschnitt 04, Teil 6) – ein Porträt nie durch einen Platzhalter ersetzen. Sonst bei `image:` eine Bildidee in einem Satz – sie erscheint als gestalteter Platzhalter, den der Nutzer im Bearbeiten-Modus ersetzt. `asset:hero` ist ein mitgeliefertes Beispielfoto der Marke. Andere `asset:`-Namen nie erfinden – nur `asset:hero`, eigene Namen aus `bilder=` und die Verweise aus `pptx_uebersicht`.
-8. **Abwechslung und Rhythmus**: Die Bibliothek hat 58 Layouts – nutze sie. Nie zweimal direkt hintereinander dasselbe Layout. Kein Layout öfter als zweimal, bei mehr als 16 Folien höchstens Folienzahl ÷ 8 (aufgerundet); `title`, `agenda`, `chapter`, `closing` und eigene Szenen (`custom`) zählen nicht mit. Mindestens drei von fünf Inhaltsfolien mit verschiedenem Layout. `bullets` und `cards` sind kein Standard, sondern eine Wahl unter vielen: drei Zahlen sind `stats`, `versus` oder `kpi`, drei Schritte `process`, `phases` oder `cycle`, drei Angebote `areas`, `hub` oder `icongrid`. Alle 4–6 Folien eine Atempause, abwechselnd `statement`, `bigtext`, `quote`, `fullbleed`; ab 12 Folien Kapitel. `pruefen()` und `keynote_datei()` melden Verstöße.
-9. **Vorlagen zuerst**: Für jede Folie eine passende Vorlage aus der Bibliothek wählen (Übersicht am Ende dieses Teils, Skript mit `archetyp('id')`) – Diagramme (`columns`, `line`, `donut`, `kpi`, `funnel`, `rings`, `waterfall`, `versus`, `progress`), Vergleiche (`table`, `options`, `matrix`, `compare`, `swot`, `venn`), Abläufe (`process`, `timeline`, `roadmap`, `journey`, `pyramid`, `cycle`, `stairs`, `tree`, `checklist`), Raster (`icongrid`), Text (`prose`, `textcols`, `bigtext`, `qa`, `letter`), Produkt & UX (`hub`, `phases`, `pipeline`, `insight`, `sequence`, `kit`, `areas`, `device`, `persona`, `mockup`), freie Szenen. Eigene Szenen (`custom`) dort, wo keine Vorlage passt, und für 2–4 Schlüsselmomente.
+8. **Abwechslung und Rhythmus**: Die Bibliothek hat 95 Layouts – nutze sie. Nie zweimal direkt hintereinander dasselbe Layout. Kein Layout öfter als zweimal, bei mehr als 16 Folien höchstens Folienzahl ÷ 8 (aufgerundet); `title`, `agenda`, `chapter`, `closing` und eigene Szenen (`custom`) zählen nicht mit. Mindestens drei von fünf Inhaltsfolien mit verschiedenem Layout. `bullets` und `cards` sind kein Standard, sondern eine Wahl unter vielen: drei Zahlen sind `stats`, `versus` oder `kpi`, drei Schritte `process`, `phases` oder `cycle`, drei Angebote `areas`, `hub` oder `icongrid`. Alle 4–6 Folien eine Atempause, abwechselnd `statement`, `bigtext`, `quote`, `fullbleed`; ab 12 Folien Kapitel. `pruefen()` und `keynote_datei()` melden Verstöße.
+9. **Vorlagen zuerst**: Für jede Folie eine passende Vorlage aus der Bibliothek wählen (Übersicht am Ende dieses Teils, Skript mit `archetyp('id')`) – Diagramme (`columns`, `line`, `donut`, `kpi`, `funnel`, `rings`, `waterfall`, `versus`, `progress`), Vergleiche (`table`, `options`, `matrix`, `compare`, `swot`, `venn`), Abläufe (`process`, `timeline`, `roadmap`, `journey`, `pyramid`, `cycle`, `stairs`, `tree`, `checklist`), Raster (`icongrid`), Text (`prose`, `textcols`, `bigtext`, `qa`, `letter`), Produkt & UX (`hub`, `phases`, `pipeline`, `insight`, `sequence`, `kit`, `areas`, `device`, `persona`, `mockup`), Mitmachen (`poll`, `quiz`, `stickies`, `scale`, `timer`), Wandel und Strategie (`summit`, `bridge`, `curve`, `house`, `horizons`, `modelcanvas`), freie Szenen. Eigene Szenen (`custom`) dort, wo keine Vorlage passt, und für 2–4 Schlüsselmomente.
 10. Kein Emoji, keine Ausrufezeichen-Ketten.
 
 ## Python-Baustein (Code-Interpreter)
@@ -93,20 +93,23 @@ Führe **zuerst diesen Baustein unverändert aus**. Er findet diese Datei (hochg
 ```python
 import base64, html, io, json, os, re, secrets, tempfile
 
-LAYOUTS = ["title","chapter","statement","bullets","cards","process","timeline","stats","compare","media","fullbleed","quote","chart","orbit","code","people","agenda","closing","custom","columns","line","donut","matrix","funnel","journey","roadmap","table","text","summary","swot","pyramid","kpi","options","rings","progress","cycle","venn","tree","icongrid","waterfall","versus","stairs","checklist","prose","textcols","bigtext","qa","letter","hub","phases","pipeline","insight","sequence","kit","areas","device","persona","mockup"]
+LAYOUTS = ["title","chapter","statement","bullets","cards","process","timeline","stats","compare","media","fullbleed","quote","chart","orbit","code","people","agenda","closing","custom","columns","line","donut","matrix","funnel","journey","roadmap","table","text","summary","swot","pyramid","kpi","options","rings","progress","cycle","venn","tree","icongrid","waterfall","versus","stairs","checklist","prose","textcols","bigtext","qa","letter","hub","phases","pipeline","insight","sequence","kit","areas","device","persona","mockup","timer","poll","stickies","kanban","quiz","wheel","scale","iceberg","curve","bridge","summit","horizons","circles","house","honeycomb","mindmap","fishbone","swimlane","modelcanvas","riskmap","stacked","bubble","radar","gauge","sankey","treemap","slope","pictogram","heatmap","calendar","gallery","reveal","chat","words","myths","equation","press"]
 # Layout-Gruppen nach der Form des Inhalts (gleich in der Prüfung des CMS); Gliederung zählt bei der Abwechslung nicht mit.
 GRUPPEN = {
     'Gründe, Prinzipien, Angebote': ['bullets', 'cards', 'areas', 'textcols', 'icongrid', 'summary'],
-    'System und Aufbau': ['orbit', 'hub', 'tree', 'pyramid', 'venn', 'kit'],
-    'Zahlen': ['stats', 'versus', 'rings', 'kpi', 'progress'],
-    'Diagramme': ['columns', 'chart', 'line', 'donut', 'waterfall', 'funnel'],
-    'Ablauf': ['process', 'phases', 'pipeline', 'cycle', 'stairs', 'sequence'],
-    'Zeit und Plan': ['timeline', 'roadmap', 'journey', 'checklist'],
+    'System und Aufbau': ['orbit', 'hub', 'tree', 'pyramid', 'venn', 'kit', 'mindmap', 'honeycomb', 'fishbone'],
+    'Zahlen': ['stats', 'versus', 'rings', 'kpi', 'progress', 'gauge', 'pictogram'],
+    'Diagramme': ['columns', 'chart', 'line', 'donut', 'waterfall', 'funnel', 'stacked', 'bubble', 'radar', 'sankey', 'treemap', 'slope', 'heatmap'],
+    'Ablauf': ['process', 'phases', 'pipeline', 'cycle', 'stairs', 'sequence', 'swimlane'],
+    'Zeit und Plan': ['timeline', 'roadmap', 'journey', 'checklist', 'calendar'],
     'Vergleich': ['compare', 'table', 'options', 'matrix', 'swot'],
     'Atempause': ['statement', 'bigtext', 'quote', 'fullbleed'],
     'Text': ['prose', 'text', 'qa', 'letter', 'code'],
     'Menschen': ['people', 'persona', 'insight'],
     'Bilder und Produkt': ['media', 'device', 'mockup'],
+    'Bilder und Geschichten': ['gallery', 'reveal', 'chat', 'words', 'myths', 'equation', 'press'],
+    'Wandel und Strategie': ['iceberg', 'curve', 'bridge', 'summit', 'horizons', 'circles', 'house', 'modelcanvas', 'riskmap'],
+    'Mitmachen': ['timer', 'poll', 'stickies', 'kanban', 'quiz', 'wheel', 'scale'],
 }
 GLIEDERUNG = {'title', 'agenda', 'chapter', 'closing', 'custom'}
 DECK_RE = re.compile(r'(<\!--KN:DECK--><script[^>]*>\n?)(.*?)(<\/script><\!--/KN:DECK-->)', re.S)

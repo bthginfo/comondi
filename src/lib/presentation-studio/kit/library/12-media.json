@@ -1,0 +1,124 @@
+{
+  "theme": "media",
+  "category": "Bilder & Geschichten",
+  "categoryEn": "Pictures & stories",
+  "templates": [
+    {
+      "id": "fotowand",
+      "layout": "gallery",
+      "title": "Ein Tag, vier Momente.",
+      "titleEn": "One day, four moments.",
+      "usage": "WANN: Eindrücke von einem Termin, vier Bilder als Wand.",
+      "usageEn": "WHEN: Impressions of an event, four pictures as a wall.",
+      "script": "layout: gallery\neyebrow: Rückblick\neyebrow@en: Looking back\ntitle: Ein Tag, vier Momente.\ntitle@en: One day, four moments.\nitems:\n  - title: Ankommen\n    title@en: Arriving\n    image: Foto: Menschen kommen im Workshopraum an\n    image@en: Photo: people arriving at the workshop\n  - title: Ideen sammeln\n    title@en: Collecting ideas\n    image: Foto: Zettelwand\n    image@en: Photo: wall of notes\n  - title: Bauen\n    title@en: Building\n    image: Foto: Prototyp aus Papier\n    image@en: Photo: paper prototype\n  - title: Zeigen\n    title@en: Showing\n    image: Foto: Präsentation vor der Gruppe\n    image@en: Photo: presenting to the group"
+    },
+    {
+      "id": "fotowand-sechs",
+      "layout": "gallery",
+      "title": "So sieht das bei uns aus.",
+      "titleEn": "This is what it looks like here.",
+      "usage": "WANN: Sechs Bilder in wechselnder Größe.",
+      "usageEn": "WHEN: Six pictures in changing sizes.",
+      "script": "layout: gallery\ntitle: So sieht das bei uns aus.\ntitle@en: This is what it looks like here.\nitems:\n  - title: Werkstatt\n    title@en: Workshop\n    image: Foto: Werkstatt\n    image@en: Photo: workshop\n  - title: Empfang\n    title@en: Reception\n    image: Foto: Empfang\n    image@en: Photo: reception\n  - title: Küche\n    title@en: Kitchen\n    image: Foto: Küche\n    image@en: Photo: kitchen\n  - title: Garten\n    title@en: Garden\n    image: Foto: Garten\n    image@en: Photo: garden\n  - title: Teamraum\n    title@en: Team room\n    image: Foto: Teamraum\n    image@en: Photo: team room\n  - title: Lager\n    title@en: Warehouse\n    image: Foto: Lager\n    image@en: Photo: warehouse"
+    },
+    {
+      "id": "vorher-nachher-regler",
+      "layout": "reveal",
+      "title": "Gleicher Raum, neue Wirkung.",
+      "titleEn": "Same room, new effect.",
+      "usage": "WANN: Zwei Bilder übereinander. Der Regler lässt sich beim Präsentieren ziehen.",
+      "usageEn": "WHEN: Two pictures on top of each other. The slider can be dragged while presenting.",
+      "script": "layout: reveal\neyebrow: Umbau\neyebrow@en: Redesign\ntitle: Gleicher Raum, neue Wirkung.\ntitle@en: Same room, new effect.\ncurrent: 45\nitems:\n  - title: Vorher\n    title@en: Before\n    image: Foto: Raum vor dem Umbau\n    image@en: Photo: room before\n  - title: Nachher\n    title@en: After\n    image: Foto: derselbe Raum danach\n    image@en: Photo: the same room after"
+    },
+    {
+      "id": "ki-dialog",
+      "layout": "chat",
+      "title": "Erst Kontext, dann Aufgabe.",
+      "titleEn": "Context first, then the task.",
+      "usage": "WANN: Ein guter Austausch mit einer KI, Nachricht für Nachricht.",
+      "usageEn": "WHEN: A good exchange with an AI, message by message.",
+      "script": "layout: chat\neyebrow: KI im Alltag\neyebrow@en: AI in daily work\ntitle: Erst Kontext, dann Aufgabe.\ntitle@en: Context first, then the task.\nitems:\n  - name: Du\n    name@en: You\n    text: Ich schreibe an Kundinnen und Kunden, deren Lieferung sich um eine Woche verspätet.\n    text@en: I am writing to customers whose delivery is one week late.\n  - name: Du\n    name@en: You\n    text: Formuliere drei kurze Varianten, ehrlich und ohne Floskeln.\n    text@en: Write three short versions, honest and without clichés.\n  - name: KI\n    name@en: AI\n    text: Gern. Gibt es schon einen neuen Liefertermin, den ich nennen darf?\n    text@en: Sure. Is there a new delivery date I may mention?\n  - name: Du\n    name@en: You\n    text: Ja, den 14. März.\n    text@en: Yes, 14 March."
+    },
+    {
+      "id": "kundengespraech",
+      "layout": "chat",
+      "title": "So klang es vor der Umstellung.",
+      "titleEn": "This is how it sounded before.",
+      "usage": "WANN: Eine echte Situation als kurzer Dialog.",
+      "usageEn": "WHEN: A real situation as a short dialogue.",
+      "script": "layout: chat\neyebrow: Aus dem Alltag\neyebrow@en: From daily work\ntitle: So klang es vor der Umstellung.\ntitle@en: This is how it sounded before.\nitems:\n  - name: Kundin\n    name@en: Customer\n    text: Wer ist denn jetzt zuständig?\n    text@en: Who is in charge now?\n  - name: Service\n    text: Das kläre ich mit drei Abteilungen.\n    text@en: I will check with three departments.\n  - name: Kundin\n    name@en: Customer\n    text: Und wann höre ich von Ihnen?\n    text@en: And when will I hear from you?"
+    },
+    {
+      "id": "wortwolke",
+      "layout": "words",
+      "title": "Was macht ein gutes Team aus?",
+      "titleEn": "What makes a good team?",
+      "usage": "WANN: Antworten aus der Runde, häufige Wörter groß.",
+      "usageEn": "WHEN: Answers from the room, frequent words large.",
+      "script": "layout: words\neyebrow: In einem Wort\neyebrow@en: In one word\ntitle: Was macht ein gutes Team aus?\ntitle@en: What makes a good team?\nitems:\n  - title: Vertrauen\n    title@en: Trust\n    value: 12\n  - title: Klarheit\n    title@en: Clarity\n    value: 9\n  - title: Humor\n    title@en: Humour\n    value: 6\n  - title: Tempo\n    title@en: Pace\n    value: 4\n  - title: Mut\n    title@en: Courage\n    value: 7\n  - title: Zuhören\n    title@en: Listening\n    value: 10\n  - title: Pausen\n    title@en: Breaks\n    value: 3\n  - title: Feedback\n    value: 8\n  - title: Ziele\n    title@en: Goals\n    value: 6\n  - title: Ruhe\n    title@en: Calm\n    value: 3\n  - title: Verlässlichkeit\n    title@en: Reliability\n    value: 5\n  - title: Neugier\n    title@en: Curiosity\n    value: 5"
+    },
+    {
+      "id": "mythen",
+      "layout": "myths",
+      "title": "Drei Mythen über Homeoffice.",
+      "titleEn": "Three myths about working from home.",
+      "usage": "WANN: Verbreitete Annahmen und was tatsächlich stimmt.",
+      "usageEn": "WHEN: Common assumptions and what is actually true.",
+      "script": "layout: myths\neyebrow: Aufgeräumt\neyebrow@en: Cleared up\ntitle: Drei Mythen über Homeoffice.\ntitle@en: Three myths about working from home.\nleft: Mythos\nleft@en: Myth\nright: Tatsächlich\nright@en: In fact\nitems:\n  - title: Zu Hause arbeitet niemand.\n    title@en: Nobody works at home.\n    text: Konzentriertes Arbeiten gelingt dort oft leichter.\n    text@en: Focused work is often easier there.\n  - title: Teams verlieren sich aus den Augen.\n    title@en: Teams lose touch.\n    text: Feste gemeinsame Tage halten sie zusammen.\n    text@en: Fixed days together keep them close.\n  - title: Es braucht mehr Kontrolle.\n    title@en: It needs more control.\n    text: Klare Ziele machen Kontrolle überflüssig.\n    text@en: Clear goals make control unnecessary."
+    },
+    {
+      "id": "formel",
+      "layout": "equation",
+      "title": "Drei Zutaten für sichtbaren Fortschritt.",
+      "titleEn": "Three ingredients for visible progress.",
+      "usage": "WANN: Zutaten und Ergebnis als Rechnung.",
+      "usageEn": "WHEN: Ingredients and result as a formula.",
+      "script": "layout: equation\neyebrow: Die Formel\neyebrow@en: The formula\ntitle: Drei Zutaten für sichtbaren Fortschritt.\ntitle@en: Three ingredients for visible progress.\nitems:\n  - icon: target\n    title: Klares Ziel\n    title@en: Clear goal\n  - icon: team\n    title: Kleines Team\n    title@en: Small team\n  - icon: clock\n    title: Kurze Takte\n    title@en: Short cycles\nresult: Ergebnisse alle zwei Wochen\nresult@en: Results every two weeks"
+    },
+    {
+      "id": "zeitung-von-morgen",
+      "layout": "press",
+      "title": "Familienbetrieb antwortet am selben Tag",
+      "titleEn": "Family firm answers on the same day",
+      "usage": "WANN: Das Ziel als Titelseite in zwei Jahren.",
+      "usageEn": "WHEN: The goal as a front page two years from now.",
+      "script": "layout: press\nname: Morgenblatt\nname@en: The Morning Post\ndate: März 2029\ndate@en: March 2029\neyebrow: Wirtschaft\neyebrow@en: Business\ntitle: Familienbetrieb antwortet am selben Tag\ntitle@en: Family firm answers on the same day\nlead: Was mit einem Workshop begann, spart heute jede Woche Arbeit und bringt Kundschaft aus der ganzen Region.\nlead@en: What began with a workshop now saves work every week and brings customers from the whole region.\nitems:\n  - title: Der Anfang\n    title@en: The start\n    text: Zwei Teams probierten den neuen Ablauf aus.\n    text@en: Two teams tried the new process.\n  - title: Der Wendepunkt\n    title@en: The turning point\n    text: Nach acht Wochen wollten alle mitmachen.\n    text@en: After eight weeks everyone wanted to join.\n  - title: Heute\n    title@en: Today\n    text: Niemand vermisst die alten Formulare.\n    text@en: Nobody misses the old forms."
+    },
+    {
+      "id": "stationen-einer-geschichte",
+      "layout": "sequence",
+      "title": "Vom Zettel zur Lösung.",
+      "titleEn": "From a note to a solution.",
+      "usage": "WANN: Eine Geschichte in vier Bildern.",
+      "usageEn": "WHEN: A story in four pictures.",
+      "script": "layout: sequence\neyebrow: Eine kurze Geschichte\neyebrow@en: A short story\ntitle: Vom Zettel zur Lösung.\ntitle@en: From a note to a solution.\nitems:\n  - title: Ein Problem\n    title@en: A problem\n    text: Anfragen blieben liegen.\n    text@en: Requests were left unanswered.\n    icon: mail\n  - title: Eine Idee\n    title@en: An idea\n    text: Ein Zettel an der Wand.\n    text@en: A note on the wall.\n    icon: lightbulb\n  - title: Ein Versuch\n    title@en: A trial\n    text: Zwei Wochen mit einem Team.\n    text@en: Two weeks with one team.\n    icon: science\n  - title: Ein Ergebnis\n    title@en: A result\n    text: Antwort am selben Tag.\n    text@en: Answer on the same day.\n    icon: trophy"
+    },
+    {
+      "id": "ki-mythen",
+      "layout": "myths",
+      "title": "Was KI kann und was nicht.",
+      "titleEn": "What AI can and cannot do.",
+      "usage": "WANN: Verbreitete Annahmen über KI im Büro.",
+      "usageEn": "WHEN: Common assumptions about AI at work.",
+      "script": "layout: myths\neyebrow: KI im Arbeitsalltag\neyebrow@en: AI at work\ntitle: Was KI kann und was nicht.\ntitle@en: What AI can and cannot do.\nleft: Man hört\nleft@en: You hear\nright: Es stimmt\nright@en: What is true\nitems:\n  - title: KI weiß alles.\n    title@en: AI knows everything.\n    text: Sie formuliert überzeugend, auch wenn sie irrt.\n    text@en: It sounds convincing even when it is wrong.\n  - title: Ein Satz genügt.\n    title@en: One sentence is enough.\n    text: Kontext macht den Unterschied.\n    text@en: Context makes the difference."
+    },
+    {
+      "id": "prompt-formel",
+      "layout": "equation",
+      "title": "Vier Zutaten für gute Antworten.",
+      "titleEn": "Four ingredients for good answers.",
+      "usage": "WANN: Zutaten für eine gute Anfrage an eine KI.",
+      "usageEn": "WHEN: Ingredients for a good request to an AI.",
+      "script": "layout: equation\neyebrow: Die Formel\neyebrow@en: The formula\ntitle: Vier Zutaten für gute Antworten.\ntitle@en: Four ingredients for good answers.\nitems:\n  - icon: person\n    title: Rolle\n    title@en: Role\n    text: Wer schreibt?\n    text@en: Who is writing?\n  - icon: chat\n    title: Kontext\n    title@en: Context\n    text: Worum geht es?\n    text@en: What is it about?\n  - icon: target\n    title: Aufgabe\n    title@en: Task\n    text: Was soll entstehen?\n    text@en: What do you need?\n  - icon: text\n    title: Format\n    text: Wie lang, wie knapp?\n    text@en: How long, how short?\nresult: Brauchbar beim ersten Versuch\nresult@en: Useful on the first try"
+    },
+    {
+      "id": "schlagzeile-mit-bild",
+      "layout": "press",
+      "title": "Werkstatt öffnet für alle",
+      "titleEn": "Workshop opens its doors",
+      "usage": "WANN: Titelseite mit Foto.",
+      "usageEn": "WHEN: Front page with a photo.",
+      "script": "layout: press\nname: Stadtanzeiger\nname@en: City Gazette\ndate: Juni 2028\ndate@en: June 2028\neyebrow: Lokales\neyebrow@en: Local\ntitle: Werkstatt öffnet für alle\ntitle@en: Workshop opens its doors\nlead: Jeden Freitag zeigen Teams, woran sie gerade arbeiten.\nlead@en: Every Friday teams show what they are working on.\nimage: Foto: offene Werkstatt mit Besuch\nimage@en: Photo: open workshop with visitors\ncaption: Freitags wird gezeigt, was fertig ist.\ncaption@en: On Fridays, finished work is shown."
+    }
+  ]
+}

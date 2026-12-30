@@ -2,7 +2,7 @@
 
 Optionales Modul, standardmäßig aus. Im CMS entstehen Präsentationen im Look der Website: Farben, Logo, Schrift, Name, Claim und Fußzeile kommen automatisch aus **Design** und **Einstellungen**. Mehrere Personen bearbeiten eine Präsentation gemeinsam, kommentieren Folien, teilen sie über ablaufende Links und laden sie als PDF, PowerPoint, Offline-Datei, Folienskript oder Folienbild. Eine KI arbeitet über den vorhandenen MCP-Zugang mit, über „Mit KI erstellen“ mit jedem beliebigen Assistenten oder offline mit der heruntergeladenen Datei.
 
-Die Engine ist das markenfähige Kit aus `src/lib/presentation-studio/` (58 Layouts, 155 Vorlagen, 74 Elemente, 8 Szenen, 153 Symbole, Referentenansicht, PowerPoint-Import und -Export); der Abschnitt „Kit“ unten beschreibt es.
+Die Engine ist das markenfähige Kit aus `src/lib/presentation-studio/` (95 Layouts, 227 Vorlagen, 74 Elemente, 8 Szenen, 153 Symbole, Referentenansicht, PowerPoint-Import und -Export); der Abschnitt „Kit“ unten beschreibt es.
 
 ## co:mondi
 
@@ -33,13 +33,13 @@ Wer eine Präsentation anlegt, verwaltet sie. Löschen verlangt die Eingabe des 
 
 ## Im CMS
 
-**Start:** Oben liegen vier fertige Foliensätze als Stapel in den Farben, Schriften und Bildern der Website: **Vorhaben vorstellen**, **Unternehmen vorstellen**, **Angebot** und **Workshop**. Ein Klick legt die Präsentation an und öffnet sie; daneben führt **Anders beginnen** zu leerem Blatt, Text oder PowerPoint. Rechts oben stehen **Mit KI erstellen** und **Neue Präsentation**.
+**Start:** Oben liegen vier fertige Vorträge als Stapel in den Farben, Schriften und Bildern der Website: **Vorhaben vorstellen**, **Unternehmen vorstellen**, **Angebot** und **Workshop**. Bringt das Markenpaket des Projekts einen eigenen Startvortrag mit, steht er an erster Stelle. Ein Klick legt die Präsentation an und öffnet sie; daneben führt **Mehr Vorträge** zu allen zwölf und zu leerem Blatt, Text, PowerPoint oder KI. Rechts oben stehen **Mit KI erstellen** und **Neue Präsentation**.
 
 **Weiterarbeiten** ist der Leuchttisch: jede Präsentation als große erste Folie (im Browser erzeugt, kein Server-Rendering), darunter Titel, Stand und Person, Folienzahl, offene Kommentare, Erwähnungen, aktive Links, festgehaltenes Aussehen und eingeschränkter Zugriff. Ein Klick öffnet. Das Menü je Präsentation: Öffnen, Vorführen, Umbenennen, Duplizieren, PDF, PowerPoint, Datei für unterwegs, Text der Folien, Archivieren, Löschen. Suche und Filter („Alle“, „Von mir“, „Erwähnungen“, „Archiv“) erscheinen, sobald sie gebraucht werden: ab sieben Präsentationen, bei Erwähnungen oder im Archiv. Solange etwas gesucht oder gefiltert ist, bleiben sie stehen. Ganz unten steht **„Folien von einer KI schreiben lassen“** mit drei Wegen (siehe [Mit KI nutzen](#mit-ki-nutzen)); die Zeile ist zugeklappt, solange es Präsentationen gibt.
 
 **Anlegen** – fünf Wege:
 
-1. **Fertige Folien:** die vier Foliensätze aus dem Regal (`src/lib/presentations/start-decks.ts`), je Deutsch und Englisch, mit dem Namen der Website, eigenen Fotos oder den Motiven der Website und Notizen auf jeder Folie. Sie nutzen die Foliengestaltung **Leinwand** (siehe unten). Hat das Projekt ein Markenpaket in `src/lib/presentation-studio/brands/site/` mit eigenem Startdeck (`deck` in `brand.json`), nehmen Präsentationen in dessen Sprache (`lang`, sonst Deutsch) dieses Deck; der Titel kommt nur in den Kopfblock.
+1. **Fertige Folien:** zwölf Vorträge (`src/lib/presentations/start-decks.ts`, `start-deck-texts.ts`): die vier aus dem Regal, dazu Projektstart, Stand der Dinge, Strategie, Schulung zu KI, Rückblick im Team, Fallbeispiel, kurzer Vortrag und Neu im Team, je Deutsch und Englisch, mit dem Namen der Website, eigenen Fotos oder den Motiven der Website und Notizen auf jeder Folie. Unter **Aussehen** wählt man eine Farbwelt für **Plakat**, **Leinwand** oder **Klassisch**, hell oder dunkel; die Bilder darunter wechseln mit. Ohne Wahl gilt das Aussehen der Website (siehe unten). Hat das Projekt ein Markenpaket in `src/lib/presentation-studio/brands/site/` mit eigenem Startdeck (`deck` in `brand.json`), nehmen Präsentationen in dessen Sprache (`lang`, sonst Deutsch) dieses Deck; der Titel kommt nur in den Kopfblock.
 2. **Leer:** eine Titelfolie; Vorlagen kommen im Studio aus der Bibliothek (+).
 3. **Folienskript:** einfügen oder als `.md`/`.txt` hochladen. Auch eine **Offline-Datei** (`.html`) des Studios: Skript und eingebettete Bilder kommen zurück. Codeblöcke, Text um das Skript, deutsche Feldnamen und Nummerierungen werden bereinigt; die Prüfung zeigt Fehler und Hinweise, bevor angelegt wird.
 4. **PowerPoint:** eine `.pptx` wählen; der Titel kommt aus der ersten Folie (sonst Dokumenttitel oder Dateiname), solange er nicht selbst geändert wurde. Das Studio öffnet seinen Import mit einem Vorschlag je Folie (Layout, Begründung, Vorschau, frei änderbar); Texte, Listen, Tabellen, Diagramme, Bilder und Notizen gehen in passende Layouts, Animationen und frei gezeichnete Formen werden vereinfacht. Was ein Layout nicht zeigen kann, steht in den Notizen der Folie (die Begründung nennt die Zahl), lange Tabellen gehen auf mehrere Folien, ausgeblendete Folien kommen mit und bleiben beim Präsentieren ausgeblendet.
@@ -53,7 +53,11 @@ Wer eine Präsentation anlegt, verwaltet sie. Löschen verlangt die Eingabe des 
 
 **Speicherquote:** Jede Präsentation zählt alle Dateien, die sie gespeichert hat – auch solche, die nur noch ältere Versionen, Basis-Revisionen oder noch nicht gespeicherte Uploads verwenden. Grenzen: mit privatem Blob-Store (und lokal) **60 MB** je Präsentation; **ohne privaten Blob-Store** (Dateien in der Datenbank, Neon Free hat 0,5 GB) **25 MB** je Präsentation und **100 MB für alle Präsentationen zusammen** (Zähler `presentation-asset-usage`); höchstens 1000 verschiedene Dateien je Präsentation, 200 Bilder/Videos je Stand, 3 MB je Datei. Die Quote wird vor dem Speichern der Datei geprüft. **Aufräumen ohne Polling:** Fallen Basis-Revisionen (die letzten 40 bleiben) oder Versionen (bis 50) weg und bevor ein Upload die Quote überschreiten würde, werden Dateien freigegeben, die weder der aktuelle Stand noch eine behaltene Version oder Basis verwendet; Dateien, die eine andere Präsentation (z. B. eine Kopie) hält, bleiben gespeichert. Uploads und erneut hochgeladene Dateien der letzten 30 Minuten bleiben unangetastet. Für Websites mit vielen Bildern oder Videos einen privaten Blob-Store verbinden.
 
-**Foliengestaltung „Leinwand“:** `design: canvas` im Kopfblock eines Skripts schaltet sie ein: ruhige, flache Gründe, große Schrift, Fotos bis an den Rand, hell und dunkel aus denselben Farben. Neue Präsentationen aus den vier Foliensätzen und leere Präsentationen beginnen damit. Bestehende Präsentationen, eingefügte Skripte und Kopien behalten ihr Aussehen; ohne `design` gilt die bisherige Gestaltung („Klassisch“). Regeln in `kit/styles/16-design-canvas.css`, Aufbau in `kit/engine/38-design-canvas.js`. `imagelight` nennt je Folie ein zweites Bild für den hellen Grund.
+**Foliengestaltung „Plakat“:** `design: poster` im Kopfblock: große Schrift auf kräftigen Flächen, Titelfolien mit eigenen Formen statt Bildern, jede Farbe einer Palette einmal als Grund. `palette: <id>` wählt die Farbwelt, `ground: 1–6` je Folie die Farbe des Grunds, `ground: 0` das Papier. Im Studio stehen Aussehen, Palette und hell/dunkel im Dialog „Darstellung“. Paletten kommen aus dem Markenpaket (`palettes` in `brand.json`: `id`, `name`, `nameEn`, `ink`, `paper`, `grounds` mit drei bis sechs Farben; die Schriftfarbe je Grund folgt dem Kontrast), dazu immer „Hausfarben“ aus den Farben der Website (`id: brand`). Hat die Website eigene Paletten, beginnen neue Präsentationen mit der ersten, sonst mit „Leinwand“ (`src/lib/presentations/looks.ts`). Regeln in `kit/styles/17-design-poster.css`, Aufbau in `kit/engine/39-design-poster.js`.
+
+**Mitmach-Folien:** Timer, Abstimmung, Zettelwand, Kanban, Quiz, Glücksrad und Skala lassen sich im Vortrag bedienen (`kit/engine/40-live.js`, `41-layouts-workshop.js`): antippen zählt, Zettel und Regler lassen sich ziehen oder mit den Pfeiltasten bewegen. Was im Vortrag entsteht, bleibt für diese Sitzung stehen und verändert die gespeicherte Präsentation nicht.
+
+**Foliengestaltung „Leinwand“:** `design: canvas` im Kopfblock eines Skripts schaltet sie ein: ruhige, flache Gründe, große Schrift, Fotos bis an den Rand, hell und dunkel aus denselben Farben. Neue Präsentationen und leere Präsentationen beginnen damit, solange die Website keine eigenen Paletten hat. Bestehende Präsentationen, eingefügte Skripte und Kopien behalten ihr Aussehen; ohne `design` gilt die bisherige Gestaltung („Klassisch“). Regeln in `kit/styles/16-design-canvas.css`, Aufbau in `kit/engine/38-design-canvas.js`. `imagelight` nennt je Folie ein zweites Bild für den hellen Grund.
 
 **Aussehen aus der Website:** `brandFromSiteConfig()` leitet aus der aktiven Palette eine dunkle und eine helle Bühne mit geprüften Kontrasten ab, nimmt die Grundschrift des Designs (TrueType aus `src/assets/flyer-fonts`, in PowerPoint eingebettet), Name, Claim (Tagline) und Fußzeile (Rechtsname · Ort). Das Logo aus Design → Logo wird eingebettet; ein dunkles Logo mit Transparenz bekommt für dunkle Folien automatisch eine weiße Fassung. Ändert sich das Design, folgen alle Präsentationen beim nächsten Öffnen. **Markenelemente, die das Design nicht ausdrückt** (Motive, Kapitelbilder, Sternenfeld, eigene Claims, Bühnenhintergründe), legt ein Projekt als Markenpaket nach `src/lib/presentation-studio/brands/site/brand.json` (Format wie unten, nur die gewünschten Teile, z. B. `css`, `assets`, `stage`, `claims`, `texts`; `colors`, `logo` und `fonts` nur, wenn sie das Design ersetzen sollen). Das Paket gehört zum Website-Projekt, nicht zum Starter. „Teilen → Aussehen → So festhalten, wie es jetzt aussieht“ hält Farben, Schrift und Logo einer Präsentation fest (z. B. ein Angebot, das so verschickt wurde); „Wieder dem Website-Design folgen“ hebt das auf.
 
@@ -152,6 +156,12 @@ Seit 1.58.3:
 - **Anmeldung:** Ein Passwort, das der Passwortmanager vor dem Laden eingetragen hat, zählt; leere Felder bekommen eine deutsche Meldung. Das Kürzel oben rechts heißt „Inhaber-Zugang“ oder „Team-Zugang“.
 - **Einstellungen:** Das Suchfeld ist in voller Höhe antippbar.
 
+Seit der Überarbeitung „Plakat“:
+
+- **Vorlagen:** 227 statt 155 Vorlagen in zwölf Kategorien und 95 statt 58 Layouts. Neu sind die Kategorien „Mitmachen“, „Wandel und Strategie“ und „Bilder und Geschichten“ sowie zehn weitere Diagramme. Alle Layouts stehen in jedem KI-Weg (Anleitung, Kurzanleitung, MCP-Katalog).
+- **PowerPoint-Export:** Die neuen Layouts werden bearbeitbar ausgegeben; durchgestrichener Text bleibt durchgestrichen, einzeilige Folientitel haben rechts Luft, damit sie in keinem Programm umbrechen.
+- **Speicherstand:** Das bloße Anklicken eines Textes gilt nicht mehr als Änderung.
+
 ## Mit KI nutzen
 
 Drei Wege, in derselben Reihenfolge in „Neue Präsentation → Mit KI“, im Studio-Dialog „Mit KI erstellen oder überarbeiten“ (oben „KI“) und in der Übersicht unter **„Folien von einer KI schreiben lassen“** (einklappbar, der Zustand bleibt im Browser; offen, solange es keine Präsentation gibt):
@@ -248,7 +258,7 @@ npm run presentation:verify -- [--brand pfad] [--out .checks/presentation-kit]  
 | --- | --- |
 | `kit/engine/*.js` | Engine in Abschnitten (Strings, Layouts, Szenen, Archetypen, Präsentieren, Bearbeiten, Elemente, Bibliothek, Inspector, Datenbearbeitung, Layout-Prüfung, Symbole, Verbinder, PowerPoint-Import und -Export, PowerPoint-Master, Host-Brücke). Der Build hängt die Dateien in Namensreihenfolge in eine Funktion. |
 | `kit/styles/*.css` | Folien, Layouts, helle Folien, Studio-Oberfläche, Hilfe. Farben nur über Tokens (`--kn-*`, `--kn-dark-*`, `--kn-light-*`). |
-| `kit/library/*.json` | 155 Vorlagen in neun Kategorien: `id`, `layout`, Titel, Verwendung und Skript, je Deutsch und Englisch. Inhalte sind neutrale Platzhalter und Beispieldaten. |
+| `kit/library/*.json` | 227 Vorlagen in zwölf Kategorien: `id`, `layout`, Titel, Verwendung und Skript, je Deutsch und Englisch. Inhalte sind neutrale Platzhalter und Beispieldaten. |
 | `kit/icons.json` | 153 Symbole (Pfade im Stil der Material Symbols, Apache-2.0) mit 27 Aliassen. |
 | `kit/guide/*.md` | KI-Anleitung mit Platzhaltern (`{{brand.name}}`, `{{brand.tokens}}` …); Übersicht und Vorlagen-Katalog erzeugt der Build aus der Bibliothek. |
 | `deck-format.mjs` | Deck-Skript lesen und schreiben (ohne DOM), auch für Server und MCP-Prüfungen. |
@@ -280,6 +290,7 @@ Prüfungen: `tests/presentation-kit.test.ts` (Vorlagen, Layouts, Katalog, Parser
   "stage": { "dark": "radial-gradient(…), linear-gradient(…)" },
   "css": "brand.css",
   "assets": { "hero": "bilder/titel.webp" },
+  "palettes": [{ "id": "sommer", "name": "Sommer", "nameEn": "Summer", "ink": "#…", "paper": "#…", "grounds": ["#…", "#…", "#…", "#…", "#…", "#…"] }],
   "deck": "start.deck.txt",
   "texts": { "de": { "character": ["…"], "imagery": "…", "voice": "…", "footer": "…" } }
 }

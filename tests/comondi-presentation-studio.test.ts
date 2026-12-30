@@ -114,13 +114,16 @@ test("the co:mondi brand package: the start deck tells the four worlds, without 
     css: string;
     claims: string[];
     assets: Record<string, string>;
+    palettes: { id: string }[];
   };
   assert.equal(brand.lang, "de");
   const deck = parseDeck(brand.deck) as {
-    meta: { lang?: string };
+    meta: { lang?: string; design?: string; palette?: string };
     slides: { layout: string; title?: string; eyebrow?: string }[];
   };
   assert.equal(deck.meta.lang, "de");
+  // It begins in the first palette of the package, like every other new presentation.
+  assert.deepEqual([deck.meta.design, deck.meta.palette], ["poster", brand.palettes[0].id]);
   const chapters = deck.slides.filter(slide => slide.layout === "chapter");
   assert.deepEqual(
     chapters.map(slide => slide.title),
@@ -146,6 +149,6 @@ test("the co:mondi brand package: the start deck tells the four worlds, without 
   const store = readFileSync("src/lib/presentations/store.ts", "utf8");
   assert.match(
     store,
-    /const own = siteStartDeck\(lang\);\n    script = own \? rewriteTitle\(own, title\) : startDeck\(/,
+    /const own = \(!input\.deck \|\| input\.deck === "own"\) && siteStartDeck\(lang\);[\s\S]{0,120}script = own \? rewriteTitle\(own, title\) : startDeckOf\(/,
   );
 });

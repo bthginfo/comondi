@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { DECK_DESIGNS } from "./looks";
+import { START_DECK_IDS } from "./start-decks";
 
 // Presentation Studio (CMS module): records, limits and the shapes the API, the studio host and the MCP tools share.
 // Pure (no server-only imports), so the admin bundle, the API routes and the tests use the same definitions.
@@ -210,6 +212,19 @@ export const createSchema = z
     source: z.enum(["blank", "start", "script", "pptx", "ai"]),
     script: scriptSchema.optional(),
     lang: z.enum(["de", "en"]).optional(),
+    /** Which talk of the shelf (`source: start`, "own" is the start deck of the project's brand package), and the look it begins with. */
+    deck: z.enum([...START_DECK_IDS, "own"]).optional(),
+    look: z
+      .object({
+        design: z.enum(DECK_DESIGNS),
+        palette: z
+          .string()
+          .regex(/^[a-z0-9-]{1,40}$/)
+          .optional(),
+        mode: z.enum(["light", "dark"]),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

@@ -128,6 +128,123 @@
       "usage": "WANN: Eine Zahl erklären statt nur zeigen – Text links, die Zahl im Kasten rechts.",
       "usageEn": "WHEN: Explain a number instead of just showing it – text on the left, the number in the box on the right.",
       "script": "layout: prose\neyebrow: Einordnung\neyebrow@en: In context\ntitle: Was hinter der Zahl steckt.\ntitle@en: What is behind the number.\ncolumns: 1\nbody: |\n  Die Durchlaufzeit ist um ein Drittel gesunken. Das liegt nicht an schnellerer Arbeit, sondern daran, dass Berichte nicht mehr auf Abtippen und Freigabe per E-Mail warten.\n  Der größte Hebel war die Freigabe direkt in der Plattform: Sie dauert heute Minuten statt Tage.\nasidetitle: Beispielzahl\nasidetitle@en: Sample figure\naside: |\n  **−37 %** Durchlaufzeit\n  vom Termin bis zum versendeten Bericht, Mittelwert aller Pilotstandorte\naside@en: |\n  **−37 %** lead time\n  from appointment to report sent, average of all pilot sites"
+    },
+    {
+      "id": "gestapelte-balken",
+      "layout": "stacked",
+      "title": "Der Anteil der Beratung wächst.",
+      "titleEn": "The share of consulting grows.",
+      "usage": "WANN: Zusammensetzung im Zeitverlauf oder je Bereich.",
+      "usageEn": "WHEN: Composition over time or by area.",
+      "script": "layout: stacked\neyebrow: Zusammensetzung\neyebrow@en: Composition\ntitle: Der Anteil der Beratung wächst.\ntitle@en: The share of consulting grows.\nunit: Umsatz in Mio. €\nunit@en: Revenue in € million\nlabels: Beratung | Training | Software\nlabels@en: Consulting | Training | Software\nitems:\n  - label: 2024\n    values: 4 | 3 | 1\n  - label: 2025\n    values: 6 | 3 | 2\n  - label: 2026\n    values: 9 | 4 | 3\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "zeitverteilung",
+      "layout": "stacked",
+      "title": "Die Technik stimmt sich zu viel ab.",
+      "titleEn": "Tech spends too long coordinating.",
+      "usage": "WANN: Womit Bereiche ihre Zeit verbringen, jeder Balken 100 %.",
+      "usageEn": "WHEN: How areas spend their time, every bar 100%.",
+      "script": "layout: stacked\neyebrow: Arbeitszeit\neyebrow@en: Working time\ntitle: Die Technik stimmt sich zu viel ab.\ntitle@en: Tech spends too long coordinating.\nunit: Anteil in Prozent\nunit@en: Share in percent\nlabels: Fokus | Abstimmung | Verwaltung\nlabels@en: Focus | Coordination | Admin\nitems:\n  - label: Vertrieb\n    label@en: Sales\n    values: 52 | 30 | 18\n  - label: Technik\n    label@en: Tech\n    values: 32 | 50 | 18\n  - label: Service\n    values: 61 | 22 | 17\n  - label: Finanzen\n    label@en: Finance\n    values: 44 | 26 | 30\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "blasen-portfolio",
+      "layout": "bubble",
+      "title": "Vorlagen lohnen sich zuerst.",
+      "titleEn": "Templates pay off first.",
+      "usage": "WANN: Vorhaben nach Nutzen, Machbarkeit und Größe.",
+      "usageEn": "WHEN: Projects by benefit, feasibility and size.",
+      "script": "layout: bubble\neyebrow: Portfolio\ntitle: Vorlagen lohnen sich zuerst.\ntitle@en: Templates pay off first.\nunit: Größe: Aufwand in Tagen\nunit@en: Size: effort in days\nyaxis: Nutzen\nyaxis@en: Benefit\nxaxis: Machbarkeit\nxaxis@en: Feasibility\nitems:\n  - title: Portal\n    value: 40\n    x: 32\n    y: 84\n  - title: Vorlagen\n    title@en: Templates\n    value: 8\n    x: 84\n    y: 74\n  - title: Suche\n    title@en: Search\n    value: 20\n    x: 62\n    y: 50\n  - title: Archiv\n    title@en: Archive\n    value: 30\n    x: 20\n    y: 22\n  - title: Newsletter\n    value: 5\n    x: 78\n    y: 18"
+    },
+    {
+      "id": "netz-reifegrad",
+      "layout": "radar",
+      "title": "Feedback hat am meisten zugelegt.",
+      "titleEn": "Feedback has grown the most.",
+      "usage": "WANN: Ein Profil auf mehreren Achsen, heute und früher.",
+      "usageEn": "WHEN: A profile on several axes, today and before.",
+      "script": "layout: radar\neyebrow: Reifegrad\neyebrow@en: Maturity\ntitle: Feedback hat am meisten zugelegt.\ntitle@en: Feedback has grown the most.\nlabels: Ziele | Rollen | Feedback | Werkzeuge | Tempo | Lernen\nlabels@en: Goals | Roles | Feedback | Tools | Pace | Learning\nmax: 5\nitems:\n  - label: Heute\n    label@en: Today\n    text: Selbsteinschätzung im Team\n    text@en: Self-assessment by the team\n    values: 4 | 3 | 4 | 3 | 3 | 4\n  - label: Vor einem Jahr\n    label@en: A year ago\n    values: 2 | 2 | 1 | 3 | 2 | 2"
+    },
+    {
+      "id": "tacho-werte",
+      "layout": "gauge",
+      "title": "Lieferung top, Antwortzeit noch nicht.",
+      "titleEn": "Delivery is great, response time not yet.",
+      "usage": "WANN: Drei Werte mit gemeinsamer Zielmarke.",
+      "usageEn": "WHEN: Three values with a shared target.",
+      "script": "layout: gauge\neyebrow: Auf einen Blick\neyebrow@en: At a glance\ntitle: Lieferung top, Antwortzeit noch nicht.\ntitle@en: Delivery is great, response time not yet.\nmax: 100\ntarget: 80\ntargetlabel: Ziel: 80 %\ntargetlabel@en: Target: 80%\nitems:\n  - label: Pünktlich geliefert\n    label@en: Delivered on time\n    value: 92 %\n    value@en: 92%\n  - label: Am selben Tag beantwortet\n    label@en: Answered the same day\n    value: 74 %\n    value@en: 74%\n  - label: Weiterempfehlung\n    label@en: Would recommend\n    value: 61 %\n    value@en: 61%\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "mengenfluss",
+      "layout": "sankey",
+      "title": "Empfehlungen werden am häufigsten zum Auftrag.",
+      "titleEn": "Referrals turn into orders most often.",
+      "usage": "WANN: Woher etwas kommt und wohin es geht.",
+      "usageEn": "WHEN: Where something comes from and where it goes.",
+      "script": "layout: sankey\neyebrow: Anfragen\neyebrow@en: Requests\ntitle: Empfehlungen werden am häufigsten zum Auftrag.\ntitle@en: Referrals turn into orders most often.\nunit: Anfragen im Quartal\nunit@en: Requests per quarter\nitems:\n  - from: Empfehlung\n    from@en: Referral\n    to: Gespräch\n    to@en: Call\n    value: 46\n  - from: Website\n    to: Gespräch\n    to@en: Call\n    value: 30\n  - from: Website\n    to: Keine Antwort\n    to@en: No reply\n    value: 14\n  - from: Messe\n    from@en: Trade fair\n    to: Gespräch\n    to@en: Call\n    value: 12\n  - from: Gespräch\n    from@en: Call\n    to: Auftrag\n    to@en: Order\n    value: 58\n  - from: Gespräch\n    from@en: Call\n    to: Absage\n    to@en: Declined\n    value: 30\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "flaechenkarte",
+      "layout": "treemap",
+      "title": "Ein Drittel steckt in Abstimmung.",
+      "titleEn": "A third goes into coordination.",
+      "usage": "WANN: Anteile als Flächen, wenn es mehr als fünf sind.",
+      "usageEn": "WHEN: Shares as areas when there are more than five.",
+      "script": "layout: treemap\neyebrow: Aufwand\neyebrow@en: Effort\ntitle: Ein Drittel steckt in Abstimmung.\ntitle@en: A third goes into coordination.\nunit: Stunden pro Woche im Team\nunit@en: Hours per week in the team\nitems:\n  - label: Abstimmung\n    label@en: Coordination\n    value: 34\n  - label: Umsetzung\n    label@en: Delivery\n    value: 26\n  - label: Suche\n    label@en: Searching\n    value: 14\n  - label: Berichte\n    label@en: Reports\n    value: 12\n  - label: Reisen\n    label@en: Travel\n    value: 8\n  - label: Ablage\n    label@en: Filing\n    value: 6\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "vorher-nachher-linien",
+      "layout": "slope",
+      "title": "Der Service hat aufgeholt.",
+      "titleEn": "Service has caught up.",
+      "usage": "WANN: Werte zu zwei Zeitpunkten mit einer hervorgehobenen Linie.",
+      "usageEn": "WHEN: Values at two points in time with one line highlighted.",
+      "script": "layout: slope\neyebrow: Zwei Jahre später\neyebrow@en: Two years later\ntitle: Der Service hat aufgeholt.\ntitle@en: Service has caught up.\nunit: Zufriedenheit, Punkte von 100\nunit@en: Satisfaction, points out of 100\nleft: 2024\nright: 2026\nhighlight: 1\nitems:\n  - label: Service\n    from: 48\n    to: 81\n    delta: +33\n  - label: Vertrieb\n    label@en: Sales\n    from: 62\n    to: 70\n    delta: +8\n  - label: Technik\n    label@en: Tech\n    from: 71\n    to: 74\n    delta: +3\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "sieben-von-zehn",
+      "layout": "pictogram",
+      "title": "wünschen sich weniger Meetings.",
+      "titleEn": "want fewer meetings.",
+      "usage": "WANN: Ein Anteil, den man abzählen kann.",
+      "usageEn": "WHEN: A share people can count.",
+      "script": "layout: pictogram\neyebrow: Umfrage im Team\neyebrow@en: Team survey\nnumber: 7\nmax: 10\nicon: person\ntitle: wünschen sich weniger Meetings.\ntitle@en: want fewer meetings.\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "hundert-punkte",
+      "layout": "pictogram",
+      "title": "Vorlagen sind fertig.",
+      "titleEn": "templates are done.",
+      "usage": "WANN: Ein Anteil von hundert, zum Beispiel erledigte Aufgaben.",
+      "usageEn": "WHEN: A share of one hundred, for example finished tasks.",
+      "script": "layout: pictogram\neyebrow: Stand der Umstellung\neyebrow@en: Migration status\nnumber: 64\nmax: 100\nicon: check\ntitle: Vorlagen sind fertig.\ntitle@en: templates are done.\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "waermekarte",
+      "layout": "heatmap",
+      "title": "Dienstags wird es eng.",
+      "titleEn": "Tuesdays get tight.",
+      "usage": "WANN: Muster nach Tag und Uhrzeit oder nach Bereich und Monat.",
+      "usageEn": "WHEN: Patterns by day and time or by area and month.",
+      "script": "layout: heatmap\neyebrow: Auslastung\neyebrow@en: Workload\ntitle: Dienstags wird es eng.\ntitle@en: Tuesdays get tight.\nunit: Anfragen je Zeitfenster\nunit@en: Requests per time slot\nlabels: Mo | Di | Mi | Do | Fr\nlabels@en: Mon | Tue | Wed | Thu | Fri\nitems:\n  - label: 8–10 Uhr\n    label@en: 8–10 am\n    values: 12 | 31 | 14 | 18 | 9\n  - label: 10–12 Uhr\n    label@en: 10–12 am\n    values: 18 | 42 | 21 | 24 | 12\n  - label: 13–15 Uhr\n    label@en: 1–3 pm\n    values: 9 | 26 | 17 | 15 | 7\n  - label: 15–17 Uhr\n    label@en: 3–5 pm\n    values: 7 | 19 | 11 | 10 | 3\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "budget-flaechen",
+      "layout": "treemap",
+      "title": "Die Hälfte fließt in Menschen.",
+      "titleEn": "Half goes into people.",
+      "usage": "WANN: Ein Budget nach Größe der Posten.",
+      "usageEn": "WHEN: A budget by size of its items.",
+      "script": "layout: treemap\neyebrow: Budget\ntitle: Die Hälfte fließt in Menschen.\ntitle@en: Half goes into people.\nunit: Tausend Euro\nunit@en: Thousand euros\nitems:\n  - label: Team\n    value: 120\n  - label: Training\n    value: 45\n  - label: Software\n    value: 38\n  - label: Räume\n    label@en: Rooms\n    value: 22\n  - label: Reserve\n    value: 15\nsource: Beispieldaten\nsource@en: Sample data"
+    },
+    {
+      "id": "kompetenz-netz",
+      "layout": "radar",
+      "title": "Stark im Dialog, Luft bei Daten.",
+      "titleEn": "Strong in dialogue, room in data.",
+      "usage": "WANN: Ein einzelnes Profil auf acht Achsen.",
+      "usageEn": "WHEN: A single profile on eight axes.",
+      "script": "layout: radar\neyebrow: Profil\neyebrow@en: Profile\ntitle: Stark im Dialog, Luft bei Daten.\ntitle@en: Strong in dialogue, room in data.\nlabels: Moderation | Analyse | Daten | Technik | Planung | Text | Design | Führung\nlabels@en: Facilitation | Analysis | Data | Tech | Planning | Writing | Design | Leadership\nmax: 10\nitems:\n  - label: Team heute\n    label@en: Team today\n    text: Durchschnitt aus der Selbsteinschätzung\n    text@en: Average of the self-assessment\n    values: 9 | 6 | 3 | 5 | 7 | 8 | 6 | 7"
     }
   ]
 }

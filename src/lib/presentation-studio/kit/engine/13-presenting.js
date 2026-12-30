@@ -354,7 +354,7 @@ function setupPointer() {
   );
   let swipe = null;
   UI.stage.addEventListener('pointerdown', event => {
-    swipe = event.pointerType === 'touch' && !S.edit ? { x: event.clientX, y: event.clientY } : null;
+    swipe = event.pointerType === 'touch' && !S.edit && !event.target.closest?.('[data-drag]') ? { x: event.clientX, y: event.clientY } : null;
   });
   UI.stage.addEventListener('pointerup', event => {
     if (!swipe) return;

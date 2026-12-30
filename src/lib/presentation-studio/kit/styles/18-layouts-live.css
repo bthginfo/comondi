@@ -1,0 +1,1460 @@
+/* Layouts of the files 41–44: workshop, strategy, more charts, pictures and stories. They take their colours from
+   --p1 … --p6 (with -ink), --p-lead and --p-accent, which every design sets (39-design-poster.js, 40-live.js). */
+.X {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.X > .kn-heading {
+  flex: none;
+  margin-bottom: 52px;
+}
+.X h3,
+.X h4,
+.X p:not(.kn-eyebrow) {
+  margin: 0;
+}
+.X ul,
+.X ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.X :is(h3, h4, b, strong) {
+  color: inherit;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.X-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.X-bar {
+  display: none;
+  gap: 14px;
+}
+.kn:not(.is-capture) .X.is-live .X-bar {
+  display: flex;
+}
+.X-btn {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--p-ink) 12%, transparent);
+  color: var(--p-ink);
+  font-size: 34px;
+  cursor: pointer;
+}
+.X-btn:hover {
+  background: color-mix(in srgb, var(--p-ink) 20%, transparent);
+}
+.X-btn.is-main {
+  background: var(--p-ink);
+  color: var(--p-ground);
+}
+.X-btn:focus-visible,
+.X :is([data-do], [role="slider"]):focus-visible {
+  outline: 6px solid var(--p-accent);
+  outline-offset: 6px;
+}
+.X.is-live :is([data-do], [data-drag]) {
+  cursor: pointer;
+  user-select: none;
+}
+.X.is-live [data-drag] {
+  cursor: grab;
+  touch-action: none;
+}
+.X.is-live .is-dragged {
+  z-index: 5;
+  cursor: grabbing;
+}
+
+/* timer */
+.L-timer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 720px;
+  gap: 90px;
+  align-items: center;
+}
+.L-timer.is-alone {
+  grid-template-columns: minmax(0, 1fr) 780px;
+}
+.X-tasks {
+  display: grid;
+  gap: 18px;
+  margin-top: 56px !important;
+  counter-reset: x;
+}
+.X-tasks > li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  counter-increment: x;
+  column-gap: 26px;
+  align-items: center;
+}
+.X-tasks > li::before {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+  font-size: 30px;
+  font-weight: 700;
+  content: counter(x);
+}
+.X-tasks strong {
+  font-size: calc(36px * max(0.7, var(--fit, 1)));
+  line-height: 1.15;
+}
+.X-tasks span {
+  grid-column: 2;
+  color: var(--kn-soft);
+  font-size: calc(26px * max(0.76, var(--fit, 1)));
+  line-height: 1.35;
+}
+.X-clock {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  width: 100%;
+}
+.X-clock > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+.X-clock circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--p-ink) 12%, transparent);
+  stroke-width: 26;
+}
+.X-clock .X-clock-arc {
+  stroke: var(--p-lead);
+  stroke-dasharray: var(--f) 1;
+}
+.X-clock.is-running .X-clock-arc {
+  transition: stroke-dasharray 0.25s linear;
+}
+.X-clock > b {
+  position: relative;
+  font-size: 176px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+.X-clock .X-bar {
+  position: absolute;
+  bottom: 21%;
+  left: 50%;
+  translate: -50% 0;
+}
+.X-clock.is-over .X-clock-track {
+  stroke: var(--p-accent);
+  animation: x-over 0.9s ease-in-out 6 alternate;
+}
+@keyframes x-over {
+  to {
+    stroke: var(--p-lead);
+  }
+}
+
+/* poll */
+.X-votes {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 18px;
+}
+.X-vote {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 110px;
+  align-items: center;
+  gap: 34px;
+  max-height: 150px;
+  padding: 0 44px;
+  overflow: hidden;
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--p-ink) 8%, transparent);
+}
+.X-vote > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: max(16px, calc(var(--f) * 100%));
+  background: var(--cc);
+  transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.X-vote > h3 {
+  position: relative;
+  justify-self: start;
+  font-size: calc(42px * max(0.66, var(--fit, 1)));
+}
+.X-vote > :is(span, b) {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.X-vote > span {
+  font-size: 30px;
+}
+.X-vote > b {
+  justify-self: end;
+  font-size: 58px;
+}
+.L-poll .X-bar {
+  position: absolute;
+  right: 90px;
+  bottom: -112px;
+}
+.X-vote.is-hit > i {
+  animation: x-hit 0.45s ease-out;
+}
+@keyframes x-hit {
+  30% {
+    filter: brightness(1.18);
+  }
+}
+
+/* stickies and kanban */
+.X-lanes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 26px;
+  min-height: 0;
+}
+.X-lane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 26px 26px 28px;
+  border-radius: 36px;
+  background: color-mix(in srgb, var(--p-ink) 7%, transparent);
+}
+.X-lane > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.X-lane h3 {
+  font-size: calc(34px * max(0.7, var(--fit, 1)));
+}
+.X-lane header span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--cc);
+  color: var(--ci);
+  font-size: 24px;
+  font-weight: 700;
+}
+.X-stack {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 18px;
+}
+.L-stickies .X-stack {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.X-wall {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 30px;
+  align-items: center;
+}
+.X-sticky {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  aspect-ratio: 1.08;
+  padding: 24px 24px 20px;
+  border-radius: 6px 6px 34px;
+  background: var(--cc);
+  color: var(--ci);
+  rotate: var(--turn);
+}
+.X-sticky p {
+  font-size: calc(28px * max(0.7, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+  hyphens: auto;
+}
+.X-wall .X-sticky p {
+  font-size: calc(34px * max(0.66, var(--fit, 1)));
+}
+.X-sticky span {
+  font-size: 20px;
+}
+.X-sticky.is-dragged,
+.X-task.is-dragged {
+  scale: 1.05;
+  box-shadow: 0 24px 50px rgb(0 0 0 / 0.28);
+}
+.X-task {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: var(--p-ground);
+  color: var(--p-ink);
+}
+.X-lane[data-lane] .X-task {
+  border-left: 12px solid var(--cc);
+}
+.X-task h4 {
+  font-size: calc(30px * max(0.7, var(--fit, 1)));
+  line-height: 1.16;
+}
+.X-task p {
+  color: var(--kn-soft);
+  font-size: calc(23px * max(0.8, var(--fit, 1)));
+  line-height: 1.35;
+}
+.X-tag {
+  justify-self: start;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--cc);
+  color: var(--ci);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* quiz */
+.X-answers {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.L-quiz.n-3 .X-answers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.X-answer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 30px 44px;
+  border-radius: 40px;
+  background: var(--cc);
+  color: var(--ci);
+  transition:
+    opacity 0.4s,
+    scale 0.3s;
+}
+.L-quiz.n-3 .X-answer {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 44px;
+}
+.X-answer > b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: var(--ci);
+  color: var(--cc);
+  font-size: 44px;
+}
+.X-answer h3 {
+  font-size: calc(46px * max(0.64, var(--fit, 1)));
+  line-height: 1.08;
+}
+.X-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--ci);
+  color: var(--cc);
+  font-size: 60px;
+}
+.L-quiz.n-3 .X-check {
+  position: absolute;
+  top: 40px;
+  right: 40px;
+}
+.L-quiz:has(.X-check.is-in) .X-answer:not(.is-right) {
+  opacity: 0.34;
+}
+.X-answer.is-picked {
+  outline: 8px solid var(--p-ink);
+  outline-offset: 5px;
+}
+.X-why {
+  flex: none;
+  margin-top: 34px;
+  font-size: calc(32px * max(0.76, var(--fit, 1)));
+  line-height: 1.35;
+}
+
+/* wheel */
+.L-wheel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 860px;
+  gap: 60px;
+  align-items: center;
+}
+.X-winner {
+  min-height: 150px;
+  margin: 40px 0 26px !important;
+  color: var(--p-ink);
+  font-size: 110px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.L-wheel:not(.is-live) .X-winner {
+  display: none;
+}
+.X-wheel {
+  position: relative;
+  width: 836px;
+  height: 836px;
+  margin: 0 auto;
+  border-radius: 50%;
+}
+.X-disc {
+  position: absolute;
+  inset: 0;
+}
+.is-spinning .X-disc {
+  transition: rotate 4.2s cubic-bezier(0.12, 0.72, 0.1, 1);
+}
+.X-disc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.X-slice {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 60px;
+  height: 392px;
+  margin-left: -30px;
+  padding-top: 30px;
+  font-size: calc(38px * max(0.6, var(--fit, 1)));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 60px;
+  white-space: nowrap;
+  transform: rotate(var(--a));
+  transform-origin: 50% 100%;
+}
+.X-slice span {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: rotate(90deg) translateY(-50%);
+  transform-origin: 0 0;
+}
+.n-many .X-slice {
+  font-size: calc(30px * max(0.7, var(--fit, 1)));
+}
+.X-slice.is-winner {
+  text-decoration: underline;
+  text-decoration-thickness: 5px;
+  text-underline-offset: 8px;
+}
+.X-hub {
+  position: absolute;
+  inset: calc(50% - 60px);
+  border: 16px solid var(--p-ground);
+  border-radius: 50%;
+  background: var(--p-ink);
+}
+.X-pin {
+  position: absolute;
+  top: -26px;
+  left: calc(50% - 34px);
+  width: 68px;
+  height: 84px;
+  background: var(--p-ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* scale */
+.X-scales {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.X-scale {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr) 330px;
+  align-content: center;
+  align-items: center;
+  column-gap: 56px;
+}
+.X-scale > b {
+  font-size: calc(42px * max(0.6, var(--fit, 1)));
+  line-height: 1.1;
+}
+.X-scale > b:first-child {
+  text-align: right;
+}
+.X-scale > p {
+  grid-column: 2;
+  color: var(--kn-soft);
+  font-size: 24px;
+  text-align: center;
+}
+.X-rail {
+  position: relative;
+  height: 24px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--p-ink) 14%, transparent);
+}
+.X-rail > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--v) * 1%);
+  border-radius: 12px;
+  background: var(--cc);
+}
+.X-knob {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--v) * 1%);
+  width: 76px;
+  height: 76px;
+  border: 12px solid var(--p-ground);
+  border-radius: 50%;
+  background: var(--p-ink);
+  translate: -50% -50%;
+}
+/* Stages: a drawing with texts placed on it. X-bleed covers the whole slide. */
+.X-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.X-stage > svg,
+.X-bleed > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.X-bleed {
+  position: absolute;
+  inset: -150px -150px -110px -140px;
+}
+.kn-canvas-look .X-bleed {
+  inset: -104px -120px -140px;
+}
+.X-stage :is([data-item], .X-core, .X-head) h3 {
+  font-size: calc(34px * max(0.68, var(--fit, 1)));
+  line-height: 1.1;
+}
+.X-stage [data-item] p {
+  color: var(--kn-soft);
+  font-size: calc(24px * max(0.78, var(--fit, 1)));
+  line-height: 1.32;
+}
+.X-points {
+  display: grid;
+  gap: 6px;
+  font-size: calc(24px * max(0.78, var(--fit, 1)));
+  line-height: 1.3;
+}
+
+/* Drawings that fill the foot of the slide stand there alone, without name and number. */
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-slide:not(.is-leaving) > :is(.L-iceberg, .L-bridge, .L-horizons)) .kn-top {
+  opacity: 0;
+}
+
+/* iceberg */
+.L-iceberg .X-bleed {
+  --sky: transparent;
+}
+.X-sea {
+  fill: var(--p-lead);
+}
+.X-ice-tip {
+  fill: color-mix(in srgb, #fff 70%, var(--p-lead));
+}
+.X-ice-face {
+  fill: color-mix(in srgb, #fff 50%, var(--p-lead));
+}
+.X-ice-body {
+  fill: color-mix(in srgb, #fff 58%, var(--p-lead));
+}
+.X-ice-deep {
+  fill: color-mix(in srgb, #fff 42%, var(--p-lead));
+}
+.L-iceberg > .kn-heading {
+  max-width: 940px;
+  margin: 0;
+}
+.X-over,
+.X-under,
+.X-inside {
+  position: absolute;
+}
+.X-over {
+  right: 0;
+  top: -20px;
+  width: 280px;
+}
+.X-over h3 {
+  font-size: 30px;
+}
+.X-over ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: calc(30px * max(0.74, var(--fit, 1)));
+}
+.X-under {
+  top: 368px;
+  left: 0;
+}
+.X-under h3 {
+  color: var(--p-lead-ink);
+  font-size: 96px;
+  letter-spacing: -0.05em;
+}
+.X-inside {
+  top: 372px;
+  left: 912px;
+  width: 660px;
+  color: #14122b;
+  text-align: center;
+}
+.X-inside ul {
+  display: grid;
+  gap: 14px;
+}
+.X-inside li {
+  font-size: calc(46px * max(0.6, var(--fit, 1)));
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+/* curve */
+.X-area {
+  fill: color-mix(in srgb, var(--p-lead) 24%, transparent);
+}
+.X-line path {
+  fill: none;
+  stroke: var(--p-lead);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.L-curve .X-stage {
+  margin-bottom: 20px;
+}
+.X-mark {
+  position: absolute;
+}
+.X-mark > i {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  border: 10px solid var(--p-ground);
+  border-radius: 50%;
+  background: var(--p-ink);
+}
+.X-mark > div {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  width: 280px;
+  translate: -50% 0;
+  text-align: center;
+}
+.X-mark.is-up > div {
+  top: auto;
+  bottom: 38px;
+}
+.X-mark.is-current > i {
+  top: -36px;
+  left: -36px;
+  width: 72px;
+  height: 72px;
+  border-width: 14px;
+  background: var(--p-accent);
+}
+.X-mark.is-current > div {
+  top: 50px;
+}
+.X-mark.is-current.is-up > div {
+  top: auto;
+  bottom: 50px;
+}
+.X-axis-y,
+.X-axis-x {
+  position: absolute;
+  color: var(--kn-muted);
+  font-size: 24px;
+  font-weight: 600;
+}
+.X-axis-y {
+  top: 0;
+  left: 0;
+}
+.X-axis-x {
+  right: 0;
+  bottom: 10px;
+}
+
+/* bridge */
+.X-span {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 330px minmax(0, 1fr) 330px;
+  align-items: end;
+  margin: 0 -120px -140px;
+}
+.kn-slide:not(.kn-canvas-look) .X-span {
+  margin: 0 -150px -110px -140px;
+}
+.X-bank {
+  display: grid;
+  height: 100%;
+  max-height: 600px;
+  align-items: start;
+  padding: 44px 40px;
+  background: var(--p-ink);
+  color: var(--p-ground);
+}
+.X-bank h3 {
+  font-size: 54px;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+.X-bank.is-goal {
+  background: var(--p-lead);
+  color: var(--p-lead-ink);
+}
+.X-span ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 60px;
+  height: 100%;
+  max-height: 600px;
+  padding: 0 60px !important;
+}
+.X-span ol::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 44px;
+  background: var(--p-ink);
+  content: "";
+}
+.X-span li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 44px;
+  padding: 40px 32px 40px;
+  background: var(--cc);
+  color: var(--ci);
+}
+.X-span li svg {
+  margin-bottom: auto;
+  font-size: 76px;
+}
+.X-span li h3 {
+  font-size: calc(min(46px, ((1140px - (var(--n) - 1) * 60px) / var(--n) - 64px) / (var(--long) * 0.6)) * max(0.7, var(--fit, 1)));
+  line-height: 1.08;
+}
+.X-span li p {
+  margin-bottom: 90px;
+  font-size: calc(26px * max(0.76, var(--fit, 1)));
+  line-height: 1.3;
+}
+
+/* summit */
+.X-hill {
+  fill: color-mix(in srgb, var(--p-lead) 40%, var(--p-ground));
+}
+.X-peak {
+  fill: var(--p-lead);
+}
+.X-shade {
+  fill: color-mix(in srgb, var(--p-ink) 16%, var(--p-lead));
+}
+.X-snow {
+  fill: color-mix(in srgb, #fff 84%, var(--p-lead));
+}
+.X-route {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 7;
+  stroke-dasharray: 2 20;
+  stroke-linecap: round;
+}
+.L-summit > .kn-heading {
+  position: relative;
+  max-width: 1000px;
+}
+.X-camp {
+  position: absolute;
+}
+.X-camp > i {
+  position: absolute;
+  top: -34px;
+  left: -34px;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 7px solid var(--p-ground);
+  border-radius: 50%;
+  background: var(--p-ink);
+  color: var(--p-ground);
+  font-size: 28px;
+  font-style: normal;
+  font-weight: 700;
+}
+.X-camp.is-current > i {
+  background: var(--p-accent);
+  color: var(--p-ground);
+  outline: 7px solid var(--p-accent);
+}
+.X-camp > div {
+  position: absolute;
+  top: 0;
+  right: 62px;
+  width: 620px;
+  translate: 0 -50%;
+  text-align: right;
+}
+.X-camp h3 {
+  font-size: calc(38px * max(0.68, var(--fit, 1)));
+  line-height: 1.08;
+}
+.X-camp p {
+  color: var(--kn-soft);
+  font-size: calc(25px * max(0.76, var(--fit, 1)));
+}
+.X-flag {
+  position: absolute;
+}
+.X-flag > div > i {
+  position: absolute;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  height: 150px;
+  background: var(--p-ink);
+}
+.X-flag b {
+  position: absolute;
+  bottom: 74px;
+  left: 4px;
+  max-width: 400px;
+  padding: 15px 50px 17px 24px;
+  background: var(--p-accent);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 28px) 50%, 100% 100%, 0 100%);
+  color: var(--p-ground);
+  font-size: 32px;
+  white-space: nowrap;
+}
+
+/* horizons */
+.L-horizons .X-stage {
+  margin: 0 -120px -140px;
+}
+.kn-slide:not(.kn-canvas-look) .L-horizons .X-stage {
+  margin: 0 -150px -110px -140px;
+}
+.X-horizon {
+  position: absolute;
+}
+.X-horizon span {
+  font-size: 26px;
+  font-weight: 600;
+}
+.X-stage .X-horizon h3 {
+  margin: 8px 0 10px;
+  font-size: calc(50px * max(0.68, var(--fit, 1)));
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+.X-stage .X-horizon p {
+  color: inherit;
+  font-size: calc(27px * max(0.76, var(--fit, 1)));
+}
+
+/* circles */
+.L-circles,
+.L-riskmap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 836px;
+  gap: 90px;
+  align-items: center;
+}
+.X-keys {
+  display: grid;
+  gap: 22px;
+  margin-top: 46px !important;
+}
+.X-keys li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  font-size: calc(32px * max(0.74, var(--fit, 1)));
+  line-height: 1.3;
+}
+.X-keys i {
+  width: 34px;
+  height: 34px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--cc);
+}
+.X-circles {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.X-circle {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: var(--s);
+  height: var(--s);
+  translate: -50% 0;
+}
+.X-circle > div {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding-top: 5.4%;
+  border-radius: 50%;
+  background: var(--cc);
+  color: var(--ci);
+}
+.X-circle b {
+  max-width: 70%;
+  font-size: calc(44px * max(0.6, var(--fit, 1)));
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: center;
+}
+.X-circle.is-core > div {
+  align-items: center;
+  padding: 0;
+}
+
+/* house */
+.X-house {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+}
+.X-roof {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: end center;
+  height: 200px;
+  padding-bottom: 32px;
+  color: var(--p-lead-ink);
+}
+.X-roof svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--p-lead);
+}
+.X-roof b {
+  position: relative;
+  font-size: calc(46px * max(0.7, var(--fit, 1)));
+}
+.X-house ol {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 20px;
+}
+.X-house li[data-item] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 34px 36px;
+  background: var(--cc);
+  color: var(--ci);
+}
+.X-house li > svg {
+  font-size: 60px;
+}
+.X-house li h3 {
+  font-size: calc(min(44px, 1500px / (var(--n) * 7.4)) * max(0.68, var(--fit, 1)));
+  line-height: 1.05;
+}
+.X-house li p {
+  font-size: calc(27px * max(0.76, var(--fit, 1)));
+  line-height: 1.32;
+}
+.X-base {
+  flex: none;
+  padding: 26px 40px;
+  background: var(--p-ink);
+  color: var(--p-ground);
+  text-align: center;
+}
+.X-base b {
+  font-size: calc(34px * max(0.74, var(--fit, 1)));
+}
+
+/* honeycomb */
+.X-comb {
+  --hw: calc(1620px / var(--n) - 16px);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.X-comb.r-1 {
+  --hw: min(400px, calc(1620px / var(--n) - 16px));
+}
+.X-comb.r-2 {
+  --hw: min(330px, calc(1620px / var(--n) - 16px));
+}
+.X-comb > div {
+  display: flex;
+  gap: 16px;
+}
+.X-comb.r-2 > div:first-child {
+  margin-bottom: calc(var(--hw) * -0.2887 + 16px);
+}
+.X-comb article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: var(--hw);
+  height: calc(var(--hw) * 1.1547);
+  padding: 0 calc(var(--hw) * 0.1);
+  background: var(--cc);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  color: var(--ci);
+  text-align: center;
+}
+.X-comb svg {
+  font-size: calc(var(--hw) * 0.24);
+}
+.X-comb h3 {
+  font-size: calc(var(--hw) * 0.108 * max(0.7, var(--fit, 1)));
+  line-height: 1.08;
+}
+.X-comb p {
+  font-size: max(18px, calc(var(--hw) * 0.066));
+  line-height: 1.25;
+}
+
+/* mindmap */
+.L-mindmap .X-stage path {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.X-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 380px;
+  min-height: 230px;
+  margin: -115px 0 0 -190px;
+  padding: 26px;
+  border-radius: 100px;
+  background: var(--p-ink);
+  color: var(--p-ground);
+  text-align: center;
+}
+.X-core b {
+  font-size: calc(48px * max(0.7, var(--fit, 1)));
+  line-height: 1.05;
+}
+.X-branch {
+  position: absolute;
+  width: 26%;
+  padding-left: 22px;
+}
+.X-branch.is-left {
+  margin-left: -26%;
+  padding: 0 22px 0 0;
+  text-align: right;
+}
+.X-branch > div {
+  translate: 0 -50%;
+}
+.X-stage .X-branch h3 {
+  display: inline-block;
+  padding: 9px 24px 12px;
+  border-radius: 999px;
+  background: var(--cc);
+  color: var(--ci);
+  font-size: calc(40px * max(0.68, var(--fit, 1)));
+}
+.X-branch .X-points {
+  display: flex;
+  font-size: calc(28px * max(0.74, var(--fit, 1)));
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 10px;
+}
+.X-branch.is-left .X-points {
+  justify-content: flex-end;
+}
+
+/* fishbone */
+.L-fishbone .X-stage path {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+.L-fishbone .X-stage .X-tail {
+  fill: var(--p-ink);
+}
+.X-head {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 23%;
+  min-height: 220px;
+  padding: 30px 36px;
+  border-radius: 40px 140px 140px 40px;
+  background: var(--p-ink);
+  color: var(--p-ground);
+  text-align: center;
+  translate: 0 -50%;
+}
+.X-head b {
+  font-size: calc(40px * max(0.7, var(--fit, 1)));
+  line-height: 1.06;
+}
+.X-cause {
+  position: absolute;
+  width: calc(var(--w) + 50px);
+}
+.X-cause > div {
+  padding-left: 0;
+  translate: 0 0;
+}
+.X-stage .X-cause h3 {
+  display: inline-block;
+  padding: 9px 22px 12px;
+  border-radius: 999px;
+  background: var(--cc);
+  color: var(--ci);
+  translate: -20px -50%;
+}
+.X-cause .X-points {
+  margin-top: 4px;
+  padding-left: 104px !important;
+}
+.X-cause.is-low > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  translate: 0 -100%;
+}
+.X-stage .X-cause.is-low h3 {
+  translate: -20px 50%;
+}
+.X-cause.is-low .X-points {
+  margin: 0 0 4px;
+}
+
+/* swimlane */
+.X-swim {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+}
+.X-lane-names {
+  display: grid;
+  grid-template-rows: repeat(var(--n), minmax(0, 1fr));
+  gap: 14px;
+}
+.X-lane-names h3 {
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  border-radius: 28px 0 0 28px;
+  background: var(--cc);
+  color: var(--ci);
+  font-size: calc(30px * max(0.74, var(--fit, 1)));
+}
+.X-swim .X-stage {
+  border-radius: 0 28px 28px 0;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--p-ink) 7%, transparent) 0 calc((100% - (var(--n) - 1) * 14px) / var(--n)), transparent 0 calc((100% - (var(--n) - 1) * 14px) / var(--n) + 14px));
+}
+.X-swim path {
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 6;
+}
+.X-swim .X-tip {
+  fill: var(--p-ink);
+  stroke: none;
+}
+.X-step {
+  position: absolute;
+  width: var(--w);
+  translate: -50% -50%;
+}
+.X-step > div {
+  display: grid;
+  place-items: center;
+  min-height: 104px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: var(--cc);
+  color: var(--ci);
+  text-align: center;
+}
+.X-step > div {
+  outline: 5px solid var(--p-ground);
+}
+.X-step h4 {
+  font-size: calc(27px * max(0.7, var(--fit, 1)));
+  line-height: 1.12;
+}
+
+/* modelcanvas */
+.X-model {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-height: 0;
+}
+.X-model.n-9 {
+  grid-template-areas:
+    "a a b b d d e e g g"
+    "a a c c d d f f g g"
+    "h h h h h i i i i i";
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.X-model.n-9 > :nth-child(1) {
+  grid-area: a;
+}
+.X-model.n-9 > :nth-child(2) {
+  grid-area: b;
+}
+.X-model.n-9 > :nth-child(3) {
+  grid-area: c;
+}
+.X-model.n-9 > :nth-child(4) {
+  grid-area: d;
+}
+.X-model.n-9 > :nth-child(5) {
+  grid-area: e;
+}
+.X-model.n-9 > :nth-child(6) {
+  grid-area: f;
+}
+.X-model.n-9 > :nth-child(7) {
+  grid-area: g;
+}
+.X-model.n-9 > :nth-child(8) {
+  grid-area: h;
+}
+.X-model.n-9 > :nth-child(9) {
+  grid-area: i;
+}
+.X-model section {
+  padding: 24px 26px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--cc);
+  color: var(--ci);
+}
+.X-model header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.X-model header svg {
+  flex: none;
+  font-size: 34px;
+}
+.X-model h3 {
+  font-size: calc(29px * max(0.7, var(--fit, 1)));
+  line-height: 1.08;
+}
+.X-model p {
+  font-size: calc(26px * max(0.76, var(--fit, 1)));
+  line-height: 1.32;
+}
+.X-model:is(.n-4, .n-5, .n-6) section {
+  padding: 34px 36px;
+}
+.X-model:is(.n-4, .n-5, .n-6) h3 {
+  font-size: calc(42px * max(0.7, var(--fit, 1)));
+}
+.X-model:is(.n-4, .n-5, .n-6) p {
+  font-size: calc(29px * max(0.76, var(--fit, 1)));
+}
+.X-model:is(.n-4, .n-5, .n-6) header svg {
+  font-size: 44px;
+}
+.X-model .kn-rt-li::marker,
+.X-model .kn-rt-li::before {
+  color: inherit;
+}
+
+/* riskmap */
+.X-risks {
+  display: grid;
+  gap: 16px;
+  margin-top: 44px !important;
+}
+.X-risks li {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  column-gap: 22px;
+  align-items: center;
+}
+.X-risks i,
+.X-risk > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--p-ink);
+  color: var(--p-ground);
+  font-style: normal;
+  font-weight: 700;
+}
+.X-risks i {
+  grid-row: span 2;
+  width: 54px;
+  height: 54px;
+  font-size: 26px;
+}
+.X-risks strong {
+  font-size: calc(32px * max(0.7, var(--fit, 1)));
+  line-height: 1.12;
+}
+.X-risks span {
+  grid-column: 2;
+  color: var(--kn-soft);
+  font-size: calc(24px * max(0.8, var(--fit, 1)));
+}
+.X-heat {
+  position: relative;
+  padding: 0 0 46px 46px;
+}
+.X-heat > div {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  aspect-ratio: 1;
+}
+.X-heat > div > i {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--kn-green) 34%, var(--p-ground));
+}
+.X-heat > div > .is-mid {
+  background: color-mix(in srgb, #ffb020 62%, var(--p-ground));
+}
+.X-heat > div > .is-high {
+  background: color-mix(in srgb, #ff4a3d 78%, var(--p-ground));
+}
+.X-risk {
+  position: absolute;
+  translate: -50% -50%;
+}
+.X-risk > span {
+  width: 78px;
+  height: 78px;
+  border: 6px solid var(--p-ground);
+  font-size: 34px;
+}
+.X-heat-y,
+.X-heat-x {
+  position: absolute;
+  font-size: 24px;
+  font-weight: 600;
+}
+.X-heat-y {
+  bottom: 56px;
+  left: 0;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+.X-heat-x {
+  right: 0;
+  bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .X-vote > i,
+  .is-spinning .X-disc,
+  .X-clock.is-over .X-clock-track {
+    transition: none;
+    animation: none;
+  }
+}

@@ -14,8 +14,31 @@ const GRID_SCHEMAS = {
   versus: { kind: 'fields', fields: ['label', 'value', 'text'], text: ['label', 'text'] },
   checklist: { kind: 'fields', fields: ['title', 'state', 'tag', 'text'], text: ['title', 'tag', 'text'] },
   icongrid: { kind: 'fields', fields: ['icon', 'title', 'text'], text: ['title', 'text'] },
+  poll: { kind: 'fields', fields: ['title', 'value'], text: ['title'] },
+  stickies: { kind: 'fields', fields: ['title', 'lane', 'name'], text: ['title'] },
+  kanban: { kind: 'fields', fields: ['title', 'lane', 'tag', 'text'], text: ['title', 'tag', 'text'] },
+  quiz: { kind: 'fields', fields: ['title', 'state'], text: ['title'] },
+  wheel: { kind: 'fields', fields: ['title'], text: ['title'] },
+  scale: { kind: 'fields', fields: ['from', 'to', 'value', 'text'], text: ['from', 'to', 'text'] },
+  curve: { kind: 'fields', fields: ['title', 'text', 'y'], text: ['title', 'text'] },
+  swimlane: { kind: 'fields', fields: ['title', 'lane'], text: ['title'] },
+  mindmap: { kind: 'fields', fields: ['title', 'features'], text: ['title', 'features'] },
+  fishbone: { kind: 'fields', fields: ['title', 'features'], text: ['title', 'features'] },
+  riskmap: { kind: 'fields', fields: ['title', 'text', 'x', 'y'], text: ['title', 'text'] },
+  calendar: { kind: 'fields', fields: ['date', 'title'], text: ['title'] },
+  stacked: { kind: 'matrix', rowKey: 'label', corner: ['Reihe', 'Series'], numeric: true },
+  radar: { kind: 'matrix', rowKey: 'label', corner: ['Reihe', 'Series'], numeric: true },
+  heatmap: { kind: 'matrix', rowKey: 'label', corner: ['Reihe', 'Series'], numeric: true },
+  bubble: { kind: 'fields', fields: ['title', 'value', 'x', 'y'], text: ['title'] },
+  gauge: { kind: 'fields', fields: ['label', 'value', 'text'], text: ['label', 'text'] },
+  sankey: { kind: 'fields', fields: ['from', 'to', 'value'], text: ['from', 'to'] },
+  treemap: { kind: 'fields', fields: ['label', 'value'], text: ['label'] },
+  slope: { kind: 'fields', fields: ['label', 'from', 'to', 'delta'], text: ['label'] },
+  words: { kind: 'fields', fields: ['title', 'value'], text: ['title'] },
+  myths: { kind: 'fields', fields: ['title', 'text'], text: ['title', 'text'] },
+  chat: { kind: 'fields', fields: ['name', 'text'], text: ['name', 'text'] },
 };
-const FIELD_NAMES = { label: ['Bezeichnung', 'Label'], value: ['Wert', 'Value'], text: ['Text', 'Text'], delta: ['Veränderung', 'Change'], note: ['Hinweis', 'Note'], trend: ['Verlauf (Werte mit |)', 'Trend (values with |)'], title: ['Titel', 'Title'], state: ['Status', 'Status'], tone: ['Art (total = Summe)', 'Kind (total = sum)'], tag: ['Termin / Tag', 'Due / tag'], icon: ['Icon', 'Icon'] };
+const FIELD_NAMES = { label: ['Bezeichnung', 'Label'], value: ['Wert', 'Value'], text: ['Text', 'Text'], delta: ['Veränderung', 'Change'], note: ['Hinweis', 'Note'], trend: ['Verlauf (Werte mit |)', 'Trend (values with |)'], title: ['Titel', 'Title'], state: ['Status', 'Status'], tone: ['Art (total = Summe)', 'Kind (total = sum)'], tag: ['Termin / Tag', 'Due / tag'], icon: ['Icon', 'Icon'], lane: ['Spalte (Nummer)', 'Column (number)'], x: ['x (waagrecht)', 'x (across)'], y: ['y (senkrecht)', 'y (up)'], from: ['Von', 'From'], to: ['Bis / nach', 'To'], name: ['Name', 'Name'], date: ['Datum', 'Date'], features: ['Stichpunkte (mit |)', 'Points (with |)'] };
 const splitPipes = value => String(value ?? '').split(/\s*\|\s*/).map(part => part.trim());
 const joinPipes = list => list.map(cell => String(cell ?? '').replace(/\|/g, '/').trim() || '–').join(' | ');
 

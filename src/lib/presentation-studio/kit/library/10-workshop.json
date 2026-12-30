@@ -1,0 +1,187 @@
+{
+  "theme": "workshop",
+  "category": "Workshop & Moderation",
+  "categoryEn": "Workshops & facilitation",
+  "templates": [
+    {
+      "id": "countdown",
+      "layout": "timer",
+      "title": "Zehn Minuten zu dritt.",
+      "titleEn": "Ten minutes in threes.",
+      "usage": "WANN: Gruppenarbeit mit Zeitvorgabe. Beim Präsentieren startet ein Klick die Uhr, plus und minus ändern sie.",
+      "usageEn": "WHEN: Group work with a time limit. While presenting, a click starts the clock, plus and minus change it.",
+      "script": "layout: timer\neyebrow: Gruppenarbeit\neyebrow@en: Group work\ntitle: Zehn Minuten zu dritt.\ntitle@en: Ten minutes in threes.\nnumber: 10:00\nitems:\n  - title: Sammeln\n    title@en: Collect\n    text: Jede Person nennt eine Beobachtung.\n    text@en: Everyone names one observation.\n  - title: Auswählen\n    title@en: Choose\n    text: Eine davon ist die wichtigste.\n    text@en: One of them matters most.\n  - title: Vorbereiten\n    title@en: Prepare\n    text: Eine Person stellt sie allen vor.\n    text@en: One person presents it to all."
+    },
+    {
+      "id": "pause",
+      "layout": "timer",
+      "title": "Kaffee, Luft, Beine vertreten.",
+      "titleEn": "Coffee, air, stretch your legs.",
+      "usage": "WANN: Pause mit laufender Uhr.",
+      "usageEn": "WHEN: Break with a running clock.",
+      "script": "layout: timer\neyebrow: Pause\neyebrow@en: Break\ntitle: Kaffee, Luft, Beine vertreten.\ntitle@en: Coffee, air, stretch your legs.\nsubtitle: Weiter geht es, wenn der Kreis leer ist.\nsubtitle@en: We continue when the circle is empty.\nnumber: 15:00"
+    },
+    {
+      "id": "stille-minute",
+      "layout": "timer",
+      "title": "Zwei Minuten Stille.",
+      "titleEn": "Two minutes of silence.",
+      "usage": "WANN: Kurze Einzelarbeit, bevor gesprochen wird.",
+      "usageEn": "WHEN: Short individual work before anyone speaks.",
+      "script": "layout: timer\neyebrow: Erst denken, dann reden\neyebrow@en: Think first, then talk\ntitle: Zwei Minuten Stille.\ntitle@en: Two minutes of silence.\nsubtitle: Was wäre ein guter erster Schritt?\nsubtitle@en: What would be a good first step?\nnumber: 2:00"
+    },
+    {
+      "id": "abstimmung",
+      "layout": "poll",
+      "title": "Womit fangen wir an?",
+      "titleEn": "Where do we start?",
+      "usage": "WANN: Live abstimmen: Jeder Klick auf eine Antwort zählt eine Stimme.",
+      "usageEn": "WHEN: Live vote: every click on an answer counts as one vote.",
+      "script": "layout: poll\neyebrow: Kurze Abstimmung\neyebrow@en: Quick vote\ntitle: Womit fangen wir an?\ntitle@en: Where do we start?\nitems:\n  - title: Meetings aufräumen\n    title@en: Clean up meetings\n    value: 0\n  - title: Rollen klären\n    title@en: Clarify roles\n    value: 0\n  - title: Werkzeuge vereinfachen\n    title@en: Simplify tools\n    value: 0\n  - title: Feedback üben\n    title@en: Practise feedback\n    value: 0"
+    },
+    {
+      "id": "stimmungsbild",
+      "layout": "poll",
+      "title": "Wie sicher fühlt sich der Plan an?",
+      "titleEn": "How confident are we in this plan?",
+      "usage": "WANN: Stimmungsbild mit fünf Stufen, zum Einstieg oder am Ende.",
+      "usageEn": "WHEN: Mood in five levels, at the start or the end.",
+      "script": "layout: poll\neyebrow: Stimmungsbild\neyebrow@en: Show of hands\ntitle: Wie sicher fühlt sich der Plan an?\ntitle@en: How confident are we in this plan?\nitems:\n  - title: Sehr sicher\n    title@en: Very confident\n    value: 0\n  - title: Eher sicher\n    title@en: Fairly confident\n    value: 0\n  - title: Unentschieden\n    title@en: Undecided\n    value: 0\n  - title: Eher unsicher\n    title@en: Rather unsure\n    value: 0\n  - title: Mir fehlt noch etwas\n    title@en: Something is missing\n    value: 0"
+    },
+    {
+      "id": "retro-zettel",
+      "layout": "stickies",
+      "title": "Was behalten wir, was ändern wir?",
+      "titleEn": "What do we keep, what do we change?",
+      "usage": "WANN: Rückblick in drei Spalten. Zettel lassen sich beim Präsentieren in eine andere Spalte ziehen.",
+      "usageEn": "WHEN: Retrospective in three columns. Notes can be dragged to another column while presenting.",
+      "script": "layout: stickies\neyebrow: Rückblick\neyebrow@en: Retrospective\ntitle: Was behalten wir, was ändern wir?\ntitle@en: What do we keep, what do we change?\ncolumns: Weiter so | Aufhören | Anfangen\ncolumns@en: Keep | Stop | Start\nitems:\n  - title: Kurze Runde am Morgen\n    title@en: Short round in the morning\n    lane: 1\n  - title: Entscheidungen sofort notieren\n    title@en: Write decisions down at once\n    lane: 1\n  - title: Meetings ohne Ziel\n    title@en: Meetings without a goal\n    lane: 2\n  - title: Fünf Themen parallel\n    title@en: Five topics in parallel\n    lane: 2\n  - title: Freitags zeigen, was fertig ist\n    title@en: Show finished work on Fridays\n    lane: 3\n  - title: Feedback nach jedem Termin\n    title@en: Feedback after every session\n    lane: 3"
+    },
+    {
+      "id": "ideenwand",
+      "layout": "stickies",
+      "title": "Was würde sofort helfen?",
+      "titleEn": "What would help right away?",
+      "usage": "WANN: Ideen sammeln: freie Zettelwand mit 4–12 Zetteln.",
+      "usageEn": "WHEN: Collecting ideas: a free wall with 4–12 notes.",
+      "script": "layout: stickies\neyebrow: Ideen aus der Runde\neyebrow@en: Ideas from the room\ntitle: Was würde sofort helfen?\ntitle@en: What would help right away?\nitems:\n  - title: Ein Ort für alle Entscheidungen\n    title@en: One place for all decisions\n  - title: Vertretung klar regeln\n    title@en: Clear cover for absences\n  - title: Kürzere Freigaben\n    title@en: Shorter approvals\n  - title: Mittwoch ohne Termine\n    title@en: Wednesdays without meetings\n  - title: Vorlagen für Angebote\n    title@en: Templates for proposals\n  - title: Neue Leute zu zweit begleiten\n    title@en: Pair up with new colleagues\n  - title: Weniger Kanäle\n    title@en: Fewer channels\n  - title: Erfolge teilen\n    title@en: Share what worked"
+    },
+    {
+      "id": "parkplatz",
+      "layout": "stickies",
+      "title": "Heute klären wir das Linke.",
+      "titleEn": "Today we settle the left side.",
+      "usage": "WANN: Themen sortieren: heute klären oder später.",
+      "usageEn": "WHEN: Sort topics: settle today or later.",
+      "script": "layout: stickies\neyebrow: Themenspeicher\neyebrow@en: Parking lot\ntitle: Heute klären wir das Linke.\ntitle@en: Today we settle the left side.\ncolumns: Heute | Später\ncolumns@en: Today | Later\nitems:\n  - title: Wer entscheidet über das Budget?\n    title@en: Who decides on the budget?\n    lane: 1\n  - title: Ab wann gilt der neue Ablauf?\n    title@en: When does the new process start?\n    lane: 1\n  - title: Welche Schulung braucht es?\n    title@en: Which training is needed?\n    lane: 1\n  - title: Anbindung an das Archiv\n    title@en: Link to the archive\n    lane: 2\n  - title: Ausweitung auf andere Bereiche\n    title@en: Extension to other areas\n    lane: 2"
+    },
+    {
+      "id": "kanban-woche",
+      "layout": "kanban",
+      "title": "Woran wir arbeiten.",
+      "titleEn": "What we are working on.",
+      "usage": "WANN: Aufgaben einer Woche in drei Spalten. Karten lassen sich beim Präsentieren verschieben.",
+      "usageEn": "WHEN: Tasks of a week in three columns. Cards can be moved while presenting.",
+      "script": "layout: kanban\neyebrow: Diese Woche\neyebrow@en: This week\ntitle: Woran wir arbeiten.\ntitle@en: What we are working on.\ncolumns: Offen | In Arbeit | Fertig\ncolumns@en: To do | In progress | Done\nitems:\n  - title: Interviews auswerten\n    title@en: Evaluate interviews\n    tag: Research\n    lane: 1\n  - title: Pilotteam einladen\n    title@en: Invite the pilot team\n    tag: Projekt\n    tag@en: Project\n    lane: 1\n  - title: Prototyp testen\n    title@en: Test the prototype\n    text: Fünf Termine bis Donnerstag\n    text@en: Five sessions by Thursday\n    tag: Design\n    lane: 2\n  - title: Leitfaden schreiben\n    title@en: Write the guide\n    tag: Projekt\n    tag@en: Project\n    lane: 2\n  - title: Ziele abgestimmt\n    title@en: Goals agreed\n    tag: Projekt\n    tag@en: Project\n    lane: 3\n  - title: Zugänge eingerichtet\n    title@en: Accounts set up\n    tag: Technik\n    tag@en: Tech\n    lane: 3"
+    },
+    {
+      "id": "kanban-ideen",
+      "layout": "kanban",
+      "title": "Jede Idee hat einen Platz.",
+      "titleEn": "Every idea has its place.",
+      "usage": "WANN: Vom Wunsch zum Ergebnis in vier Spalten.",
+      "usageEn": "WHEN: From wish to result in four columns.",
+      "script": "layout: kanban\neyebrow: Ideenpipeline\neyebrow@en: Idea pipeline\ntitle: Jede Idee hat einen Platz.\ntitle@en: Every idea has its place.\ncolumns: Idee | Prüfen | Testen | Nutzen\ncolumns@en: Idea | Check | Try | Use\nitems:\n  - title: Sprachnotizen als Protokoll\n    title@en: Voice notes as minutes\n    lane: 1\n  - title: Gemeinsame Vorlagen\n    title@en: Shared templates\n    lane: 1\n  - title: Übersetzung im Chat\n    title@en: Translation in chat\n    lane: 2\n  - title: Suche über alle Ordner\n    title@en: Search across all folders\n    lane: 3\n  - title: Entwürfe mit KI\n    title@en: Drafts with AI\n    lane: 3\n  - title: Wochenbericht auf Knopfdruck\n    title@en: Weekly report at the push of a button\n    lane: 4"
+    },
+    {
+      "id": "schaetzfrage",
+      "layout": "quiz",
+      "title": "Wie viele Freigaben braucht eine Bestellung heute?",
+      "titleEn": "How many approvals does an order need today?",
+      "usage": "WANN: Einstieg mit Quizfrage. Der Klick auf eine Antwort löst auf.",
+      "usageEn": "WHEN: Opening with a quiz question. A click on an answer reveals the solution.",
+      "script": "layout: quiz\neyebrow: Schätzfrage\neyebrow@en: Take a guess\ntitle: Wie viele Freigaben braucht eine Bestellung heute?\ntitle@en: How many approvals does an order need today?\nitems:\n  - title: Eine\n    title@en: One\n  - title: Drei\n    title@en: Three\n  - title: Sieben\n    title@en: Seven\n    state: richtig\n  - title: Zwölf\n    title@en: Twelve\nresult: Beispielwert: Vier davon prüfen dasselbe.\nresult@en: Sample value: four of them check the same thing."
+    },
+    {
+      "id": "wahr-oder-falsch",
+      "layout": "quiz",
+      "title": "Was macht Teams wirklich schneller?",
+      "titleEn": "What really makes teams faster?",
+      "usage": "WANN: Drei kurze Behauptungen, eine stimmt.",
+      "usageEn": "WHEN: Three short claims, one of them is true.",
+      "script": "layout: quiz\neyebrow: Eine davon stimmt\neyebrow@en: One of these is true\ntitle: Was macht Teams wirklich schneller?\ntitle@en: What really makes teams faster?\nitems:\n  - title: Mehr Leute im Projekt\n    title@en: More people on the project\n  - title: Weniger Themen gleichzeitig\n    title@en: Fewer topics at once\n    state: richtig\n  - title: Längere Meetings\n    title@en: Longer meetings\nresult: Wer weniger parallel anfängt, wird früher fertig.\nresult@en: Those who start less in parallel finish sooner."
+    },
+    {
+      "id": "gluecksrad-namen",
+      "layout": "wheel",
+      "title": "Das Rad entscheidet.",
+      "titleEn": "The wheel decides.",
+      "usage": "WANN: Wer beginnt? Ein Klick auf das Rad wählt eine Person.",
+      "usageEn": "WHEN: Who starts? A click on the wheel picks a person.",
+      "script": "layout: wheel\neyebrow: Wer beginnt?\neyebrow@en: Who starts?\ntitle: Das Rad entscheidet.\ntitle@en: The wheel decides.\nitems:\n  - title: Alex\n  - title: Kim\n  - title: Robin\n  - title: Sascha\n  - title: Toni\n  - title: Mika\n  - title: Jona\n  - title: Luca"
+    },
+    {
+      "id": "gluecksrad-fragen",
+      "layout": "wheel",
+      "title": "Eine Frage, eine Minute.",
+      "titleEn": "One question, one minute.",
+      "usage": "WANN: Ankommen mit einer zufälligen Frage.",
+      "usageEn": "WHEN: Warm-up with a random question.",
+      "script": "layout: wheel\neyebrow: Zum Ankommen\neyebrow@en: Warm-up\ntitle: Eine Frage, eine Minute.\ntitle@en: One question, one minute.\nitems:\n  - title: Bestes Buch\n    title@en: Best book\n  - title: Erster Job\n    title@en: First job\n  - title: Kleiner Erfolg\n    title@en: Small win\n  - title: Lieblingsort\n    title@en: Favourite place\n  - title: Neu gelernt\n    title@en: New skill\n  - title: Gute Pause\n    title@en: Good break"
+    },
+    {
+      "id": "skalen-standort",
+      "layout": "scale",
+      "title": "Wo stehen wir gerade?",
+      "titleEn": "Where are we right now?",
+      "usage": "WANN: Standortbestimmung zwischen zwei Polen. Die Regler lassen sich beim Präsentieren verschieben.",
+      "usageEn": "WHEN: Where we stand between two poles. The sliders can be moved while presenting.",
+      "script": "layout: scale\neyebrow: Standortbestimmung\neyebrow@en: Where we stand\ntitle: Wo stehen wir gerade?\ntitle@en: Where are we right now?\nitems:\n  - from: Tempo\n    from@en: Speed\n    to: Sorgfalt\n    to@en: Care\n    value: 35\n  - from: Zentral\n    from@en: Central\n    to: Vor Ort\n    to@en: Local\n    value: 62\n  - from: Planen\n    from@en: Plan\n    to: Ausprobieren\n    to@en: Try out\n    value: 44\n  - from: Remote\n    to: Präsenz\n    to@en: On site\n    value: 28"
+    },
+    {
+      "id": "check-in-wetter",
+      "layout": "cards",
+      "title": "Wie ist das Wetter bei euch?",
+      "titleEn": "What is your weather today?",
+      "usage": "WANN: Ankommen mit einem Wetterbild.",
+      "usageEn": "WHEN: Warm-up with a weather picture.",
+      "script": "layout: cards\neyebrow: Ankommen\neyebrow@en: Checking in\ntitle: Wie ist das Wetter bei euch?\ntitle@en: What is your weather today?\nitems:\n  - icon: lightMode\n    title: Sonnig\n    title@en: Sunny\n    text: Voller Energie, gern gleich los.\n    text@en: Full of energy, ready to go.\n  - icon: cloud\n    title: Bewölkt\n    title@en: Cloudy\n    text: Da, aber noch nicht ganz.\n    text@en: Here, but not quite yet.\n  - icon: water\n    title: Regen\n    title@en: Rain\n    text: Viel los, wenig Kopf frei.\n    text@en: A lot going on, little headspace.\n  - icon: bolt\n    title: Gewitter\n    title@en: Storm\n    text: Etwas muss zuerst raus.\n    text@en: Something needs to be said first."
+    },
+    {
+      "id": "spielregeln",
+      "layout": "areas",
+      "title": "Vier Vereinbarungen.",
+      "titleEn": "Four agreements.",
+      "usage": "WANN: Vereinbarungen zu Beginn eines Workshops.",
+      "usageEn": "WHEN: Agreements at the start of a workshop.",
+      "script": "layout: areas\neyebrow: Für heute\neyebrow@en: For today\ntitle: Vier Vereinbarungen.\ntitle@en: Four agreements.\nitems:\n  - title: Eine Stimme\n    title@en: One voice\n    text: Es spricht immer nur eine Person.\n    text@en: One person speaks at a time.\n    icon: mic\n  - title: Kurz\n    title@en: Short\n    text: Zwei Minuten je Beitrag reichen.\n    text@en: Two minutes per point are enough.\n    icon: clock\n  - title: Offen\n    title@en: Open\n    text: Zweifel gehören in den Raum.\n    text@en: Doubts belong in the room.\n    icon: chat\n  - title: Vertraulich\n    title@en: Confidential\n    text: Persönliches bleibt hier.\n    text@en: Personal things stay here.\n    icon: lock"
+    },
+    {
+      "id": "wer-macht-was",
+      "layout": "checklist",
+      "title": "Wer macht was bis wann?",
+      "titleEn": "Who does what by when?",
+      "usage": "WANN: Vereinbarte Aufgaben am Ende eines Workshops.",
+      "usageEn": "WHEN: Agreed tasks at the end of a workshop.",
+      "script": "layout: checklist\neyebrow: Zum Mitnehmen\neyebrow@en: To take away\ntitle: Wer macht was bis wann?\ntitle@en: Who does what by when?\nitems:\n  - title: Protokoll teilen\n    title@en: Share the minutes\n    text: Vorname Nachname\n    text@en: First name Last name\n    tag: heute\n    tag@en: today\n    state: offen\n  - title: Pilotteam ansprechen\n    title@en: Talk to the pilot team\n    text: Vorname Nachname\n    text@en: First name Last name\n    tag: Freitag\n    tag@en: Friday\n    state: offen\n  - title: Ablauf entwerfen\n    title@en: Draft the process\n    text: Vorname Nachname\n    text@en: First name Last name\n    tag: in zwei Wochen\n    tag@en: in two weeks\n    state: offen\n  - title: Wieder zusammenkommen\n    title@en: Meet again\n    text: Alle\n    text@en: Everyone\n    tag: in vier Wochen\n    tag@en: in four weeks\n    state: offen"
+    },
+    {
+      "id": "quiz-datenschutz",
+      "layout": "quiz",
+      "title": "Was gehört nicht in eine KI-Anfrage?",
+      "titleEn": "What does not belong in an AI prompt?",
+      "usage": "WANN: Quizfrage zum Umgang mit KI.",
+      "usageEn": "WHEN: Quiz question on working with AI.",
+      "script": "layout: quiz\neyebrow: Kurz geprüft\neyebrow@en: Quick check\ntitle: Was gehört nicht in eine KI-Anfrage?\ntitle@en: What does not belong in an AI prompt?\nitems:\n  - title: Das Ziel des Textes\n    title@en: The goal of the text\n  - title: Namen und Kundendaten\n    title@en: Names and customer data\n    state: richtig\n  - title: Der gewünschte Ton\n    title@en: The tone you want\n  - title: Ein gutes Beispiel\n    title@en: A good example\nresult: Personenbezogenes bleibt draußen, Platzhalter reichen.\nresult@en: Personal data stays out, placeholders are enough."
+    },
+    {
+      "id": "energie-abfrage",
+      "layout": "poll",
+      "title": "Wie viel Energie ist noch da?",
+      "titleEn": "How much energy is left?",
+      "usage": "WANN: Kurze Abfrage der Energie mit drei Antworten.",
+      "usageEn": "WHEN: Quick energy check with three answers.",
+      "script": "layout: poll\neyebrow: Zwischendurch\neyebrow@en: In between\ntitle: Wie viel Energie ist noch da?\ntitle@en: How much energy is left?\nitems:\n  - title: Voll dabei\n    title@en: Fully on\n    value: 0\n  - title: Geht noch\n    title@en: Still fine\n    value: 0\n  - title: Pause, bitte\n    title@en: Break, please\n    value: 0"
+    }
+  ]
+}

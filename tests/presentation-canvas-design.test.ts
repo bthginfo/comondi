@@ -139,12 +139,12 @@ test("templates show no made-up figures and quotes without saying that they are 
   );
 });
 
-test("the four decks on the shelf are whole talks: valid, short, with notes on every slide, and nothing promised", async () => {
-  const { startDeckOf } = await import("../src/lib/presentations/start-decks");
+test("the decks on the shelf are whole talks: valid, short, with notes on every slide, and nothing promised", async () => {
+  const { startDeckOf, START_DECK_IDS } = await import("../src/lib/presentations/start-decks");
   const { validateDeck } = await import("../src/lib/presentations/validate");
   const shelf = readFileSync("src/components/admin/presentations/start-slides.tsx", "utf8");
   for (const lang of ["de", "en"] as const)
-    for (const id of ["project", "company", "offer", "workshop"] as const) {
+    for (const id of START_DECK_IDS) {
       const deck = startDeckOf(id, lang, "Musterstudio");
       const checked = validateDeck(deck.script);
       assert.deepEqual([checked.ok, checked.issues], [true, []], `${lang} ${id}`);
@@ -157,6 +157,7 @@ test("the four decks on the shelf are whole talks: valid, short, with notes on e
       // Sentences a company would have to keep (a price, "free of charge", a guarantee) do not belong in an example.
       assert.doesNotMatch(deck.script, /kostenlos|kostet nichts|garantier|free of charge|costs nothing|guarantee/i, id);
       // What lies in a stack on the shelf is a slide of this very deck.
+      assert.doesNotMatch(deck.script, /@(?:de|en):/, `${id}: one language only`);
       const entry = new RegExp(`id: "${id}"[^}]*slides: \\[(\\d), (\\d), (\\d)\\]`).exec(shelf);
       assert.ok(entry, `${id} stands on the shelf`);
       for (const index of entry.slice(1)) assert.ok(slides[Number(index)], `${id}: slide ${index}`);
@@ -198,4 +199,25 @@ test("the functions that create presentations carry every motif a new one may st
         `${route}: ${address}`,
       );
   }
+});
+
+test("a new presentation begins in the look somebody picks, otherwise in the one of the website", async () => {
+  const { defaultLook, withLook } = await import("../src/lib/presentations/looks");
+  const { dressDeck } = await import("../src/lib/presentations/deck-pictures");
+  const plain = "---\ntitle: Probe\nlang: de\n---\nlayout: title\ntitle: Probe\n";
+  assert.deepEqual(defaultLook([]), { design: "canvas", mode: "light" });
+  const own = defaultLook([{ id: "gipfel" }, { id: "kosmos" }]);
+  assert.deepEqual(own, { design: "poster", palette: "gipfel", mode: "light" });
+
+  // "Plakat" draws its covers from the palette: no motif, no stored picture.
+  const poster = await dressDeck(plain, theme, true, own);
+  const { meta, slides } = parseDeck(poster.script);
+  assert.deepEqual([meta.design, meta.palette, meta.mode], ["poster", "gipfel", "light"]);
+  assert.equal(slides[0].image, undefined);
+  assert.deepEqual(poster.pictures, {});
+  assert.equal((await dressDeck(plain, theme, false, own)).script, plain, "a script somebody brings along stays");
+
+  const classic = parseDeck(withLook(poster.script, { design: "classic", mode: "dark" }));
+  assert.deepEqual([classic.meta.design, classic.meta.mode, classic.meta.palette], ["classic", "dark", undefined]);
+  assert.equal(classic.slides[0].title, "Probe");
 });

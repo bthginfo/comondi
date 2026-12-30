@@ -188,6 +188,55 @@ const DEFAULT_TEXTS = {
   en: { character: [], stageDark: '', stageLight: '', imagery: '', voice: '', footer: '' },
 };
 
+/** Colour palettes for the design "Plakat" (`palettes` in brand.json): 3–6 grounds, the ink and the paper of each. */
+function palettesOf(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 12).map((palette, i) => {
+    const at = `brand.palettes[${i}]`;
+    const id = String((palette && palette.id) || '');
+    if (!/^[a-z0-9-]{1,40}$/.test(id) || id === 'brand')
+      throw new Error(`${at}.id: Kleinbuchstaben, Ziffern und Bindestriche`);
+    const grounds = Array.isArray(palette.grounds) ? palette.grounds.map(String) : [];
+    if (grounds.length < 3 || grounds.length > 6) throw new Error(`${at}.grounds: drei bis sechs Farben`);
+    const colors = { ink: String(palette.ink || '#101418'), paper: String(palette.paper || '#ffffff') };
+    for (const color of [...grounds, colors.ink, colors.paper])
+      if (!parseColor(color)) throw new Error(`${at}: „${color}“ ist keine Farbe`);
+    const name = String(palette.name || id);
+    return { id, name, nameEn: String(palette.nameEn || name), ...colors, grounds };
+  });
+}
+
+/** One more palette for every brand, made from its colours: „Hausfarben“. Always the last one of the list. */
+function ownPalette(dark, light) {
+  const hex = value => toHex(parseColor(value).slice(0, 3));
+  const mix = (color, share) => toHex(mixRgb([255, 255, 255], parseColor(color), share));
+  const chart = [...(light.chart || []), ...(dark.chart || [])];
+  return {
+    id: 'brand',
+    name: 'Hausfarben',
+    nameEn: 'Brand colours',
+    ink: hex(dark.bg),
+    paper: mix(dark.brand, 0.96),
+    grounds: [
+      hex(dark.brand),
+      mix(dark.brand, 0.82),
+      hex(chart[1] || light.accent),
+      hex(dark.bg),
+      mix(chart[2] || dark.brand, 0.62),
+      mix(chart[5] || chart[0] || dark.brand, 0.5),
+    ],
+  };
+}
+
+/** Every palette a presentation of this brand can use: those of the package, then the brand's own colours. */
+export const brandPalettes = input => [
+  ...palettesOf(input.palettes),
+  ownPalette(
+    completeMode('dark', input.colors.dark || {}, false),
+    completeMode('light', input.colors.light || {}, true),
+  ),
+];
+
 /**
  * Validates and completes a brand package (as read by kit-files.mjs: files already turned into data URLs).
  * Returns { runtime, css, texts, contrast } – runtime is what the engine reads from the kn-brand block.
@@ -259,6 +308,7 @@ export function normalizeBrand(input) {
       markSize: logo.markSize || null,
     },
     colors: { dark, light, paper },
+    palettes: [...palettesOf(input.palettes), ownPalette(dark, light)],
     fonts: Object.fromEntries(
       Object.entries(fonts).map(([role, font]) => [
         role,
@@ -532,11 +582,12 @@ export function renderGuide(kit, brand) {
     'library.count': String(total),
     'library.overview': renderOverview(kit.library),
     'icons.list': iconNames.map(name => `\`${name}\``).join(' · '),
-    'layouts.count': '58',
+    'brand.palettes': paletteList(r.palettes, 'de'),
+    'layouts.count': '95',
   };
   const fill = text =>
     text.replace(/\{\{([\w.]+)\}\}/g, (match, key) => {
-      if (key === 'short.de') return fill(kit.guide.shortDe).replace(/^## /gm, '### ');
+      if (key === 'short.de') return shortGuide(kit, r.palettes, 'de').replace(/^## /gm, '### ');
       if (!(key in values)) throw new Error(`Platzhalter {{${key}}} unbekannt`);
       return values[key];
     });
@@ -547,6 +598,16 @@ export function renderGuide(kit, brand) {
     .replace(/\n{3,}/g, '\n\n')
     .trim()}\n`;
 }
+
+/** The palettes of the design "Plakat" as a list for the guides; the brand's own colours are always one of them. */
+export const paletteList = (palettes, lang) =>
+  palettes.map(entry => `\`${entry.id}\` = ${lang === 'en' ? entry.nameEn : entry.name}`).join(', ');
+
+/** The short guide every AI reads first, with the palettes of this brand. */
+export const shortGuide = (kit, palettes, lang) =>
+  (lang === 'en' ? kit.guide.shortEn : kit.guide.shortDe)
+    .trim()
+    .replaceAll('{{brand.palettes}}', paletteList(palettes, lang));
 
 /* Document --------------------------------------------------------------------------------------------------- */
 /** Removes the export keywords of the shared modules when they are bundled into the engine. */
@@ -603,8 +664,8 @@ export function composeStudio({ kit, brand: brandInput, deck = '', data = {}, op
   const kitData = {
     icons: kit.icons,
     aiShort: {
-      de: `${kit.guide.shortDe.trim()}\n\n${renderTemplateDirectory(kit.library, 'de')}`,
-      en: `${kit.guide.shortEn.trim()}\n\n${renderTemplateDirectory(kit.library, 'en')}`,
+      de: `${shortGuide(kit, r.palettes, 'de')}\n\n${renderTemplateDirectory(kit.library, 'de')}`,
+      en: `${shortGuide(kit, r.palettes, 'en')}\n\n${renderTemplateDirectory(kit.library, 'en')}`,
     },
   };
   const title = (deckText.match(/^title\s*:\s*(.+)$/m) || [])[1]?.trim() || `${r.name} · Präsentations-Studio`;

@@ -103,12 +103,13 @@ function analyzeSlide(index) {
 
   // Brand frame: big opaque surfaces only in stage colours or brand blue; paper only for product mock-ups, never the whole slide.
   const lightSlide = el.classList.contains('kn-mode-light');
-  const palette = brandPalette(lightSlide);
+  const palette = brandPalette(lightSlide).concat(posterDeck() ? posterColors() : []);
   const slideArea = box.width * box.height;
   for (const node of [el, ...el.querySelectorAll('*')]) {
     const rect = node.getBoundingClientRect();
     const share = (Math.max(0, Math.min(rect.right, box.right) - Math.max(rect.left, box.left)) * Math.max(0, Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top))) / slideArea;
-    if (share < 0.45 || !visible(node, true)) continue;
+    // The empty picture is the studio's own placeholder; its tone is not a choice of the author.
+    if (share < 0.45 || !visible(node, true) || node.closest('.kn-media.is-empty')) continue;
     // Only painted SVG shapes count – the svg/g wrappers of lines and connectors inherit the default black fill without painting it.
     if (node instanceof SVGElement && !/^(rect|circle|ellipse|polygon|path)$/.test(node.localName)) continue;
     const style = getComputedStyle(node);
