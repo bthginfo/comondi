@@ -739,7 +739,13 @@ export function createAgentOAuth(deps: {
       ...current,
       keyId: key.id,
     }));
-    if (linked?.reusedAt) {
+    if (!linked) {
+      // Withdrawn while it was being redeemed (endCodes): the new connection ends with it.
+      await access.revoke(key.id);
+      await records.remove(OAUTH_COLLECTIONS.grants, key.id);
+      throw new OAuthError("invalid_grant", "Invalid or expired authorization code");
+    }
+    if (linked.reusedAt) {
       await endConnection(key.id, "CODE_REUSED");
       throw new OAuthError("invalid_grant", "The authorization code was already used");
     }
@@ -750,6 +756,13 @@ export function createAgentOAuth(deps: {
       }));
     await audit(key.id, "oauth_token", "success", "AUTHORIZATION_CODE");
     return tokens.response;
+  }
+
+  /** After a password change: open authorization codes of the account are gone. Only the owner approves connections. */
+  async function endCodes(owner: string) {
+    const codes = await records.list<CodeRecord>(OAUTH_COLLECTIONS.codes);
+    if (codes.some(code => code.owner === owner))
+      await records.prune(OAUTH_COLLECTIONS.codes, new Date(Date.parse(now()) + 1000).toISOString(), "createdAt");
   }
 
   async function refresh(form: URLSearchParams, authorization: string | null, origin: string): Promise<TokenResponse> {
@@ -1070,6 +1083,7 @@ export function createAgentOAuth(deps: {
     decide,
     token,
     revokeToken,
+    endCodes,
     accessToken,
     register,
     cleanup,

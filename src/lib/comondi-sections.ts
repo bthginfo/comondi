@@ -1,5 +1,8 @@
 import type { ContentItem, SectionType } from "./types";
 
+export type ComondiSectionType = Extract<SectionType, `comondi-${string}`>;
+export const isComondiSection = (type: SectionType): type is ComondiSectionType => type.startsWith("comondi-");
+
 /** The four planets of the service worlds. Each one also chooses the diagram of a service page. */
 export const COMONDI_PLANETS = ["jupiter", "neptune", "saturn", "moon"] as const;
 export type ComondiPlanet = (typeof COMONDI_PLANETS)[number];
@@ -337,7 +340,7 @@ export const comondiSectionGuides: Partial<Record<SectionType, ComondiSectionGui
     quoteLines: true,
   },
   "comondi-contact": {
-    hint: "Kontaktformular mit direkten Ansprechpersonen. E-Mail-Adresse und Anschrift stammen aus den allgemeinen Einstellungen; die Formulartexte stehen unter „Formulartexte“.",
+    hint: "Kontaktformular mit direkten Ansprechpersonen. E-Mail-Adresse und Anschrift stammen aus den allgemeinen Einstellungen; die Beschriftungen des Formulars unter „Mehr“.",
     maxItems: 4,
     section: {
       attribution: "Überschrift über den Ansprechpersonen",
@@ -368,40 +371,38 @@ export const comondiSectionGuides: Partial<Record<SectionType, ComondiSectionGui
 
 export const comondiPageSectionTypes = Object.keys(comondiSectionGuides) as SectionType[];
 
-/**
- * Sketch of every co:mondi section in the section library and on the cards of the page overview: the closest standard
- * diagram (admin.css), so a planet opening, the service worlds and a legal text look different at a glance. Types
- * without an entry (comondi-legal, comondi-article) keep the plain text diagram.
- */
-export const comondiPreviewGroups: Readonly<Record<string, string>> = {
-  "comondi-hero": "hero",
-  "comondi-planet-hero": "hero",
-  "comondi-inner": "statement",
-  "comondi-proof": "logos",
-  "comondi-constellation": "logos",
-  "comondi-intro": "split",
-  "comondi-worlds": "services",
-  "comondi-map": "map",
-  "comondi-places": "map",
-  "comondi-pairs": "comparison",
-  "comondi-terms": "comparison",
-  "comondi-process": "steps",
-  "comondi-after": "steps",
-  "comondi-route": "timeline",
-  "comondi-service-work": "timeline",
-  "comondi-culture": "cards",
-  "comondi-values": "columns",
-  "comondi-formats": "columns",
-  "comondi-team": "team",
-  "comondi-portraits": "team",
-  "comondi-contact": "contact",
-  "comondi-cta": "cta",
-  "comondi-next": "cta",
-  "comondi-faq": "faq",
-  "comondi-questions": "list",
-  "comondi-articles": "cards",
-  "comondi-related": "cards",
-  "comondi-magazine": "gallery",
+/** What a section is, in one word: for the outline of the editor, the search and the publication check. */
+export const comondiSectionKinds: Record<ComondiSectionType, string> = {
+  "comondi-hero": "Einstieg",
+  "comondi-planet-hero": "Einstieg",
+  "comondi-inner": "Einstieg",
+  "comondi-proof": "Kompetenzen",
+  "comondi-constellation": "Kompetenzen",
+  "comondi-intro": "Einordnung",
+  "comondi-worlds": "Leistungen",
+  "comondi-map": "Leistungen",
+  "comondi-service-work": "Leistungen",
+  "comondi-pairs": "Kombinationen",
+  "comondi-formats": "Begleitung",
+  "comondi-process": "Ablauf",
+  "comondi-route": "Ablauf",
+  "comondi-after": "Ablauf",
+  "comondi-culture": "Haltung",
+  "comondi-values": "Haltung",
+  "comondi-terms": "Erwartungen",
+  "comondi-team": "Team",
+  "comondi-portraits": "Team",
+  "comondi-places": "Standorte",
+  "comondi-faq": "Fragen",
+  "comondi-questions": "Fragen",
+  "comondi-articles": "Beiträge",
+  "comondi-related": "Beiträge",
+  "comondi-magazine": "Beiträge",
+  "comondi-article": "Beitrag",
+  "comondi-legal": "Text",
+  "comondi-contact": "Kontakt",
+  "comondi-cta": "Aufruf",
+  "comondi-next": "Aufruf",
 };
 
 /** Facts written as "Bezeichnung: Wert" per line; an optional first line without a colon is the title. */

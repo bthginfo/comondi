@@ -1,0 +1,203 @@
+/* Two numbers as large as the hand that holds the phone. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.side {
+  display: grid;
+  grid-template-rows: minmax(42px, auto) auto auto;
+  grid-row: 1;
+  grid-column: 3;
+  gap: 8px;
+  min-width: 0;
+}
+.side:first-child {
+  grid-column: 1;
+}
+.side > label {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 660;
+  font-stretch: 92%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.side > label > span {
+  min-width: 0;
+}
+.side > label > :global(.club-member-shirt) {
+  width: 24px;
+}
+.side > input {
+  width: 100%;
+  min-width: 0;
+  height: 148px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--club-sunken);
+  color: var(--club-ink);
+  caret-color: var(--club-link);
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 148px;
+  line-height: 148px;
+  font-weight: 800;
+  font-stretch: 78%;
+  text-align: center;
+}
+.side > input[data-digits="2"] {
+  font-size: 122px;
+  font-stretch: 66%;
+}
+.side > input[data-digits="3"] {
+  font-size: 84px;
+  font-stretch: 64%;
+}
+.side > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.side > div > button {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  border-radius: 18px;
+  background: var(--club-sunken);
+  color: var(--club-ink);
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.side > div > button:last-child {
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+}
+.side > div > button:active {
+  transform: scale(0.95);
+}
+.colon {
+  display: grid;
+  place-items: center;
+  grid-area: 1 / 2;
+  align-self: center;
+  margin-top: -30px;
+  color: var(--club-muted);
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 58px;
+  line-height: 1;
+  font-weight: 800;
+}
+/* The line as the timeline of the website prints it. */
+.site {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  padding: 13px 16px 14px;
+  border-top: 3px solid var(--club-link);
+  background: var(--club-paper);
+  transition: opacity 160ms linear;
+}
+.site:not([data-shown]) {
+  opacity: 0.3;
+}
+.site > span {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.site strong {
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.site p {
+  color: var(--club-ink-2);
+  font-size: 15px;
+  line-height: 21px;
+}
+.other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin-top: 10px;
+}
+.other > button {
+  min-height: 44px;
+  color: var(--club-ink-2);
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+button.submit.submit.submit {
+  flex: 1 1 100%;
+  min-height: 56px;
+  border-radius: 16px;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .side > div > button:hover:not(:disabled) {
+    background-image: linear-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 0);
+  }
+  .other > button:hover {
+    color: var(--club-ink);
+  }
+}
+@media (max-width: 359px) {
+  .side > input {
+    height: 118px;
+    font-size: 118px;
+    line-height: 118px;
+  }
+  .side > input[data-digits="2"] {
+    font-size: 92px;
+  }
+  .side > input[data-digits="3"] {
+    font-size: 64px;
+  }
+  .side > div > button {
+    height: 54px;
+  }
+}
+/* A phone held sideways, or with the keyboard open. */
+@media (max-height: 620px) {
+  .side > input {
+    height: 92px;
+    font-size: 92px;
+    line-height: 92px;
+  }
+  .side > input[data-digits="2"] {
+    font-size: 84px;
+  }
+  .side > input[data-digits="3"] {
+    font-size: 66px;
+  }
+  .side > div > button {
+    height: 50px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side > div > button,
+  .site {
+    transition: none;
+  }
+  .side > div > button:active {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .side > :is(input, div > button) {
+    border: 1px solid ButtonText;
+  }
+}

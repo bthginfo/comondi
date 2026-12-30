@@ -1,0 +1,1013 @@
+/* The section IDs keep journal art direction local to this composition. */
+.ws-site.ws-design-1 {
+  --journal-width: min(100% - clamp(36px, 8.8cqi, 150px), 1530px);
+  --journal-rule: color-mix(in srgb, var(--ws-ink) 25%, transparent);
+  --journal-meta: "CMS Fira Code", ui-monospace, monospace;
+}
+.ws-site.ws-design-1[data-presentation] .ws-header {
+  background: var(--ws-paper);
+}
+.ws-site.ws-design-1[data-presentation] .ws-header-inner {
+  min-height: clamp(64px, 5.8cqi, 88px);
+  width: var(--journal-width);
+  padding-inline: 0;
+  border-bottom: 1px solid var(--journal-rule);
+}
+.ws-site.ws-design-1 .ws-brand {
+  position: relative;
+  display: grid;
+  align-content: center;
+  padding-left: 43px;
+}
+.ws-site.ws-design-1 .ws-brand::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 32px;
+  height: 25px;
+  transform: translateY(-50%);
+  background: var(--ws-ink);
+  clip-path: polygon(0 100%, 39% 21%, 51% 42%, 69% 0, 100% 100%, 81% 100%, 68% 43%, 53% 78%, 40% 58%, 18% 100%);
+}
+.ws-site.ws-design-1[data-presentation] .ws-brand-name {
+  font:
+    750 clamp(19px, 1.65cqi, 26px)/1 "CMS Archivo",
+    sans-serif;
+  letter-spacing: 0.055em;
+}
+.ws-site.ws-design-1[data-presentation] .ws-brand-subline {
+  display: block;
+  margin: 4px 0 0;
+  color: var(--ws-ink);
+  font:
+    550 11px/1.2 "CMS DM Sans",
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ws-site.ws-design-1 .ws-desktop-nav {
+  margin-left: auto;
+  gap: clamp(17px, 2.5cqi, 40px);
+}
+.ws-site.ws-design-1 .ws-desktop-nav a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ws-ink);
+  font-weight: 600;
+}
+.ws-site.ws-design-1 .ws-desktop-nav a:last-child {
+  gap: 10px;
+}
+.ws-site.ws-design-1 .ws-desktop-nav a:last-child::after {
+  content: "";
+  position: static;
+  width: 0.53em;
+  height: 0.53em;
+  background: transparent;
+  transform: none;
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  transition: transform 0.2s ease;
+}
+.ws-site.ws-design-1 .ws-desktop-nav a:last-child:hover::after {
+  transform: translate(2px, -2px);
+}
+.ws-site.ws-design-1 .ws-mobile-menu {
+  background: var(--ws-paper);
+  color: var(--ws-ink);
+}
+.ws-site.ws-design-1 .ws-menu-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ws-site.ws-design-1 .ws-mobile-phone[href="tel:"] {
+  display: none;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-"] {
+  scroll-margin-block-start: 5.3rem;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-"] > .ws-section-inner {
+  width: var(--journal-width);
+  max-width: none;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-"] .ws-showcase-hero[data-layout="panorama"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(25px, 2.6cqi, 42px);
+}
+.ws-site.ws-design-1 [data-section-type="showcase-hero"] > .ws-section-inner {
+  padding-block: clamp(33px, 3.6cqi, 60px) 0;
+}
+.ws-site.ws-design-1 .ws-showcase-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.62fr);
+  grid-template-areas: "label lead" "title actions";
+  align-items: end;
+  gap: 3px clamp(32px, 4cqi, 75px);
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-visual-label {
+  grid-area: label;
+  align-self: start;
+  gap: 9px;
+  margin: 0;
+  font: 500 clamp(11px, 0.85cqi, 13px)/1.4 var(--journal-meta);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-visual-label::before {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--section-accent);
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-showcase-title {
+  grid-area: title;
+  max-width: none;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  font-size: calc(clamp(4rem, 8.15cqi, 8.7rem) * var(--section-scale));
+  font-weight: 530;
+  letter-spacing: -0.062em;
+  line-height: 0.92;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-showcase-lead {
+  grid-area: lead;
+  align-self: end;
+  max-width: 35ch;
+  margin: 0 0 2px;
+  font-size: clamp(1rem, 1.25cqi, 1.2rem);
+  line-height: 1.5;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-actions {
+  grid-area: actions;
+  margin: 0;
+  align-self: start;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary,
+.ws-site.ws-design-1 .ws-project-copy .ws-inline-link {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  gap: 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--section-fg);
+  font-size: 0.88rem;
+  font-weight: 750;
+  text-underline-offset: 0.31em;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary {
+  padding-inline: 15px 10px;
+  background: var(--ws-ink);
+  border-radius: max(2px, var(--section-radius));
+  transition: background-color 0.2s ease;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary:hover {
+  background: color-mix(in srgb, var(--ws-ink) 87%, black);
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary:focus-visible {
+  outline: 3px solid var(--ws-ink);
+  outline-offset: 4px;
+}
+.ws-site.ws-design-1 [data-theme="dark"] .ws-showcase-copy .ws-button-primary {
+  background: var(--ws-paper);
+}
+.ws-site.ws-design-1 [data-theme="dark"] .ws-showcase-copy .ws-button-primary:focus-visible {
+  outline-color: var(--ws-paper);
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary > svg,
+.ws-site.ws-design-1 .ws-project-copy .ws-inline-link > svg {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transition:
+    transform 0.22s ease,
+    background 0.22s;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary:hover,
+.ws-site.ws-design-1 .ws-project-copy .ws-inline-link:hover {
+  text-decoration: underline;
+}
+.ws-site.ws-design-1 .ws-showcase-copy .ws-button-primary:hover > svg,
+.ws-site.ws-design-1 .ws-project-copy .ws-inline-link:hover > svg {
+  transform: translate(2px, -2px);
+}
+.ws-site.ws-design-1 .ws-showcase-art {
+  position: relative;
+  margin: 0;
+}
+.ws-site.ws-design-1 .ws-showcase-hero .ws-showcase-image {
+  width: 100%;
+  aspect-ratio: 2.96;
+  border-radius: var(--section-radius);
+  overflow: hidden;
+}
+.ws-site.ws-design-1 .ws-showcase-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The figure line belongs to the sheet below the photograph, not on it like the label of the start designs. */
+.ws-site.ws-design-1 .ws-showcase-art > .ws-visual-caption {
+  position: static;
+  max-width: none;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 10px 0 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--section-fg);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font: 450 0.75rem/1.5 var(--journal-meta);
+  letter-spacing: 0.015em;
+}
+.ws-site.ws-design-1 .ws-showcase-art > .ws-visual-caption::before {
+  content: "";
+  width: 18px;
+  flex: none;
+  border-top: 1px solid var(--section-accent);
+  transform: translateY(-3px);
+}
+.ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-inner {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.05fr) 2fr;
+  gap: 20px;
+  align-items: center;
+  margin-top: clamp(20px, 2.6cqi, 45px);
+  padding: clamp(20px, 2.7cqi, 41px) 0;
+  border-block: 1px solid var(--journal-rule);
+}
+.ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-intro {
+  display: block;
+  margin: 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-heading {
+  max-width: none;
+  font-size: calc(clamp(1.45rem, 2.4cqi, 2.75rem) * var(--section-scale));
+  font-weight: 580;
+}
+/* The route register stays three ruled columns. Naming the section's anchor inside :is() lifts these rules above
+   the tiles that the start designs draw for numbers. */
+.ws-site.ws-design-1 :is(#routenprofil, [data-section-id="grat-daten"]) .ws-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.ws-site.ws-design-1 :is(#routenprofil, [data-section-id="grat-daten"]) .ws-stats > div {
+  grid-area: auto;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 0 0 clamp(10px, 2.7cqi, 36px);
+  border: 0;
+  border-left: 1px solid var(--journal-rule);
+  border-radius: 0;
+  color: inherit;
+  background: none;
+}
+.ws-site.ws-design-1 :is(#routenprofil, [data-section-id="grat-daten"]) .ws-stats dt {
+  margin: 0;
+  font: 500 0.75rem/1.45 var(--journal-meta);
+}
+.ws-site.ws-design-1 :is(#routenprofil, [data-section-id="grat-daten"]) .ws-stats dd {
+  margin: 0;
+  font:
+    600 clamp(1.55rem, 2.9cqi, 3.4rem)/1 "CMS DM Sans",
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-section-inner {
+  padding-block: clamp(50px, 6cqi, 95px);
+}
+.ws-site.ws-design-1 [data-section-id^="grat-"] .ws-section-intro > div:has(.ws-section-subheading) {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-"] .ws-section-subheading {
+  margin: 0 !important;
+  font: 550 0.75rem/1.5 var(--journal-meta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ws-site.ws-design-1 .ws-section-heading {
+  font-weight: 540;
+  letter-spacing: -0.045em;
+}
+.ws-site.ws-design-1 .ws-project-controls {
+  padding-block: 8px;
+  border-block: 1px solid var(--journal-rule);
+}
+.ws-site.ws-design-1 .ws-project-controls button {
+  border-radius: 0;
+}
+.ws-site.ws-design-1 .ws-project-panel {
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--section-fg) 4%, var(--section-bg));
+}
+.ws-site.ws-design-1 .ws-project-copy {
+  padding: clamp(20px, 3.5cqi, 60px);
+}
+.ws-site.ws-design-1 .ws-project-copy .ws-visual-label {
+  font: 550 0.75rem/1.5 var(--journal-meta);
+  letter-spacing: 0.055em;
+}
+.ws-site.ws-design-1 .ws-project-copy .ws-visual-title {
+  font-weight: 540;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"]:not([data-section-type="showcase-hero"]) .ws-section-inner {
+  padding-block: clamp(30px, 4cqi, 64px);
+  border-bottom: 1px solid var(--journal-rule);
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-content-list {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+}
+.ws-site.ws-design-1 .ws-content-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  padding: 0;
+}
+.ws-site.ws-design-1 .ws-content-list h3 {
+  font:
+    600 0.93rem/1.4 "CMS DM Sans",
+    sans-serif;
+}
+.ws-site.ws-design-1 .ws-footer {
+  border-top: 1px solid var(--journal-rule);
+}
+.ws-site.ws-design-1 .ws-footer-contact-link {
+  --ws-accent: var(--ws-paper);
+  min-height: 44px;
+}
+/* The ring takes the text colour of the band it lies on. A pressed tab would otherwise draw it in its own
+   text colour, which is the colour of the band. */
+.ws-site.ws-design-1 :is(a, button, summary, select):focus-visible {
+  outline: 3px solid var(--section-fg, currentColor);
+  outline-offset: 3px;
+}
+@container ws-site (max-width: 730px) {
+  .ws-site.ws-design-1 .ws-showcase-copy {
+    grid-template-columns: 1fr;
+    grid-template-areas: "label" "title" "lead" "actions";
+    gap: 10px;
+  }
+  .ws-site.ws-design-1 .ws-showcase-copy .ws-showcase-lead {
+    margin-top: 3px;
+  }
+  .ws-site.ws-design-1 .ws-showcase-copy .ws-showcase-title {
+    font-size: calc(clamp(3.55rem, 12cqi, 5.3rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 .ws-showcase-copy .ws-actions {
+    margin-top: -5px;
+  }
+  .ws-site.ws-design-1 .ws-showcase-hero .ws-showcase-image {
+    aspect-ratio: 1.48;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-inner {
+    display: block;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-intro {
+    margin-bottom: 16px;
+  }
+  .ws-site.ws-design-1 :is(#routenprofil, [data-section-id="grat-daten"]) .ws-stats > div:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .ws-site.ws-design-1 .ws-project-copy .ws-detail-list {
+    padding-left: 0;
+  }
+  .ws-site.ws-design-1 .ws-footer-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+  .ws-site.ws-design-1 .ws-footer-contact-link {
+    margin: 0;
+    padding-block: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-site.ws-design-1 .ws-desktop-nav a:last-child::after,
+  .ws-site.ws-design-1 :is(.ws-showcase-copy .ws-button-primary > svg, .ws-project-copy .ws-inline-link > svg) {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .ws-site.ws-design-1 .ws-brand::before,
+  .ws-site.ws-design-1 .ws-showcase-copy .ws-visual-label::before {
+    background: CanvasText;
+  }
+}
+
+/* Cover photograph, elevation engraving and its station register. */
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] > .ws-section-inner {
+  width: 100%;
+  padding: 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-hero:has(.ws-showcase-art) {
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr);
+  gap: 0;
+  position: relative;
+  isolation: isolate;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-art {
+  grid-area: 1 / 1 / -1 / -1;
+  display: grid;
+  grid-template: subgrid / minmax(0, 1fr);
+  gap: 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-image {
+  grid-area: 1 / 1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: clamp(470px, 39cqi, 645px);
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #172e38;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-image img {
+  position: absolute;
+  inset: 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 32, 44, 0.82),
+    rgba(12, 32, 44, 0.62) 26%,
+    rgba(12, 32, 44, 0.08) 56%,
+    transparent 77%
+  );
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: center;
+  justify-self: start;
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  gap: 0;
+  max-width: min(59%, 850px);
+  margin: 0;
+  padding: clamp(56px, 6cqi, 92px) 0 clamp(67px, 7cqi, 108px) clamp(22px, 5.2cqi, 100px);
+  color: #faf9ee;
+  pointer-events: none;
+}
+.ws-site.ws-design-1
+  [data-section-id="grat-auftakt"]
+  .ws-showcase-copy
+  :is(a, button, [contenteditable], [data-editable]) {
+  pointer-events: auto;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-copy .ws-visual-label {
+  color: #faf9ee;
+  letter-spacing: 0.14em;
+  margin: 0 0 clamp(18px, 2cqi, 30px);
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-copy .ws-visual-label::before {
+  content: "";
+  width: 26px;
+  height: 3px;
+  border-radius: 0;
+  background: #ff925d;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-title {
+  max-width: 10ch;
+  color: #fffdf2;
+  font-size: calc(clamp(5rem, 8.8cqi, 10rem) * var(--section-scale));
+  letter-spacing: -0.065em;
+  line-height: 0.84;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-lead {
+  max-width: 32ch;
+  color: #fffdf3;
+  align-self: start;
+  margin: clamp(18px, 2cqi, 30px) 0 0;
+  font-size: clamp(1rem, 1.3cqi, 1.25rem);
+  line-height: 1.5;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-actions {
+  margin: clamp(16px, 1.8cqi, 28px) 0 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"][data-theme="dark"] .ws-button-primary {
+  color: #132b35 !important;
+  background: #ff965f;
+  padding: 0 13px 0 17px;
+  border: 1px solid #ff965f;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"][data-theme="dark"] .ws-button-primary:hover {
+  background: #ffb08a;
+  border-color: #ffb08a;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-art .ws-visual-caption {
+  grid-area: 2 / 1;
+  margin: 0;
+  padding: 9px clamp(22px, 5.2cqi, 100px);
+  background: #142e37;
+  color: #e2ece7;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-image .ws-image-edit-button {
+  bottom: auto;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  pointer-events: auto;
+}
+.ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-hero:not(:has(.ws-showcase-art)) .ws-showcase-copy {
+  max-width: 75ch;
+}
+
+.ws-site.ws-design-1 .grat-instrument {
+  --plot-ink: #102a34;
+  --plot-paper: #f3f4e8;
+  --plot-mark: #ff9860;
+  --plot-muted: #c2d2d1;
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  width: clamp(310px, 29cqi, 460px);
+  margin: 0 clamp(22px, 5.2cqi, 100px) clamp(18px, 2.2cqi, 35px) 0;
+  padding: 15px 20px 7px;
+  border-top: 3px solid var(--plot-mark);
+  color: var(--plot-paper);
+  background: var(--plot-ink);
+  color-scheme: dark;
+}
+.ws-site.ws-design-1 .grat-instrument-head,
+.ws-site.ws-design-1 .grat-station {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ws-site.ws-design-1 .grat-instrument-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--plot-paper);
+  font:
+    650 0.9rem/1.25 "CMS DM Sans",
+    sans-serif;
+  letter-spacing: 0.01em;
+}
+.ws-site.ws-design-1 .grat-instrument-head h2 svg {
+  width: 17px;
+  height: 17px;
+  color: var(--plot-mark);
+}
+.ws-site.ws-design-1 .grat-instrument-head > span,
+.ws-site.ws-design-1 .grat-station-index {
+  font: 500 0.6875rem/1.4 var(--journal-meta);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--plot-muted);
+}
+.ws-site.ws-design-1 .grat-diagram {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 5px 6px 0;
+}
+.ws-site.ws-design-1 .grat-altitudes {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-block: 9px;
+  white-space: nowrap;
+  font: 500 0.6875rem/1.3 var(--journal-meta);
+  color: var(--plot-muted);
+}
+.ws-site.ws-design-1 .grat-trace {
+  position: relative;
+  height: clamp(72px, 6cqi, 91px);
+}
+.ws-site.ws-design-1 .grat-trace > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ws-site.ws-design-1 .grat-hatch {
+  stroke: #66838a;
+  stroke-width: 0.65;
+  fill: none;
+}
+.ws-site.ws-design-1 .grat-gridline {
+  fill: none;
+  stroke: #527179;
+  stroke-width: 0.65;
+  stroke-dasharray: 3 4;
+}
+.ws-site.ws-design-1 .grat-ridgeline {
+  fill: none;
+  stroke: #c3d6d7;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.ws-site.ws-design-1 .grat-currentline {
+  fill: none;
+  stroke: var(--plot-mark);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.ws-site.ws-design-1 .grat-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ws-site.ws-design-1 .grat-pins button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  color: var(--plot-paper);
+  cursor: pointer;
+}
+.ws-site.ws-design-1 .grat-pins button span {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--plot-ink);
+  font: 650 11px/1 var(--journal-meta);
+}
+.ws-site.ws-design-1 .grat-pins button[aria-pressed="true"] span {
+  min-width: 24px;
+  height: 24px;
+  color: var(--plot-ink);
+  background: var(--plot-mark);
+  border-color: var(--plot-mark);
+}
+.ws-site.ws-design-1 .grat-pins button:focus-visible {
+  outline: 0;
+  z-index: 1;
+}
+.ws-site.ws-design-1 .grat-pins button:focus-visible span {
+  outline: 2px solid var(--plot-paper);
+  outline-offset: 3px;
+}
+.ws-site.ws-design-1 .grat-picker {
+  display: block;
+  margin: 10px 0;
+  padding: 4px 10px;
+  min-height: 44px;
+  width: 100%;
+  background: var(--plot-ink);
+  color: var(--plot-paper);
+  border: 1px solid var(--plot-muted);
+}
+.ws-site.ws-design-1 .grat-station {
+  min-height: 55px;
+  padding-top: 3px;
+  border-top: 1px solid #577079;
+}
+.ws-site.ws-design-1 .grat-station-index,
+.ws-site.ws-design-1 .grat-station strong {
+  display: block;
+}
+.ws-site.ws-design-1 .grat-station strong {
+  font:
+    600 clamp(16px, 1.3cqi, 22px)/1.2 "CMS Cormorant Garamond",
+    Georgia,
+    serif;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.ws-site.ws-design-1 .grat-station a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--plot-paper);
+  font:
+    600 0.8125rem/1.3 "CMS DM Sans",
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ws-site.ws-design-1 .grat-station a svg {
+  flex: none;
+  color: var(--plot-mark);
+}
+.ws-site.ws-design-1 .grat-station a:hover {
+  color: var(--plot-mark);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-site.ws-design-1 .grat-pins button span {
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
+  }
+  .ws-site.ws-design-1 .grat-station a svg {
+    transition: transform 0.18s ease;
+  }
+  .ws-site.ws-design-1 .grat-station a:hover svg {
+    transform: translate(2px, -2px);
+  }
+}
+
+/* The paper register and illustrated field sheets continue below the cover. */
+.ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-inner {
+  margin-top: 0;
+  border-top: 0;
+  border-bottom: 2px solid var(--ws-ink);
+  padding-block: clamp(22px, 2.6cqi, 42px);
+}
+.ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font:
+    600 clamp(1.35rem, 2cqi, 2.3rem)/1.12 "CMS Cormorant Garamond",
+    Georgia,
+    serif;
+}
+.ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-heading::before {
+  content: "";
+  flex: none;
+  width: 24px;
+  height: 14px;
+  background: var(--ws-ink);
+  clip-path: polygon(0 80%, 18% 45%, 32% 64%, 60% 5%, 100% 80%, 100% 100%, 60% 33%, 32% 91%, 19% 71%, 0 100%);
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-section-inner {
+  padding-block: clamp(36px, 4.4cqi, 72px) clamp(42px, 6cqi, 92px);
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-section-heading {
+  font-size: calc(clamp(3.1rem, 6.8cqi, 7.25rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-section-intro {
+  margin-bottom: clamp(16px, 1.8cqi, 30px);
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-controls {
+  margin: 0;
+  padding: 6px 0;
+  border-block: 1px solid var(--ws-ink);
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-choices {
+  gap: 4px;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-choices button {
+  border: 0;
+  padding-inline: clamp(11px, 1.2cqi, 23px);
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-choices button[aria-pressed="true"] {
+  color: #f5f4e9;
+  background: #18323b;
+  box-shadow: inset 3px 0 #ef8352;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-panel {
+  background: transparent;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: clamp(20px, 4.8cqi, 72px);
+  padding-block: clamp(18px, 2.5cqi, 42px);
+  border-bottom: 1px solid var(--journal-rule);
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-media .ws-visual-image {
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 1.47;
+  border-radius: 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-copy {
+  padding: clamp(6px, 1cqi, 18px) 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-copy .ws-visual-title {
+  font-size: calc(clamp(2.3rem, 3.9cqi, 4.6rem) * var(--section-scale));
+  line-height: 0.97;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-copy .ws-detail-list {
+  gap: 0;
+  margin-block: 15px 7px;
+}
+.ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-copy .ws-detail-list li {
+  border-top: 1px solid var(--journal-rule);
+  padding-block: 6px;
+}
+.ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-hero[data-layout] {
+  display: grid;
+  grid-template-columns: 0.76fr 1.24fr;
+  gap: clamp(25px, 5cqi, 85px);
+  align-items: center;
+  padding-bottom: clamp(24px, 3cqi, 48px);
+  border-bottom: 2px solid var(--ws-ink);
+}
+.ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(13px, 1.3cqi, 21px);
+  min-width: 0;
+}
+.ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-title {
+  font-size: calc(clamp(3.6rem, 6.7cqi, 7.5rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-lead {
+  align-self: start;
+}
+.ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-image {
+  aspect-ratio: 1.8;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-layout {
+  gap: clamp(25px, 7cqi, 115px);
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-image {
+  min-height: 0;
+  align-self: center;
+  height: auto;
+  width: 100%;
+  aspect-ratio: 1.6;
+  border-radius: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-copy {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  min-width: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-copy .ws-section-subheading {
+  order: -1;
+  align-self: flex-start;
+  padding-left: 10px;
+  border-left: 3px solid var(--section-accent);
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-copy .ws-section-heading {
+  margin-top: 12px;
+  font-size: calc(clamp(2.7rem, 4.9cqi, 5.6rem) * var(--section-scale));
+  line-height: 0.98;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-text {
+  margin-top: 16px !important;
+  max-width: 45ch;
+  line-height: 1.55;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-facts {
+  margin: 20px 0 0;
+  gap: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-facts li {
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--journal-rule);
+  padding: 7px 0;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-facts h3 {
+  font: 500 0.8rem/1.45 var(--journal-meta);
+  letter-spacing: 0;
+}
+.ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-facts li > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ws-ink);
+  margin: 0;
+}
+
+@container ws-site (max-width: 730px) {
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-hero:has(.ws-showcase-art) {
+    grid-template-rows: auto auto auto;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-image {
+    min-height: clamp(372px, 83cqi, 470px);
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-image::after {
+    background:
+      linear-gradient(0deg, rgba(10, 30, 40, 0.92), rgba(10, 30, 40, 0.62) 43%, transparent 75%),
+      linear-gradient(90deg, rgba(10, 30, 40, 0.23), transparent 65%);
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-copy {
+    align-self: end;
+    max-width: 100%;
+    padding: clamp(135px, 33cqi, 205px) 22px 21px;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-copy .ws-visual-label {
+    margin: 0 0 11px;
+    font-size: 0.6875rem;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-title {
+    max-width: none;
+    font-size: calc(clamp(3.45rem, 12.7cqi, 5.8rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-lead {
+    margin: 12px 0 0;
+    max-width: 32ch;
+    font-size: 1rem;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-actions {
+    margin-top: 14px;
+  }
+  .ws-site.ws-design-1 .grat-instrument {
+    grid-area: 2 / 1;
+    justify-self: stretch;
+    margin: 0;
+    width: auto;
+    padding: 13px 22px 3px;
+    border-top-width: 2px;
+  }
+  .ws-site.ws-design-1 .grat-diagram {
+    padding-block: 3px;
+  }
+  .ws-site.ws-design-1 .grat-trace {
+    height: 67px;
+  }
+  .ws-site.ws-design-1 .grat-station {
+    min-height: 49px;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-auftakt"] .ws-showcase-art .ws-visual-caption {
+    grid-area: 3 / 1;
+    padding: 6px 22px 9px;
+    background: #102a34;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-inner {
+    padding-block: 17px 19px;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-intro {
+    margin-bottom: 12px;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-daten"] .ws-section-heading {
+    font-size: 1.2rem;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-panel {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-wegpunkte"] .ws-project-media .ws-visual-image {
+    aspect-ratio: 1.78;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-hero[data-layout],
+  .ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-layout {
+    grid-template-columns: 1fr;
+    gap: 19px;
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-title {
+    font-size: calc(clamp(3.55rem, 13cqi, 5.7rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 [data-section-id="grat-blatt-titel"] .ws-showcase-image {
+    aspect-ratio: 2.1;
+  }
+  .ws-site.ws-design-1 [data-section-id^="grat-blatt-"] .ws-split-image {
+    aspect-ratio: 1.95;
+    order: 1;
+  }
+}
+@media (forced-colors: active) {
+  .ws-site.ws-design-1 .grat-instrument {
+    border: 1px solid CanvasText;
+  }
+  .ws-site.ws-design-1 .grat-ridgeline {
+    stroke: CanvasText;
+  }
+  .ws-site.ws-design-1 .grat-currentline {
+    stroke: Highlight;
+  }
+  .ws-site.ws-design-1 .grat-gridline,
+  .ws-site.ws-design-1 .grat-hatch {
+    stroke: GrayText;
+  }
+  .ws-site.ws-design-1 .grat-pins button[aria-pressed="true"] span {
+    border: 3px double Highlight;
+  }
+  .ws-site.ws-design-1 .grat-pins button:focus-visible span {
+    outline-color: Highlight;
+  }
+}

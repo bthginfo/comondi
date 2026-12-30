@@ -1,0 +1,466 @@
+/*
+ * The design area: the whole website on the left, its colours, typefaces and shapes on the right, and the same start
+ * page in every design below. It fills the window like the editor and shares its line of controls (editor.module.css).
+ */
+.design {
+  position: relative;
+  display: grid;
+  grid-template: "head" 52px "work" minmax(0, 1fr) / minmax(0, 1fr);
+  height: var(--editor-height, 100dvh);
+  width: 100%;
+  min-width: 0;
+  background: var(--cms-ground);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+}
+.work {
+  grid-area: work;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  min-height: 0;
+  margin: 0 var(--cms-frame, 8px) var(--cms-frame, 8px);
+  border-radius: 16px;
+  overflow: clip;
+  background: var(--cms-sheet);
+}
+
+/* ---------- Line of controls ---------- */
+.name {
+  margin: 0 6px 0 2px;
+  color: var(--cms-on-ground);
+  font: 600 15px/20px var(--cms-font);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  min-width: 0;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+  font: 500 14px/20px var(--cms-font);
+  white-space: nowrap;
+}
+.tools > i {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgb(255 255 255 / 0.2);
+}
+.tools > button,
+.which {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tools > button:hover,
+.which:hover {
+  background: rgb(255 255 255 / 0.13);
+}
+.tools > button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.2);
+}
+.tools > button:focus-visible,
+.which:has(select:focus-visible) {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+/* The name of the page is a list to choose from. */
+.which {
+  position: relative;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 8px 0 12px;
+}
+.which > span {
+  overflow: hidden;
+  max-width: 200px;
+  text-overflow: ellipsis;
+}
+.which > svg {
+  flex: none;
+  color: var(--cms-on-ground-2);
+}
+.which > select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.which > select option {
+  color: #17191f;
+  background: #fff;
+}
+.hold,
+.before {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- The website ---------- */
+.stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--cms-stage);
+}
+.screens {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  min-height: 0;
+  padding: 20px 24px 0;
+}
+.screen {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 1180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 12px 12px 0 0;
+  background: var(--cms-sheet);
+  box-shadow: var(--cms-shadow-page);
+}
+.screen[data-device="mobile"] {
+  flex: 0 0 236px;
+  align-self: start;
+  height: min(100% - 20px, 511px);
+  border-radius: 28px;
+}
+.screen[data-device="mobile"]:only-child {
+  flex-basis: 340px;
+  height: calc(100% - 20px);
+}
+.screen:focus-visible {
+  outline: 3px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.page {
+  position: relative;
+  min-height: 100%;
+  cursor: pointer;
+}
+/* What a click would lead to. */
+.spot {
+  position: absolute;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 2px var(--cms-ring),
+    0 0 0 4px rgb(255 255 255 / 0.55);
+  pointer-events: none;
+}
+
+/* ---------- The same page in every design ---------- */
+.strip {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  background: var(--cms-stage);
+  box-shadow: 0 -1px 0 var(--cms-line);
+}
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  /* All nine stand side by side at 1440 px. */
+  grid-auto-columns: minmax(104px, 1fr);
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding-inline: 24px;
+  padding: 14px 24px 12px;
+}
+.row > button {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cms-ink-2);
+  font: 500 13px/18px var(--cms-font);
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+}
+.row > button > b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.thumb {
+  display: block;
+  overflow: clip;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+.row > button:hover > .thumb {
+  box-shadow: 0 0 0 2px var(--cms-muted);
+}
+.row > button[aria-checked="true"] {
+  color: var(--cms-ink);
+  font-weight: 650;
+}
+.row > button[aria-checked="true"] > .thumb {
+  box-shadow:
+    0 0 0 2px var(--cms-stage),
+    0 0 0 4px var(--cms-ink);
+}
+.row > button:focus-visible > .thumb {
+  box-shadow:
+    0 0 0 2px var(--cms-stage),
+    0 0 0 5px var(--cms-ring);
+}
+@media (forced-colors: active) {
+  .row > button[aria-checked="true"] > .thumb {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* ---------- Colours, typefaces, shapes ---------- */
+.panel {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: var(--cms-sheet);
+  box-shadow: -1px 0 0 var(--cms-line);
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 10px 12px 8px;
+}
+.tabs > button {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cms-ink-2);
+  font: 550 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.tabs > button:hover {
+  color: var(--cms-ink);
+  background: var(--cms-fill);
+}
+.tabs > button[aria-current] {
+  background: var(--cms-fill-2);
+  color: var(--cms-ink);
+}
+.tabs > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.topics {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 6px 20px 28px;
+}
+
+/* ---------- One screen at a time ---------- */
+@media (max-width: 1239px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .screens {
+    padding: 16px 18px 0;
+  }
+  .row {
+    padding-inline: 18px;
+  }
+}
+
+/* ---------- Phone: the page above, the choices in the lower half ---------- */
+.design[data-phone] {
+  position: fixed;
+  z-index: 64;
+  inset: 0;
+  height: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.design.design[data-phone] > header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.design[data-phone] .name {
+  display: none;
+}
+.design[data-phone] .tools {
+  justify-self: start;
+  max-width: 100%;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+}
+.design[data-phone] .which {
+  height: 44px;
+  gap: 3px;
+  padding-inline: 2px 0;
+  font-weight: 600;
+}
+.design[data-phone] .which > span {
+  max-width: none;
+}
+/* The name of the page is written out, so the button that stands alone does without its arrow. */
+.design[data-phone] [data-help="publish-state"] > button:only-child {
+  padding-left: 13px;
+}
+.design[data-phone] [data-help="publish-state"] > button:only-child > svg {
+  display: none;
+}
+.design[data-phone] .work {
+  display: block;
+  margin: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+.design[data-phone] .stage {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+  background: transparent;
+}
+.design[data-phone] .screens {
+  padding: 0;
+}
+.design[data-phone] .screen {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 22px 22px 0 0;
+  box-shadow: none;
+}
+/* The end of the page can be pulled up above the sheet. */
+.design[data-phone] .page {
+  margin-bottom: var(--sheet, 45%);
+}
+.design[data-phone] .panel {
+  position: absolute;
+  z-index: 8;
+  inset: auto 0 0;
+  height: 46%;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  border-radius: 22px 22px 0 0;
+  box-shadow: var(--cms-shadow-3);
+  transition:
+    height var(--cms-slow) var(--cms-ease),
+    transform var(--cms-slow) var(--cms-ease);
+}
+.design[data-phone] .panel[data-detent="large"] {
+  height: calc(100% - 28px);
+}
+.design[data-phone] .panel[data-folded] {
+  height: calc(72px + env(safe-area-inset-bottom));
+}
+/* The website as it was, at the thumb and above the sheet. */
+.before {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 12px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--cms-ground);
+  color: var(--cms-on-ground);
+  font: 600 14px/20px var(--cms-font);
+  box-shadow: var(--cms-shadow-2);
+  cursor: pointer;
+}
+.before[aria-pressed="true"] {
+  background: var(--cms-on-ground);
+  color: var(--cms-ground);
+}
+.before:focus-visible {
+  outline: 3px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.panel[data-detent="large"]:not([data-folded]) > .before {
+  display: none;
+}
+.grab {
+  height: 26px;
+  touch-action: none;
+}
+.grab > :global(.cms-sheet-grabber) {
+  width: 100%;
+  height: 26px;
+}
+.design[data-phone] .tabs {
+  padding: 0 10px 6px;
+  touch-action: none;
+}
+.design[data-phone] .tabs > button {
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 12px;
+}
+.design[data-phone] .topics {
+  padding: 8px 18px calc(24px + env(safe-area-inset-bottom));
+}
+.design[data-phone] .strip {
+  margin: 0 -18px;
+  background: transparent;
+  box-shadow: none;
+}
+.design[data-phone] .row {
+  grid-auto-columns: 118px;
+  gap: 14px;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 18px;
+  padding: 5px 18px 8px;
+}
+.design[data-phone] .row > button {
+  scroll-snap-align: start;
+}
+.design[data-phone] .thumb {
+  border-radius: 14px;
+}
+.design[data-phone] .row > button[aria-checked="true"] > .thumb {
+  box-shadow:
+    0 0 0 2px var(--cms-sheet),
+    0 0 0 4px var(--cms-ink);
+}
+@media (max-width: 359px) {
+  .design[data-phone] [data-help="publish-state"] > button:only-child > svg {
+    display: block;
+  }
+  .design[data-phone] [data-help="publish-state"] > button:only-child > span {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (max-height: 520px) {
+  .design[data-phone] .panel {
+    height: 62%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design[data-phone] .panel {
+    transition: none;
+  }
+}

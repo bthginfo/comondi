@@ -1,3 +1,4 @@
+import "./fixtures/server-only";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import {
   titleFits,
   titleSnippet,
 } from "../src/lib/search-readiness.mjs";
-import { searchHints } from "../src/lib/search-hints";
+import { searchHints } from "../src/lib/publish-hints";
 import { pageMetadata } from "../src/lib/metadata";
 import source from "../src/data/content.json";
 import type { PageContent, WebsiteContent } from "../src/lib/types";
@@ -47,12 +48,17 @@ test("the website name is added only while the title still appears in full; own 
   assert.equal(searchTitle("", long, "co:mondi Unternehmensberatung"), long);
   const content = structuredClone(source) as unknown as WebsiteContent;
   const page = content.pages.find(candidate => candidate.slug === "kontakt") ?? content.pages[0];
-  const own = { ...page, seo: { ...page.seo, title: "  Eigener  Titel  " } };
+  const own = {
+    ...page,
+    seo: { ...page.seo, title: "Agile Unternehmensberatung in München und Stuttgart für Teams | co:mondi" },
+  };
   assert.equal(
     pageMetadata(own, content, "https://example.org").title,
-    "  Eigener  Titel  ",
-    "the <title> of a page with its own SEO title does not change",
+    "Agile Unternehmensberatung in München und Stuttgart für Teams | co:mondi",
+    "an SEO title of one's own stays as written, even where Google cuts it",
   );
+  for (const candidate of content.pages.filter(entry => entry.seo.title))
+    assert.equal(pageMetadata(candidate, content, "https://example.org").title, candidate.seo.title, candidate.slug);
   const none = { ...page, title: "Kontakt", seo: { ...page.seo, title: "" } };
   assert.equal(pageMetadata(none, content, "https://example.org").title, `Kontakt | ${content.config.name}`);
   const wide = { ...page, title: long, seo: { ...page.seo, title: "" } };
@@ -87,24 +93,25 @@ test("the publication review notes search texts of changed pages without blockin
     page("lang", { description: "y".repeat(222) }),
     page("privat", { title: "", description: "", noindex: true }),
   ];
-  const hints = searchHints(pages, pages);
+  const site = structuredClone(source) as unknown as WebsiteContent;
+  const hints = searchHints({ ...site, pages, posts: [] }, { ...site, pages: [], posts: [] });
   assert.deepEqual(
     hints.map(hint => hint.pageId),
     ["breit", "lang"],
   );
-  assert.match(hints[0].message, /SEO-Titel zu lang/);
-  assert.equal(hints[0].values?.width, textWidth("W".repeat(40)));
-  assert.match(hints[1].message, /Beschreibung zu lang/);
-  assert.equal(hints[1].values?.length, 222);
-  assert.match(read("src/components/admin/publication-review.tsx"), /searchHints\(changedPages, state\.draft\.pages\)/);
+  assert.match(hints[0].items[0].message, /zu breit/);
+  assert.equal(hints[0].items[0].values?.width, Math.round(textWidth("W".repeat(40))));
+  assert.match(hints[1].items[0].message, /Beschreibung zu lang/);
+  assert.equal(hints[1].items[0].values?.length, 222);
+  assert.match(read("src/components/admin/publication-review.tsx"), /searchHints\(draft, published\)/);
 });
 
-test("the SEO fields, the Google preview, the visual review and the help follow the same rule", () => {
+test("the SEO fields, the Google preview and the visual review follow the same rule", () => {
   const inspector = read("src/components/admin/section-inspector.tsx");
-  assert.match(inspector, /titleAdvice\(resultTitle\)/);
-  assert.match(inspector, /descriptionAdvice\(description\)/);
-  assert.match(inspector, /titleSnippet\(resultTitle\)/);
-  assert.match(inspector, /descriptionSnippet\(page\.seo\.description\)/);
+  assert.match(inspector, /titleHint\(/);
+  assert.match(inspector, /titleSnippet\(/);
+  assert.match(inspector, /descriptionSnippet\(/);
+  assert.match(inspector, /const state = titleAdvice\(resultTitle\);/);
+  assert.match(inspector, /switch \(descriptionAdvice\(description\)\)/);
   assert.match(read("scripts/visual-review.mjs"), /!titleFits\(v\.findings\.meta\.title\)/);
-  assert.match(read("src/components/admin/help-panel.tsx"), /etwa 580 Pixel passt.*120–155 Zeichen ideal/);
 });

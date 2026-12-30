@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { adminCoreEnglish } from "../src/lib/admin-i18n/core.en";
-import { adminModuleEnglish } from "../src/lib/admin-i18n/modules.en";
+import { goneOut, openPoints, standsStill } from "../src/components/admin/newsletter/issues";
+import { adminWorkspaceEnglish } from "../src/lib/admin-i18n/workspace.en";
 import { appointmentWallTime } from "../src/lib/consultations/format";
-import { campaignInput, defaultDesign } from "../src/lib/newsletter/model";
+import { campaignInput, defaultDesign, type CampaignView } from "../src/lib/newsletter/model";
 import {
   emptyReservationSettings,
   reservationSettingsProblems,
@@ -12,9 +12,12 @@ import {
 } from "../src/lib/reservations/model";
 import { reservationsSchema } from "../src/lib/reservations/schema";
 import { resolveWallTime } from "../src/lib/social/publishing/time";
+import type { WebsiteContent } from "../src/lib/types";
 
 const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
-const english = (message: string) => adminCoreEnglish[message] ?? adminModuleEnglish[message];
+/** As the workspace looks a text up: the first dictionary that knows it. */
+const english = (message: string) =>
+  adminWorkspaceEnglish.find(dictionary => Object.hasOwn(dictionary, message))?.[message];
 /** The rules of the last block that starts with `opening`, e.g. the touch media query at the end of a stylesheet. */
 const lastBlock = (css: string, opening: string) => css.slice(css.lastIndexOf(opening));
 
@@ -112,23 +115,29 @@ test("the reservation settings mark the field, say what is wrong below it and ho
   assert.match(form, /reservationSettingsProblems\(/);
   assert.match(form, /"aria-invalid": true/);
   assert.match(form, /"aria-describedby":/);
-  assert.match(form, /className="cms-hospitality-problem"[\s\S]{0,120}t\(/);
+  assert.match(form, /className="cms-hospitality-problem"[\s\S]{0,160}t\(/);
   assert.match(form, /inputMode="numeric"/);
   const manager = source("components/admin/reservations-manager.tsx");
   assert.match(
     manager,
-    /settingsProblems[\s\S]*?setSaveBlocked\(true\)[\s\S]*?\[aria-invalid="true"\][\s\S]*?\.focus\(\)/,
+    /if \(!problems\) return actions\.onSave\(\);\s*setSaveBlocked\(true\)[\s\S]*?\[aria-invalid="true"\][\s\S]*?\.focus\(\)/,
   );
-  assert.match(manager, /<HospitalityDraftActions \{\.\.\.guardedActions\} \/>/);
-  // A decision removes the pressed button: the entry takes the focus, "Zurück" returns it to the opening button.
-  assert.match(manager, /finally \{\s*refocus\.current = \{ id: booking\.id \};/);
-  assert.match(manager, /refocus\.current = \{ id: booking\.id, opener: true \};\s*setActionTarget\(undefined\)/);
-  assert.match(manager, /data-reservation=\{booking\.id\}\s*tabIndex=\{-1\}/);
-  assert.match(manager, /\(opener \?\? entry\)\?\.focus\(/);
+  assert.match(manager, /<HospitalityDraftActions \{\.\.\.guardedActions\} waiting=\{unpublished\} \/>/);
+  // A decision removes the pressed button: the entry takes the focus, or the first one that is left.
+  assert.match(manager, /finally \{\s*refocus\(id\);/);
+  for (const list of ["day/reservation-requests.tsx", "day/all-reservations.tsx"])
+    assert.match(source(`components/admin/${list}`), /data-reservation=\{booking\.id\}\s*tabIndex=\{-1\}/);
+  const refocus = source("components/admin/day/use-refocus.ts");
+  assert.match(refocus, /if \(active && active !== document\.body && active\.isConnected\) return;/);
+  assert.match(refocus, /entry\?\.focus\(/);
+  // The mail to the guest waits, so a slip can be taken back; leaving the page sends it instead of losing it.
+  const held = source("components/admin/day/use-held.ts");
+  assert.match(held, /export const HOLD_MS = 6000;/);
+  assert.match(held, /addEventListener\("pagehide"/);
   assert.match(source("styles/hospitality-admin.css"), /\.cms-hospitality-problem \{[^}]*color:/);
   assert.match(
-    lastBlock(source("styles/hospitality-admin.css"), "@media (max-width: 820px), (pointer: coarse)"),
-    /\.cms-reservation-entry-main \.cms-text-link \{\s*min-height: 44px/,
+    lastBlock(source("components/admin/day/reservation-detail.module.css"), "@media"),
+    /\.mail \{\s*min-height: 44px/,
   );
   assert(english("Bitte korrigieren Sie die markierten Angaben. Danach lässt sich der Entwurf speichern."));
   // A category without a name still has a label in the "move to category" menu.
@@ -153,14 +162,21 @@ test("slot times are written and read as Berlin wall-clock time, also around the
 });
 
 test("the appointment manager reports next to the action, keeps the focus and lets a removed slot return", () => {
-  const manager = source("components/admin/appointments-manager.tsx");
-  assert.match(manager, /type="datetime-local"[\s\S]{0,120}min=\{appointmentWallTime\(/);
-  assert.match(manager, /aria-errormessage=\{problem\?\.place === "form" \? problemId : undefined\}/);
-  assert.match(manager, /role="alert"[\s\S]{0,80}translate\(problem\.text\)/);
-  assert.match(manager, /problem\?\.place === "slots" && <Notice tone="error">\{translate\(problem\.text\)\}/);
-  assert.match(manager, /problem\?\.place === "bookings" && <Notice tone="error">\{translate\(problem\.text\)\}/);
-  assert.match(manager, /setRemoved\(slot\)/);
-  assert.match(manager, /ref=\{undoButton\}[\s\S]{0,400}t\("Rückgängig", "Undo"\)/);
+  const manager = source("components/admin/appointments-manager.tsx"),
+    form = source("components/admin/day/add-time.tsx");
+  assert.match(form, /type="datetime-local"[\s\S]{0,120}min=\{appointmentWallTime\(/);
+  assert.match(form, /aria-errormessage=\{problem \? problemId : undefined\}/);
+  assert.match(form, /id=\{problemId\}[\s\S]{0,80}role="alert"[\s\S]{0,40}\{problem\}/);
+  assert.match(
+    manager,
+    /problem=\{problem\?\.place === "form" \? problem\.text : undefined\}\s*timeInput=\{timeInput\}/,
+  );
+  assert.match(manager, /problem\?\.place === "slots" && <Notice tone="error">\{problem\.text\}/);
+  assert.match(manager, /problem\?\.place === "bookings" && !problem\.id && <Notice tone="error">\{problem\.text\}/);
+  assert.match(manager, /problem=\{problem\?\.place === "bookings" \? problem : undefined\}/);
+  // A time that was taken away comes back through the shared hint, one or a whole day at once.
+  assert.match(manager, /undo\.show\([\s\S]{0,260}\(\) => void addAll\(slots\.map\(planned\)\)/);
+  assert.match(manager, /<UndoHint entry=\{undo\.entry\} onClose=\{undo\.close\} \/>/);
   assert.match(manager, /timeInput\.current\?\.focus\(/);
   for (const message of [
     "Wählen Sie eine eindeutige Uhrzeit in der Zukunft.",
@@ -215,24 +231,92 @@ test("newsletter links say which addresses work, in both workspace languages", (
     assert.equal(campaignInput.safeParse({ ...draft, blocks: [{ ...draft.blocks[0], href }] }).success, true, href);
 });
 
-test("the newsletter panel keeps messages in view, the focus in place and a removed block within reach", () => {
-  const panel = source("lib/workspace/newsletter-panel.ts");
-  // Every change redraws the panel; the focus returns to the same control, or to where the action points.
-  assert.match(panel, /const held = inDialog \? dialogOpener : focusKey\(active\);/);
-  assert.match(panel, /root\.replaceChildren\(heading,[^;]*;\s*if \(held \|\| focusAfter\) restoreFocus\(held\);/);
-  assert.match(panel, /opened\.el\.addEventListener\("close",[\s\S]{0,220}restoreFocus\(dialogOpener\)/);
-  assert.doesNotMatch(panel, /const \{ el, body \} = dialog\(root,/);
-  assert.match(panel, /removedBlock = \{ block: draft!\.blocks\[index\], index \};/);
-  assert.match(panel, /t\("Entfernten Block wiederherstellen"\)[\s\S]{0,200}splice\(position, 0, removed\)/);
-  assert.match(panel, /badge\(t\(subscriberLabels\[person\.status\]\)\)/);
-  assert.match(panel, /button\(t\("Erneut versuchen"\), start, true\)/);
-  assert.match(panel, /function changed\(\) \{[\s\S]{0,260}\.cm-notice\.cm-error"\)\?\.remove\(\)/);
-  const css = source("lib/workspace/newsletter.css");
-  assert.match(css, /\.nl-workspace > \.cm-notice \{[^}]*position: sticky;[^}]*top: 72px/);
-  const touch = lastBlock(css, "@media (max-width: 780px), (pointer: coarse)");
-  assert.match(touch, /\.nl-workspace \.cm-button,[^}]*min-height: 44px/);
-  assert.match(touch, /\.nl-workspace textarea \{\s*font-size: 16px/);
-  assert.match(touch, /> summary \{\s*min-height: 44px/);
+test("every released issue can be sent on, and the page promises no more than the server does", () => {
+  const at = Date.parse("2026-11-02T10:00:00Z");
+  const ago = (minutes: number) => new Date(at - minutes * 60_000).toISOString();
+  const issue = (status: CampaignView["status"], sent: number, minutes: number, moved?: number, due?: number) =>
+    ({
+      status,
+      counts: { queued: 3 - sent, sending: 0, sent, skipped: 0, failed: 0, uncertain: 0 },
+      queuedAt: ago(minutes),
+      movedAt: moved === undefined ? undefined : ago(moved),
+      dueAt: due === undefined ? undefined : ago(due),
+    }) as CampaignView;
+  const still = (...issues: CampaignView[]) => standsStill(issues, 0, at);
+  assert.equal(still(issue("queued", 0, 2)), false, "just released");
+  assert.equal(still(issue("queued", 0, 30)), true, "half an hour without a mail");
+  assert.equal(still(issue("queued", 0, 30), issue("queued", 2, 40, 1)), false, "waits behind another issue");
+  assert.equal(still(issue("queued", 2, 40, 1)), false, "a mail a minute ago");
+  assert.equal(still(issue("queued", 2, 40, 30)), true, "two are out, and nothing for half an hour");
+  assert.equal(still(issue("queued", 2, 40, 30, -20)), false, "the next try is still ahead");
+  assert.equal(standsStill([issue("queued", 2, 40, 30)], at - 5000, at), false, "started again a moment ago");
+  assert.equal(still(issue("finished", 0, 30), issue("draft", 0, 30)), false, "nothing on its way");
+  assert.equal(goneOut([issue("queued", 2, 1), issue("queued", 1, 1), issue("finished", 3, 90)]), 3);
+
+  const page = source("components/admin/newsletter/issue-sent.tsx");
+  // Only an issue the server would not send at all has another way out; every other one can be sent on.
+  assert.match(
+    page,
+    /\{off \? \([\s\S]{0,400}onClick=\{\(\) => void act\("pump"\)\}[\s\S]{0,60}t\("Jetzt weitersenden"\)/,
+  );
+  assert.match(page, /const off = !data\.mailReady \|\| !data\.settings\.enabled;/);
+  // The answer to "Jetzt weitersenden" says whether it worked, and the page keeps knowing it.
+  assert.match(page, /wakePending \? t\("Der Versand ließ sich nicht anstoßen\."\) : t\("Versand angestoßen\."\)/);
+  const area = source("components/admin/newsletter/newsletter-view.tsx");
+  assert.match(area, /setAsleep\(next\.wakePending \? goneOut\(next\.campaigns\) : null\)/);
+  for (const file of ["issue-sent", "issue-editor", "issue-list", "newsletter-view"])
+    assert.doesNotMatch(
+      source(`components/admin/newsletter/${file}.tsx`),
+      /in ein paar Minuten|gerade verschickt/,
+      file,
+    );
+});
+
+test("the heading of the newsletter setup counts exactly what is open on the page", () => {
+  const ready = {
+    brand: {
+      name: "Beispielwerk",
+      legalName: "Beispiel GmbH",
+      origin: "https://example.test",
+      address: "Musterweg 1, Musterstadt",
+      email: "info@example.test",
+    },
+    mailReady: true,
+    settings: { revision: 1, enabled: true, everEnabled: true, provider: "Beispiel Mail" },
+  };
+  const site = (...types: string[]) =>
+    ({ pages: [{ id: "contact", sections: types.map(type => ({ type })) }] }) as unknown as WebsiteContent;
+  const signup = site("newsletter-signup");
+  assert.deepEqual(openPoints(ready, { content: signup, published: signup }), []);
+  assert.deepEqual(openPoints(ready, { content: site("hero"), published: site("hero") }), ["signup"]);
+  assert.deepEqual(openPoints(ready, { content: signup, published: site() }), ["signup"], "only in the draft");
+  assert.deepEqual(
+    openPoints({ ...ready, mailReady: false, settings: { ...ready.settings, enabled: false } }, null),
+    ["mail", "switch"],
+    "unknown without the website",
+  );
+  const area = source("components/admin/newsletter/newsletter-view.tsx");
+  assert.match(area, /const undone = openPoints\(data, site\);/);
+  assert.match(area, /undone\.length === 0\s*\? t\("Alles ist eingerichtet\."\)/);
+});
+
+test("an issue is sent only after a look at its readers, and a removed block stays within reach", () => {
+  const editor = source("components/admin/newsletter/issue-editor.tsx");
+  // The third step opens the last question only for the list of readers that was confirmed, and names its number.
+  assert.match(editor, /kind === "send"\) return agreed \? setAsking\(true\) : setPanel\("readers"\)/);
+  assert.match(editor, /const agreed = confirmed\?\.groups === groups && confirmed\.count === count && count > 0;/);
+  assert.match(editor, /action: "queue",[\s\S]{0,120}confirmedCount: count/);
+  // Every change of the letter can be taken back, and what is not saved is said before the window goes.
+  assert.match(editor, /t\("\{0\} entfernt\."[\s\S]{0,200}blocks\.splice\(index, 0, block\)/);
+  const area = source("components/admin/newsletter/newsletter-view.tsx");
+  assert.match(area, /addEventListener\("beforeunload", stay\)/);
+  assert.match(area, /t\("Erneut versuchen"\)/);
+  assert.doesNotMatch(area + editor, /setInterval/);
+  const css = source("components/admin/newsletter/newsletter.module.css");
+  assert.match(
+    lastBlock(css, "@media (pointer: coarse)"),
+    /\.back,\s*\.add > button,\s*\.chips > button \{\s*min-height: 44px/,
+  );
   assert.match(
     lastBlock(source("lib/workspace/newsletter-showcase.css"), "@media (max-width: 620px)"),
     /\.nl-showcase-options select \{[^}]*font-size: 16px/,
@@ -266,26 +350,45 @@ test("the English workspace has a text for what the modules report", () => {
 });
 
 test("club workspace, member area and mailbox give touch controls the height of a finger", () => {
-  const admin = lastBlock(
-    source("components/club/admin/club-admin.module.css"),
-    "@media (max-width: 570px), (pointer: coarse)",
+  // Buttons, segments, icon buttons and the search of the administration share one measure, a thumb high on touch.
+  const admin = source("components/club/admin/club-admin.module.css");
+  const adminTouch = lastBlock(admin, "@media (max-width: 899px), (pointer: coarse)");
+  assert.match(adminTouch, /\.workspace \{\s*--club-control: 48px/);
+  assert.match(admin, /\.workspace \.button \{\s*min-height: var\(--club-control\)/);
+  assert.match(
+    admin,
+    /\.workspace \.iconButton \{\s*width: var\(--club-control\);\s*min-height: var\(--club-control\)/,
   );
-  assert.match(admin, /\.button,[^}]*min-height: 44px/);
-  assert.match(admin, /\.iconButton,[^}]*width: 44px;\s*min-height: 44px/);
-  assert.match(admin, /\.mobileSection select \{\s*font-size: 16px/);
-  assert.match(admin, /\.search > input,/);
-  // The touch area of the language buttons grows without changing the header height the sticky menu relies on.
-  assert.match(admin, /\.languageSwitch > button::after \{[^}]*position: absolute;\s*inset: -5px 0/);
+  assert.match(admin, /\.workspace \.segments button \{\s*min-height: calc\(var\(--club-control\) - 2px\)/);
+  assert.match(admin, /\.search > input \{[^}]*min-height: calc\(var\(--club-control\) \+ 2px\)[^}]*font-size: 16px/);
+  assert.match(
+    admin,
+    /\.teamSelect,\s*\.field :is\(input, select, textarea\) \{[^}]*min-height: 46px[^}]*font-size: 16px/,
+  );
+  assert.match(adminTouch, /\.squad :is\(a, \.squadRest\) \{\s*min-height: 44px/);
+  // What is missing on a day of the week, and the board of large touch screens.
+  const week = source("components/club/admin/club-admin-week.module.css");
+  assert.match(week, /\n\.gap \{[^}]*min-height: 44px/);
+  assert.match(
+    lastBlock(week, "@media (min-width: 900px) and (pointer: coarse)"),
+    /\.gap,\s*\.more \{\s*min-height: 44px/,
+  );
+  // Plus and minus of a result are pressed at the edge of the pitch.
+  const result = source("components/club/admin/club-admin-result.module.css");
+  assert.match(result, /\.side > div > button \{[^}]*height: 60px/);
   const appearance = source("components/club/admin/club-appearance-panel.module.css");
-  const appearanceTouch = appearance.slice(appearance.indexOf("@media (max-width: 570px), (pointer: coarse)"));
-  assert.match(appearanceTouch, /\.move button,\s*\.switch \{\s*width: 44px;\s*min-height: 44px/);
-  assert.match(appearanceTouch, /\.copyFields :is\(input, textarea\) \{\s*min-height: 44px;\s*font-size: 16px/);
+  assert.match(
+    lastBlock(appearance, "@media (max-width: 899px), (pointer: coarse)"),
+    /\.order li > button \{\s*width: 48px;\s*height: 48px/,
+  );
   const member = lastBlock(source("components/club/member/member.css"), "@media (max-width: 640px), (pointer: coarse)");
-  assert.match(member, /\.club-member-text-button,\s*\.club-member-auth-foot a \{\s*min-height: 44px/);
-  assert.match(member, /\.club-member-icon-button,[^}]*width: 44px;\s*min-height: 44px/);
+  assert.match(member, /\.club-member-more-link,[^}]*\.club-member-auth-foot a \{\s*min-height: 44px/);
+  assert.match(member, /\.club-member-icon-button,[^}]*width: 48px;\s*min-height: 48px/);
   const mailbox = lastBlock(
     source("components/club/messages/club-messages.module.css"),
-    "@media (max-width: 600px), (pointer: coarse)",
+    "@media (max-width: 760px), (pointer: coarse)",
   );
-  assert.match(mailbox, /\.folders button,[^}]*min-height: 44px/);
+  assert.match(mailbox, /\.button,[^}]*min-height: 48px/);
+  // A field below 16 px makes the iPhone zoom into the page.
+  assert.match(mailbox, /\.writer textarea,[^}]*font-size: 17px/);
 });

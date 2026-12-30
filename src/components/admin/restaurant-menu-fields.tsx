@@ -19,20 +19,20 @@ export function RestaurantMenuFields({
   const selected = new Set(placement.categoryIds);
   return (
     <div className="cms-inspector-group">
-      <Field label={t("Darstellung der Karte")}>
+      <Field label={t("Was dieser Abschnitt zeigt")}>
         <Select
           value={placement.layout}
           onChange={event => onChange({ ...placement, layout: event.target.value as MenuPlacement["layout"] })}
         >
-          <option value="full">{t("Vollständige Karte")}</option>
-          <option value="compact">{t("Kompakte Vorschau")}</option>
-          <option value="feature">{t("Hervorgehobene Auswahl")}</option>
+          <option value="full">{t("Die ganze Karte")}</option>
+          <option value="compact">{t("Eine kurze Vorschau")}</option>
+          <option value="feature">{t("Empfehlungen zuerst")}</option>
         </Select>
       </Field>
       {categories.length > 0 && (
         <fieldset className="cms-menu-selection">
-          <legend>{t("Kategorien")}</legend>
-          <p className="cms-hint">{t("Ohne Auswahl erscheinen alle sichtbaren Kategorien.")}</p>
+          <legend>{t("Rubriken")}</legend>
+          <p className="cms-hint">{t("Ohne Auswahl erscheinen alle.")}</p>
           {categories.map(category => (
             <label key={category.id}>
               <input
@@ -45,12 +45,15 @@ export function RestaurantMenuFields({
                   onChange({ ...placement, categoryIds: [...next] });
                 }}
               />
-              {category.name || t("Unbenannte Kategorie")}
+              {category.name || t("Rubrik ohne Namen")}
             </label>
           ))}
         </fieldset>
       )}
-      <Field label={t("Einträge pro Kategorie")} hint={t("Leer lassen für den Standard des Layouts.")}>
+      <Field
+        label={t("Höchstens so viele Einträge je Rubrik")}
+        hint={t("Leer lassen, dann entscheidet die Darstellung.")}
+      >
         <Input
           type="number"
           min={1}
@@ -66,7 +69,7 @@ export function RestaurantMenuFields({
         />
       </Field>
       <a className="cms-text-link" href="/admin?view=restaurant-menu">
-        {t("Zentrale Karte öffnen")}
+        {t("Karte bearbeiten")}
       </a>
     </div>
   );

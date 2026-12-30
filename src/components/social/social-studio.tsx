@@ -1,128 +1,151 @@
 "use client";
 
-import { filterStudioMedia, studioVideo, type StudioMediaFilter } from "@/lib/social/studio-media-search";
-import "@/styles/studio-workflow.css";
+// Social Studio: posts, carousels and reels. The start shows the formats and the recent designs (studio-start.tsx); a
+// design opens in the workroom that all creative tools share. State and every change of the design live here, the
+// parts that show them are studio-bar, studio-library, social-inspector, canvas-stage and studio-export.
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+  type ChangeEvent,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import {
+  Archive,
   CalendarDays,
-  AlignHorizontalDistributeCenter,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
   Copy,
   Download,
   Eye,
-  EyeOff,
-  Film,
-  FolderOpen,
-  Group,
   ImagePlus,
   Layers3,
-  LockKeyhole,
+  Magnet,
   Maximize2,
   MessageSquareText,
   Minimize2,
+  PaintBucket,
   Palette,
   PanelsTopLeft,
   Pause,
   Play,
-  Plus,
   Redo2,
-  Save,
-  Search,
+  Scaling,
   Shapes,
   SlidersHorizontal,
+  Sparkles,
+  Timer,
   Trash2,
   Type,
-  Undo2,
-  Ungroup,
-  UnlockKeyhole,
-  Upload,
-  X,
 } from "lucide-react";
+import { api as adminApi, ApiError, Button, Modal, Notice } from "@/components/admin/admin-ui";
+import { announce, Menu, MenuItem, MenuLine, useCommandKey } from "@/components/admin/admin-kit";
+import { useAdminLanguage } from "@/components/admin/admin-language";
+import { openAssistant } from "@/components/admin/command/open-assistant";
+import { transition } from "@/components/admin/cms-motion";
+import { PageChip, PageStrip, stripMenuClass } from "@/components/admin/studio/page-strip";
 import {
-  api as adminApi,
-  ApiError,
-  Button,
-  Field,
-  IconButton,
-  Input,
-  Modal,
-  Notice,
-  Select,
-  Textarea,
-  Toggle,
-} from "@/components/admin/admin-ui";
+  DockItem,
+  DockRow,
+  FloorSheet,
+  PHONE_ROOM,
+  RailItem,
+  RailSpace,
+  RoomAction,
+  RoomTray,
+  WIDE_ROOM,
+  Workroom,
+  ZoomPill,
+  groundButtonClass,
+  useMedia,
+  type WorkState,
+} from "@/components/admin/studio/workroom";
+import { nearby } from "@/components/admin/studio/overview";
+import studio from "@/components/admin/studio/studio.module.css";
+import { keyboardLift } from "@/lib/flyers/touch";
+import type { AssistantActionId, SocialSuggestion } from "@/lib/assistant/model";
+import { socialProjectFromSuggestion } from "@/lib/social/assistant";
+import { getSeedProjects, templateIn, templatePictures } from "@/lib/social/catalog";
 import {
-  ARTWORKS,
+  clone,
+  createElement,
+  createFormatVariant,
+  createProject,
+  createSlide,
+  duplicateProject,
+  resizeProject,
+  selectionBounds,
+  uid,
+} from "@/lib/social/editing";
+import {
   brandSchema,
   durationOf,
-  FORMATS,
   formatOf,
   projectSchema,
-  SHAPES,
   summarize,
   type FormatId,
   type SocialAsset,
   type SocialBrandProfile,
   type SocialElement,
   type SocialProject,
-  type SocialProjectSummary,
   type SocialSlide,
   type SocialSnapshot,
   type SocialWorkspace,
 } from "@/lib/social/model";
-import {
-  createFormatVariant,
-  ARTWORK_NAMES,
-  clone,
-  createElement,
-  createProject,
-  createSlide,
-  duplicateProject,
-  paletteOf,
-  resizeProject,
-  selectionBounds,
-  SHAPE_NAMES,
-  uid,
-} from "@/lib/social/editing";
-import { getSeedProjects } from "@/lib/social/catalog";
-import { FONTS } from "@/lib/social/fonts";
-import {
-  downloadBlob,
-  exportBundle,
-  exportImages,
-  exportProgressText,
-  safeFilename,
-  videoBlob,
-  type ExportProgress,
-} from "@/lib/social/export";
-import { CanvasPreview } from "./canvas-preview";
-import { AssistantLoader } from "@/components/assistant/assistant-loader";
-import type { AssistantActionId, SocialSuggestion } from "@/lib/assistant/model";
-import { socialProjectFromSuggestion } from "@/lib/social/assistant";
-import { CanvasStage } from "./canvas-stage";
-import { ColorField, SocialInspector } from "./social-inspector";
-import { SocialWorkflowNav, type SocialNavigationGuard } from "./social-workflow-nav";
-import { uploadStudioVideo } from "@/lib/social/video-upload";
+import { equal } from "@/lib/publication-changes";
+import { studioVideo } from "@/lib/social/studio-media-search";
 import { isVideoAsset } from "@/lib/social/video-model";
-import "@/styles/social-studio.css";
-import { useAdminLanguage } from "@/components/admin/admin-language";
+import { uploadStudioVideo } from "@/lib/social/video-upload";
+import { CanvasPreview } from "./canvas-preview";
+import { CanvasStage, textHeight } from "./canvas-stage";
+import { inspectorTitle, SocialInspector } from "./social-inspector";
+import { SocialWorkflowNav, type SocialNavigationGuard } from "./social-workflow-nav";
+import {
+  LIBRARY_ELEMENT_ID,
+  PROPERTIES_ELEMENT_ID,
+  socialTransitionName,
+  TRAY_ELEMENT_ID,
+  type LibraryId,
+  type StudioApi,
+  type TrayId,
+} from "./studio-api";
+import { PageBar, SelectionBar, SelectionDock, TRAY_TITLES, TrayContent } from "./studio-bar";
+import { ExportDesign } from "./studio-export";
+import {
+  BrandSheet,
+  CaptionSheet,
+  isEmptyPage,
+  LayerSheet,
+  LIBRARY_TITLES,
+  MediaSheet,
+  ShapeSheet,
+  TemplateSheet,
+  TextSheet,
+} from "./studio-library";
+import { NEW_TITLES, givenTitle } from "./design-title";
+import { SocialStart, type NewDesign } from "./studio-start";
+import styles from "./social.module.css";
 
-const tabs = [
+const TOOLS: { id: LibraryId; label: string; icon: typeof Type }[] = [
   { id: "templates", label: "Vorlagen", icon: PanelsTopLeft },
   { id: "text", label: "Text", icon: Type },
+  { id: "images", label: "Bilder", icon: ImagePlus },
   { id: "shapes", label: "Formen", icon: Shapes },
-  { id: "images", label: "Medien", icon: ImagePlus },
   { id: "brand", label: "Marke", icon: Palette },
+];
+const DESIGN_TOOLS: { id: LibraryId; label: string; icon: typeof Type }[] = [
   { id: "layers", label: "Ebenen", icon: Layers3 },
-  { id: "caption", label: "Caption", icon: MessageSquareText },
-] as const;
-type Tab = (typeof tabs)[number]["id"];
-type ExportFormat = "png" | "jpeg" | "video" | "json";
+  { id: "caption", label: "Begleittext", icon: MessageSquareText },
+];
+const ZOOMS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.5, 2, 3];
+const MAX_PAGES = 30;
+const SAVE_AFTER = 1200;
+const OPEN_KEY = "ws-social-open";
+
 type Props = {
   onAssistantNavigate?: (id: AssistantActionId) => void;
   onOpenPlanner?: (id?: string, contextId?: string) => void;
@@ -144,6 +167,15 @@ function message(reason: unknown): string {
     ? reason.message
     : "Der Vorgang konnte nicht abgeschlossen werden. Bitte erneut versuchen.";
 }
+/** The brightness of a page colour decides whether new words on it are light or dark. */
+function isDark(color: string) {
+  if (!/^#/.test(color)) return false;
+  const short = color.length <= 5;
+  const [r, g, b] = [0, 1, 2].map(at =>
+    parseInt(short ? color[at + 1] + color[at + 1] : color.slice(1 + at * 2, 3 + at * 2), 16),
+  );
+  return r * 0.299 + g * 0.587 + b * 0.114 < 140;
+}
 
 export function SocialStudio({
   initial,
@@ -153,173 +185,92 @@ export function SocialStudio({
   onOpenPlanner,
   onGuardReady,
   requestedProject,
-  onAssistantNavigate,
 }: Props) {
-  const { t } = useAdminLanguage();
-  const [project, setProject] = useState<SocialProject>(() =>
-    clone(initial.initial?.project || createProject(initial.brand)),
-  );
-  const appliedSuggestion = useRef<string | undefined>(undefined);
-  const openedPlannerSource = useRef<string | undefined>(undefined);
+  const { t, language } = useAdminLanguage();
+  const mod = useCommandKey(language);
+  const phone = useMedia(PHONE_ROOM);
+  const compact = !useMedia(WIDE_ROOM);
+  const coarse = useMedia("(pointer: coarse)");
+
+  // ---- The open design ---------------------------------------------------------------------------------------------
+  const [open, setOpen] = useState(false);
+  const [project, setProject] = useState<SocialProject>(() => createProject(initial.brand));
   const projectRef = useRef(project),
-    revision = useRef(initial.initial?.revision || 0),
-    savedKeyRef = useRef(initial.initial ? JSON.stringify(initial.initial.project) : "");
-  const [savedKey, setSavedKey] = useState(savedKeyRef.current),
-    [projects, setProjects] = useState(() => clone(initial.projects)),
-    [assets, setAssets] = useState(() => clone(initial.assets));
-  const [defaultBrand, setDefaultBrand] = useState(() => clone(initial.brand)),
+    revision = useRef(0),
+    savedKeyRef = useRef(JSON.stringify(project));
+  const [savedKey, setSavedKey] = useState(savedKeyRef.current);
+  /** The state that could not be saved: it is not sent again until something changes or the connection returns. */
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [projects, setProjects] = useState(() => clone(initial.projects)),
+    [assets, setAssets] = useState(() => clone(initial.assets)),
+    [defaultBrand, setDefaultBrand] = useState(() => clone(initial.brand)),
     brandRevision = useRef(initial.brandRevision);
-  const [tab, setTab] = useState<Tab>("templates"),
-    [libraryOpen, setLibraryOpen] = useState(false),
-    [inspectorOpen, setInspectorOpen] = useState(false),
-    [showDrafts, setShowDrafts] = useState(false),
-    [kind, setKind] = useState<"all" | "post" | "reel">("all"),
-    [query, setQuery] = useState("");
   const [slideIndex, setSlideIndex] = useState(0),
-    [selectedIds, setSelectedIds] = useState<string[]>([]);
+    [selectedIds, setSelectedIds] = useState<string[]>([]),
+    [editingId, setEditingId] = useState<string | null>(null);
   const undo = useRef<string[]>([]),
     redo = useRef<string[]>([]),
     clipboard = useRef<SocialElement[]>([]),
     lastEdit = useRef({ key: "", time: 0 }),
     [, updateHistoryView] = useState(0);
+  const running = useRef<Promise<boolean> | null>(null);
   const [saving, setSaving] = useState(false),
-    savingRef = useRef(false),
     [loading, setLoading] = useState(false),
+    [opening, setOpening] = useState<string | null>(null),
     [error, setError] = useState(""),
-    [notice, setNotice] = useState(""),
     [conflict, setConflict] = useState(false),
     [uploading, setUploading] = useState(false),
-    [brandSaving, setBrandSaving] = useState(false);
+    [videoProgress, setVideoProgress] = useState<number | null>(null),
+    [brandSaving, setBrandSaving] = useState(false),
+    [exporting, setExporting] = useState(false);
+
+  // ---- What is shown ------------------------------------------------------------------------------------------------
+  const [library, setLibrary] = useState<LibraryId | null>(null),
+    [tray, setTray] = useState<TrayId | null>(null),
+    [inspector, setInspector] = useState(false),
+    [replacing, setReplacing] = useState<string>();
   const [playing, setPlaying] = useState(false),
     [timeMs, setTimeMs] = useState(0),
     [safeGuides, setSafeGuides] = useState(false),
     [snapping, setSnapping] = useState(true),
     [fullscreen, setFullscreen] = useState(false),
-    [boardSize, setBoardSize] = useState({ width: 600, height: 600 });
-  const root = useRef<HTMLDivElement>(null),
-    board = useRef<HTMLDivElement>(null),
+    [zoom, setZoom] = useState<number | "fit">("fit"),
+    [area, setArea] = useState({ width: 0, height: 0 });
+  const [exportOpen, setExportOpen] = useState(false),
+    [archiving, setArchiving] = useState<{ id: string; title: string; revision: number } | null>(null),
+    [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const room = useRef<HTMLDivElement>(null),
+    stage = useRef<HTMLDivElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     videoInput = useRef<HTMLInputElement>(null),
     importInput = useRef<HTMLInputElement>(null),
     logoUpload = useRef(false);
-  const [videoProgress, setVideoProgress] = useState<number | null>(null);
-  const [mediaQuery, setMediaQuery] = useState(""),
-    [mediaKind, setMediaKind] = useState<StudioMediaFilter>("all"),
-    [replacing, setReplacing] = useState<string>();
-  const [formatCopy, setFormatCopy] = useState(false),
-    [targetFormat, setTargetFormat] = useState<FormatId>("square"),
-    [targetReel, setTargetReel] = useState(false);
-  const [newDesignOpen, setNewDesignOpen] = useState(false);
-  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null),
-    [exportOpen, setExportOpen] = useState(false),
-    [exportFormat, setExportFormat] = useState<ExportFormat>("png"),
-    [exportTransparent, setExportTransparent] = useState(false),
-    [exporting, setExporting] = useState(false),
-    [progress, setProgress] = useState<ExportProgress | null>(null),
-    [exportError, setExportError] = useState("");
-  const exportController = useRef<AbortController | null>(null),
-    [batchKind, setBatchKind] = useState<"post" | "reel">("post");
+
   const projectKey = useMemo(() => JSON.stringify(project), [project]);
-  const dirty = projectKey !== savedKey,
-    readonly = saving || loading || exporting || brandSaving || uploading;
+  const dirty = open && projectKey !== savedKey,
+    readonly = loading || exporting || brandSaving || uploading;
   const slide = project.slides[slideIndex] || project.slides[0],
     selected = slide.elements.filter(element => selectedIds.includes(element.id)),
     format = formatOf(project),
-    duration = durationOf(project);
-  const templates = useMemo(() => getSeedProjects(defaultBrand), [defaultBrand]);
-  const draftPreviews = useMemo(
+    duration = durationOf(project),
+    reel = project.kind === "reel";
+  const pictures = useMemo(() => templatePictures(initial.media), [initial.media]);
+  const templates = useMemo(() => getSeedProjects(defaultBrand, pictures), [defaultBrand, pictures]);
+  const savedDesigns = useMemo(
     () =>
-      new Map(
-        projects.map(item => [
-          item.id,
-          {
-            id: item.id,
-            brand: item.brand || { ...defaultBrand, name: item.brandName, logoSrc: undefined },
-            kind: item.kind,
-            title: item.title,
-            caption: "",
-            tags: item.tags,
-            formatId: item.formatId,
-            schemaVersion: 1 as const,
-            slides: [item.cover],
-          },
-        ]),
-      ),
-    [projects, defaultBrand],
+      projects
+        .filter(item => item.revision > 0)
+        .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""))),
+    [projects],
   );
-  const savedDesigns = projects.filter(item => item.revision > 0);
-  const needle = query.toLocaleLowerCase("de"),
-    filteredTemplates = templates.filter(
-      item =>
-        (kind === "all" || item.kind === kind) &&
-        (!needle || `${item.title} ${item.tags.join(" ")}`.toLocaleLowerCase("de").includes(needle)),
-    ),
-    filteredDrafts = savedDesigns.filter(
-      item =>
-        (kind === "all" || item.kind === kind) &&
-        (!needle || `${item.title} ${item.tags.join(" ")}`.toLocaleLowerCase("de").includes(needle)),
-    );
-  const canvasWidth = Math.max(
-    1,
-    Math.min(Math.max(1, boardSize.width - 40), (Math.max(1, boardSize.height - 40) * format.width) / format.height),
-  );
-
+  const media = useMemo(() => [...assets, ...initial.media], [assets, initial.media]);
   const replacingLayer = slide.elements.find(item => item.id === replacing && !item.locked);
-  const mediaFilter = replacingLayer ? (replacingLayer.type === "video" ? "video" : "image") : mediaKind;
-  const visibleMedia = filterStudioMedia([...assets, ...initial.media], mediaQuery, mediaFilter);
-  const replaceable =
-    selected.length === 1 && !selected[0].locked && (selected[0].type === "image" || selected[0].type === "video");
-
-  function openFormatCopy() {
-    setPlaying(false);
-    setTargetFormat(project.formatId === "square" ? "portrait" : "square");
-    setTargetReel(false);
-    setFormatCopy(true);
-  }
-  function makeFormatCopy() {
-    if (readonly) return;
-    const nextKind = targetReel ? "reel" : "post";
-    setFormatCopy(false);
-    guarded(() => {
-      try {
-        const copy = projectSchema.parse(createFormatVariant(projectRef.current, targetFormat, nextKind));
-        applySnapshot({ project: copy, revision: 0, updatedAt: null }, true);
-        setSafeGuides(true);
-        setNotice(t("Formatkopie geöffnet. Bitte Ausschnitt und Textränder prüfen."));
-      } catch (reason) {
-        setError(message(reason));
-      }
-    });
-  }
-  function openReplacement() {
-    if (!replaceable || readonly) return;
-    setMediaQuery("");
-    setReplacing(selected[0].id);
-    openTab("images");
-    setPlaying(false);
-  }
-  function useMedia(asset: SocialAsset) {
-    if (!replacingLayer) {
-      chooseAsset(asset);
-      return;
-    }
-    if (readonly || studioVideo(asset) !== (replacingLayer.type === "video")) return;
-    update(draft => {
-      const layer = draft.slides[slideIndex].elements.find(item => item.id === replacingLayer.id);
-      if (!layer || layer.locked) return;
-      layer.src = asset.src;
-      if (layer.type === "video") layer.clipStartMs = 0;
-    });
-    setReplacing(undefined);
-    setLibraryOpen(false);
-    setNotice(t("Medium ersetzt."));
-  }
 
   function replace(value: SocialProject) {
     projectRef.current = value;
     setProject(value);
   }
-  async function request<T>(path: string, body?: unknown): Promise<T> {
+  const request = useCallback(async <T,>(path: string, body?: unknown): Promise<T> => {
     try {
       const response = await adminApi<{ ok: boolean; result: T; error?: string }>(
         `/api/admin/social${path}`,
@@ -331,7 +282,9 @@ export function SocialStudio({
       if (reason instanceof ApiError && reason.status === 409) setConflict(true);
       throw reason;
     }
-  }
+  }, []);
+
+  // ---- Changes ------------------------------------------------------------------------------------------------------
   function remember(key = "") {
     if (readonly) return;
     const now = Date.now();
@@ -341,7 +294,7 @@ export function SocialStudio({
       updateHistoryView(value => value + 1);
     }
     lastEdit.current = { key, time: now };
-    setNotice("");
+    setError("");
   }
   function update(work: (draft: SocialProject) => void, key = "") {
     if (readonly) return;
@@ -350,96 +303,87 @@ export function SocialStudio({
     work(draft);
     replace(draft);
   }
-  function doUndo() {
-    if (!undo.current.length || readonly) return;
-    redo.current.push(JSON.stringify(projectRef.current));
-    const next = JSON.parse(undo.current.pop()!) as SocialProject;
+  function travel(from: { current: string[] }, to: { current: string[] }) {
+    if (!from.current.length || readonly) return;
+    to.current.push(JSON.stringify(projectRef.current));
+    const next = JSON.parse(from.current.pop()!) as SocialProject;
     replace(next);
-    setSlideIndex(index => Math.min(index, next.slides.length - 1));
-    setSelectedIds([]);
+    const index = Math.min(slideIndex, next.slides.length - 1);
+    setSlideIndex(index);
+    setSelectedIds(ids => ids.filter(id => next.slides[index].elements.some(element => element.id === id)));
+    setEditingId(null);
     setPlaying(false);
     lastEdit.current.key = "";
     updateHistoryView(value => value + 1);
   }
-  function doRedo() {
-    if (!redo.current.length || readonly) return;
-    undo.current.push(JSON.stringify(projectRef.current));
-    const next = JSON.parse(redo.current.pop()!) as SocialProject;
-    replace(next);
-    setSlideIndex(index => Math.min(index, next.slides.length - 1));
-    setSelectedIds([]);
-    setPlaying(false);
-    lastEdit.current.key = "";
-    updateHistoryView(value => value + 1);
-  }
+  const doUndo = () => travel(undo, redo);
+  const doRedo = () => travel(redo, undo);
   function patchSelected(patch: Partial<SocialElement>, key = "") {
     update(draft => {
       for (const element of draft.slides[slideIndex].elements)
         if (
           selectedIds.includes(element.id) &&
           (!element.locked || Object.keys(patch).every(field => field === "locked" || field === "hidden"))
-        )
+        ) {
           Object.assign(element, patch);
+          // A text always shows all of its lines.
+          if (
+            element.type === "text" &&
+            ["text", "fontSize", "fontId", "fontWeight", "lineHeight", "width", "letterSpacing"].some(
+              field => field in patch,
+            )
+          )
+            element.height = Math.min(10000, Math.max(element.height, textHeight(element)));
+        }
     }, key);
   }
   function patchSlide(patch: Partial<SocialSlide>) {
     update(draft => Object.assign(draft.slides[slideIndex], patch), Object.keys(patch).join(","));
   }
+  function patchElement(id: string, patch: Partial<SocialElement>) {
+    update(draft =>
+      Object.assign(
+        draft.slides[slideIndex].elements.find(item => item.id === id)!,
+        patch,
+      ),
+    );
+  }
   function add(type: SocialElement["type"], patch: Partial<SocialElement> = {}) {
     if (readonly) return;
     if (slide.elements.length >= 100) {
-      setError("Eine Slide kann höchstens 100 Ebenen enthalten. Legen Sie eine weitere Slide an.");
+      setError("Auf einer Seite haben höchstens 100 Elemente Platz. Legen Sie eine weitere Seite an.");
       return;
     }
-    const darkBackground =
-      slide.background !== "transparent" &&
-      /^#/.test(slide.background) &&
-      (() => {
-        const hex = slide.background.slice(1),
-          value =
-            hex.length <= 4
-              ? hex
-                  .slice(0, 3)
-                  .split("")
-                  .map(letter => letter + letter)
-                  .join("")
-              : hex.slice(0, 6);
-        return (
-          parseInt(value.slice(0, 2), 16) * 0.299 +
-            parseInt(value.slice(2, 4), 16) * 0.587 +
-            parseInt(value.slice(4, 6), 16) * 0.114 <
-          140
-        );
-      })();
     const element = createElement(type, project.brand, {
       ...(["text", "logo", "artwork"].includes(type)
-        ? { color: darkBackground ? project.brand.paper : project.brand.ink }
+        ? { color: isDark(slide.background) ? project.brand.paper : project.brand.ink }
         : {}),
-      x: Math.round(format.width * 0.15),
-      y: Math.round(format.height * 0.2),
       ...patch,
     });
+    if (type === "text") {
+      element.width = Math.round(format.width * 0.8);
+      element.height = textHeight(element) || element.height;
+    }
+    if (patch.x === undefined) element.x = Math.round((format.width - element.width) / 2);
+    if (patch.y === undefined) element.y = Math.round((format.height - element.height) / 2);
+    // The next one of the same kind does not cover the last one completely.
+    while (slide.elements.some(item => item.x === element.x && item.y === element.y)) {
+      element.x += 28;
+      element.y += 28;
+    }
     update(draft => draft.slides[slideIndex].elements.push(element));
     setSelectedIds([element.id]);
-    if (window.innerWidth < 1100) {
-      setInspectorOpen(true);
-      setLibraryOpen(false);
-    }
+    setEditingId(null);
+    setPlaying(false);
+    if (compact) setLibrary(null);
   }
   function duplicateSelected() {
     const next = selected
       .filter(item => !item.locked)
-      .map(item => ({
-        ...clone(item),
-        id: uid(),
-        groupId: undefined,
-        name: `${item.name.slice(0, 91)} · Kopie`,
-        x: item.x + 28,
-        y: item.y + 28,
-      }));
+      .map(item => ({ ...clone(item), id: uid(), groupId: undefined, x: item.x + 28, y: item.y + 28 }));
     if (!next.length || readonly) return;
     if (slide.elements.length + next.length > 100) {
-      setError("Die Kopie passt nicht mehr auf diese Slide (maximal 100 Ebenen).");
+      setError("Auf einer Seite haben höchstens 100 Elemente Platz. Legen Sie eine weitere Seite an.");
       return;
     }
     update(draft => draft.slides[slideIndex].elements.push(...next));
@@ -453,13 +397,14 @@ export function SocialStudio({
       );
     });
     setSelectedIds([]);
+    setEditingId(null);
   }
   function reorder(direction: "front" | "back") {
     update(draft => {
       const items = draft.slides[slideIndex].elements,
-        a = items.filter(item => !selectedIds.includes(item.id) || item.locked),
-        b = items.filter(item => selectedIds.includes(item.id) && !item.locked);
-      draft.slides[slideIndex].elements = direction === "front" ? [...a, ...b] : [...b, ...a];
+        rest = items.filter(item => !selectedIds.includes(item.id) || item.locked),
+        moved = items.filter(item => selectedIds.includes(item.id) && !item.locked);
+      draft.slides[slideIndex].elements = direction === "front" ? [...rest, ...moved] : [...moved, ...rest];
     });
   }
   function stepLayer(id: string, direction: number) {
@@ -471,7 +416,7 @@ export function SocialStudio({
       [items[index], items[target]] = [items[target], items[index]];
     });
   }
-  function align(axis: string) {
+  const align: StudioApi["align"] = axis => {
     const items = selected.filter(item => !item.locked);
     if (!items.length) return;
     const bounds =
@@ -482,10 +427,12 @@ export function SocialStudio({
         if (axis === "left") item.x = bounds.x;
         if (axis === "right") item.x = bounds.x + bounds.width - item.width;
         if (axis === "center-x") item.x = bounds.x + (bounds.width - item.width) / 2;
+        if (axis === "top") item.y = bounds.y;
+        if (axis === "bottom") item.y = bounds.y + bounds.height - item.height;
         if (axis === "center-y") item.y = bounds.y + (bounds.height - item.height) / 2;
       }
     });
-  }
+  };
   function distribute() {
     const items = selected.filter(item => !item.locked).sort((a, b) => a.x - b.x);
     if (items.length < 3) return;
@@ -502,45 +449,62 @@ export function SocialStudio({
         if (positions.has(item.id)) item.x = positions.get(item.id)!;
     });
   }
+  function fillPage() {
+    patchSelected({ x: 0, y: 0, width: format.width, height: format.height, rotation: 0, fit: "cover", radius: 0 });
+  }
   function select(ids: string[]) {
     if (readonly) return;
     if (replacing && !ids.includes(replacing)) setReplacing(undefined);
     setPlaying(false);
+    if (editingId && !ids.includes(editingId)) setEditingId(null);
     const groups = new Set(
       slide.elements
         .filter(item => ids.includes(item.id))
         .map(item => item.groupId)
         .filter(Boolean),
     );
-    setSelectedIds(
-      groups.size
-        ? [
-            ...new Set([
-              ...ids,
-              ...slide.elements.filter(item => item.groupId && groups.has(item.groupId)).map(item => item.id),
-            ]),
-          ]
-        : ids,
-    );
+    const next = groups.size
+      ? [
+          ...new Set([
+            ...ids,
+            ...slide.elements.filter(item => item.groupId && groups.has(item.groupId)).map(item => item.id),
+          ]),
+        ]
+      : ids;
+    if (next.join() !== selectedIds.join())
+      setTray(current => (current === "position" && next.length ? current : null));
+    if (compact && next.length) setLibrary(null);
+    setSelectedIds(next);
   }
+  function edit(id: string) {
+    const element = slide.elements.find(item => item.id === id);
+    if (readonly || !element || element.type !== "text" || element.locked) return;
+    setSelectedIds([id]);
+    setTray(null);
+    setPlaying(false);
+    setEditingId(id);
+  }
+
+  // ---- Pages --------------------------------------------------------------------------------------------------------
   function selectSlide(index: number) {
     setReplacing(undefined);
     setSlideIndex(index);
     setSelectedIds([]);
+    setEditingId(null);
     setPlaying(false);
     setTimeMs(projectRef.current.slides.slice(0, index).reduce((sum, item) => sum + item.durationMs, 0));
   }
   function addSlide() {
-    if (project.slides.length >= 30) return;
-    const index = project.slides.length;
-    update(draft => draft.slides.push(createSlide(project.brand)));
-    selectSlide(index);
+    if (project.slides.length >= MAX_PAGES) return;
+    const next = createSlide(project.brand);
+    next.name = t("Neue Seite");
+    update(draft => draft.slides.splice(slideIndex + 1, 0, next));
+    selectSlide(slideIndex + 1);
   }
   function copySlide() {
-    if (project.slides.length >= 30) return;
+    if (project.slides.length >= MAX_PAGES) return;
     const next = clone(slide);
     next.id = uid();
-    next.name = `${next.name.slice(0, 91)} · Kopie`;
     const groups = new Map<string, string>();
     next.elements.forEach(item => {
       item.id = uid();
@@ -557,56 +521,23 @@ export function SocialStudio({
     update(draft => draft.slides.splice(slideIndex, 1));
     selectSlide(Math.max(0, slideIndex - 1));
   }
-  function moveSlide(direction: number) {
-    const next = slideIndex + direction;
-    if (next < 0 || next >= project.slides.length) return;
+  function moveSlide(id: string, to: number) {
+    const from = projectRef.current.slides.findIndex(item => item.id === id);
+    if (from < 0 || to < 0 || to >= projectRef.current.slides.length || from === to) return;
     update(draft => {
-      [draft.slides[slideIndex], draft.slides[next]] = [draft.slides[next], draft.slides[slideIndex]];
+      const [item] = draft.slides.splice(from, 1);
+      draft.slides.splice(to, 0, item);
     });
-    selectSlide(next);
+    selectSlide(to);
   }
-  function guarded(action: () => void) {
-    if (readonly) return;
-    if (JSON.stringify(projectRef.current) !== savedKeyRef.current) setPendingAction(() => action);
-    else action();
-  }
-  function applySnapshot(snapshot: SocialSnapshot, unsaved = false) {
-    setReplacing(undefined);
-    setMediaQuery("");
-    setMediaKind("all");
-    replace(clone(snapshot.project));
-    revision.current = snapshot.revision;
-    savedKeyRef.current = unsaved ? "" : JSON.stringify(snapshot.project);
-    setSavedKey(savedKeyRef.current);
-    setSlideIndex(0);
-    setSelectedIds([]);
-    undo.current = [];
-    redo.current = [];
-    updateHistoryView(value => value + 1);
-    setPlaying(false);
-    setTimeMs(0);
-    setError("");
-    setConflict(false);
-    lastEdit.current.key = "";
-  }
-  async function loadProject(id: string) {
-    setLoading(true);
-    setError("");
-    try {
-      applySnapshot(await request<SocialSnapshot>(`/projects/${encodeURIComponent(id)}`));
-      setLibraryOpen(false);
-    } catch (reason) {
-      setError(message(reason));
-    } finally {
-      setLoading(false);
-    }
-  }
-  async function save(): Promise<boolean> {
-    if (savingRef.current || loading || exporting || uploading || brandSaving) return false;
-    savingRef.current = true;
+
+  // ---- Saving -------------------------------------------------------------------------------------------------------
+  // Every change is saved by itself a moment later. What is typed meanwhile stays and goes out with the next round.
+  async function saveOnce(): Promise<boolean> {
     setSaving(true);
-    setError("");
+    const key = JSON.stringify(projectRef.current);
     const submitted = clone(projectRef.current);
+    if (!submitted.title.trim()) submitted.title = t("Ohne Namen");
     try {
       projectSchema.parse(submitted);
       const snapshot = await request<SocialSnapshot>("/save", {
@@ -614,117 +545,292 @@ export function SocialStudio({
         baseRevision: revision.current,
         project: submitted,
       });
-      revision.current = snapshot.revision;
-      const unchanged = JSON.stringify(projectRef.current) === JSON.stringify(submitted);
-      if (unchanged) replace(clone(snapshot.project));
-      else setError("Es gibt weitere Änderungen. Bitte speichern Sie den aktuellen Stand erneut.");
-      savedKeyRef.current = JSON.stringify(snapshot.project);
-      setSavedKey(savedKeyRef.current);
+      if (projectRef.current.id === submitted.id) {
+        revision.current = snapshot.revision;
+        savedKeyRef.current = key;
+        setSavedKey(key);
+      }
       const summary = summarize(snapshot);
+      designs.forget(summary.id);
       setProjects(items =>
         items.some(item => item.id === summary.id)
           ? items.map(item => (item.id === summary.id ? summary : item))
           : [summary, ...items],
       );
-      setNotice(t("Gespeichert · Version {0}", { 0: snapshot.revision }));
-      setConflict(false);
+      setFailedKey(null);
+      setError("");
       return true;
     } catch (reason) {
-      setError(message(reason));
+      setFailedKey(key);
+      if (!(reason instanceof ApiError && reason.status === 409)) setError(message(reason));
       return false;
     } finally {
-      savingRef.current = false;
       setSaving(false);
     }
   }
-  async function planCurrent() {
-    if (readonly || !onOpenPlanner) return;
-    const id = projectRef.current.id;
-    if ((JSON.stringify(projectRef.current) !== savedKeyRef.current || revision.current === 0) && !(await save()))
-      return;
-    if (projectRef.current.id !== id || JSON.stringify(projectRef.current) !== savedKeyRef.current) {
-      setError("Es gibt weitere Änderungen. Bitte speichern Sie den aktuellen Stand erneut.");
+  function save(): Promise<boolean> {
+    if (loading || exporting || uploading || brandSaving) return Promise.resolve(false);
+    running.current ??= saveOnce().finally(() => {
+      running.current = null;
+    });
+    return running.current;
+  }
+  /** Everything up to this moment is on the server. */
+  async function flush(create = false): Promise<boolean> {
+    for (let round = 0; round < 5; round++) {
+      if (running.current) await running.current;
+      const unchanged = JSON.stringify(projectRef.current) === savedKeyRef.current;
+      if (unchanged && (!create || revision.current > 0)) return true;
+      if (!(await save())) return false;
+    }
+    return false;
+  }
+  const saveRef = useRef(save);
+  useLayoutEffect(() => {
+    saveRef.current = save;
+  });
+  useEffect(() => {
+    if (!dirty || conflict || saving || readonly || failedKey === projectKey) return;
+    const timer = setTimeout(() => void saveRef.current(), SAVE_AFTER);
+    return () => clearTimeout(timer);
+  }, [dirty, conflict, saving, readonly, failedKey, projectKey]);
+  useEffect(() => {
+    const online = () => setFailedKey(null);
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, []);
+  /** Leaves the design only once it is safe; asks when that is not possible. */
+  async function guarded(action: () => void) {
+    if (!open) {
+      action();
       return;
     }
-    onOpenPlanner(id);
+    if (readonly) return;
+    if (await flush()) action();
+    else setPendingAction(() => action);
   }
   const guardRef = useRef<SocialNavigationGuard>(() => {});
-  guardRef.current = guarded;
+  useLayoutEffect(() => {
+    guardRef.current = action => void guarded(action);
+  });
   useEffect(() => {
     onGuardReady?.(action => guardRef.current(action));
     return () => onGuardReady?.(null);
   }, [onGuardReady]);
+
+  // ---- Opening and closing ------------------------------------------------------------------------------------------
+  /** Designs are fetched as soon as the pointer is on them, so the click finds them there. */
+  const [designs] = useState(() => nearby(id => request<SocialSnapshot>(`/projects/${encodeURIComponent(id)}`)));
+  /** `unsaved`: the design is stored on its own right away, not only after the first change. */
+  function applySnapshot(snapshot: SocialSnapshot, unsaved = false) {
+    replace(clone(snapshot.project));
+    revision.current = snapshot.revision;
+    savedKeyRef.current = unsaved ? "" : JSON.stringify(snapshot.project);
+    setSavedKey(savedKeyRef.current);
+    setFailedKey(null);
+    setSlideIndex(0);
+    setSelectedIds([]);
+    setEditingId(null);
+    setReplacing(undefined);
+    undo.current = [];
+    redo.current = [];
+    updateHistoryView(value => value + 1);
+    setPlaying(false);
+    setTimeMs(0);
+    setZoom("fit");
+    setTray(null);
+    setInspector(false);
+    setError("");
+    setConflict(false);
+    lastEdit.current.key = "";
+  }
+  function show(snapshot: SocialSnapshot, options: { unsaved?: boolean; library?: LibraryId | null } = {}) {
+    const work = () => {
+      applySnapshot(snapshot, options.unsaved);
+      setLibrary(options.library ?? null);
+      setOpen(true);
+      setOpening(null);
+    };
+    if (open) work();
+    else transition("cms-open", work);
+  }
+  async function loadProject(id: string) {
+    if (opening) return;
+    setOpening(id);
+    if (open) setLoading(true);
+    setError("");
+    try {
+      show(await designs.get(id));
+    } catch (reason) {
+      setError(message(reason));
+      setOpening(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+  const close = () =>
+    void guarded(() => {
+      setPlaying(false);
+      setLibrary(null);
+      setTray(null);
+      transition("cms-close", () => {
+        setOpen(false);
+        setError("");
+      });
+    });
+  // A reload leads back into the design that was open.
+  const openId = open ? project.id : null;
+  useEffect(() => {
+    if (!openId) return;
+    try {
+      sessionStorage.setItem(OPEN_KEY, openId);
+    } catch {
+      /* storage blocked */
+    }
+    return () => {
+      try {
+        sessionStorage.removeItem(OPEN_KEY);
+      } catch {
+        /* storage blocked */
+      }
+    };
+  }, [openId]);
+  useEffect(() => {
+    if (requestedProject || initialSuggestion) return;
+    try {
+      const stored = sessionStorage.getItem(OPEN_KEY);
+      if (stored && initial.projects.some(item => item.id === stored && item.revision > 0)) void loadProject(stored);
+    } catch {
+      /* storage blocked */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the studio opens
+  }, []);
   function createSuggestedPost(post: SocialSuggestion) {
-    guarded(() => {
-      applySnapshot(
-        { project: socialProjectFromSuggestion(projectRef.current.brand, post), revision: 0, updatedAt: null },
-        true,
+    void guarded(() => {
+      show(
+        {
+          project: socialProjectFromSuggestion(open ? projectRef.current.brand : defaultBrand, post),
+          revision: 0,
+          updatedAt: null,
+        },
+        { unsaved: true, library: "caption" },
       );
-      setNotice("KI-Vorschlag als neuer ungespeicherter Post geöffnet. Prüfen und bearbeiten Sie die Inhalte.");
-      setTab("caption");
+      announce(t("Der Vorschlag ist ein neues Design. Bitte Text und Bild prüfen."));
     });
   }
+  const appliedSuggestion = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!initialSuggestion || appliedSuggestion.current === initialSuggestion.id) return;
     appliedSuggestion.current = initialSuggestion.id;
     createSuggestedPost(initialSuggestion.post);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applies every suggestion once
   }, [initialSuggestion]);
+  const openedPlannerSource = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!requestedProject || openedPlannerSource.current === requestedProject.requestId) return;
-    const first = openedPlannerSource.current === undefined;
     openedPlannerSource.current = requestedProject.requestId;
-    if (first) void loadProject(requestedProject.id);
-    else guarded(() => void loadProject(requestedProject.id));
+    void guarded(() => void loadProject(requestedProject.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- opens every request once
   }, [requestedProject]);
-  function makeNew(type: "post" | "carousel" | "reel") {
-    setNewDesignOpen(false);
-    guarded(() => {
-      const next = createProject(defaultBrand, type === "reel" ? "reel" : "post");
-      if (type === "carousel") {
-        next.title = "Neues Carousel";
-        next.slides.push(createSlide(next.brand));
+  function makeNew(type: NewDesign) {
+    const next = createProject(defaultBrand, type === "reel" ? "reel" : "post");
+    next.title = t(NEW_TITLES[type]);
+    if (type === "square" || type === "story" || type === "landscape") next.formatId = type;
+    if (type === "carousel") next.slides.push(createSlide(next.brand), createSlide(next.brand));
+    next.slides.forEach((item, index) => (item.name = t("Seite {number}", { number: index + 1 })));
+    show({ project: next, revision: 0, updatedAt: null }, { library: "templates" });
+  }
+  function startFrom(template: SocialProject) {
+    const next = duplicateProject(template);
+    next.title = t(template.title);
+    next.tags = [];
+    show({ project: next, revision: 0, updatedAt: null });
+  }
+  /** Inside a design a template fills the empty page or comes as a page of its own. */
+  function placeTemplate(template: SocialProject) {
+    if (readonly) return;
+    const source =
+      (template.formatId === project.formatId
+        ? template
+        : templateIn(template.id, project.formatId, project.brand, pictures)) ?? template;
+    const pages = duplicateProject(source).slides;
+    const whole = isEmptyPage(slide.elements);
+    if (project.slides.length + pages.length - (whole ? 1 : 0) > MAX_PAGES) {
+      setError("Ein Design hat höchstens 30 Seiten.");
+      return;
+    }
+    const at = whole ? slideIndex : slideIndex + 1;
+    update(draft => {
+      draft.slides.splice(at, whole ? 1 : 0, ...pages);
+      if (!draft.caption) draft.caption = template.caption;
+      // The name of the template replaces one the studio gave, never one a person has typed.
+      if (draft.slides.length === pages.length && givenTitle(draft.title, templates, t))
+        draft.title = t(template.title);
+    });
+    selectSlide(at);
+    if (compact) setLibrary(null);
+  }
+  async function copyDesign(id?: string) {
+    const make = (source: SocialProject) => {
+      const next = duplicateProject(source);
+      next.title = t("{name}, Kopie", { name: source.title.slice(0, 130) });
+      show({ project: next, revision: 0, updatedAt: null }, { unsaved: true });
+    };
+    if (!id) {
+      const source = clone(projectRef.current);
+      void guarded(() => make(source));
+      return;
+    }
+    setOpening(id);
+    try {
+      make((await designs.get(id)).project);
+    } catch (reason) {
+      setError(message(reason));
+      setOpening(null);
+    }
+  }
+  function copyInFormat(formatId: FormatId, asReel: boolean) {
+    if (readonly) return;
+    const source = clone(projectRef.current);
+    void guarded(() => {
+      try {
+        const copy = projectSchema.parse(createFormatVariant(source, formatId, asReel ? "reel" : "post"));
+        copy.title = t("{name}, {format}", {
+          name: source.title.slice(0, 110),
+          format: asReel ? t("Reel") : formatOf({ formatId }).ratio,
+        });
+        show({ project: copy, revision: 0, updatedAt: null }, { unsaved: true });
+        setSafeGuides(true);
+        announce(t("Als Kopie angelegt. Das erste Design bleibt, wie es ist."));
+      } catch (reason) {
+        setError(message(reason));
       }
-      applySnapshot({ project: next, revision: 0, updatedAt: null }, true);
-      setTab("text");
-      setShowDrafts(false);
-      setLibraryOpen(false);
     });
   }
-  function useTemplate(template: SocialProject) {
-    guarded(() => {
-      const next = duplicateProject(template);
-      next.title = template.title;
-      applySnapshot({ project: next, revision: 0, updatedAt: null }, true);
-      setLibraryOpen(false);
-      setNotice("Vorlage als eigene Kopie geöffnet. Passen Sie die Inhalte an und speichern Sie Ihren Entwurf.");
-    });
+  async function archive(item: { id: string; title: string; revision: number }) {
+    setArchiving(null);
+    setLoading(true);
+    try {
+      await request("/archive", { idempotencyKey: uid(), baseRevision: item.revision, id: item.id });
+      setProjects(items => items.filter(entry => entry.id !== item.id));
+      if (open) {
+        savedKeyRef.current = JSON.stringify(projectRef.current);
+        setSavedKey(savedKeyRef.current);
+        transition("cms-close", () => setOpen(false));
+      }
+      announce(t("Archiviert."));
+    } catch (reason) {
+      setError(message(reason));
+    } finally {
+      setLoading(false);
+    }
   }
-  function cloneCurrent() {
-    guarded(() => {
-      applySnapshot({ project: duplicateProject(projectRef.current), revision: 0, updatedAt: null }, true);
-      setNotice("Eigene Kopie angelegt. Speichern Sie den Entwurf.");
-    });
+  async function planCurrent() {
+    if (readonly || !onOpenPlanner) return;
+    if (await flush(true)) onOpenPlanner(projectRef.current.id);
   }
-  async function archive() {
-    if (!revision.current || readonly) return;
-    guarded(() => {
-      if (!window.confirm(t("Diesen gespeicherten Social-Entwurf archivieren?"))) return;
-      void (async () => {
-        setLoading(true);
-        try {
-          const id = projectRef.current.id;
-          await request("/archive", { idempotencyKey: uid(), baseRevision: revision.current, id });
-          setProjects(items => items.filter(item => item.id !== id));
-          applySnapshot({ project: createProject(defaultBrand), revision: 0, updatedAt: null }, true);
-          setNotice("Entwurf archiviert.");
-        } catch (reason) {
-          setError(message(reason));
-        } finally {
-          setLoading(false);
-        }
-      })();
-    });
-  }
+
+  // ---- Pictures, videos, files, brand -------------------------------------------------------------------------------
   function chooseAsset(asset: SocialAsset, logo = false) {
     if (logo) {
       update(draft => {
@@ -732,42 +838,36 @@ export function SocialStudio({
       });
       return;
     }
+    const layer = replacingLayer;
+    if (layer) {
+      if (readonly || studioVideo(asset) !== (layer.type === "video")) return;
+      patchElement(layer.id, { src: asset.src, ...(layer.type === "video" ? { clipStartMs: 0 } : {}) });
+      setReplacing(undefined);
+      setLibrary(null);
+      return;
+    }
     if (!isVideoAsset(asset)) {
-      add("image", {
-        name: asset.name.slice(0, 100),
-        src: asset.src,
-        width: 700,
-        height: Math.min(1600, (700 * (asset.height || 1)) / (asset.width || 1)),
-        fit: "cover",
-      });
+      const ratio = (asset.height || 1) / (asset.width || 1),
+        width = Math.min(format.width * 0.8, (format.height * 0.8) / ratio);
+      add("image", { name: asset.name.slice(0, 100), src: asset.src, width, height: width * ratio, fit: "cover" });
       return;
     }
     if (slide.elements.filter(item => item.type === "video").length >= 2) {
-      setError("Diese Slide enthält bereits zwei Videos. Verwenden Sie eine weitere Slide.");
+      setError("Auf einer Seite haben zwei Videos Platz. Verwenden Sie eine weitere Seite.");
       return;
     }
     const ratio = asset.height / asset.width,
-      width = Math.min(format.width * 0.72, (format.height * 0.65) / ratio),
-      height = width * ratio;
-    add("video", {
-      name: asset.name.slice(0, 100),
-      src: asset.src,
-      x: (format.width - width) / 2,
-      y: (format.height - height) / 2,
-      width,
-      height,
-      fit: "contain",
-    });
+      width = Math.min(format.width * 0.72, (format.height * 0.65) / ratio);
+    add("video", { name: asset.name.slice(0, 100), src: asset.src, width, height: width * ratio, fit: "contain" });
     setPlaying(false);
-    setLibraryOpen(false);
-    setNotice("Video eingefügt. Mit der Wiedergabe sehen Sie den Clip in Bewegung.");
+    setLibrary(null);
   }
   async function uploadVideo(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget,
       file = input.files?.[0];
     if (!file || readonly) return;
     if (replacingLayer?.type !== "video" && slide.elements.filter(item => item.type === "video").length >= 2) {
-      setError("Diese Slide enthält bereits zwei Videos. Verwenden Sie eine weitere Slide.");
+      setError("Auf einer Seite haben zwei Videos Platz. Verwenden Sie eine weitere Seite.");
       input.value = "";
       return;
     }
@@ -777,8 +877,7 @@ export function SocialStudio({
     try {
       const asset = await uploadStudioVideo(file, setVideoProgress);
       setAssets(items => [asset, ...items]);
-      // eslint-disable-next-line react-hooks/rules-of-hooks -- a plain function of this editor, no hook
-      useMedia(asset);
+      later.current = () => chooseAsset(asset);
     } catch (reason) {
       setError(message(reason));
     } finally {
@@ -787,9 +886,15 @@ export function SocialStudio({
       input.value = "";
     }
   }
-  async function upload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
+  /** What waits for the end of an upload: the design can be changed again only after it. */
+  const later = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (readonly || !later.current) return;
+    const work = later.current;
+    later.current = null;
+    work();
+  });
+  async function uploadImage(file: File, logo: boolean) {
     setUploading(true);
     setError("");
     try {
@@ -802,43 +907,37 @@ export function SocialStudio({
       );
       if (!response.ok) throw new Error(response.error || "Das Bild konnte nicht hochgeladen werden.");
       setAssets(items => [response.result, ...items]);
-      if (logoUpload.current) chooseAsset(response.result, true);
-      // eslint-disable-next-line react-hooks/rules-of-hooks -- a plain function of this editor, no hook
-      else useMedia(response.result);
-      if (!logoUpload.current) setTab("images");
+      later.current = () => chooseAsset(response.result, logo);
     } catch (reason) {
       setError(message(reason));
     } finally {
       setUploading(false);
-      event.target.value = "";
-      logoUpload.current = false;
     }
+  }
+  function upload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void uploadImage(file, logoUpload.current);
+    logoUpload.current = false;
   }
   async function importProject(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
     try {
-      if (file.size > 1_200_000)
-        throw new Error(
-          "Die Projektdatei ist zu groß. Importieren Sie einen einzelnen Social-Entwurf mit maximal 1,2 MB.",
-        );
+      if (file.size > 1_200_000) throw new Error("Diese Datei ist zu groß für ein Social-Design. Erlaubt sind 1,2 MB.");
       const parsed = projectSchema.parse(JSON.parse(await file.text()));
-      guarded(() => {
+      void guarded(() => {
         const next = duplicateProject(parsed);
         next.title = parsed.title;
-        applySnapshot({ project: next, revision: 0, updatedAt: null }, true);
-        setNotice(
-          "Projekt importiert. Eigene Bilder müssen in dieser Website-Mediathek vorhanden sein. Speichern Sie den Entwurf als eigene Kopie.",
-        );
+        show({ project: next, revision: 0, updatedAt: null }, { unsaved: true });
       });
     } catch (reason) {
       setError(
-        reason instanceof SyntaxError
-          ? "Diese Datei enthält kein gültiges Social-Projekt. Wählen Sie eine exportierte .social.json-Datei."
+        reason instanceof SyntaxError || (reason && typeof reason === "object" && "issues" in reason)
+          ? "In dieser Datei steckt kein Social-Design. Wählen Sie eine Datei mit der Endung .social.json."
           : message(reason),
       );
-    } finally {
-      event.target.value = "";
     }
   }
   async function saveBrand() {
@@ -854,20 +953,12 @@ export function SocialStudio({
         });
       brandRevision.current = result.revision;
       setDefaultBrand(clone(result.brand));
-      setNotice(
-        "Markenprofil gespeichert. Neue Entwürfe und Vorlagen verwenden es ab jetzt; bestehende Entwürfe behalten ihr Profil.",
-      );
+      announce(t("Neue Designs beginnen jetzt mit dieser Marke."));
     } catch (reason) {
       setError(message(reason));
     } finally {
       setBrandSaving(false);
     }
-  }
-  function changeFormat(next: FormatId) {
-    if (project.kind === "reel" && next !== "story") return;
-    remember();
-    replace(resizeProject(projectRef.current, next));
-    setSelectedIds([]);
   }
   function toggleKind() {
     if (readonly) return;
@@ -875,181 +966,138 @@ export function SocialStudio({
       setError("Reels dürfen höchstens 90 Sekunden lang sein.");
       return;
     }
-    update(draft => {
-      draft.kind = draft.kind === "post" ? "reel" : "post";
-    });
-    if (projectRef.current.kind === "reel") replace(resizeProject(projectRef.current, "story"));
+    remember();
+    const next = clone(projectRef.current);
+    next.kind = next.kind === "post" ? "reel" : "post";
+    replace(next.kind === "reel" ? resizeProject(next, "story") : next);
+    setSelectedIds([]);
+    setTray(null);
     setPlaying(false);
   }
-  async function copyCaption() {
-    try {
-      await navigator.clipboard.writeText(project.caption);
-      setNotice("Caption kopiert.");
-    } catch {
-      setError("Die Zwischenablage ist gerade nicht verfügbar. Markieren und kopieren Sie den Text im Caption-Feld.");
-    }
-  }
-  function thumbnail(item: SocialProjectSummary): SocialProject {
-    return draftPreviews.get(item.id)!;
-  }
-  function openProjects(saved: boolean) {
-    setShowDrafts(saved);
-    setQuery("");
-    setKind("all");
-    setTab("templates");
-    setLibraryOpen(true);
-    setInspectorOpen(false);
+
+  // ---- Panels -------------------------------------------------------------------------------------------------------
+  function toggleLibrary(id: LibraryId) {
+    if (id !== "images") setReplacing(undefined);
+    setLibrary(current => (current === id ? null : id));
+    setTray(null);
+    if (compact) setInspector(false);
     setPlaying(false);
   }
-  function openTab(next: Tab) {
-    if (next !== "images") setReplacing(undefined);
-    if (next === "templates") {
-      openProjects(false);
-      return;
+  function toggleTray(id: TrayId) {
+    setTray(current => (current === id ? null : id));
+    if (compact) {
+      setLibrary(null);
+      setInspector(false);
     }
-    setTab(next);
-    setLibraryOpen(true);
-    setInspectorOpen(false);
+    setPlaying(false);
+  }
+  function toggleInspector() {
+    setTray(null);
+    setInspector(value => !value);
+    if (compact) setLibrary(null);
   }
   async function toggleFullscreen() {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else if (fullscreen) setFullscreen(false);
-    else
-      try {
-        await root.current?.requestFullscreen();
-      } catch {
-        setFullscreen(true);
-      }
-  }
-  async function startExport(scope: "current" | "batch" = "current") {
-    if (exporting) return;
-    setExporting(true);
-    setExportError("");
-    setPlaying(false);
-    const controller = new AbortController();
-    exportController.current = controller;
-    setProgress({ fraction: 0, label: "Export vorbereiten" });
-    try {
-      const value = projectSchema.parse(clone(projectRef.current)),
-        options = { signal: controller.signal, onProgress: setProgress };
-      if (scope === "batch") {
-        // Only designs this website has saved: built-in templates (revision 0) are not part of a series.
-        const selection = savedDesigns.filter(item => item.kind === batchKind);
-        const docs: SocialProject[] = [];
-        for (let index = 0; index < selection.length; index++) {
-          if (controller.signal.aborted) throw new DOMException("Abgebrochen", "AbortError");
-          setProgress({
-            fraction: 0,
-            label: t("Gespeicherte Entwürfe laden · {0}/{1}", { 0: index + 1, 1: selection.length }),
-          });
-          docs.push((await request<SocialSnapshot>(`/projects/${encodeURIComponent(selection[index].id)}`)).project);
-        }
-        if (!docs.length) throw new Error("Für diese Auswahl gibt es noch keine gespeicherten Entwürfe.");
-        await exportBundle(docs, {
-          ...options,
-          includeVideo: batchKind === "reel",
-          filename: `Social-${batchKind === "reel" ? "Reels" : "Posts"}`,
-        });
-      } else if (exportFormat === "json")
-        downloadBlob(
-          new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }),
-          `${safeFilename(value.title)}.social.json`,
-        );
-      else if (exportFormat === "video") {
-        const result = await videoBlob(value, options);
-        downloadBlob(result.blob, `${safeFilename(value.title)}.${result.extension}`);
-      } else await exportImages(value, { ...options, format: exportFormat, transparent: exportTransparent });
-      setProgress({ fraction: 1, label: "Datei erstellt. Download wurde gestartet." });
-      setNotice("Export erstellt. Falls kein Download erscheint, prüfen Sie die Download-Freigabe Ihres Browsers.");
-    } catch (reason) {
-      setExportError(
-        reason instanceof DOMException && reason.name === "AbortError"
-          ? "Export abgebrochen. Ihr Entwurf bleibt erhalten."
-          : message(reason),
-      );
-    } finally {
-      setExporting(false);
-      exportController.current = null;
-    }
+    else await room.current?.requestFullscreen?.().catch(() => undefined);
   }
 
-  const actionsRef = useRef<(event: KeyboardEvent) => void>(() => {});
-  actionsRef.current = event => {
-    const mod = event.metaKey || event.ctrlKey,
-      key = event.key.toLowerCase();
-    if (mod && key === "s") {
-      event.preventDefault();
-      if (!pendingAction && !exportOpen && !newDesignOpen && !formatCopy) void save();
-      return;
-    }
-    const target = event.target as HTMLElement;
-    if (
-      target.closest("input,textarea,select,[contenteditable=true]") ||
-      pendingAction ||
-      exportOpen ||
-      newDesignOpen ||
-      formatCopy ||
-      readonly
-    )
-      return;
-    if (mod && key === "z") {
-      event.preventDefault();
-      event.shiftKey ? doRedo() : doUndo();
-    } else if (mod && key === "d") {
-      event.preventDefault();
-      duplicateSelected();
-    } else if (mod && key === "a") {
-      event.preventDefault();
-      setSelectedIds(slide.elements.filter(item => !item.locked && !item.hidden).map(item => item.id));
-    } else if (mod && key === "c") {
-      clipboard.current = clone(selected);
-    } else if (mod && key === "v" && clipboard.current.length) {
-      event.preventDefault();
-      const next = clipboard.current.map(item => ({
-        ...clone(item),
-        id: uid(),
-        groupId: undefined,
-        x: item.x + 30,
-        y: item.y + 30,
-      }));
-      if (slide.elements.length + next.length <= 100) {
-        update(draft => draft.slides[slideIndex].elements.push(...next));
-        setSelectedIds(next.map(item => item.id));
+  // ---- Keyboard -----------------------------------------------------------------------------------------------------
+  const keys = useRef<(event: KeyboardEvent) => void>(() => {});
+  useLayoutEffect(() => {
+    keys.current = event => {
+      if (!open || document.querySelector("dialog:modal")) return;
+      const command = event.metaKey || event.ctrlKey,
+        key = event.key.toLowerCase();
+      if (command && key === "s") {
+        event.preventDefault();
+        setFailedKey(null);
+        void flush(true);
+        return;
       }
-    } else if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      removeSelected();
-    } else if (event.key === "Escape") {
-      setSelectedIds([]);
-      setLibraryOpen(false);
-      setInspectorOpen(false);
-      setPlaying(false);
-    } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && selected.length) {
-      event.preventDefault();
-      const step = event.shiftKey ? 10 : 1;
-      update(draft => {
-        for (const item of draft.slides[slideIndex].elements)
-          if (selectedIds.includes(item.id) && !item.locked) {
-            item.x += event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
-            item.y += event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
-          }
-      }, "nudge");
-    }
-  };
+      if (command && ["+", "=", "-", "0", "1"].includes(key)) {
+        event.preventDefault();
+        if (key === "0") setZoom("fit");
+        else if (key === "1") setZoom(1);
+        else zoomStep(key === "-" ? -1 : 1);
+        return;
+      }
+      const target = event.target as HTMLElement;
+      if (target.closest("input,textarea,select,[contenteditable=true],[popover]") || readonly) return;
+      if (command && key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) doRedo();
+        else doUndo();
+      } else if (command && key === "y") {
+        event.preventDefault();
+        doRedo();
+      } else if (command && key === "d") {
+        event.preventDefault();
+        duplicateSelected();
+      } else if (command && key === "a") {
+        event.preventDefault();
+        setSelectedIds(slide.elements.filter(item => !item.locked && !item.hidden).map(item => item.id));
+      } else if (command && key === "c") {
+        clipboard.current = clone(selected);
+      } else if (command && key === "v" && clipboard.current.length) {
+        event.preventDefault();
+        const next = clipboard.current.map(item => ({
+          ...clone(item),
+          id: uid(),
+          groupId: undefined,
+          x: item.x + 30,
+          y: item.y + 30,
+        }));
+        if (slide.elements.length + next.length <= 100) {
+          update(draft => draft.slides[slideIndex].elements.push(...next));
+          setSelectedIds(next.map(item => item.id));
+        }
+      } else if (command || event.altKey) {
+        return;
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        removeSelected();
+      } else if (event.key === "Escape") {
+        if (playing) setPlaying(false);
+        else if (tray) setTray(null);
+        else if (selectedIds.length) setSelectedIds([]);
+        else if (library) setLibrary(null);
+        else setInspector(false);
+      } else if (event.key === "Enter" && selected.length === 1 && !target.closest("button, a")) {
+        event.preventDefault();
+        edit(selected[0].id);
+      } else if (event.key === " " && !target.closest("button, a") && (reel || project.slides.length > 1)) {
+        event.preventDefault();
+        togglePlay();
+      } else if (
+        ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) &&
+        selected.length &&
+        !target.closest("[role='toolbar'], [role='radiogroup'], [data-bottom-strip], [data-sheet]")
+      ) {
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        update(draft => {
+          for (const item of draft.slides[slideIndex].elements)
+            if (selectedIds.includes(item.id) && !item.locked) {
+              item.x += event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+              item.y += event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+            }
+        }, "nudge");
+      }
+    };
+  });
   useEffect(() => {
-    const keydown = (event: KeyboardEvent) => actionsRef.current(event);
-    window.addEventListener("keydown", keydown);
+    const keydown = (event: KeyboardEvent) => keys.current(event);
     const change = () => setFullscreen(Boolean(document.fullscreenElement));
+    window.addEventListener("keydown", keydown);
     document.addEventListener("fullscreenchange", change);
     return () => {
       window.removeEventListener("keydown", keydown);
       document.removeEventListener("fullscreenchange", change);
-      exportController.current?.abort();
     };
   }, []);
   useEffect(() => {
-    onDirtyChange?.(dirty || readonly);
-  }, [dirty, readonly, onDirtyChange]);
+    onDirtyChange?.(dirty || (open && readonly));
+  }, [dirty, open, readonly, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
@@ -1060,15 +1108,19 @@ export function SocialStudio({
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
-  useEffect(() => {
-    if (!board.current) return;
-    const observer = new ResizeObserver(entries => {
-      const rect = entries[0].contentRect;
-      setBoardSize({ width: rect.width, height: rect.height });
-    });
-    observer.observe(board.current);
-    return () => observer.disconnect();
-  }, []);
+
+  // ---- Playing ------------------------------------------------------------------------------------------------------
+  function togglePlay() {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    setSelectedIds([]);
+    setEditingId(null);
+    setTray(null);
+    if (timeMs >= duration - 60) setTimeMs(0);
+    setPlaying(true);
+  }
   useEffect(() => {
     if (!playing) return;
     let raf = 0,
@@ -1087,1349 +1139,949 @@ export function SocialStudio({
   useEffect(() => {
     if (playing && timeMs >= duration) setPlaying(false);
   }, [playing, timeMs, duration]);
+  // While it plays, the strip shows which page is on.
+  useEffect(() => {
+    if (!playing) return;
+    let end = 0;
+    const index = project.slides.findIndex(item => timeMs < (end += item.durationMs));
+    if (index >= 0) setSlideIndex(index);
+  }, [playing, timeMs, project.slides]);
+
+  // ---- The floor ----------------------------------------------------------------------------------------------------
+  const strip = !phone;
+  const player = reel || playing || slide.elements.some(item => item.type === "video");
+  const inset = phone
+    ? { x: 16, top: 16, bottom: 58 }
+    : { x: compact ? 40 : 56, top: 28, bottom: (strip ? 104 : 28) + (player ? 48 : 0) };
+  useLayoutEffect(() => {
+    const node = stage.current;
+    if (!open || !node) return;
+    const read = () => setArea({ width: node.clientWidth, height: node.clientHeight });
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [open]);
+  const fit = Math.max(
+    0.02,
+    Math.min((area.width - 2 * inset.x) / format.width, (area.height - inset.top - inset.bottom) / format.height),
+  );
+  const scale = zoom === "fit" ? fit : zoom;
+  function zoomStep(direction: 1 | -1) {
+    const next = direction > 0 ? ZOOMS.find(step => step > scale * 1.02) : ZOOMS.findLast(step => step < scale * 0.98);
+    if (next) setZoom(next);
+  }
+  const zoomRef = useRef({ scale, fit });
+  useLayoutEffect(() => {
+    zoomRef.current = { scale, fit };
+  });
+  // Two fingers and the wheel with Ctrl enlarge the page around the place they are at.
+  useEffect(() => {
+    const node = stage.current;
+    if (!open || !node) return;
+    const zoomTo = (next: number, x: number, y: number) => {
+      const before = zoomRef.current.scale;
+      const value = Math.min(4, Math.max(zoomRef.current.fit * 0.6, next));
+      const box = node.getBoundingClientRect();
+      const left = node.scrollLeft + x - box.left,
+        top = node.scrollTop + y - box.top;
+      setZoom(Math.abs(value / zoomRef.current.fit - 1) < 0.03 ? "fit" : value);
+      requestAnimationFrame(() => {
+        node.scrollLeft = (left * value) / before - (x - box.left);
+        node.scrollTop = (top * value) / before - (y - box.top);
+      });
+    };
+    let pinch: { distance: number; scale: number } | null = null;
+    const span = (touches: TouchList) =>
+      Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    const touch = (event: TouchEvent) => {
+      if (event.touches.length !== 2) {
+        pinch = null;
+        return;
+      }
+      event.preventDefault();
+      if (!pinch) pinch = { distance: span(event.touches), scale: zoomRef.current.scale };
+      else
+        zoomTo(
+          (pinch.scale * span(event.touches)) / pinch.distance,
+          (event.touches[0].clientX + event.touches[1].clientX) / 2,
+          (event.touches[0].clientY + event.touches[1].clientY) / 2,
+        );
+    };
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoomTo(zoomRef.current.scale * Math.exp(-event.deltaY * 0.004), event.clientX, event.clientY);
+    };
+    node.addEventListener("touchstart", touch, { passive: false });
+    node.addEventListener("touchmove", touch, { passive: false });
+    node.addEventListener("touchend", touch);
+    node.addEventListener("touchcancel", touch);
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      node.removeEventListener("touchstart", touch);
+      node.removeEventListener("touchmove", touch);
+      node.removeEventListener("touchend", touch);
+      node.removeEventListener("touchcancel", touch);
+      node.removeEventListener("wheel", wheel);
+    };
+  }, [open]);
+  // The on-screen keyboard: sheets and the bar stand above it.
+  const [keyboard, setKeyboard] = useState({ lift: 0, visible: 0 });
+  useEffect(() => {
+    if (!open || !compact) return;
+    const viewport = window.visualViewport;
+    const read = () => {
+      const node = room.current;
+      if (!node) return;
+      const lift = keyboardLift(node.getBoundingClientRect().bottom, viewport ?? null);
+      const visible = Math.round(viewport?.height ?? window.innerHeight);
+      setKeyboard(now => (now.lift === lift && now.visible === visible ? now : { lift, visible }));
+    };
+    read();
+    viewport?.addEventListener("resize", read);
+    viewport?.addEventListener("scroll", read);
+    return () => {
+      viewport?.removeEventListener("resize", read);
+      viewport?.removeEventListener("scroll", read);
+    };
+  }, [open, compact]);
+  // A picture from the desktop lands on the page.
+  function drop(files: FileList) {
+    const file = [...files].find(item => /^image\/(?:jpeg|png|webp)$/.test(item.type));
+    if (file && !readonly) void uploadImage(file, false);
+    else setError("Hier lassen sich Bilder als JPEG, PNG oder WebP ablegen.");
+  }
+
+  const api: StudioApi = {
+    project,
+    slide,
+    slideIndex,
+    selected,
+    selectedIds,
+    readonly,
+    format,
+    update,
+    patchSelected,
+    patchSlide,
+    patchElement,
+    add,
+    select,
+    edit,
+    duplicateSelected,
+    removeSelected,
+    reorder,
+    stepLayer,
+    align,
+    distribute,
+    fillPage,
+    changeFormat: next => {
+      if (reel && next !== "story") return;
+      remember();
+      replace(resizeProject(projectRef.current, next));
+      setSelectedIds([]);
+    },
+    toggleKind,
+    copyInFormat,
+    replaceMedia: () => {
+      const layer = selected[0];
+      if (selected.length !== 1 || layer.locked || (layer.type !== "image" && layer.type !== "video")) return;
+      setReplacing(layer.id);
+      setLibrary("images");
+      setTray(null);
+      setPlaying(false);
+    },
+  };
+  const active = selected.length > 0;
+  const state: WorkState = conflict
+    ? "conflict"
+    : saving
+      ? "saving"
+      : failedKey === projectKey && dirty
+        ? "error"
+        : dirty
+          ? "dirty"
+          : "saved";
+  const stateText = conflict
+    ? t("In anderem Fenster geändert")
+    : state === "saving"
+      ? t("Wird gespeichert …")
+      : state === "error"
+        ? t("Speichern fehlgeschlagen")
+        : state === "dirty"
+          ? t("Nicht gespeichert")
+          : revision.current
+            ? t("Gespeichert")
+            : t("Noch unverändert");
+  const isEmpty = isEmptyPage(slide.elements);
+  const seconds = (ms: number) => {
+    const total = Math.round(ms / 100) / 10;
+    return `${Math.floor(total / 60)}:${String(Math.floor(total % 60)).padStart(2, "0")}`;
+  };
+  const pageItems = (
+    <>
+      <MenuItem icon={Copy} disabled={project.slides.length >= MAX_PAGES} onSelect={copySlide}>
+        {t("Seite duplizieren")}
+      </MenuItem>
+      <MenuItem disabled={slideIndex === 0} onSelect={() => moveSlide(slide.id, slideIndex - 1)}>
+        {t("Nach vorne schieben")}
+      </MenuItem>
+      <MenuItem
+        disabled={slideIndex === project.slides.length - 1}
+        onSelect={() => moveSlide(slide.id, slideIndex + 1)}
+      >
+        {t("Nach hinten schieben")}
+      </MenuItem>
+      <MenuLine />
+      <MenuItem icon={Trash2} tone="danger" disabled={project.slides.length === 1} onSelect={removeSlide}>
+        {t("Seite löschen")}
+      </MenuItem>
+    </>
+  );
+  const rewrite = () => {
+    const element = selected.length === 1 && selected[0].type === "text" && !selected[0].locked ? selected[0] : null;
+    if (!element) {
+      openAssistant();
+      return;
+    }
+    const before = element.text || "";
+    openAssistant({
+      target: {
+        id: `${project.id}:${slide.id}:${element.id}`,
+        label: t("Text im Design"),
+        text: before,
+        apply: text => {
+          const now = projectRef.current.slides
+            .find(item => item.id === slide.id)
+            ?.elements.find(item => item.id === element.id);
+          if (!now || now.locked || (now.text || "") !== before) return false;
+          patchRef.current(element.id, text);
+          return true;
+        },
+      },
+    });
+  };
+  const patchRef = useRef((_id: string, _text: string) => {});
+  useLayoutEffect(() => {
+    patchRef.current = (id, text) => {
+      setSelectedIds([id]);
+      update(draft => {
+        for (const item of draft.slides)
+          for (const element of item.elements)
+            if (element.id === id) {
+              element.text = text;
+              element.height = Math.max(element.height, textHeight(element));
+            }
+      });
+    };
+  });
+
+  const sheetTitle = library && t(LIBRARY_TITLES[library]);
+  const mediaApi = {
+    assets: media,
+    uploading,
+    videoProgress,
+    onImage: (logo = false) => {
+      logoUpload.current = logo;
+      fileInput.current?.click();
+    },
+    onVideo: () => videoInput.current?.click(),
+    onUse: (asset: SocialAsset) => chooseAsset(asset),
+    onLogo: (asset: SocialAsset) => chooseAsset(asset, true),
+  };
+  const nav = onOpenPlanner && (
+    <SocialWorkflowNav current="studio" disabled={loading} onPlanner={() => onOpenPlanner(undefined, undefined)} />
+  );
+  const showDock = active && !playing;
 
   return (
-    <div ref={root} className={`social-studio ${fullscreen ? "social-studio--fullscreen" : ""}`}>
-      {assistantEnabled && (
-        <AssistantLoader
-          mode="real"
-          embedded
-          context={{
-            brandName: project.brand.name,
-            pageTitle: project.title,
-            heading: selected.find(item => item.type === "text")?.text,
-            text: selected.find(item => item.type === "text")?.text || project.caption,
-          }}
-          target={
-            selected.length === 1 && selected[0].type === "text" && !selected[0].locked
-              ? { id: project.id + ":" + slide.id + ":" + selected[0].id, text: selected[0].text || "" }
-              : undefined
-          }
-          onCreatePost={createSuggestedPost}
-          onNavigate={onAssistantNavigate}
-          onApplyText={(text, target) => {
-            const item = selected[0];
-            if (
-              readonly ||
-              selected.length !== 1 ||
-              item?.type !== "text" ||
-              item.locked ||
-              target.id !== project.id + ":" + slide.id + ":" + item.id ||
-              target.text !== (item.text || "")
-            )
-              return false;
-            patchSelected({ text }, "assistant");
-            return true;
-          }}
+    <div className={styles.root} data-social-studio="">
+      <div inert={open}>
+        <SocialStart
+          projects={savedDesigns}
+          brand={defaultBrand}
+          pictures={pictures}
+          templates={templates}
+          opening={opening}
+          openId={openId}
+          error={open ? "" : error}
+          nav={nav}
+          disabled={Boolean(opening) || loading}
+          onNew={makeNew}
+          onImport={() => importInput.current?.click()}
+          onTemplate={startFrom}
+          onNear={id => void designs.get(id).catch(() => undefined)}
+          onOpen={id => void loadProject(id)}
+          onPlan={onOpenPlanner ? id => onOpenPlanner(id) : undefined}
+          onCopy={id => void copyDesign(id)}
+          onArchive={item => setArchiving({ id: item.id, title: item.title, revision: item.revision })}
+          onAssistant={assistantEnabled ? () => openAssistant() : undefined}
         />
-      )}
-      <header className="social-topbar">
-        <div className="social-document">
-          <div className="social-studio-heading">
-            {onOpenPlanner ? (
-              <>
-                <h1 className="social-screen-reader-heading">{t("Social-Studio")}</h1>
-                <SocialWorkflowNav
-                  current="studio"
-                  disabled={readonly}
-                  onPlanner={() =>
-                    guarded(() => onOpenPlanner(undefined, revision.current > 0 ? projectRef.current.id : undefined))
-                  }
-                />
-              </>
-            ) : (
-              <>
-                <PanelsTopLeft size={19} aria-hidden="true" />
-                <h1>{t("Social-Studio")}</h1>
-              </>
-            )}
-          </div>
-          <nav className="social-project-nav" aria-label={t("Designs verwalten")}>
-            <Button
-              aria-controls="studio-library"
-              aria-expanded={libraryOpen && tab === "templates" && showDrafts}
-              disabled={readonly}
-              onClick={() => openProjects(true)}
-            >
-              <FolderOpen size={17} />
-              {t("Meine Designs")}
-            </Button>
-            <Button
-              className="social-new-design"
-              disabled={readonly}
-              onClick={() => {
-                setPlaying(false);
-                setNewDesignOpen(true);
-              }}
-            >
-              <Plus size={17} />
-              {t("Neues Design")}
-            </Button>
-          </nav>
-          <Input
-            aria-label={t("Name des Entwurfs")}
-            className="social-title-input"
-            value={project.title}
-            maxLength={140}
-            disabled={readonly}
-            onChange={event =>
-              update(draft => {
-                draft.title = event.target.value;
-              }, "title")
-            }
-          />
-          <span className={`social-save-status ${dirty ? "social-save-status--dirty" : ""}`}>
-            {dirty ? t("Ungespeichert") : t("Gespeichert")}
-          </span>
-        </div>
-        <div className="social-top-actions">
-          <IconButton label={t("Rückgängig (Strg+Z)")} disabled={!undo.current.length || readonly} onClick={doUndo}>
-            <Undo2 size={18} />
-          </IconButton>
-          <IconButton
-            label={t("Wiederholen (Strg+Umschalt+Z)")}
-            disabled={!redo.current.length || readonly}
-            onClick={doRedo}
-          >
-            <Redo2 size={18} />
-          </IconButton>
-          <Button
-            aria-label={t("Entwurf speichern")}
-            className="social-save"
-            busy={saving}
-            disabled={readonly || !dirty}
-            onClick={() => void save()}
-          >
-            <Save size={16} />
-            <span>{t("Speichern")}</span>
-          </Button>
-          <Button
-            variant="primary"
-            disabled={readonly}
-            onClick={() => {
-              setExportOpen(true);
-              setExportFormat(project.kind === "reel" ? "video" : "png");
-              setExportError("");
-              setProgress(null);
-            }}
-          >
-            <Download size={16} />
-            <span>Export</span>
-          </Button>
-          {onOpenPlanner && (
-            <Button
-              disabled={readonly}
-              title={t("Design bei Bedarf speichern und danach einen Termin planen")}
-              onClick={() => void planCurrent()}
-            >
-              <CalendarDays size={16} />
-              <span>{t("Planen")}</span>
-            </Button>
-          )}
-          <IconButton
-            label={fullscreen ? t("Vollbild schließen") : t("Vollbild öffnen")}
-            onClick={() => void toggleFullscreen()}
-          >
-            {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </IconButton>
-        </div>
-      </header>
-      {(error || notice) && (
-        <div className="social-feedback">
-          <Notice tone={error ? "error" : "success"}>
-            <div className="social-feedback-line">
-              <span>{t(error || notice)}</span>
-              <IconButton
-                label={t("Meldung schließen")}
-                onClick={() => {
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                <X size={15} />
-              </IconButton>
-            </div>
-          </Notice>
-          {conflict && (
-            <div className="social-conflict">
-              <span>
-                {t(
-                  "Ihr lokaler Entwurf ist unverändert. Laden Sie den gespeicherten Stand oder sichern Sie Ihre Änderungen als neue Kopie.",
-                )}
-              </span>
-              <Button onClick={() => guarded(() => void loadProject(project.id))}>{t("Aktuellen Stand laden")}</Button>
-              <Button
-                onClick={() => {
-                  applySnapshot({ project: duplicateProject(projectRef.current), revision: 0, updatedAt: null }, true);
-                  setNotice("Lokale Änderungen als neue Kopie geöffnet. Diese können jetzt gespeichert werden.");
-                }}
-              >
-                {t("Als neue Kopie behalten")}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-      <div className="social-workbench">
-        <nav className="social-toolrail" aria-label={t("Design-Werkzeuge")}>
-          {tabs.map(item => (
-            <button type="button" key={item.id} aria-pressed={tab === item.id} onClick={() => openTab(item.id)}>
-              <item.icon size={21} strokeWidth={1.65} />
-              <span>{t(item.label)}</span>
-            </button>
-          ))}
-        </nav>
-        {(libraryOpen || inspectorOpen) && (
-          <button
-            type="button"
-            className="social-sheet-backdrop"
-            aria-label={t("Panel schließen")}
-            onClick={() => {
-              setLibraryOpen(false);
-              setInspectorOpen(false);
-            }}
-          />
-        )}
-        <aside
-          id="studio-library"
-          className={`social-library ${libraryOpen ? "social-sheet--open" : ""}`}
-          aria-label={
-            tab === "templates" && showDrafts ? t("Meine Designs") : t(tabs.find(item => item.id === tab)?.label ?? "")
+      </div>
+      {open && (
+        <Workroom
+          ref={room}
+          label={t("Design bearbeiten: {name}", { name: project.title })}
+          data-social-editor=""
+          style={
+            {
+              "--room-lift": `${keyboard.lift}px`,
+              ...(keyboard.visible ? { "--room-visible": `${keyboard.visible}px` } : {}),
+            } as CSSProperties
           }
-        >
-          <header className="social-sheet-heading">
-            <h2>
-              {tab === "templates" && showDrafts
-                ? t("Meine Designs")
-                : t(tabs.find(item => item.id === tab)?.label ?? "")}
-            </h2>
-            <IconButton label={t("Werkzeug-Panel schließen")} onClick={() => setLibraryOpen(false)}>
-              <X size={18} />
-            </IconButton>
-          </header>
-          <div className="social-library-scroll">
-            {tab === "templates" && (
-              <>
-                <div className="social-library-switch">
-                  <button type="button" aria-pressed={!showDrafts} onClick={() => openProjects(false)}>
-                    {t("Vorlagen") + " "}
-                    <span>{templates.length}</span>
-                  </button>
-                  <button type="button" aria-pressed={showDrafts} onClick={() => openProjects(true)}>
-                    {t("Meine Designs") + " "}
-                    <span>{savedDesigns.length}</span>
-                  </button>
-                </div>
-                <label className="social-search">
-                  <Search size={16} aria-hidden="true" />
-                  <input
-                    aria-label={showDrafts ? t("Designs suchen") : t("Vorlagen suchen")}
-                    value={query}
-                    onChange={event => setQuery(event.target.value)}
-                    placeholder={t("Suchen …")}
-                  />
-                </label>
-                <Select
-                  aria-label={t("Art filtern")}
-                  value={kind}
-                  onChange={event => setKind(event.target.value as typeof kind)}
-                >
-                  <option value="all">{t("Posts & Reels")}</option>
-                  <option value="post">Posts</option>
-                  <option value="reel">Reels</option>
-                </Select>
-                <p className="social-help">
-                  {showDrafts
-                    ? t("Gespeicherte Designs dieser Website.")
-                    : t("Neutrale Startpunkte. Ersetzen Sie Texte und Platzhalter durch Ihre eigenen Inhalte.")}
-                </p>
-                <div className="social-template-grid">
-                  {showDrafts
-                    ? filteredDrafts.map(item => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          disabled={readonly}
-                          className="social-template"
-                          onClick={() => {
-                            if (item.id === project.id) {
-                              setLibraryOpen(false);
-                              return;
-                            }
-                            guarded(() => void loadProject(item.id));
-                          }}
-                        >
-                          <CanvasPreview project={thumbnail(item)} label={item.title} />
-                          <strong>{item.title}</strong>
-                          <span>
-                            {item.kind === "reel"
-                              ? t("{0} s Reel", { 0: item.durationMs / 1000 })
-                              : `${item.slides} Slide${item.slides === 1 ? "" : "s"}`}{" "}
-                            · {item.formatId === "story" ? "9:16" : formatOf(item).ratio}
-                          </span>
-                        </button>
-                      ))
-                    : filteredTemplates.map(item => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          disabled={readonly}
-                          className="social-template"
-                          // eslint-disable-next-line react-hooks/rules-of-hooks -- a plain function of this editor, no hook
-                          onClick={() => useTemplate(item)}
-                        >
-                          <CanvasPreview project={item} label={item.title} />
-                          <strong>{item.title}</strong>
-                          <span>
-                            {item.kind === "reel"
-                              ? t("{0} s Reel", { 0: durationOf(item) / 1000 })
-                              : formatOf(item).ratio}
-                            {" " + t("· Vorlage")}
-                          </span>
-                        </button>
-                      ))}
-                </div>
-                {(showDrafts ? !filteredDrafts.length : !filteredTemplates.length) && (
-                  <div className="social-empty">
-                    <FolderOpen size={30} />
-                    <h3>{query ? t("Keine Treffer") : t("Noch keine gespeicherten Designs")}</h3>
-                    <p>
-                      {query
-                        ? t("Ändern Sie Suchbegriff oder Filter.")
-                        : t("Über „Neues Design“ starten und anschließend speichern.")}
-                    </p>
-                  </div>
+          onDragOver={event => {
+            if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = readonly ? "none" : "copy";
+          }}
+          onDrop={event => {
+            if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+            event.preventDefault();
+            drop(event.dataTransfer.files);
+          }}
+          back={{ label: t("Zurück zu allen Designs"), onClick: close, disabled: readonly }}
+          name={project.title}
+          nameLabel={t("Name des Designs")}
+          nameMaxLength={140}
+          onName={value =>
+            update(draft => {
+              draft.title = value;
+            }, "title")
+          }
+          state={state}
+          stateText={stateText}
+          stateAction={state === "error" ? { label: t("Erneut versuchen"), onClick: () => void save() } : undefined}
+          barLabel={active ? t("Ausgewähltes Element") : t("Seite und Design")}
+          onLeaveBar={() => stage.current?.focus()}
+          bar={
+            compact ? undefined : active ? (
+              <SelectionBar
+                api={api}
+                tray={tray}
+                inspectorOpen={inspector}
+                mod={mod}
+                onTray={toggleTray}
+                onMore={toggleInspector}
+              />
+            ) : (
+              <PageBar api={api} tray={tray} inspectorOpen={inspector} onTray={toggleTray} onMore={toggleInspector} />
+            )
+          }
+          undo={{ can: undo.current.length > 0 && !readonly, onClick: doUndo, keys: `${mod}+Z` }}
+          redo={{ can: redo.current.length > 0 && !readonly, onClick: doRedo, keys: `${mod}+⇧+Z` }}
+          end={
+            <>
+              <Menu label={t("Mehr")} className={groundButtonClass} align="end">
+                {phone && (
+                  <MenuItem icon={Redo2} disabled={!redo.current.length} onSelect={doRedo}>
+                    {t("Wiederholen")}
+                  </MenuItem>
                 )}
-                <Button
-                  className="social-wide"
-                  variant="quiet"
-                  disabled={readonly}
-                  onClick={() => importInput.current?.click()}
-                >
-                  <Upload size={16} />
-                  {t("Projekt importieren")}
-                </Button>
-              </>
-            )}
-            {tab === "text" && (
-              <>
-                <div className="social-panel-title">
-                  <h2>{t("Worte mit Wirkung")}</h2>
-                  <span>{t("16 selbst gehostete Schriften")}</span>
-                </div>
-                <button
-                  className="social-type-preset social-type-preset--headline"
-                  type="button"
-                  disabled={readonly}
-                  onClick={() =>
-                    add("text", {
-                      name: "Überschrift",
-                      text: "Ihre nächste Idee.",
-                      height: 300,
-                      fontSize: 104,
-                      fontWeight: 700,
-                    })
-                  }
-                >
-                  {t("Überschrift hinzufügen")}
-                </button>
-                <button
-                  className="social-type-preset social-type-preset--subhead"
-                  type="button"
-                  disabled={readonly}
-                  onClick={() =>
-                    add("text", {
-                      name: "Zwischenüberschrift",
-                      text: "Das macht den Unterschied.",
-                      fontSize: 54,
-                      fontWeight: 500,
-                      height: 150,
-                    })
-                  }
-                >
-                  {t("Zwischenüberschrift")}
-                </button>
-                <button
-                  className="social-type-preset"
-                  type="button"
-                  disabled={readonly}
-                  onClick={() =>
-                    add("text", {
-                      name: "Fließtext",
-                      text: "Hier ist Platz für Ihre Botschaft. Kurz, verständlich und persönlich.",
-                      fontId: project.brand.bodyFont,
-                      fontSize: 34,
-                      fontWeight: 400,
-                      lineHeight: 1.4,
-                      height: 230,
-                    })
-                  }
-                >
-                  {t("Fließtext hinzufügen")}
-                </button>
-                <p className="social-help">
-                  {t("Text auswählen, rechts bearbeiten. Mit gedrückter Umschalttaste mehrere Ebenen auswählen.")}
-                </p>
-                <h3 className="social-subtitle">{t("Schriften entdecken")}</h3>
-                <div className="social-font-list">
-                  {FONTS.map(font => (
-                    <button
-                      type="button"
-                      key={font.id}
-                      disabled={readonly}
-                      onClick={() => add("text", { text: font.name, name: font.name, fontId: font.id, fontSize: 86 })}
-                    >
-                      <span>{font.name}</span>
-                      <small>{font.category}</small>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {tab === "shapes" && (
-              <>
-                <div className="social-panel-title">
-                  <h2>{t("Formen & Artworks")}</h2>
-                  <span>{t("Frei skalierbar und einfärbbar")}</span>
-                </div>
-                <div className="social-shape-grid">
-                  {SHAPES.map(shape => (
-                    <button
-                      type="button"
-                      key={shape}
-                      disabled={readonly}
-                      onClick={() =>
-                        add("shape", {
-                          name: SHAPE_NAMES[shape],
-                          shape,
-                          ...(shape === "line" ? { height: 8, width: 600 } : {}),
-                        })
-                      }
-                    >
-                      <ShapeGlyph shape={shape} />
-                      <span>{t(SHAPE_NAMES[shape])}</span>
-                    </button>
-                  ))}
-                </div>
-                <h3 className="social-subtitle">Artworks</h3>
-                <div className="social-artwork-list">
-                  {ARTWORKS.map(artwork => (
-                    <button
-                      type="button"
-                      key={artwork}
-                      disabled={readonly}
-                      onClick={() => add("artwork", { name: ARTWORK_NAMES[artwork], artwork, width: 650, height: 480 })}
-                    >
-                      <PanelsTopLeft size={18} />
-                      <span>{t(ARTWORK_NAMES[artwork])}</span>
-                      <Plus size={14} />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {tab === "images" && (
-              <>
-                <div className="social-panel-title">
-                  <h2>{t("Eigene Medien")}</h2>
-                  <span>{t("Bilder und Videos dieser Website")}</span>
-                </div>
-                <div className="social-upload-actions">
-                  <Button
-                    disabled={readonly || replacingLayer?.type === "video"}
-                    onClick={() => {
-                      logoUpload.current = false;
-                      fileInput.current?.click();
-                    }}
-                  >
-                    <Upload size={16} />
-                    {t("Bild hochladen")}
-                  </Button>
-                  <Button
-                    disabled={readonly || replacingLayer?.type === "image"}
-                    onClick={() => videoInput.current?.click()}
-                  >
-                    <Film size={16} />
-                    {videoProgress === null
-                      ? t("Video hochladen")
-                      : videoProgress === 0
-                        ? t("Video wird geprüft …")
-                        : videoProgress + " % hochgeladen"}
-                  </Button>
-                </div>
-                <p className="social-help">
-                  {t("Bilder als JPEG, PNG oder WebP. Videos als MP4 oder WebM bis 60 MB und 90 Sekunden.")}
-                </p>
-                <div className="studio-workflow">
-                  {replacingLayer && (
-                    <p className="studio-workflow-mode" role="status">
-                      {t("Wählen Sie ein neues Medium. Position, Größe und Ebenengestaltung bleiben erhalten.")}{" "}
-                      <button type="button" className="studio-format-copy" onClick={() => setReplacing(undefined)}>
-                        {t("Ersetzen abbrechen")}
-                      </button>
-                    </p>
-                  )}
-                  <label>
-                    {t("Medien suchen")}
-                    <input type="search" value={mediaQuery} onChange={event => setMediaQuery(event.target.value)} />
-                  </label>
-                  {!replacingLayer && (
-                    <div className="studio-workflow-controls">
-                      {(["all", "image", "video"] as const).map(kind => (
-                        <button
-                          key={kind}
-                          type="button"
-                          aria-pressed={mediaKind === kind}
-                          onClick={() => setMediaKind(kind)}
-                        >
-                          {kind === "all" ? t("Alle Medien") : kind === "video" ? t("Nur Videos") : t("Nur Bilder")}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <AssetGrid assets={visibleMedia} onSelect={useMedia} disabled={readonly || uploading} />
-                  {visibleMedia.length === 0 && (mediaQuery || mediaFilter !== "all") && (
-                    <p className="social-help" role="status">
-                      {t("Keine passenden Medien.")}
-                    </p>
-                  )}
-                </div>
-                {!assets.length && !initial.media.length && (
-                  <div className="social-empty">
-                    <ImagePlus size={32} />
-                    <h3>{t("Platz für Ihre Bilder")}</h3>
-                    <p>{t("Laden Sie ein eigenes Bild hoch oder ergänzen Sie Bilder in der Website-Mediathek.")}</p>
-                  </div>
+                {phone && (
+                  <MenuItem icon={Download} onSelect={() => setExportOpen(true)}>
+                    {t("Herunterladen")}
+                  </MenuItem>
                 )}
-              </>
-            )}
-            {tab === "brand" && (
-              <>
-                <div className="social-panel-title">
-                  <h2>{t("Ihr Markenprofil")}</h2>
-                  <span>{t("Gehört zu diesem Entwurf")}</span>
-                </div>
-                <fieldset className="social-brand-fields" disabled={readonly}>
-                  <Field label="Name">
-                    <Input
-                      value={project.brand.name}
-                      maxLength={100}
-                      onChange={event =>
-                        update(draft => {
-                          draft.brand.name = event.target.value;
-                        }, "brandName")
+                {assistantEnabled && (
+                  <MenuItem icon={Sparkles} onSelect={rewrite}>
+                    {selected.length === 1 && selected[0].type === "text"
+                      ? t("Text umschreiben lassen")
+                      : t("Assistenten fragen")}
+                  </MenuItem>
+                )}
+                {!reel && project.slides.length > 0 && (
+                  <MenuItem icon={playing ? Pause : Play} onSelect={togglePlay}>
+                    {playing ? t("Anhalten") : t("Als Video ansehen")}
+                  </MenuItem>
+                )}
+                <MenuLine />
+                {compact && (
+                  <>
+                    <MenuItem icon={Scaling} onSelect={() => toggleTray("format")}>
+                      {t("Format ändern")}
+                    </MenuItem>
+                    <MenuItem icon={SlidersHorizontal} onSelect={toggleInspector}>
+                      {t("Alle Einstellungen")}
+                    </MenuItem>
+                  </>
+                )}
+                <MenuItem icon={Copy} onSelect={() => void copyDesign()}>
+                  {t("Kopie bearbeiten")}
+                </MenuItem>
+                <MenuLine />
+                <MenuItem icon={Eye} checked={safeGuides} onSelect={() => setSafeGuides(!safeGuides)}>
+                  {t("Hilfslinien")}
+                </MenuItem>
+                {!phone && (
+                  <>
+                    <MenuItem icon={Magnet} checked={snapping} onSelect={() => setSnapping(!snapping)}>
+                      {t("An Kanten einrasten")}
+                    </MenuItem>
+                    <MenuItem icon={fullscreen ? Minimize2 : Maximize2} onSelect={() => void toggleFullscreen()}>
+                      {fullscreen ? t("Vollbild verlassen") : t("Vollbild")}
+                    </MenuItem>
+                  </>
+                )}
+                {revision.current > 0 && (
+                  <>
+                    <MenuLine />
+                    <MenuItem
+                      icon={Archive}
+                      onSelect={() =>
+                        void flush().then(
+                          ok =>
+                            ok && setArchiving({ id: project.id, title: project.title, revision: revision.current }),
+                        )
                       }
-                    />
-                  </Field>
-                  <Field label="Website" hint={t("Vollständige Adresse mit https:// oder leer lassen.")}>
-                    <Input
-                      value={project.brand.website}
-                      maxLength={300}
-                      placeholder="https://ihre-website.de"
-                      onChange={event =>
-                        update(draft => {
-                          draft.brand.website = event.target.value;
-                        }, "brandWebsite")
-                      }
-                    />
-                  </Field>
-                  {(["accent", "ink", "paper"] as const).map(field => (
-                    <ColorField
-                      key={field}
-                      label={{ accent: "Akzent", ink: "Dunkel", paper: "Hell" }[field]}
-                      value={project.brand[field]}
-                      palette={paletteOf(project.brand)}
-                      onChange={value =>
-                        update(draft => {
-                          draft.brand[field] = value;
-                        }, `brand-${field}`)
-                      }
-                    />
-                  ))}
-                  {(["headlineFont", "bodyFont"] as const).map(field => (
-                    <Field key={field} label={field === "headlineFont" ? t("Überschrift-Schrift") : t("Text-Schrift")}>
-                      <Select
-                        value={project.brand[field]}
-                        onChange={event =>
-                          update(draft => {
-                            draft.brand[field] = event.target.value as SocialBrandProfile[typeof field];
-                          })
-                        }
-                      >
-                        {FONTS.map(font => (
-                          <option key={font.id} value={font.id}>
-                            {font.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  ))}
-                  <div className="social-brand-logo">
-                    <h3>{t("Eigenes Logo")}</h3>
-                    {project.brand.logoSrc ? (
-                      <img src={project.brand.logoSrc} alt={t("Ausgewähltes Logo")} />
-                    ) : (
-                      <p>{t("Ohne Bild verwenden Logos den Namen oder die Initialen Ihres Markenprofils.")}</p>
-                    )}
-                    <Button
-                      busy={uploading}
-                      onClick={() => {
-                        logoUpload.current = true;
-                        fileInput.current?.click();
-                      }}
                     >
-                      <Upload size={15} />
-                      {t("Logo hochladen")}
-                    </Button>
-                    {project.brand.logoSrc && (
-                      <Button
-                        variant="quiet"
-                        onClick={() =>
-                          update(draft => {
-                            delete draft.brand.logoSrc;
-                          })
-                        }
-                      >
-                        {t("Logo entfernen")}
-                      </Button>
-                    )}
-                    <details>
-                      <summary>{t("Aus vorhandenen Bildern wählen")}</summary>
-                      <AssetGrid
-                        assets={[...assets, ...initial.media].filter(asset => !isVideoAsset(asset))}
-                        onSelect={asset => chooseAsset(asset, true)}
-                        disabled={readonly}
-                      />
-                    </details>
-                  </div>
-                  <div className="social-new-actions">
-                    <Button onClick={() => add("logo", { variant: "wordmark" })}>{t("Wortmarke einfügen")}</Button>
-                    <Button onClick={() => add("logo", { variant: "mark", width: 140, height: 140 })}>
-                      {t("Bildmarke")}
-                    </Button>
-                  </div>
-                </fieldset>
-                <Button className="social-wide" busy={brandSaving} disabled={readonly} onClick={() => void saveBrand()}>
-                  <Check size={15} />
-                  {t("Als Standardprofil speichern")}
-                </Button>
-                <p className="social-help">
-                  {t(
-                    "Der Standard gilt für neue Designs und Vorlagen. Bereits gespeicherte Entwürfe behalten ihr eigenes Profil. Bestehende Texte und Farben ändern Sie gezielt im Design.",
-                  )}
-                </p>
-                <Button
-                  className="social-wide"
-                  variant="quiet"
-                  disabled={readonly}
-                  onClick={() =>
-                    update(draft => {
-                      draft.brand = clone(defaultBrand);
-                    })
-                  }
+                      {t("Archivieren …")}
+                    </MenuItem>
+                  </>
+                )}
+              </Menu>
+              {!phone && onOpenPlanner && (
+                <button
+                  type="button"
+                  className={groundButtonClass}
+                  aria-label={t("Herunterladen")}
+                  title={t("Herunterladen")}
+                  data-action="export"
+                  onClick={() => setExportOpen(true)}
                 >
-                  {t("Standardprofil in diesen Entwurf übernehmen")}
-                </Button>
-              </>
-            )}
-            {tab === "layers" && (
-              <>
-                <div className="social-panel-title">
-                  <h2>{t("Ebenen")}</h2>
-                  <span>
-                    {slide.elements.length}
-                    {" " + t("/ 100 · vorne nach hinten")}
-                  </span>
-                </div>
-                <div className="social-layer-tools">
-                  <Button disabled={readonly || selected.length < 2} onClick={() => patchSelected({ groupId: uid() })}>
-                    <Group size={16} />
-                    {t("Gruppieren")}
-                  </Button>
-                  <IconButton
-                    label={t("Gruppierung lösen")}
-                    disabled={readonly || !selected.some(item => item.groupId)}
-                    onClick={() => patchSelected({ groupId: undefined })}
-                  >
-                    <Ungroup size={17} />
-                  </IconButton>
-                  <IconButton
-                    label={t("Horizontal gleichmäßig verteilen")}
-                    disabled={readonly || selected.filter(item => !item.locked).length < 3}
-                    onClick={distribute}
-                  >
-                    <AlignHorizontalDistributeCenter size={18} />
-                  </IconButton>
-                </div>
-                <div className="social-layer-list">
-                  {[...slide.elements].reverse().map((element, index) => (
-                    <div
-                      key={element.id}
-                      className={`social-layer ${selectedIds.includes(element.id) ? "active" : ""} ${element.hidden ? "social-layer--hidden" : ""}`}
-                    >
-                      <button
-                        className="social-layer-select"
-                        type="button"
-                        aria-pressed={selectedIds.includes(element.id)}
-                        onClick={event =>
-                          select(
-                            event.shiftKey
-                              ? selectedIds.includes(element.id)
-                                ? selectedIds.filter(id => id !== element.id)
-                                : [...selectedIds, element.id]
-                              : [element.id],
-                          )
-                        }
-                      >
-                        <span>
-                          {element.type === "text" ? (
-                            <Type size={16} />
-                          ) : element.type === "image" ? (
-                            <ImagePlus size={16} />
-                          ) : (
-                            <Shapes size={16} />
-                          )}
-                        </span>
-                        <span>
-                          {element.name || t("Ebene")}
-                          {element.groupId && <small>{t("Gruppe")}</small>}
-                        </span>
-                      </button>
-                      <div className="social-layer-buttons">
-                        <IconButton
-                          label={
-                            element.hidden
-                              ? t("Einblenden: {0}", { 0: element.name })
-                              : t("Ausblenden: {0}", { 0: element.name })
-                          }
-                          disabled={readonly}
-                          onClick={() =>
-                            update(draft => {
-                              const item = draft.slides[slideIndex].elements.find(item => item.id === element.id)!;
-                              item.hidden = !item.hidden;
-                            })
-                          }
-                        >
-                          {element.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
-                        </IconButton>
-                        <IconButton
-                          label={
-                            element.locked
-                              ? t("Entsperren: {0}", { 0: element.name })
-                              : t("Sperren: {0}", { 0: element.name })
-                          }
-                          disabled={readonly}
-                          onClick={() =>
-                            update(draft => {
-                              const item = draft.slides[slideIndex].elements.find(item => item.id === element.id)!;
-                              item.locked = !item.locked;
-                            })
-                          }
-                        >
-                          {element.locked ? <LockKeyhole size={14} /> : <UnlockKeyhole size={14} />}
-                        </IconButton>
-                        <IconButton
-                          label={t("Nach vorne: {0}", { 0: element.name })}
-                          disabled={readonly || index === 0 || element.locked}
-                          onClick={() => stepLayer(element.id, 1)}
-                        >
-                          <ChevronUp size={14} />
-                        </IconButton>
-                        <IconButton
-                          label={t("Nach hinten: {0}", { 0: element.name })}
-                          disabled={readonly || index === slide.elements.length - 1 || element.locked}
-                          onClick={() => stepLayer(element.id, -1)}
-                        >
-                          <ChevronDown size={14} />
-                        </IconButton>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-            {tab === "caption" && (
-              <>
-                <div className="social-panel-title">
-                  <h2>{t("Text zum Post")}</h2>
-                  <span>{t("Wird als Caption-Datei mit exportiert")}</span>
-                </div>
-                <Field label="Caption">
-                  <Textarea
-                    rows={16}
-                    maxLength={2200}
-                    value={project.caption}
-                    disabled={readonly}
-                    onChange={event =>
-                      update(draft => {
-                        draft.caption = event.target.value;
-                      }, "caption")
-                    }
-                  />
-                </Field>
-                <div className="social-caption-count">
-                  {project.caption.length}
-                  {" " + t("/ 2.200 Zeichen")}
-                </div>
-                <div className="social-new-actions">
-                  <Button onClick={() => void copyCaption()}>
-                    <Copy size={15} />
-                    {t("Kopieren")}
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      downloadBlob(
-                        new Blob([project.caption], { type: "text/plain;charset=utf-8" }),
-                        `${safeFilename(project.title)}-caption.txt`,
-                      )
-                    }
-                  >
-                    <Download size={15} />
-                    TXT
-                  </Button>
-                </div>
-                <Field label={t("Stichworte")} hint={t("Mit Kommas trennen. Nur zur Suche in Ihren Entwürfen.")}>
-                  <Input
-                    value={project.tags.join(", ")}
-                    disabled={readonly}
-                    onChange={event =>
-                      update(draft => {
-                        draft.tags = event.target.value
-                          .split(",")
-                          .slice(0, 20)
-                          .map(value => value.trim().slice(0, 60));
-                      }, "tags")
-                    }
-                  />
-                </Field>
-                <p className="social-help">
-                  {t(
-                    "Das Studio veröffentlicht nichts auf Social Media. Prüfen Sie Text, Bildrechte und Links vor dem Posten.",
-                  )}
-                </p>
-              </>
-            )}
-          </div>
-        </aside>
-        <section className="social-center" aria-label={t("Design bearbeiten")}>
-          <div className="social-canvas-toolbar">
-            <div className="social-format">
-              <Select
-                aria-label={t("Design-Format")}
-                value={project.formatId}
-                disabled={readonly || project.kind === "reel"}
-                onChange={event => changeFormat(event.target.value as FormatId)}
-              >
-                {FORMATS.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {t(item.label)} · {item.ratio}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="social-canvas-options">
-              <button type="button" className="studio-format-copy" disabled={readonly} onClick={openFormatCopy}>
-                <Copy size={14} />
-                {t("Formatkopie")}
-              </button>
-              {replaceable && (
-                <button type="button" className="studio-format-copy" disabled={readonly} onClick={openReplacement}>
-                  <ImagePlus size={14} />
-                  {t("Medien ersetzen")}
+                  <Download size={19} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}
-              <button type="button" aria-pressed={safeGuides} onClick={() => setSafeGuides(value => !value)}>
-                {t("Ränder")}
-              </button>
-              <button type="button" aria-pressed={snapping} onClick={() => setSnapping(value => !value)}>
-                {t("Einrasten")}
-              </button>
-              <span>{Math.round((canvasWidth / format.width) * 100)} %</span>
-            </div>
-          </div>
-          <div ref={board} className="social-canvas-board">
-            <div className="social-canvas-fit" style={{ width: canvasWidth }}>
-              <CanvasStage
-                project={project}
-                index={slideIndex}
-                selectedIds={selectedIds}
-                playing={playing}
-                timeMs={timeMs}
-                safeGuides={safeGuides}
-                snapping={snapping}
-                disabled={readonly}
-                onSelect={select}
-                onStart={() => remember()}
-                onTransform={elements => {
-                  const changed = new Map(elements.map(item => [item.id, item]));
-                  const next = clone(projectRef.current);
-                  next.slides[slideIndex].elements = next.slides[slideIndex].elements.map(
-                    item => changed.get(item.id) || item,
-                  );
-                  replace(next);
-                }}
-                onCommit={() => {
-                  lastEdit.current.key = "";
-                }}
+              {onOpenPlanner ? (
+                <RoomAction
+                  icon={CalendarDays}
+                  data-action="plan"
+                  data-wide={phone ? "" : undefined}
+                  disabled={readonly}
+                  onClick={() => void planCurrent()}
+                >
+                  {t("Planen")}
+                </RoomAction>
+              ) : (
+                <RoomAction icon={Download} data-action="export" onClick={() => setExportOpen(true)}>
+                  {t("Herunterladen")}
+                </RoomAction>
+              )}
+            </>
+          }
+          toolsLabel={t("Einfügen")}
+          tools={
+            phone ? undefined : (
+              <>
+                {TOOLS.map(item => (
+                  <RailItem
+                    key={item.id}
+                    icon={<item.icon size={21} strokeWidth={1.75} />}
+                    label={t(item.label)}
+                    expanded={library === item.id}
+                    controls={LIBRARY_ELEMENT_ID}
+                    data-library={item.id}
+                    onClick={() => toggleLibrary(item.id)}
+                  />
+                ))}
+                <RailSpace />
+                {DESIGN_TOOLS.map(item => (
+                  <RailItem
+                    key={item.id}
+                    icon={<item.icon size={21} strokeWidth={1.75} />}
+                    label={t(item.label)}
+                    expanded={library === item.id}
+                    controls={LIBRARY_ELEMENT_ID}
+                    data-library={item.id}
+                    onClick={() => toggleLibrary(item.id)}
+                  />
+                ))}
+              </>
+            )
+          }
+          dock={
+            phone ? (
+              showDock ? (
+                <SelectionDock
+                  api={api}
+                  tray={tray}
+                  onTray={toggleTray}
+                  onMore={toggleInspector}
+                  onDone={() => select([])}
+                />
+              ) : (
+                <DockRow label={t("Einfügen")}>
+                  {TOOLS.map(item => (
+                    <DockItem
+                      key={item.id}
+                      icon={<item.icon size={21} strokeWidth={1.75} />}
+                      label={t(item.label)}
+                      expanded={library === item.id}
+                      controls={LIBRARY_ELEMENT_ID}
+                      data-library={item.id}
+                      onClick={() => toggleLibrary(item.id)}
+                    />
+                  ))}
+                  <DockItem
+                    icon={<PaintBucket size={21} strokeWidth={1.75} />}
+                    label={t("Hintergrund")}
+                    expanded={tray === "background"}
+                    controls={TRAY_ELEMENT_ID}
+                    onClick={() => toggleTray("background")}
+                  />
+                  {(reel || project.slides.length > 1) && (
+                    <DockItem
+                      icon={<Timer size={21} strokeWidth={1.75} />}
+                      label={t("Dauer")}
+                      expanded={tray === "timing"}
+                      controls={TRAY_ELEMENT_ID}
+                      onClick={() => toggleTray("timing")}
+                    />
+                  )}
+                  {DESIGN_TOOLS.map(item => (
+                    <DockItem
+                      key={item.id}
+                      icon={<item.icon size={21} strokeWidth={1.75} />}
+                      label={t(item.label)}
+                      expanded={library === item.id}
+                      controls={LIBRARY_ELEMENT_ID}
+                      data-library={item.id}
+                      onClick={() => toggleLibrary(item.id)}
+                    />
+                  ))}
+                </DockRow>
+              )
+            ) : undefined
+          }
+          floating={
+            compact && !phone && showDock ? (
+              <SelectionDock
+                api={api}
+                tray={tray}
+                onTray={toggleTray}
+                onMore={toggleInspector}
+                onDone={() => select([])}
               />
-            </div>
-            {loading && (
-              <div className="social-loading-overlay" role="status">
-                {t("Entwurf wird geladen …")}
-              </div>
-            )}
-          </div>
-          <div className="social-canvas-bottom">
-            <span>
-              {format.width} × {format.height} px
-            </span>
-            <span>
-              {selected.length
-                ? t("{0} Ebene{1} ausgewählt", { 0: selected.length, 1: selected.length === 1 ? "" : "n" })
-                : t("Text oder Objekt auswählen")}
-            </span>
-            <Button
-              className="social-mobile-properties"
-              onClick={() => {
-                setInspectorOpen(true);
-                setLibraryOpen(false);
+            ) : undefined
+          }
+        >
+          <div className={styles.stageArea} data-side={inspector && !phone ? "" : undefined}>
+            <div
+              ref={stage}
+              className={styles.stage}
+              tabIndex={0}
+              role="region"
+              aria-label={t("Arbeitsfläche")}
+              data-social-stage=""
+              onPointerDown={(event: ReactPointerEvent) => {
+                if (!(event.target as HTMLElement).closest("[data-paper]") && !event.button) select([]);
               }}
             >
-              <SlidersHorizontal size={16} />
-              {t("Bearbeiten")}
-            </Button>
-          </div>
-          <div className="social-timeline">
-            <div className="social-timeline-heading">
-              <div>
-                <IconButton
-                  label={playing ? t("Vorschau pausieren") : t("Bewegte Vorschau abspielen")}
-                  onClick={() => {
-                    if (timeMs >= duration) setTimeMs(0);
-                    setPlaying(value => !value);
-                    setSelectedIds([]);
-                  }}
-                >
-                  {playing ? <Pause size={17} /> : <Play size={17} />}
-                </IconButton>
-                <strong>
-                  {(timeMs / 1000).toFixed(1)}
-                  <span> / {(duration / 1000).toFixed(1)} s</span>
-                </strong>
-                <button className="social-kind-toggle" type="button" disabled={readonly} onClick={toggleKind}>
-                  {project.kind === "reel" ? "Reel" : "Post"}
-                  <ChevronDown size={13} />
-                </button>
-              </div>
-              <div>
-                <IconButton
-                  label={t("Slide nach links")}
-                  disabled={readonly || slideIndex === 0}
-                  onClick={() => moveSlide(-1)}
-                >
-                  <ChevronLeft size={16} />
-                </IconButton>
-                <IconButton
-                  label={t("Slide nach rechts")}
-                  disabled={readonly || slideIndex === project.slides.length - 1}
-                  onClick={() => moveSlide(1)}
-                >
-                  <ChevronRight size={16} />
-                </IconButton>
-                <IconButton
-                  label={t("Slide duplizieren")}
-                  disabled={readonly || project.slides.length >= 30}
-                  onClick={copySlide}
-                >
-                  <Copy size={16} />
-                </IconButton>
-                <IconButton
-                  label={t("Slide löschen")}
-                  disabled={readonly || project.slides.length === 1}
-                  onClick={removeSlide}
-                >
-                  <Trash2 size={16} />
-                </IconButton>
-              </div>
-            </div>
-            <input
-              className="social-time-scrubber"
-              aria-label={t("Abspielposition")}
-              type="range"
-              min="0"
-              max={duration}
-              step="33"
-              value={timeMs}
-              onChange={event => {
-                setTimeMs(Number(event.target.value));
-                setPlaying(true);
-              }}
-            />
-            <div className="social-slide-strip">
-              {project.slides.map((item, index) => (
-                <button
-                  type="button"
-                  className={`social-slide-thumbnail ${slideIndex === index ? "active" : ""}`}
-                  aria-label={t("Slide {0}: {1}", { 0: index + 1, 1: item.name })}
-                  aria-pressed={slideIndex === index}
-                  key={item.id}
-                  disabled={readonly}
-                  onClick={() => selectSlide(index)}
-                >
-                  <CanvasPreview project={project} index={index} label={item.name} />
-                  <span>
-                    <strong>{index + 1}</strong>
-                    {(item.durationMs / 1000).toFixed(1)} s
-                  </span>
-                </button>
-              ))}
-              <button
-                className="social-add-slide"
-                type="button"
-                disabled={readonly || project.slides.length >= 30}
-                onClick={addSlide}
+              <div
+                className={styles.inner}
+                style={{ padding: `${inset.top}px ${inset.x}px ${inset.bottom}px` }}
+                data-ready={area.width ? "" : undefined}
               >
-                <Plus size={19} />
-                <span>Slide</span>
-              </button>
+                <div data-paper="" style={{ width: Math.round(format.width * scale) }}>
+                  <ViewTransition name={socialTransitionName(project.id)} share="studio-work" default="none">
+                    <div>
+                      <CanvasStage
+                        project={project}
+                        index={slideIndex}
+                        selectedIds={selectedIds}
+                        playing={playing}
+                        timeMs={timeMs}
+                        safeGuides={safeGuides}
+                        snapping={snapping}
+                        disabled={readonly}
+                        scale={scale}
+                        coarse={coarse}
+                        editingId={editingId}
+                        onSelect={select}
+                        onStart={() => remember()}
+                        onTransform={elements => {
+                          const draft = clone(projectRef.current);
+                          const byId = new Map(elements.map(element => [element.id, element]));
+                          draft.slides[slideIndex].elements = draft.slides[slideIndex].elements.map(element => {
+                            const next = byId.get(element.id);
+                            if (!next) return element;
+                            if (next.type === "text") next.height = Math.max(next.height, textHeight(next));
+                            return next;
+                          });
+                          replace(draft);
+                        }}
+                        onCommit={() => {
+                          lastEdit.current.key = "";
+                          updateHistoryView(value => value + 1);
+                        }}
+                        onEdit={edit}
+                        onText={text => patchSelected({ text }, "text")}
+                        onStopEdit={() => setEditingId(null)}
+                      />
+                    </div>
+                  </ViewTransition>
+                </div>
+              </div>
             </div>
-          </div>
-        </section>
-        <aside
-          className={`social-inspector-host ${inspectorOpen ? "social-sheet--open" : ""}`}
-          aria-label={t("Eigenschaften bearbeiten")}
-        >
-          <header className="social-sheet-heading">
-            <h2>{t("Bearbeiten")}</h2>
-            <IconButton label={t("Eigenschaften schließen")} onClick={() => setInspectorOpen(false)}>
-              <X size={18} />
-            </IconButton>
-          </header>
-          <SocialInspector
-            project={project}
-            slide={slide}
-            selected={selected}
-            disabled={readonly}
-            onPatch={patchSelected}
-            onSlidePatch={patchSlide}
-            onAlign={align}
-            onDuplicate={duplicateSelected}
-            onDelete={removeSelected}
-            onReorder={reorder}
-          />
-          <div className="social-project-actions">
-            <Button variant="quiet" disabled={readonly} onClick={cloneCurrent}>
-              <Copy size={15} />
-              {t("Als Kopie bearbeiten")}
-            </Button>
-            {revision.current > 0 && (
-              <Button variant="quiet" disabled={readonly} onClick={() => void archive()}>
-                <FolderOpen size={15} />
-                {t("Entwurf archivieren")}
-              </Button>
+            {isEmpty && !library && !playing && area.width > 0 && (
+              <div className={styles.empty} data-dark={isDark(slide.background) || undefined}>
+                <strong>{t("Womit fangen Sie an?")}</strong>
+                <div>
+                  {TOOLS.slice(0, 4).map(item => (
+                    <button key={item.id} type="button" onClick={() => toggleLibrary(item.id)}>
+                      <item.icon size={24} strokeWidth={1.6} aria-hidden="true" />
+                      {t(item.label)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {(uploading || (loading && !saving)) && (
+              <div className={studio.hint} role="status">
+                <span>{uploading ? t("Datei wird hochgeladen …") : t("Einen Moment …")}</span>
+              </div>
+            )}
+            {conflict ? (
+              <div className={styles.banner} role="alert">
+                <p>
+                  {t(
+                    "Dieses Design wurde in einem anderen Fenster geändert. Ihre Fassung ist hier noch da, aber nicht gespeichert.",
+                  )}
+                </p>
+                <div>
+                  <Button
+                    onClick={() => {
+                      designs.forget(project.id);
+                      void loadProject(project.id);
+                    }}
+                  >
+                    {t("Andere Fassung laden")}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      const copy = duplicateProject(projectRef.current);
+                      copy.title = t("{name}, Kopie", { name: project.title.slice(0, 130) });
+                      show({ project: copy, revision: 0, updatedAt: null }, { unsaved: true });
+                    }}
+                  >
+                    {t("Meine Fassung als Kopie behalten")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              error && (
+                <div className={styles.banner} role="alert">
+                  <p>{t(error)}</p>
+                  <div>
+                    <Button onClick={() => setError("")}>{t("Verstanden")}</Button>
+                  </div>
+                </div>
+              )
+            )}
+            {player && (
+              <div className={styles.player} data-phone={phone || undefined}>
+                <button type="button" aria-label={playing ? t("Anhalten") : t("Abspielen")} onClick={togglePlay}>
+                  {playing ? (
+                    <Pause size={18} strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Play size={18} strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+                <input
+                  type="range"
+                  aria-label={t("Zeitpunkt im Video")}
+                  aria-valuetext={`${seconds(timeMs)} / ${seconds(duration)}`}
+                  min={0}
+                  max={duration}
+                  step={100}
+                  value={Math.min(timeMs, duration)}
+                  onChange={event => {
+                    const time = Number(event.target.value);
+                    setPlaying(false);
+                    let end = 0;
+                    const index = project.slides.findIndex(item => time < (end += item.durationMs));
+                    if (index >= 0 && index !== slideIndex) selectSlide(index);
+                    setTimeMs(time);
+                  }}
+                />
+                <span>{`${seconds(timeMs)} / ${seconds(duration)}`}</span>
+              </div>
+            )}
+            {strip && (
+              <PageStrip
+                label={t("Seiten des Designs")}
+                groups={[
+                  {
+                    id: "pages",
+                    pages: project.slides.map((item, index) => ({
+                      id: item.id,
+                      label: t("Seite {number}", { number: index + 1 }),
+                      hint: item.name,
+                      ratio: format.width / format.height,
+                      number: project.slides.length > 1 ? index + 1 : undefined,
+                    })),
+                  },
+                ]}
+                current={slide.id}
+                onPick={id => selectSlide(project.slides.findIndex(item => item.id === id))}
+                onMove={project.slides.length > 1 && !readonly ? moveSlide : undefined}
+                onAdd={project.slides.length < MAX_PAGES && !readonly ? addSlide : undefined}
+                addLabel={t("Leere Seite nach dieser einfügen")}
+                menu={
+                  <Menu label={t("Seite")} className={stripMenuClass} align="end" side="top">
+                    {pageItems}
+                  </Menu>
+                }
+                render={(id, height) => (
+                  <CanvasPreview
+                    project={project}
+                    index={project.slides.findIndex(item => item.id === id)}
+                    label=""
+                    width={(height * format.width) / format.height}
+                  />
+                )}
+              />
+            )}
+            {phone && !active && (
+              <PageChip expanded={tray === "pages"} controls={TRAY_ELEMENT_ID} onClick={() => toggleTray("pages")}>
+                {t("Seite {number} von {count}", { number: slideIndex + 1, count: project.slides.length })}
+              </PageChip>
+            )}
+            {!phone && !(compact && active) && (
+              <ZoomPill
+                value={`${Math.round(scale * 100)} %`}
+                fit={zoom === "fit"}
+                mod={mod}
+                onStep={zoomStep}
+                onFit={() => setZoom("fit")}
+                onActual={() => setZoom(1)}
+              >
+                <MenuItem checked={safeGuides} onSelect={() => setSafeGuides(!safeGuides)}>
+                  {t("Hilfslinien")}
+                </MenuItem>
+              </ZoomPill>
             )}
           </div>
-        </aside>
-      </div>
+          {library && (
+            <FloorSheet
+              key={library}
+              side="left"
+              id={LIBRARY_ELEMENT_ID}
+              title={sheetTitle!}
+              data-library-sheet={library}
+              onClose={() => {
+                setLibrary(null);
+                setReplacing(undefined);
+              }}
+            >
+              <div className={styles.sheet}>
+                {library === "templates" && (
+                  <TemplateSheet
+                    api={api}
+                    templates={sheetTemplates(templates, project, defaultBrand, pictures)}
+                    onUse={placeTemplate}
+                  />
+                )}
+                {library === "text" && <TextSheet api={api} />}
+                {library === "shapes" && <ShapeSheet api={api} />}
+                {library === "images" && (
+                  <MediaSheet
+                    api={api}
+                    media={mediaApi}
+                    replacing={replacingLayer}
+                    onStopReplacing={() => {
+                      setReplacing(undefined);
+                      setLibrary(null);
+                    }}
+                  />
+                )}
+                {library === "brand" && (
+                  <BrandSheet
+                    api={api}
+                    media={mediaApi}
+                    defaultBrand={defaultBrand}
+                    saving={brandSaving}
+                    onSave={() => void saveBrand()}
+                  />
+                )}
+                {library === "layers" && <LayerSheet api={api} />}
+                {library === "caption" && <CaptionSheet api={api} />}
+              </div>
+            </FloorSheet>
+          )}
+          {inspector && (
+            <FloorSheet
+              side="right"
+              id={PROPERTIES_ELEMENT_ID}
+              title={inspectorTitle(selected, t)}
+              focus={false}
+              onClose={() => setInspector(false)}
+            >
+              <SocialInspector key={selectedIds.join() || slide.id} api={api} />
+            </FloorSheet>
+          )}
+          {tray && (
+            <RoomTray
+              key={tray}
+              id={TRAY_ELEMENT_ID}
+              title={t(TRAY_TITLES[tray])}
+              width={tray === "format" ? 340 : tray === "font" ? 300 : 320}
+              keepTextFocus={Boolean(editingId)}
+              onClose={() => setTray(null)}
+            >
+              {tray === "pages" ? (
+                <div className={styles.pages}>
+                  {project.slides.map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-current={index === slideIndex || undefined}
+                      onClick={() => {
+                        selectSlide(index);
+                        setTray(null);
+                      }}
+                    >
+                      <CanvasPreview project={project} index={index} label="" width={104} />
+                      <span>{t("Seite {number}", { number: index + 1 })}</span>
+                    </button>
+                  ))}
+                  <div>
+                    <Button disabled={project.slides.length >= MAX_PAGES} onClick={addSlide}>
+                      {t("Neue Seite")}
+                    </Button>
+                    <Menu
+                      label={t("Diese Seite")}
+                      trigger={t("Diese Seite")}
+                      className="cms-button"
+                      align="end"
+                      side="top"
+                    >
+                      {pageItems}
+                    </Menu>
+                  </div>
+                </div>
+              ) : (
+                <TrayContent id={tray} api={api} />
+              )}
+            </RoomTray>
+          )}
+        </Workroom>
+      )}
       <input
         ref={fileInput}
+        className={styles.srOnly}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
-        hidden
-        onChange={event => void upload(event)}
+        tabIndex={-1}
+        aria-hidden="true"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={upload}
       />
       <input
         ref={videoInput}
+        className={styles.srOnly}
         type="file"
+        tabIndex={-1}
+        aria-hidden="true"
         accept="video/mp4,video/webm,.mp4,.webm"
-        hidden
         onChange={event => void uploadVideo(event)}
       />
       <input
         ref={importInput}
+        className={styles.srOnly}
         type="file"
+        tabIndex={-1}
+        aria-hidden="true"
         accept="application/json,.json"
-        hidden
         onChange={event => void importProject(event)}
       />
-      {formatCopy && (
-        <Modal
-          title={t("Formatkopie erstellen")}
-          description={t("Ein separates Design mit denselben Inhalten. Das Original bleibt erhalten.")}
-          onClose={() => setFormatCopy(false)}
-          footer={
-            <Button variant="primary" disabled={targetReel && duration > 90000} onClick={makeFormatCopy}>
-              {t("Formatkopie erstellen")}
-            </Button>
-          }
-        >
-          <div className="studio-workflow">
-            <Field label={t("Zielformat")}>
-              <Select
-                value={targetReel ? "reel" : targetFormat}
-                onChange={event => {
-                  setTargetReel(event.target.value === "reel");
-                  setTargetFormat(event.target.value === "reel" ? "story" : (event.target.value as FormatId));
-                }}
-              >
-                {FORMATS.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {t(item.label)} · {item.ratio}
-                  </option>
-                ))}
-                <option value="reel">{t("Als Reel (9:16)")}</option>
-              </Select>
-            </Field>
-            {targetReel && duration > 90000 && (
-              <p className="social-help" role="status">
-                {t("Reels brauchen 9:16 und dürfen höchstens 90 Sekunden lang sein.")}
-              </p>
-            )}
-          </div>
-        </Modal>
+      {exportOpen && open && (
+        <ExportDesign
+          project={project}
+          slideIndex={slideIndex}
+          savedDesigns={savedDesigns}
+          request={request}
+          message={message}
+          onBusy={setExporting}
+          onClose={() => setExportOpen(false)}
+        />
       )}
-      {newDesignOpen && (
+      {archiving && (
         <Modal
-          title={t("Neues Design")}
-          description={t("Wählen Sie das Format für Ihren Entwurf.")}
-          onClose={() => setNewDesignOpen(false)}
-        >
-          <div className="social-new-choices">
-            <button type="button" onClick={() => makeNew("post")}>
-              <ImagePlus size={20} />
-              <span>
-                <strong>{t("Beitrag")}</strong>
-                <small>{t("Ein Bild · 4:5")}</small>
-              </span>
-            </button>
-            <button type="button" onClick={() => makeNew("carousel")}>
-              <Layers3 size={20} />
-              <span>
-                <strong>Carousel</strong>
-                <small>{t("Zwei Slides zum Start · 4:5")}</small>
-              </span>
-            </button>
-            <button type="button" onClick={() => makeNew("reel")}>
-              <Film size={20} />
-              <span>
-                <strong>Reel</strong>
-                <small>{t("Video im Hochformat · 9:16")}</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setNewDesignOpen(false);
-                openProjects(false);
-              }}
-            >
-              <PanelsTopLeft size={20} />
-              <span>
-                <strong>{t("Vorlage wählen")}</strong>
-                <small>{t("Ein Layout als neues Design öffnen")}</small>
-              </span>
-            </button>
-          </div>
-        </Modal>
-      )}
-      {pendingAction && (
-        <Modal
-          title={t("Änderungen behalten?")}
-          onClose={() => {
-            if (!saving) setPendingAction(null);
-          }}
-          description={t("Dieser Entwurf enthält ungespeicherte Änderungen.")}
+          title={t("Design archivieren?")}
+          description={t(
+            "„{name}“ verschwindet aus dem Social-Studio und lässt sich hier nicht zurückholen. Bereits geplante Beiträge bleiben im Planer.",
+            { name: archiving.title },
+          )}
+          onClose={() => setArchiving(null)}
           footer={
             <>
-              <Button
-                disabled={saving}
-                onClick={() => {
-                  const action = pendingAction;
-                  setPendingAction(null);
-                  action();
-                }}
-              >
-                {t("Ohne Speichern wechseln")}
-              </Button>
-              <Button
-                variant="primary"
-                busy={saving}
-                onClick={() =>
-                  void (async () => {
-                    if ((await save()) && JSON.stringify(projectRef.current) === savedKeyRef.current) {
-                      const action = pendingAction;
-                      setPendingAction(null);
-                      action();
-                    }
-                  })()
-                }
-              >
-                {t("Speichern & wechseln")}
-              </Button>
-              <Button variant="quiet" disabled={saving} onClick={() => setPendingAction(null)}>
-                {t("Hier bleiben")}
+              <Button onClick={() => setArchiving(null)}>{t("Behalten")}</Button>
+              <Button variant="danger" onClick={() => void archive(archiving)}>
+                {t("Archivieren")}
               </Button>
             </>
           }
         >
-          <p>
-            {t(
-              "Speichern Sie Ihren Entwurf, bevor Sie wechseln. Bei einem Speicherfehler bleiben Ihre Änderungen hier erhalten.",
-            )}
-          </p>
+          {null}
+        </Modal>
+      )}
+      {pendingAction && (
+        <Modal
+          title={t("Ihre letzten Änderungen sind noch nicht gespeichert")}
+          description={t(
+            "Gerade hat das Speichern nicht geklappt. Verlassen Sie das Design jetzt, gehen sie verloren.",
+          )}
+          onClose={() => setPendingAction(null)}
+          footer={
+            <>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  const action = pendingAction;
+                  savedKeyRef.current = JSON.stringify(projectRef.current);
+                  setSavedKey(savedKeyRef.current);
+                  setPendingAction(null);
+                  setConflict(false);
+                  action();
+                }}
+              >
+                {t("Ohne Speichern verlassen")}
+              </Button>
+              <Button onClick={() => setPendingAction(null)}>{t("Weiter bearbeiten")}</Button>
+              <Button
+                variant="primary"
+                busy={saving}
+                onClick={() => {
+                  const action = pendingAction;
+                  void flush().then(ok => {
+                    if (!ok) return;
+                    setPendingAction(null);
+                    action();
+                  });
+                }}
+              >
+                {t("Noch einmal speichern")}
+              </Button>
+            </>
+          }
+        >
           {error && <Notice tone="error">{t(error)}</Notice>}
         </Modal>
       )}
-      {exportOpen && (
-        <Modal
-          title={t("Design exportieren")}
-          onClose={() => {
-            if (!exporting) setExportOpen(false);
-          }}
-          description={`${project.title} · ${format.width} × ${format.height} px${dirty ? ` · ${t("aktueller ungespeicherter Stand")}` : ""}`}
-        >
-          <div className="social-export-dialog">
-            <Field label={t("Dateiformat")}>
-              <Select
-                value={exportFormat}
-                disabled={exporting}
-                onChange={event => setExportFormat(event.target.value as ExportFormat)}
-              >
-                <option value="png">{t("PNG · scharfes Bild")}</option>
-                <option value="jpeg">{t("JPEG · kompaktes Bild")}</option>
-                <option value="video">{t("MP4 · animiertes Video")}</option>
-                <option value="json">{t("Social-Projekt · weiterbearbeiten")}</option>
-              </Select>
-            </Field>
-            {exportFormat === "png" && (
-              <Toggle
-                label={t("Hintergrund transparent exportieren")}
-                checked={exportTransparent}
-                onChange={setExportTransparent}
-              />
-            )}
-            <p className="social-help">
-              {exportFormat === "video"
-                ? t(
-                    "{0} Sekunden · 30 Bilder pro Sekunde · ohne Ton. Falls H.264 in Ihrem Browser nicht verfügbar ist, erhalten Sie eine echte WebM-Datei.",
-                    { 0: (duration / 1000).toFixed(1) },
-                  )
-                : exportFormat === "json"
-                  ? t(
-                      "Enthält bearbeitbare Ebenen, Slides, Markenprofil und Caption. Hochgeladene Bilder bleiben mit dieser Website verknüpft.",
-                    )
-                  : project.slides.length > 1
-                    ? t("Alle Slides als ZIP, inklusive Caption und bearbeitbarer Projektdatei.")
-                    : t("Ihr Design wird in voller Auflösung exportiert.")}
-            </p>
-            <Button variant="primary" className="social-wide" busy={exporting} onClick={() => void startExport()}>
-              <Download size={17} />
-              {t("Aktuellen Entwurf exportieren")}
-            </Button>
-            <section className="social-export-batch">
-              <h3>{t("Gespeicherte Serie")}</h3>
-              <p className="social-help">
-                {t(
-                  "Exportiert gespeicherte Entwürfe dieser Website. Ungespeicherte Änderungen sind nur im Export des aktuellen Entwurfs enthalten.",
-                )}
-              </p>
-              <Field label={t("Inhalte")}>
-                <Select
-                  value={batchKind}
-                  disabled={exporting}
-                  onChange={event => setBatchKind(event.target.value as "post" | "reel")}
-                >
-                  <option value="post">{savedDesigns.filter(item => item.kind === "post").length} Posts</option>
-                  <option value="reel">{savedDesigns.filter(item => item.kind === "reel").length} Reels</option>
-                </Select>
-              </Field>
-              <Button
-                className="social-wide"
-                disabled={exporting || !savedDesigns.some(item => item.kind === batchKind)}
-                onClick={() => void startExport("batch")}
-              >
-                <Download size={16} />
-                {t("Serie als ZIP exportieren")}
-              </Button>
-            </section>
-            {progress && (
-              <div className="social-export-progress" role="status">
-                <progress max="1" value={progress.fraction} />
-                <span>{exportProgressText(progress.label, t)}</span>
-                {exporting && (
-                  <Button onClick={() => exportController.current?.abort()}>{t("Export abbrechen")}</Button>
-                )}
-              </div>
-            )}
-            {exportError && <Notice tone="error">{t(exportError)}</Notice>}
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }
-
-function AssetGrid({
-  assets,
-  onSelect,
-  disabled,
-}: {
-  assets: SocialAsset[];
-  onSelect: (asset: SocialAsset) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="social-asset-grid">
-      {assets.map(asset => (
-        <button type="button" key={`${asset.src}-${asset.id}`} disabled={disabled} onClick={() => onSelect(asset)}>
-          {isVideoAsset(asset) ? (
-            <span className="social-video-tile">
-              <Film size={21} />
-              <small>{(asset.durationMs / 1000).toLocaleString("de", { maximumFractionDigits: 1 })} s</small>
-            </span>
-          ) : (
-            <img src={asset.src} alt="" loading="lazy" />
-          )}
-          <span>{asset.name}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-function ShapeGlyph({ shape }: { shape: string }) {
-  const path: Record<string, string> = {
-    triangle: "M16 4 29 28H3Z",
-    diamond: "M16 2 30 16 16 30 2 16Z",
-    hexagon: "M9 3H23L31 16 23 29H9L1 16Z",
-    star: "m16 2 4 9 10 1-8 7 2 11-8-5-9 5 2-11-7-7 10-1Z",
-    arrow: "M2 11H19V4L30 16 19 28V21H2Z",
-    lightning: "M18 1 5 18H15L12 31 28 12H18Z",
-    speech: "M3 3H29V23H15L7 30V23H3Z",
-    arch: "M4 30V16C4 0 28 0 28 16V30Z",
-    cross: "M11 2H21V11H30V21H21V30H11V21H2V11H11Z",
-    heart: "M16 29 3 16C-6 4 10-4 16 7 22-4 38 4 29 16Z",
-    check: "m3 15 8 8L29 5 31 9 11 29 1 19Z",
-    wave: "M1 12Q8 2 16 12T31 12V22Q24 32 16 22T1 22Z",
-  };
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      {path[shape] ? (
-        <path d={path[shape]} />
-      ) : shape === "ellipse" || shape === "ring" ? (
-        <circle
-          cx="16"
-          cy="16"
-          r="12"
-          fill={shape === "ring" ? "none" : undefined}
-          stroke="currentColor"
-          strokeWidth="4"
-        />
-      ) : shape === "line" ? (
-        <path d="M2 16H30" stroke="currentColor" strokeWidth="3" />
-      ) : (
-        <rect x="3" y="5" width="26" height="22" rx={shape === "pill" ? 11 : shape === "ticket" ? 6 : 1} />
-      )}
-    </svg>
+/** The templates as they will look in this design: its format, its colours. */
+function sheetTemplates(
+  templates: SocialProject[],
+  project: SocialProject,
+  brand: SocialBrandProfile,
+  pictures: ReturnType<typeof templatePictures>,
+) {
+  if (project.kind === "reel") return templates;
+  const list = equal(project.brand, brand) ? templates : getSeedProjects(project.brand, pictures);
+  return list.map(item =>
+    item.kind === "post" ? (templateIn(item.id, project.formatId, project.brand, pictures) ?? item) : item,
   );
 }
 export default SocialStudio;

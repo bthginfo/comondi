@@ -9,6 +9,7 @@ import {
   SHOP_SEARCH_EN_SLUG,
   type RouteTemplateKey,
 } from "../route-template-keys";
+import { searchTitle } from "../search-readiness.mjs";
 
 export const productSlug = (product: Pick<CommerceProduct, "slug">, language: SiteLanguage = "de") =>
   (language === "en" ? "en/shop/product/" : "shop/produkt/") + product.slug;
@@ -131,7 +132,7 @@ export function resolveShopPage(
     locale: localeForSlug(slug),
     translationKey,
     sections: [body],
-    seo: { title: title + " | " + content.config.name, description: description.slice(0, 320), image, noindex },
+    seo: { title: searchTitle("", title, content.config.name), description: description.slice(0, 320), image, noindex },
   };
   return applyRouteTemplate(
     page,

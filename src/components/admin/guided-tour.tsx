@@ -3,18 +3,17 @@
 import { useAdminLanguage } from "./admin-language";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { AdminView } from "./admin-app";
 import { preloadWorkspaceArea } from "./workspace-areas";
+import type { GuideTourStep } from "@/lib/help-guides";
 
 type EditorArea = "preview" | "outline" | "properties";
 type SettingsArea = "design" | "navigation" | "email" | "app";
-/** Stable names of the tour steps; a visual guide on the Help page can start the tour at one of them. */
-export type TourStepId = "pages" | "tap" | "change" | "publish" | "save" | "app";
 type TourStep = {
-  id: TourStepId;
+  /** Stable name; a visual guide on the Help page can start the tour here ("Im CMS zeigen"). */
+  id: GuideTourStep | "app";
   view: AdminView;
-  area: string;
   title: string;
   text: string;
   hint: string;
@@ -30,10 +29,9 @@ type Viewport = { width: number; height: number };
 export { guidedTourStorageKey, browserTourComplete, markBrowserTourComplete } from "./tour-progress";
 
 const appStep = {
-  area: "App & Benachrichtigungen",
   title: "Das CMS als App öffnen.",
-  text: "Fügen Sie den Arbeitsbereich zum Startbildschirm oder Dock hinzu. Verfügbare Browser-Benachrichtigungen können Sie hier für dieses Gerät einschalten.",
-  hint: "Die Installationsschritte hängen von Browser und Gerät ab. Den Rundgang können Sie hier erneut starten.",
+  text: "Legen Sie die Verwaltung auf den Startbildschirm oder ins Dock. Benachrichtigungen schalten Sie hier für dieses Gerät ein.",
+  hint: "Den Rundgang starten Sie jederzeit neu, in der Hilfe oder oben links unter dem Namen der Website.",
   selectors: [".cms-workspace-app-settings [data-workspace-app-install]", ".cms-workspace-app-settings"],
 };
 
@@ -42,59 +40,54 @@ const tourSteps: TourStep[] = [
   {
     id: "pages",
     view: "pages",
-    area: "Seiten",
     title: "Wählen Sie die Seite, die Sie ändern möchten.",
-    text: "„Seiten bearbeiten“ zeigt zuerst alle Seiten als Karten mit Stand, Abschnitten und SEO-Hinweis. Die Startseite steht oben; ein Klick auf eine Karte öffnet den Editor.",
-    hint: "Im Editor führt „Alle Seiten“ hierher zurück. Ungespeicherte Änderungen bleiben dabei erhalten.",
+    text: "Unter „Website“ liegen alle Seiten so, wie sie aussehen. Ein Klick öffnet die Seite zum Bearbeiten.",
+    hint: "Schneller geht es mit der Zeile „Was möchten Sie ändern?“: Schreiben Sie, was Sie suchen.",
     selectors: [".cms-page-overview [data-page-overview-home]", ".cms-page-overview"],
   },
   {
     id: "tap",
     view: "editor",
     editor: "preview",
-    area: "1 · Antippen",
     title: "Tippen Sie auf das, was Sie ändern möchten.",
     text: "Hier sehen Sie Ihre Website so, wie Besucher sie sehen. Ein Tipp auf eine Überschrift, einen Text oder ein Bild wählt es aus.",
-    hint: "Neue Inhalte ergänzen Sie mit „Abschnitt einfügen“ direkt zwischen zwei Abschnitten.",
-    selectors: [".cms-editor .cms-preview", ".cms-editor"],
+    hint: "Zwischen zwei Abschnitten fügt „Abschnitt einfügen“ etwas Neues ein.",
+    selectors: ['[data-tour="editor-page"]', '[data-tour="editor"]'],
   },
   {
     id: "change",
     view: "editor",
     editor: "preview",
-    area: "2 · Ändern",
     title: "Ändern Sie es direkt.",
-    text: "Schreiben Sie direkt in den Text. Bilder, Links und Farben des Abschnitts finden Sie im Bereich daneben, auf dem Handy unten. „Fertig“ schließt ihn wieder.",
-    hint: "Jede Änderung lässt sich mit „Rückgängig“ oder ⌘/Strg + Z zurücknehmen.",
-    selectors: [".cms-editor .cms-inspector", ".cms-editor .cms-preview"],
+    text: "Schreiben Sie direkt in den Text. Bilder, Links und Farben stehen daneben, auf dem Handy darunter.",
+    hint: "Jeder Schritt lässt sich mit „Rückgängig“ oder ⌘/Strg + Z zurücknehmen.",
+    selectors: ['[data-tour="editor-panel"]', '[data-tour="editor-page"]'],
   },
   {
     id: "publish",
     view: "editor",
     editor: "preview",
     audience: "owner",
-    area: "3 · Veröffentlichen",
     title: "Veröffentlichen, wenn alles passt.",
-    text: "„Veröffentlichen“ speichert Ihre Änderungen und zeigt kurz, was online geht. Erst danach sehen Besucher die neue Fassung.",
-    hint: "Frühere Fassungen finden Sie unter „Versionen“. Farben und Schriften ändern Sie im Bereich „Design“.",
-    selectors: [".cms-editor .cms-editor-actions", ".cms-editor .cms-editor-toolbar"],
+    text: "Der Knopf zählt mit, was noch nicht online ist. Vorher sehen Sie jede Änderung noch einmal auf Ihrer Seite, erst danach sehen sie Ihre Besucher.",
+    hint: "Unter „Verlauf“ holen Sie eine frühere Fassung zurück.",
+    selectors: ['[data-tour="editor-actions"]', '[data-tour="editor"]'],
   },
   {
-    id: "save",
+    id: "publish",
     view: "editor",
     editor: "preview",
     audience: "staff",
-    area: "3 · Speichern",
     title: "Speichern, wenn alles passt.",
-    text: "„Speichern“ sichert Ihre Arbeit als Entwurf. Die Veröffentlichung übernimmt der Inhaber des CMS.",
-    hint: "Jede Änderung lässt sich mit „Rückgängig“ zurücknehmen.",
-    selectors: [".cms-editor .cms-editor-actions", ".cms-editor .cms-editor-toolbar"],
+    text: "Gespeichertes bleibt im Entwurf. Online stellt es die Inhaberin oder der Inhaber.",
+    hint: "Jeder Schritt lässt sich mit „Rückgängig“ zurücknehmen.",
+    selectors: ['[data-tour="editor-actions"]', '[data-tour="editor"]'],
   },
   { ...appStep, id: "app", view: "account", audience: "staff" },
 ];
 
-/** Steps a visual guide may start the tour at (tests check that every guide names one of them). */
-export const tourStepIds: readonly TourStepId[] = tourSteps.map(step => step.id);
+/** Steps a visual guide may start the tour at (tests check every guide against them). */
+export const tourStepIds: readonly string[] = tourSteps.map(step => step.id);
 
 export type ContextualHelpTopic = {
   view: AdminView;
@@ -124,6 +117,31 @@ export const contextualHelp: ContextualHelpTopic[] = [
     hint: "Unter Einrichtung finden Sie den Zahlungsstatus und die Vorschau für den Bestellablauf.",
   },
   {
+    view: "documents",
+    area: "Vorlagen",
+    title: "Rechnungen und Bestellmails gestalten.",
+    terms: "vorlagen rechnung beleg pdf bestellmail erstattung logo absender templates invoice receipt",
+    text: "Unter Vorlagen pflegen Sie Logo, Farben und Absenderdaten für Belege und E-Mails. Die PDF-Vorschau zeigt Bestätigung und Erstattung so, wie Ihre Kundschaft sie erhält.",
+    hint: "Für den Versand richten Sie den E-Mail-Versand in den Einstellungen ein.",
+  },
+  {
+    view: "presentations",
+    area: "Präsentationen",
+    title: "Präsentationen im Markenlook.",
+    terms: "präsentation folien vortrag pitch keynote powerpoint pptx pdf präsentieren teilen kommentare ki mcp",
+    text: "Starten Sie mit der Startfolge, einem Folienskript, einer PowerPoint-Datei oder „Mit KI erstellen“. Farben, Schriften und Logo kommen aus dem Design; mehrere Personen arbeiten gleichzeitig daran.",
+    hint: "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei oder das Folienskript. „Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten.",
+  },
+  {
+    view: "flyers",
+    area: "Design Studio",
+    title: "Social Posts, Videos, Flyer und Plakate gestalten.",
+    terms:
+      "design studio canva flyer falzflyer aushang plakat postkarte gutschein einladung druck pdf vorlage social post story reel video musik instagram tiktok linkedin youtube präsentation",
+    text: "Wählen Sie ein Format aus dem Katalog und eine Vorlage oder starten Sie leer. Name, Kontaktdaten, Öffnungszeiten, Logo, Farben und Schriften kommen aus Ihrer Website, Bilder aus der Medienbibliothek.",
+    hint: "„Exportieren“ erzeugt PNG, JPG, SVG, PDF oder ein Video (MP4/WebM). Die Druckprüfung achtet auf Ränder, Bildschärfe und QR-Codes.",
+  },
+  {
     view: "club",
     area: "Vereinsverwaltung",
     title: "Den Verein organisieren.",
@@ -136,16 +154,8 @@ export const contextualHelp: ContextualHelpTopic[] = [
     area: "Coach Studio",
     title: "Trainings und Spielzüge erklären.",
     terms: "coach taktik spielzug training animation",
-    text: "Im Coach Studio zeichnen Sie Übungen und Spielzüge auf dem Taktikboard. Speichern Sie die Abläufe als Animation und teilen Sie sie mit Ihrem Team.",
-    hint: "Gespeicherte Taktiken können Sie als PDF oder interaktive HTML-Datei exportieren.",
-  },
-  {
-    view: "presentations",
-    area: "Präsentationen",
-    title: "Präsentationen im Markenlook.",
-    terms: "präsentation folien vortrag pitch keynote powerpoint pptx pdf präsentieren teilen kommentare ki mcp",
-    text: "Starten Sie mit der Startfolge, einem Folienskript, einer PowerPoint-Datei oder „Mit KI erstellen“. Farben, Schriften und Logo kommen aus dem Design; mehrere Personen arbeiten gleichzeitig daran.",
-    hint: "„Herunterladen“ erzeugt PDF, PowerPoint, eine Offline-Datei oder das Folienskript. „Teilen“ erstellt ablaufende Links zum Ansehen oder Mitbearbeiten.",
+    text: "Stellen Sie Spieler auf den Platz und zeichnen Sie Laufwege und Pässe mit dem Stift. Daraus wird von selbst ein Ablauf, den Sie abspielen und mit Ihrem Team teilen.",
+    hint: "Geteilt wird per Link oder QR-Code, als PDF oder als Datei, die auch ohne Internet spielt.",
   },
   {
     view: "settings",
@@ -191,11 +201,27 @@ function visibleRect(element: HTMLElement, viewport: Viewport): Rect | null {
   return right - left > 2 && bottom - top > 2 ? { left, top, width: right - left, height: bottom - top } : null;
 }
 
+/** The words of the first heading in a place, not the whole line it stands in. */
+function headingRect(target: HTMLElement): Rect | null {
+  const heading = target.querySelector("h1, h2");
+  if (!heading) return null;
+  const words = document.createRange();
+  words.selectNodeContents(heading);
+  const { left, top, width, height } = words.getBoundingClientRect();
+  return width > 2 && height > 2 ? { left, top, width, height } : null;
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-function cardPosition(target: Rect | null, viewport: Viewport, card: { width: number; height: number }) {
+/** Beside the place it explains. Around a whole page there is no room: then a corner that leaves its `heading` free. */
+export function cardPosition(
+  target: Rect | null,
+  viewport: Viewport,
+  card: { width: number; height: number },
+  heading: Rect | null = null,
+) {
   const margin = viewport.width < 600 ? 12 : 20;
   const gap = 18;
   const maxLeft = viewport.width - card.width - margin;
@@ -207,25 +233,32 @@ function cardPosition(target: Rect | null, viewport: Viewport, card: { width: nu
     };
   const centerX = target.left + target.width / 2;
   const centerY = target.top + target.height / 2;
-  const candidates = [
+  const candidates: { left: number; top: number; corner?: true }[] = [
     { left: target.left + target.width + gap, top: centerY - card.height / 2 },
     { left: target.left - card.width - gap, top: centerY - card.height / 2 },
     { left: centerX - card.width / 2, top: target.top + target.height + gap },
     { left: centerX - card.width / 2, top: target.top - card.height - gap },
+    { left: margin, top: maxTop, corner: true },
+    { left: maxLeft, top: maxTop, corner: true },
+    { left: margin, top: margin, corner: true },
+    { left: maxLeft, top: margin, corner: true },
   ];
   return candidates
     .map(candidate => {
       const left = clamp(candidate.left, margin, maxLeft);
       const top = clamp(candidate.top, margin, maxTop);
-      const overlapX = Math.max(
-        0,
-        Math.min(left + card.width, target.left + target.width) - Math.max(left, target.left),
-      );
-      const overlapY = Math.max(0, Math.min(top + card.height, target.top + target.height) - Math.max(top, target.top));
+      const covered = (place: Rect) =>
+        Math.max(0, Math.min(left + card.width, place.left + place.width) - Math.max(left, place.left)) *
+        Math.max(0, Math.min(top + card.height, place.top + place.height) - Math.max(top, place.top));
       return {
         left,
         top,
-        score: overlapX * overlapY * 100 + Math.abs(left - candidate.left) + Math.abs(top - candidate.top),
+        score:
+          covered(target) * 100 +
+          (heading ? covered(heading) * 1000 : 0) +
+          (candidate.corner ? 1000 : 0) +
+          Math.abs(left - candidate.left) +
+          Math.abs(top - candidate.top),
       };
     })
     .sort((a, b) => a.score - b.score)[0];
@@ -245,6 +278,21 @@ function sameRect(first: Rect | null, second: Rect | null) {
   );
 }
 
+/** How long a step waits for its place, in milliseconds. */
+const patience = 3000;
+/** A light on an empty sheet explains nothing: the page, or the picture of it, has to be drawn first. */
+function drawn(target: HTMLElement, viewport: Viewport) {
+  // The whole area only stands in for a place that does not come.
+  if (target.matches('[data-tour="editor"], .cms-page-overview')) return false;
+  if (!target.childElementCount || target.querySelector("[data-area-loading]")) return false;
+  if (target.dataset.tour === "editor-page" && !target.querySelector("[data-section-id]")) return false;
+  const waiting = (element: Element) =>
+    element instanceof HTMLImageElement ? !element.complete : element.getAttribute("data-state") === "waiting";
+  return ![...target.querySelectorAll("img, [data-miniature]")].some(
+    element => waiting(element) && visibleRect(element as HTMLElement, viewport),
+  );
+}
+
 function restoreFocus(opener: HTMLElement | null) {
   const target =
     opener?.isConnected && !opener.closest("[inert]")
@@ -258,32 +306,42 @@ function restoreFocus(opener: HTMLElement | null) {
     target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
 }
 
-/** `startAt` begins at a later step (from a visual guide on the Help page), else at the first. */
+/**
+ * `startAt` begins at a later step (from "Im CMS zeigen" of a visual guide), else at the first. The tour is attached to
+ * the document, above everything else, so it is handed the colours of the workspace (`scheme`, `style`).
+ */
 export function GuidedTour({
   availableViews,
   owner,
   onNavigate,
   onClose,
   startAt,
+  scheme,
+  style: colours,
 }: {
   availableViews: readonly AdminView[];
   owner: boolean;
   onNavigate: (view: AdminView) => void;
   onClose: () => void;
-  startAt?: TourStepId;
+  startAt?: GuideTourStep;
+  scheme: "auto" | "light" | "dark";
+  style: CSSProperties;
 }) {
   const { t: adminText } = useAdminLanguage();
   const [mounted, setMounted] = useState(false);
-  const steps = tourSteps.filter(
-    item => availableViews.includes(item.view) && (!item.audience || item.audience === (owner ? "owner" : "staff")),
-  );
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
-      steps.findIndex(item => item.id === startAt),
+      tourSteps
+        .filter(
+          item =>
+            availableViews.includes(item.view) && (!item.audience || item.audience === (owner ? "owner" : "staff")),
+        )
+        .findIndex(item => item.id === startAt),
     ),
   );
   const [spotlight, setSpotlight] = useState<Rect | null>(null);
+  const [heading, setHeading] = useState<Rect | null>(null);
   const [missing, setMissing] = useState(false);
   const [viewport, setViewport] = useState<Viewport>({ width: 1024, height: 768 });
   const [cardSize, setCardSize] = useState({ width: 360, height: 340 });
@@ -295,6 +353,9 @@ export function GuidedTour({
   const focusInstall = useRef(false);
   const callbacks = useRef({ onNavigate, onClose });
   const id = useId().replace(/:/g, "");
+  const steps = tourSteps.filter(
+    item => availableViews.includes(item.view) && (!item.audience || item.audience === (owner ? "owner" : "staff")),
+  );
   const stepIndex = Math.min(index, steps.length - 1);
   const step = steps[stepIndex];
   // Areas load when they are opened (workspace-areas.tsx). The next step's area is fetched while this step is read.
@@ -414,11 +475,11 @@ export function GuidedTour({
     let target: HTMLElement | null = null;
     let watchedRoot: Element | null = null;
     let scrolled: HTMLElement | null = null;
-    let waitingFrames = 0;
     let initialDispatch = false;
     const started = performance.now();
     const resizeObserver = new ResizeObserver(schedule);
     setSpotlight(null);
+    setHeading(null);
     setMissing(false);
     if (current.navigation) {
       if (app) app.dataset.tourNavigation = current.view;
@@ -447,13 +508,19 @@ export function GuidedTour({
         previous.width === nextViewport.width && previous.height === nextViewport.height ? previous : nextViewport,
       );
       const root = document.querySelector(
-        current.view === "editor" ? ".cms-editor" : current.view === "settings" ? ".cms-settings-page" : `#cms-main`,
+        current.view === "editor"
+          ? '[data-tour="editor"]'
+          : current.view === "settings"
+            ? ".cms-settings-page"
+            : `#cms-main`,
       );
       if (!initialDispatch || root !== watchedRoot) {
         selectArea();
         initialDispatch = true;
         watchedRoot = root;
       }
+      const waited = performance.now() - started;
+      let lit: Rect | null = null;
       const found = visibleElement(current.selectors);
       if (found !== target) {
         if (target) resizeObserver.unobserve(target);
@@ -477,12 +544,12 @@ export function GuidedTour({
             });
         }
         const rect = visibleRect(target, nextViewport);
-        setSpotlight(previous => (sameRect(previous, rect) ? previous : rect));
-        setMissing(!rect && performance.now() - started > 1800);
-      } else {
-        setSpotlight(previous => (previous ? null : previous));
-        setMissing(performance.now() - started > 1800);
-      }
+        if (rect && (waited > patience || drawn(target, nextViewport))) lit = rect;
+        setMissing(!rect && waited > patience);
+      } else setMissing(waited > patience);
+      setSpotlight(previous => (sameRect(previous, lit) ? previous : lit));
+      const words = lit && target ? headingRect(target) : null;
+      setHeading(previous => (sameRect(previous, words) ? previous : words));
       const card = cardRef.current;
       if (card) {
         const bounds = card.getBoundingClientRect();
@@ -492,13 +559,8 @@ export function GuidedTour({
             : { width: bounds.width, height: bounds.height },
         );
       }
-      // React may mount the requested pane after the first animation frame.
-      if (
-        (!target || !visibleRect(target, nextViewport)) &&
-        waitingFrames++ < 120 &&
-        performance.now() - started < 2200
-      )
-        schedule();
+      // The area, its page and the pictures on it arrive after the first animation frame.
+      if (!lit && waited <= patience) schedule();
     }
     const mutationObserver = new MutationObserver(schedule);
     if (app)
@@ -528,93 +590,85 @@ export function GuidedTour({
   }, [mounted, step]);
 
   if (!mounted || !step) return null;
-  const position = cardPosition(spotlight, viewport, cardSize);
-  const maskId = `cms-tour-mask-${id}`;
-  const style = {
+  const position = cardPosition(spotlight, viewport, cardSize, heading);
+  const place = {
     left: position.left,
     top: position.top,
     "--cms-tour-max-height": `${Math.max(100, viewport.height - 24)}px`,
   } as CSSProperties;
+  const last = stepIndex === steps.length - 1;
 
   return createPortal(
-    <div className="cms-root cms-guided-tour" data-guided-tour="true">
-      <svg className="cms-tour-shade" width="100%" height="100%" aria-hidden="true" focusable="false">
-        <defs>
-          <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
-            <rect width="100%" height="100%" fill="white" />
-            {spotlight && (
-              <rect
-                x={spotlight.left}
-                y={spotlight.top}
-                width={spotlight.width}
-                height={spotlight.height}
-                rx="10"
-                fill="black"
-              />
-            )}
-          </mask>
-        </defs>
-        <rect width="100%" height="100%" fill="#10251f" fillOpacity=".68" mask={`url(#${maskId})`} />
-      </svg>
-      {spotlight && (
-        <div
-          className="cms-tour-spotlight"
-          aria-hidden="true"
-          style={{ left: spotlight.left, top: spotlight.top, width: spotlight.width, height: spotlight.height }}
-        />
-      )}
+    <div
+      className="cms-root cms-app--glass cms-guided-tour"
+      data-guided-tour="true"
+      data-scheme={scheme}
+      style={colours}
+    >
+      {/* One element casts the shade and leaves the opening: it glides from place to place. */}
+      <div
+        className="cms-tour-spotlight"
+        data-open={Boolean(spotlight)}
+        aria-hidden="true"
+        style={
+          spotlight
+            ? { left: spotlight.left, top: spotlight.top, width: spotlight.width, height: spotlight.height }
+            : { left: viewport.width / 2, top: viewport.height / 2, width: 0, height: 0 }
+        }
+      />
       <section
         ref={cardRef}
         className="cms-tour-card"
-        style={style}
+        style={place}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description`}
         tabIndex={-1}
       >
-        <div className="cms-tour-topline">
-          <span className="cms-tour-progress" aria-live="polite" aria-atomic="true">
-            {adminText("Schritt")} {stepIndex + 1} {adminText("von")} {steps.length}
-          </span>
-          <button type="button" className="cms-tour-skip" onClick={finishTour}>
-            {adminText("Überspringen")}
-            <X size={15} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="cms-tour-progress-track" aria-hidden="true">
-          <span style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
-        </div>
         <div className="cms-tour-copy" key={stepIndex}>
-          <p className="cms-tour-area">{adminText(step.area)}</p>
           <h2 id={`${id}-title`} ref={headingRef} tabIndex={-1}>
             {adminText(step.title)}
           </h2>
           <div id={`${id}-description`}>
             <p>{adminText(step.text)}</p>
-            <p className="cms-tour-hint">{adminText(step.hint)}</p>
-            {missing && (
-              <p className="cms-tour-missing">
-                {adminText("Dieser Bereich ist gerade nicht sichtbar. Mit „Weiter“ setzen Sie die Einführung fort.")}
-              </p>
-            )}
+            <p className="cms-tour-hint">
+              {missing
+                ? adminText("Diese Stelle ist gerade nicht zu sehen. Mit „Weiter“ geht es trotzdem weiter.")
+                : adminText(step.hint)}
+            </p>
           </div>
         </div>
         <footer className="cms-tour-controls">
+          <p className="cms-tour-progress" aria-live="polite" aria-atomic="true">
+            <span className="cms-visually-hidden">
+              {adminText("Schritt")} {stepIndex + 1} {adminText("von")} {steps.length}
+            </span>
+            {steps.map((item, position) => (
+              <i key={item.id} data-done={position <= stepIndex} aria-hidden="true" />
+            ))}
+          </p>
+          {stepIndex > 0 && (
+            <button
+              type="button"
+              className="cms-icon-button cms-tour-back"
+              aria-label={adminText("Zurück")}
+              title={adminText("Zurück")}
+              onClick={() => setIndex(previous => Math.max(0, previous - 1))}
+            >
+              <ArrowLeft size={18} aria-hidden="true" />
+            </button>
+          )}
+          {!last && (
+            <button type="button" className="cms-button cms-button--quiet cms-tour-skip" onClick={finishTour}>
+              {adminText("Überspringen")}
+            </button>
+          )}
           <button
             type="button"
-            className="cms-tour-back"
-            disabled={stepIndex === 0}
-            onClick={() => setIndex(previous => Math.max(0, previous - 1))}
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            {adminText("Zurück")}
-          </button>
-          <button
-            type="button"
-            className="cms-tour-next"
+            className="cms-button cms-button--primary cms-tour-next"
             onClick={() => {
-              if (stepIndex < steps.length - 1) {
+              if (!last) {
                 setIndex(previous => Math.min(steps.length - 1, previous + 1));
                 return;
               }
@@ -622,17 +676,7 @@ export function GuidedTour({
               finishTour();
             }}
           >
-            {stepIndex === steps.length - 1 ? (
-              <>
-                {adminText("Abschließen")}
-                <Check size={17} aria-hidden="true" />
-              </>
-            ) : (
-              <>
-                {adminText("Weiter")}
-                <ArrowRight size={17} aria-hidden="true" />
-              </>
-            )}
+            {last ? adminText("Fertig") : adminText("Weiter")}
           </button>
         </footer>
       </section>

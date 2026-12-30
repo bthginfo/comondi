@@ -47,6 +47,7 @@ export function AdminLanguageSwitch({ compact = false, className }: { compact?: 
   return (
     <span
       role="group"
+      data-help="language-switch"
       aria-label={language === "en" ? "Interface language" : "Oberflächensprache"}
       aria-busy={languagePending || undefined}
       className={["cms-language-switch", compact && "cms-language-switch--compact", className]

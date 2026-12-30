@@ -33,6 +33,7 @@ export const agentAccess = createAgentAccess({
   audit,
   lastUsage: () => moduleLastUsage("mcp-audit"),
   oauthAccess: (keyId, token, at) => agentOAuth.accessToken(keyId, token, at),
+  endCodes: owner => agentOAuth.endCodes(owner),
 });
 export const agentOAuth = createAgentOAuth({
   access: agentAccess,

@@ -1,0 +1,105 @@
+/* The bar with "Sichern" and "Veröffentlichen" (draft-bar.tsx), in the place of the one in the settings. */
+.place {
+  position: fixed;
+  z-index: 63;
+  inset: auto var(--cms-frame) calc(var(--cms-frame) + var(--cms-dock-space) + 4px) var(--cms-rail);
+  display: grid;
+  justify-items: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(620px, 100%);
+  padding: 8px 8px 8px 20px;
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-3);
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 160ms ease-out,
+    transform 260ms var(--cms-ease),
+    visibility 0s 200ms;
+  visibility: hidden;
+}
+.bar[data-shown] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 160ms ease-out,
+    transform 260ms var(--cms-ease);
+}
+.bar > p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.bar strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.bar p > span {
+  overflow: hidden;
+  color: var(--cms-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar > p[data-problem] > span {
+  color: var(--cms-danger);
+  white-space: normal;
+}
+.steps {
+  display: flex;
+  flex: none;
+}
+@media (max-width: 760px) {
+  .place {
+    inset: auto 0 calc(var(--cms-dock-space) + 4px + env(safe-area-inset-bottom)) 0;
+    padding: 0 12px;
+  }
+  .bar {
+    width: 100%;
+    max-width: none;
+    gap: 4px;
+    padding: 8px 8px 8px 16px;
+  }
+  .bar > p {
+    margin-right: 4px;
+  }
+  .bar p > span {
+    white-space: normal;
+  }
+}
+/* On the narrowest phone the three controls need the row for themselves. */
+@media (max-width: 359.9px) {
+  .bar p > span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .bar[data-shown] {
+    transform: none;
+    transition: opacity 120ms ease-out;
+  }
+}
+/* Keeps the end of the page free of the bar. */
+.room {
+  height: 76px;
+}
+.above > div {
+  transition: margin-bottom 260ms var(--cms-ease);
+}
+.above[data-lifted] > div {
+  margin-bottom: 74px;
+}

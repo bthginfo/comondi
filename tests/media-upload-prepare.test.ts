@@ -530,9 +530,7 @@ test("every place that uploads into the media library prepares the picture with 
   );
   assert.deepEqual(
     uploaders.sort(),
-    ["src/components/admin/admin-app.tsx", flyerPicker, "src/components/site/editing-fields.tsx"].filter(
-      file => file !== flyerPicker || hasFlyerStudio,
-    ),
+    ["src/components/admin/admin-app.tsx", flyerPicker].filter(file => file !== flyerPicker || hasFlyerStudio),
   );
   for (const file of [...uploaders, "src/components/admin/media-manager.tsx"]) {
     const source = read(file);
@@ -545,29 +543,40 @@ test("every place that uploads into the media library prepares the picture with 
   }
   // No other canvas code scales pictures for the library.
   if (hasFlyerStudio) assert.doesNotMatch(read(flyerPicker), /toBlob|createImageBitmap/);
-  // The media manager and the canvas dialog offer phone formats and show the step.
-  for (const file of ["src/components/admin/media-manager.tsx", "src/components/site/editing-fields.tsx"]) {
-    const source = read(file);
-    assert.match(source, /accept=\{MEDIA_UPLOAD_ACCEPT\}/, file);
-    assert.match(source, /t\("Bild wird vorbereitet …"\)/, file);
-    assert.match(source, /role="status"/, file);
-    assert.doesNotMatch(source, /accept="image\//, file);
-  }
-  assert.match(read("src/components/admin/media-manager.tsx"), /t\("Bild \{p1\} von \{p2\} wird vorbereitet …"/);
+  // The media area and its chooser offer phone formats and show the step.
+  const manager = read("src/components/admin/media-manager.tsx");
+  assert.match(manager, /accept=\{MEDIA_UPLOAD_ACCEPT\}/);
+  assert.match(manager, /t\("Bild wird vorbereitet …"\)/);
+  assert.match(manager, /t\("Bild \{p1\} von \{p2\} wird vorbereitet …"/);
+  assert.match(manager, /role="status"/);
+  assert.doesNotMatch(manager, /accept="image\//);
   for (const part of ["image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif", ".heic"])
     assert(MEDIA_UPLOAD_ACCEPT.split(",").includes(part), part);
-  // The demo adapter of the canvas dialog gets the prepared file, too.
-  assert.match(read("src/components/site/editing-fields.tsx"), /mediaAdapter\.upload\(prepared\)/);
+  // Pictures of a page come from the same chooser; the canvas has no upload of its own any more.
+  assert.match(read("src/components/admin/page-editor.tsx"), /<MediaPicker\b/);
+  assert.doesNotMatch(
+    read("src/components/site/editing-fields.tsx"),
+    /type="file"|MEDIA_UPLOAD_ACCEPT|prepareImageForUpload|\/api\/admin\/media/,
+  );
+});
+
+test("a picture that arrives after its chooser was closed goes into the library, not into the page", () => {
+  // The chooser would put it into the state it was opened with and take back everything written since.
+  const source = read("src/components/admin/media-manager.tsx");
+  const uploads = source.slice(source.indexOf("function useUploads("), source.indexOf("function MotifButton("));
+  assert.match(uploads, /return \(\) => \{\s*here\.current = false;/);
+  const calls = uploads.match(/.*onUploaded\?\.\(.*/g) ?? [];
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /if \(assets\.length && here\.current\)/);
 });
 
 test("the progress text fits a 320 px phone, in the media area and in the picture chooser", () => {
-  const css = read("src/styles/admin.css");
-  const phone = css.slice(css.indexOf("@media (max-width: 760px) {", css.indexOf(".cms-upload-compact {")));
-  // Search field and upload button share a row on wide screens only.
-  assert.match(phone, /\.cms-media-toolbar \{[^}]*flex-wrap: wrap;/);
-  assert.match(phone, /\.cms-upload-compact \{[^}]*max-width: 100%;/);
-  // "Bild 2 von 5 wird vorbereitet …" wraps inside the button, the button never leaves the dialog.
-  assert.match(phone, /\.cms-upload-compact \.cms-button \{[^}]*max-width: 100%;[^}]*white-space: normal;/);
+  const css = read("src/components/admin/media-manager.module.css");
+  // Search field and buttons of the chooser take a second row where one is too narrow.
+  assert.match(css, /\.pickerTools \{[^}]*flex-wrap: wrap;/);
+  // What happens to a file is told in the place of its picture, so the button beside the search keeps its width.
+  assert.match(read("src/components/admin/area/picture-wall.module.css"), /\.progress \{/);
+  assert.doesNotMatch(read("src/components/admin/media-manager.tsx"), /label=\{[^}]*uploads\.(?:status|entries)/);
   // The chooser sits beside a search field: a short hint there, the formats in the media area.
   const manager = read("src/components/admin/media-manager.tsx");
   assert.match(

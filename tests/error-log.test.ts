@@ -79,7 +79,7 @@ test("apiError logs the prepared error and answers with the reference only", () 
   assert.match(http, /console\.error\(formatErrorLog\(`ws-api:\$\{reference\}`, ?error\)\);/);
   assert.match(
     http,
-    /error: `Die Anfrage konnte gerade nicht verarbeitet werden\. Bitte versuchen Sie es erneut\. Fehlerkennung: \$\{reference\}`,\s*\},\s*500,/,
+    /: `Die Anfrage konnte gerade nicht verarbeitet werden\. Bitte versuchen Sie es erneut\. Fehlerkennung: \$\{reference\}`,\s*\},\s*500,/,
   );
   const hook = readFileSync("src/instrumentation.ts", "utf8");
   assert.match(hook, /export const onRequestError: Instrumentation\.onRequestError/);

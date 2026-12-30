@@ -1,0 +1,82 @@
+/* Choosing a picture for a design (image-picker.tsx): the same wall as everywhere in the CMS (area/picture-wall.tsx). */
+.picker {
+  position: relative;
+  display: grid;
+  align-content: start;
+  min-height: min(420px, 50dvh);
+}
+.tools {
+  position: sticky;
+  top: -1px;
+  z-index: 5;
+  box-shadow: 0 -8px 0 var(--cms-surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 1px 14px;
+  background: var(--cms-surface);
+}
+.tools > :global(.cms-search) {
+  flex: 1;
+}
+.picker > :global(.cms-notice) {
+  margin-bottom: 14px;
+}
+.picker[data-dropping] li > button {
+  opacity: 0.4;
+}
+.picker[aria-busy="true"] li > button {
+  cursor: progress;
+}
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.empty {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 72px 20px;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+  text-align: center;
+}
+.empty > p {
+  margin: 0;
+  color: var(--cms-ink);
+  font-weight: 560;
+}
+.empty > button {
+  all: unset;
+  min-height: 44px;
+  color: var(--cms-accent-text);
+  font-weight: 560;
+  cursor: pointer;
+}
+.empty > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.note {
+  margin: 16px 0 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (max-width: 480px) {
+  .tools {
+    flex-wrap: wrap;
+  }
+  .tools > :global(.cms-search) {
+    flex: 1 1 100%;
+  }
+  .tools > :global(.cms-button) {
+    flex: 1;
+  }
+}

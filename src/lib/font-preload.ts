@@ -1,6 +1,7 @@
 import { preload } from "react-dom";
 import { CMS_TYPEFACES, type CmsTypeface } from "./cms-typefaces";
-import type { SiteConfig } from "./types";
+import { designTypefaces, SITE_FONT_FOLDER } from "./design-typefaces";
+import type { DesignVariant, SiteConfig } from "./types";
 
 /**
  * One preload per typeface a page really sets its text in. All faces are the files in public/cms-fonts; globals.css
@@ -16,7 +17,7 @@ import type { SiteConfig } from "./types";
  * font file sets the new value here and in the url()s of globals.css and cms-typefaces.css; the test in
  * tests/public-loading.test.ts prints it.
  */
-export const CMS_FONT_VERSION = "a4566175";
+export const CMS_FONT_VERSION = "b7e9b21a";
 const fontFile = (typeface: CmsTypeface) => `/cms-fonts/${typeface}-latin-wght-normal.woff2?v=${CMS_FONT_VERSION}`;
 const known = (value: unknown): value is CmsTypeface =>
   typeof value === "string" && Object.hasOwn(CMS_TYPEFACES, value);
@@ -29,7 +30,17 @@ const known = (value: unknown): value is CmsTypeface =>
 export function siteFontFiles(
   theme: Pick<SiteConfig["theme"], "font" | "bodyFont" | "headingFont">,
   creator = false,
+  variant: DesignVariant = 1,
 ): string[] {
+  // Designs 6–8 bring their own faces; a face chosen in the design area takes the place of one of them.
+  const own = creator ? undefined : designTypefaces[variant];
+  if (own) {
+    const files = own.files.map(file => `${SITE_FONT_FOLDER}/${file}`);
+    return [
+      known(theme.bodyFont) ? fontFile(theme.bodyFont) : files[0],
+      known(theme.headingFont) ? fontFile(theme.headingFont) : files[1],
+    ].filter((file, index, list) => list.indexOf(file) === index);
+  }
   const base: CmsTypeface = theme.font === "manrope" ? "manrope" : "dm-sans";
   const body = known(theme.bodyFont) ? theme.bodyFont : base;
   // Without a chosen pairing, headings are set in Manrope unless the design is DM Sans throughout (site-view.tsx).
@@ -39,8 +50,9 @@ export function siteFontFiles(
 
 const preloadFont = (href: string) => preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
 
-export function preloadSiteFonts(config: Pick<SiteConfig, "theme" | "modules">) {
-  for (const href of siteFontFiles(config.theme, Boolean(config.modules?.creator?.enabled))) preloadFont(href);
+export function preloadSiteFonts(config: Pick<SiteConfig, "theme" | "modules" | "designVariant">) {
+  for (const href of siteFontFiles(config.theme, Boolean(config.modules?.creator?.enabled), config.designVariant))
+    preloadFont(href);
 }
 
 /** CMS, members area, Coach Studio, shared presentations, checkout and appointment pages: DM Sans, as before. */

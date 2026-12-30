@@ -1,0 +1,191 @@
+/* Media (media-manager.tsx): the head keeps the margin of the sheet, the pictures go close to its edge. */
+.library.library {
+  --wall-edge: 10px;
+  padding-inline: var(--wall-edge);
+  min-height: var(--area-fill, 70dvh);
+}
+.library .head {
+  margin: 0 calc(var(--a-pad) - var(--wall-edge)) 20px;
+}
+.tools.tools {
+  gap: 8px;
+  margin: 0 calc(var(--a-pad) - var(--wall-edge)) 18px;
+}
+@media (min-width: 861px) {
+  .tools > :global(.cms-search) {
+    width: clamp(180px, 22vw, 280px);
+  }
+}
+.uploadShort.uploadShort {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  margin-left: 6px;
+  padding: 0;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.opened.opened {
+  padding: 0;
+}
+.front {
+  border-radius: 16px;
+  box-shadow: var(--cms-shadow-page);
+}
+.uploadHint {
+  margin: 10px 0 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-accent-text);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.none {
+  margin: 40px calc(var(--a-pad) - var(--wall-edge));
+  font-size: 15px;
+  line-height: 22px;
+}
+.none > p {
+  margin: 0 0 4px;
+}
+/* While files hover over the area the pictures step back and their places stand out. */
+.library[data-dropping] li > button {
+  opacity: 0.4;
+}
+.strip {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.strip > img {
+  height: 92px;
+  min-width: 0;
+  max-width: 180px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.kept {
+  margin-top: 14px;
+}
+.kept ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+/* ---------- Choosing in a dialog ---------- */
+.picker {
+  min-height: 300px;
+}
+.pickerTools {
+  position: sticky;
+  z-index: 5;
+  top: -1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 1px 14px;
+  background: var(--cms-surface);
+}
+.pickerTools > :global(.cms-search) {
+  flex: 1;
+}
+.picker[data-dropping] li > button {
+  opacity: 0.4;
+}
+.pickerEmpty {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 56px 20px;
+  color: var(--cms-ink-2);
+  text-align: center;
+}
+.pickerEmpty > p {
+  margin: 0;
+  color: var(--cms-ink);
+  font-weight: 560;
+}
+
+/* ---------- A picture in the side panel ---------- */
+.editor {
+  display: grid;
+  gap: 14px;
+}
+.editor > :global(.cms-label) {
+  margin-bottom: -6px;
+}
+.editorPicture {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  overflow: clip;
+  border-radius: 14px;
+  background: var(--cms-fill);
+}
+.editorPicture > div {
+  width: min(100cqw, 300px * var(--focus-ratio, 1.5));
+}
+.editorActions {
+  display: flex;
+  gap: 4px;
+  margin-top: -4px;
+}
+.editorAdd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 112px;
+  border: 1.5px dashed var(--cms-line-strong);
+  border-radius: 14px;
+  background: none;
+  color: var(--cms-ink-2);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.editorAdd:hover {
+  border-color: var(--cms-ink-2);
+  color: var(--cms-ink);
+}
+
+@media (max-width: 860px) {
+  .library.library {
+    --wall-edge: 4px;
+  }
+  .library .head {
+    margin-bottom: 14px;
+  }
+  .tools.tools {
+    margin-bottom: 12px;
+  }
+  .library .tools [role="group"] > button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 480px) {
+  .pickerTools {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 359.9px) {
+  .library .tools [role="group"] small {
+    display: none;
+  }
+}

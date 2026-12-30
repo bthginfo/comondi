@@ -1,46 +1,27 @@
 // English texts of the Presentation Studio. German source texts are the keys, as in core.en.ts and modules.en.ts.
 // Loaded only with the studio's own chunk (src/components/admin/presentations/i18n.ts).
 export const adminPresentationEnglish: Readonly<Record<string, string>> = {
+  Inhaber: "Owner",
   Präsentation: "Presentation",
   Präsentationen: "Presentations",
-  "Präsentationen im Look Ihrer Website erstellen, gemeinsam bearbeiten, präsentieren und als PDF, PowerPoint oder Offline-Datei laden. Farben, Schriften und Logo kommen aus dem Design.":
-    "Create presentations in your website's look, edit them together, present them and download them as PDF, PowerPoint or an offline file. Colours, fonts and logo come from the design settings.",
   "Mit KI erstellen": "Create with AI",
   "Neue Präsentation": "New presentation",
   "Präsentationen werden geladen …": "Loading presentations …",
-  "Titel oder Person suchen …": "Search titles or people …",
   "Präsentationen durchsuchen": "Search presentations",
-  Filter: "Filter",
   "Von mir": "By me",
   Erwähnungen: "Mentions",
   Archiv: "Archive",
-  "Noch keine Präsentationen": "No presentations yet",
-  "Beginnen Sie mit der Startfolge im Markenlook, mit einem Folienskript, einer PowerPoint-Datei oder lassen Sie eine KI den ersten Entwurf schreiben.":
-    "Start with the starter deck in your brand's look, with a deck script, a PowerPoint file, or let an AI write the first draft.",
-  "Erste Präsentation anlegen": "Create the first presentation",
-  "Keine Präsentation passt zu Suche und Filter.": "No presentation matches the search and filter.",
   "{name} öffnen": "Open {name}",
   "{n} Folien": "{n} slides",
-  "Offene Kommentare": "Open comments",
-  "Erwähnungen für Sie": "Mentions for you",
-  "Aktive Teilen-Links": "Active share links",
-  "Markenstand fixiert": "Brand pinned",
-  "Nur für ausgewählte Personen": "Only for selected people",
   "Nur ausgewählte Personen": "Only selected people",
-  "Geändert {date} von {name}": "Changed {date} by {name}",
   "Aktionen für {name}": "Actions for {name}",
   Öffnen: "Open",
   Ansehen: "View",
-  Präsentieren: "Present",
   Umbenennen: "Rename",
   Duplizieren: "Duplicate",
   Kopie: "Copy",
   Herunterladen: "Download",
-  "PowerPoint (.pptx)": "PowerPoint (.pptx)",
   PDF: "PDF",
-  "Offline-Datei (.html)": "Offline file (.html)",
-  "Folienskript (.md)": "Deck script (.md)",
-  "Folienskript (.txt)": "Deck script (.txt)",
   "Aus dem Archiv holen": "Restore from archive",
   Archivieren: "Archive",
   "Löschen …": "Delete …",
@@ -58,42 +39,21 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
     "“{name}” is deleted for good, with all versions, comments and share links. Downloaded files are not affected.",
   "Endgültig löschen": "Delete for good",
   "Zur Bestätigung den Titel eingeben": "Type the title to confirm",
-  "Präsentationen werden geöffnet …": "Opening presentations …",
   "gerade eben": "just now",
   "vor {n} Min.": "{n} min ago",
-  // Create dialog
   "Die Datei ist zu groß für ein Folienskript.": "The file is too large for a deck script.",
-  Startfolge: "Starter deck",
-  "Fertige Folien im Markenlook, zum Anpassen und Ergänzen.":
-    "Ready-made slides in the brand's look, to adapt and extend.",
   Leer: "Blank",
-  "Nur eine Titelfolie; Vorlagen kommen aus der Bibliothek.": "Just a title slide; templates come from the library.",
   Folienskript: "Deck script",
-  "Einfügen, als .md/.txt hochladen oder eine Offline-Datei (.html) zurückholen.":
-    "Paste it, upload a .md/.txt file or bring back an offline file (.html).",
   PowerPoint: "PowerPoint",
-  "Eine .pptx-Datei übernehmen, so weit das Studio es kann.": "Bring in a .pptx file, as far as the studio can.",
   "Mit KI": "With AI",
-  "Im Look Ihrer Website: Farben, Schriften und Logo kommen aus dem Design.":
-    "In your website's look: colours, fonts and logo come from the design settings.",
-  "Anlegen und importieren": "Create and import",
   "Anlegen und öffnen": "Create and open",
-  Ausgangspunkt: "Starting point",
-  "Das Format steht in der Hilfe und in jeder Offline-Datei. Codeblöcke, Text um das Skript und deutsche Feldnamen werden automatisch bereinigt. Eine Offline-Datei bringt ihre Bilder mit.":
-    "The format is described in Help and in every offline file. Code blocks, text around the script and German field names are cleaned up automatically. An offline file brings its pictures along.",
   "Datei wählen (.md, .txt, .html)": "Choose a file (.md, .txt, .html)",
   "Die Datei ist zu groß.": "The file is too large.",
   "In dieser Datei steht keine Präsentation des Studios.": "This file holds no presentation of the studio.",
   "{n} Bilder aus der Offline-Datei werden übernommen.": "{n} pictures from the offline file are taken over.",
-  "Texte, Listen, Tabellen, Bilder und Notizen werden in passende Layouts übernommen und erscheinen im Markenlook. Animationen und frei gezeichnete Formen werden vereinfacht. Sie prüfen das Ergebnis im Studio, bevor es gespeichert wird.":
-    "Texts, lists, tables, pictures and notes move into matching layouts and appear in your brand's look. Animations and freely drawn shapes are simplified. You check the result in the studio before it is saved.",
   "PowerPoint-Datei wählen": "Choose a PowerPoint file",
   "Worum geht es?": "What is it about?",
-  "Verbundene KI, Anleitung kopieren oder Offline-Datei.": "Connected AI, copy the guide or the offline file.",
   "Verbundene KI": "Connected AI",
-  "Schreiben Sie Ihrer KI (Claude, ChatGPT, Gemini …) einfach im Chat, was Sie brauchen – die Präsentation erscheint hier in der Übersicht.":
-    "Simply tell your AI (Claude, ChatGPT, Gemini …) in the chat what you need – the presentation appears here in the overview.",
-  "Zum Beispiel:": "For example:",
   "Erstelle im CMS von {site} eine Präsentation über unser Angebot für Neukunden, etwa 15 Minuten.":
     "Create a presentation in the {site} CMS about our offer for new customers, about 15 minutes.",
   "Erstelle im CMS von {site} aus der angehängten PowerPoint eine Präsentation.":
@@ -101,50 +61,36 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   "Überarbeite im CMS von {site} die Präsentation „…“: kürzere Headlines, am Ende die nächsten Schritte.":
     "Revise the presentation “…” in the {site} CMS: shorter headlines, next steps at the end.",
   "Beispiel kopieren": "Copy example",
-  "Mit einer verbundenen KI (Claude, ChatGPT, Gemini …) ist hier nichts auszufüllen: Sie schreiben im Chat, was Sie brauchen, und die Präsentation erscheint in der Übersicht.":
-    "With a connected AI (Claude, ChatGPT, Gemini …) there is nothing to fill in here: you say in the chat what you need, and the presentation appears in the overview.",
   "KI verbinden": "Connect AI",
   "Eine KI verbinden kann die Inhaberin oder der Inhaber der Website.": "The owner of the website can connect an AI.",
-  "Im Studio": "In the studio",
-  "Anleitung kopieren, in Ihre KI einfügen, Antwort einfügen – mit jeder KI, auch einem internen Modell, ohne Datei-Upload.":
-    "Copy the guide, paste it into your AI, paste the answer – with any AI, including an internal model, no file upload.",
-  "Thema, Publikum, Anlass, Länge – z. B. neues Serviceangebot für Bestandskunden, Kundentermin, etwa 15 Minuten.":
-    "Topic, audience, occasion, length – e.g. new service for existing customers, client meeting, about 15 minutes.",
   "Anleitung kopieren und in Ihre KI einfügen": "Copy the guide and paste it into your AI",
-  "Zum Beispiel Claude, ChatGPT, Gemini oder ein internes Modell. Die Anleitung enthält Format, Layouts und Symbole des Studios, aber keine Daten aus dem CMS.":
-    "For example Claude, ChatGPT, Gemini or an internal model. The guide contains the studio's format, layouts and icons, but no data from the CMS.",
   "Anleitung kopieren": "Copy guide",
-  "Kopiert – jetzt in die KI einfügen": "Copied – now paste it into the AI",
   Kopiert: "Copied",
   "Anleitung ansehen": "Show guide",
   Anleitung: "Guide",
   "Antwort einfügen": "Paste the answer",
   "Antwort der KI": "AI answer",
-  "Die ganze Antwort der KI hier einfügen – der Codeblock wird erkannt. Titel und Sprache kommen aus der Antwort.":
-    "Paste the AI's whole answer here – the code block is detected. Title and language come from the answer.",
-  "Offline-Datei": "Offline file",
-  "Für KIs, die Dateien lesen: das Offline-Studio herunterladen, im Chat anhängen (gern zusammen mit einer alten PowerPoint) und beschreiben, was Sie brauchen. Das Ergebnis kommt über „Folienskript“ zurück.":
-    "For AIs that read files: download the offline studio, attach it in the chat (together with an old PowerPoint if you like) and describe what you need. The result comes back through “Deck script”.",
   "{n} Folien erkannt.": "{n} slides detected.",
   "Das Skript wurde bereinigt.": "The script was cleaned up.",
   Sprache: "Language",
   Deutsch: "German",
   Englisch: "English",
-  // Editor
   "Alle Präsentationen": "All presentations",
   "Präsentation wird geladen …": "Loading presentation …",
   "Studio wird geöffnet …": "Opening the studio …",
   "{name} wurde heruntergeladen ({size}).": "{name} was downloaded ({size}).",
   "Der Export ist fehlgeschlagen: {error}": "The export failed: {error}",
-  "Die letzten Änderungen konnten nicht gespeichert werden. Trotzdem schließen?":
-    "The latest changes could not be saved. Close anyway?",
+  "Ohne Speichern schließen?": "Close without saving?",
+  "Die letzten Änderungen konnten nicht gespeichert werden und gehen dabei verloren.":
+    "The latest changes could not be saved and will be lost.",
+  "Trotzdem schließen": "Close anyway",
+  "Weiter bearbeiten": "Keep editing",
   "Wird gespeichert …": "Saving …",
   "Ungespeicherte Änderungen": "Unsaved changes",
   "Speichern fehlgeschlagen": "Saving failed",
   "Die gespeicherte Fassung konnte nicht geladen werden.": "The saved version could not be loaded.",
   "Einige Bilder oder Videos konnten nicht übertragen werden. Bitte die Bilder neu einsetzen und erneut speichern.":
     "Some images or videos could not be transferred. Please insert them again and save once more.",
-  "Gleichzeitige Änderung – bitte entscheiden": "Changed at the same time – please decide",
   "Nur ansehen": "View only",
   "Gespeichert {when}": "Saved {when}",
   "Gerade dabei": "Here right now",
@@ -154,22 +100,20 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   Kommentare: "Comments",
   Versionen: "Versions",
   Teilen: "Share",
-  "PDF (Drucken → Als PDF speichern)": "PDF (Print → Save as PDF)",
-  "Offline-Datei (.html, mit Studio)": "Offline file (.html, with studio)",
-  "Diese Folie als Bild (.png)": "This slide as a picture (.png)",
   "Präsentations-Studio: {name}": "Presentation Studio: {name}",
   "Die Version wurde wiederhergestellt. Der vorige Stand liegt ebenfalls in den Versionen.":
     "The version was restored. The previous state is kept in the versions, too.",
-  "Der Markenlook wurde geändert.": "The brand look was changed.",
   "Die Änderungen wurden zusammengeführt.": "The changes were merged.",
-  // Panels
   Schließen: "Close",
   "Zur Folie": "Go to slide",
   Antworten: "Reply",
   Erledigt: "Resolved",
   "Wieder öffnen": "Reopen",
   "Kommentar löschen": "Delete comment",
-  "Diesen Kommentar mit allen Antworten löschen?": "Delete this comment with all replies?",
+  "Kommentar löschen?": "Delete comment?",
+  "Er wird mit allen Antworten gelöscht und lässt sich nicht zurückholen.":
+    "It is deleted with all replies and cannot be brought back.",
+  "Er lässt sich nicht zurückholen.": "It cannot be brought back.",
   "Kommentare zeigen": "Show comments",
   "Diese Folie": "This slide",
   Offen: "Open",
@@ -192,18 +136,19 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   Import: "Import",
   Zusammengeführt: "Merged",
   Version: "Version",
-  "Den Stand vom {date} wiederherstellen? Der aktuelle Stand bleibt als Version erhalten.":
-    "Restore the state of {date}? The current state is kept as a version.",
+  "Diese Version wiederherstellen?": "Restore this version?",
+  "Die Präsentation geht zurück auf den Stand vom {date}. Der jetzige Stand bleibt als Version erhalten.":
+    "The presentation goes back to {date}. What you see now is kept as a version.",
   "Das Studio sichert automatisch nach Pausen von 15 Minuten, wenn jemand anderes speichert und vor jeder KI-Änderung. Bis zu 50 Versionen bleiben erhalten.":
     "The studio keeps a version automatically after a 15-minute pause, when someone else saves and before every AI change. Up to 50 versions are kept.",
   "Name der Version, z. B. „Vor dem Kundentermin“": "Name of the version, e.g. “Before the client meeting”",
   "Name der Version": "Name of the version",
-  Sichern: "Keep",
+  Sichern: "Save",
   Wiederherstellen: "Restore",
-  "{date} · {name} · {n} Folien · Revision {rev}": "{date} · {name} · {n} slides · revision {rev}",
   Gast: "Guest",
-  "Den Link „{name}“ jetzt widerrufen? Wer ihn hat, kommt nicht mehr hinein.":
-    "Revoke the link “{name}” now? Whoever has it can no longer get in.",
+  "Link widerrufen?": "Revoke the link?",
+  "Wer den Link „{name}“ hat, kommt ab sofort nicht mehr hinein.":
+    "Whoever has the link “{name}” can no longer get in.",
   "Zugriff gespeichert.": "Access saved.",
   "Teilen und Zugriff": "Sharing and access",
   "Teilen-Links": "Share links",
@@ -212,13 +157,11 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   "Für wen?": "For whom?",
   "z. B. Kundin Müller": "e.g. Ms Miller (client)",
   Recht: "Permission",
-  "Ansehen und präsentieren": "View and present",
   Mitbearbeiten: "Edit along",
   Gültig: "Valid for",
   "1 Tag": "1 day",
   "{n} Tage": "{n} days",
   "Link erstellen": "Create link",
-  "Neuer Link – jetzt kopieren": "New link – copy it now",
   "Teilen-Link": "Share link",
   Kopieren: "Copy",
   "bis {date}": "until {date}",
@@ -233,13 +176,7 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   Verwalten: "Manage",
   "Weitere Personen legen Sie unter „Team & Zugänge“ an.": "Add more people under “Team & access”.",
   "Zugriff speichern": "Save access",
-  Markenlook: "Brand look",
-  "Fixiert am {date}: Farben, Schrift und Logo bleiben auf diesem Stand, auch wenn sich das Design der Website ändert.":
-    "Pinned {date}: colours, font and logo stay as they are, even when the website's design changes.",
   "Wieder dem Website-Design folgen": "Follow the website's design again",
-  "Folgt dem Design der Website: Ändern sich Farben, Schrift oder Logo, ändert sich diese Präsentation mit.":
-    "Follows the website's design: when colours, font or logo change, this presentation changes with them.",
-  "Auf aktuellem Stand fixieren": "Pin the current look",
   "Titel, Sprache oder Einstellungen der Präsentation": "Title, language or settings of the presentation",
   "Sie haben diese Folie gelöscht, {name} hat sie geändert.": "You deleted this slide, {name} changed it.",
   "{name} hat diese Folie gelöscht, Sie haben sie geändert.": "{name} deleted this slide, you changed it.",
@@ -248,7 +185,6 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   "Alle anderen Änderungen wurden zusammengeführt. Entscheiden Sie für diese Folien, welche Fassung gilt. „Beide behalten“ und Schließen verlieren nichts: Ihre Fassung steht dann als neue Folie direkt dahinter.":
     "All other changes were merged. Decide which version applies for these slides. “Keep both” and closing lose nothing: your version then follows as a new slide right after it.",
   Übernehmen: "Apply",
-  Kopfblock: "Head block",
   "Fassung wählen": "Choose a version",
   "Meine Fassung": "My version",
   gelöscht: "deleted",
@@ -261,47 +197,118 @@ export const adminPresentationEnglish: Readonly<Record<string, string>> = {
   Einsetzen: "Insert",
   "Die Medienbibliothek enthält noch keine Bilder.": "The media library has no pictures yet.",
   Bilder: "Pictures",
-  "Offline-Studio herunterladen": "Download offline studio",
-  "Mit KI arbeiten – drei Wege": "Working with AI – three ways",
-  "Verbunden, per Kopieren im Studio oder mit der Offline-Datei – je nachdem, welche KI Sie nutzen.":
-    "Connected, by copying in the studio or with the offline file – depending on the AI you use.",
-  Ausblenden: "Hide",
-  Anzeigen: "Show",
-  "Kein Kopieren: Die KI legt die Präsentation direkt hier an.":
-    "No copying: the AI creates the presentation right here.",
-  "Sinnvoll, wenn Sie regelmäßig mit Claude, ChatGPT, Gemini oder Copilot arbeiten.":
-    "Useful if you work with Claude, ChatGPT, Gemini or Copilot regularly.",
-  "Unter „KI & Agenten“ Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto verbinden. Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt die Verbindung im CMS.":
-    "Connect your own Claude, ChatGPT, Gemini or Copilot account under “AI & agents”. The owner switches access on and confirms the connection in the CMS.",
-  "Im Chat schreiben, z. B. „Erstelle in {site} eine Präsentation für den Kundentermin mit … über …“.":
-    "Write in the chat, e.g. “Create a presentation in {site} for the client meeting with … about …”.",
-  "Die Präsentation erscheint hier in der Übersicht.": "The presentation appears here in the overview.",
-  "Verfügbar unter „KI & Agenten“ für claude.ai (auch Desktop- und Smartphone-App), ChatGPT, Gemini und Microsoft Copilot – mit Ihrem eigenen Konto, ohne Schlüssel. Claude Code und eigene Programme nutzen einen API-Schlüssel.":
-    "Available under “AI & agents” for claude.ai (including the desktop and mobile apps), ChatGPT, Gemini and Microsoft Copilot – with your own account, no key needed. Claude Code and your own programs use an API key.",
-  "KI & Agenten öffnen": "Open AI & agents",
-  "Anleitung für:": "Guide for:",
-  "Verbinden Sie dazu einmal Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto unter „KI & Agenten“ – ohne Schlüssel. Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt die Verbindung im CMS.":
-    "To do so, connect your own Claude, ChatGPT, Gemini or Copilot account once under “AI & agents” – no key needed. The owner switches access on and confirms the connection in the CMS.",
-  "Zum Verbinden bitte die Inhaberin oder den Inhaber fragen.": "To connect an AI, please ask the owner.",
-  "Einmal hin, einmal zurück kopieren.": "Copy once there, once back.",
-  "Funktioniert mit jeder KI, auch ohne Verbindung – auch mit internen Modellen.":
-    "Works with any AI, without a connection – internal models too.",
-  "Präsentation öffnen, oben „KI“ → „Anleitung für die KI kopieren“. Sie erklärt der KI Format und Layouts.":
-    "Open a presentation, then “AI” at the top → “Copy the guide for the AI”. It explains the format and layouts to the AI.",
-  "In der KI einfügen und dazuschreiben, was Sie brauchen.": "Paste it into the AI and add what you need.",
-  "Die Antwort der KI kopieren und im Studio mit Strg+V einfügen – das Studio baut daraus automatisch die Folien im {site}-Look.":
-    "Copy the AI's answer and paste it into the studio with Ctrl+V – the studio builds the slides in the {site} look automatically.",
-  "Die Datei enthält die Anleitung schon – nichts kopieren, einfach in den KI-Chat ziehen.":
-    "The file already contains the guide – nothing to copy, just drag it into the AI chat.",
-  "Sinnvoll für KI-Chats mit Datei-Upload und alte PowerPoints.":
-    "Useful for AI chats with file upload and for old PowerPoints.",
-  "Offline-Studio herunterladen, in den KI-Chat ziehen (Claude, ChatGPT, Gemini mit Datei-Upload) und beschreiben, was Sie brauchen – gern mit alter PowerPoint.":
-    "Download the offline studio, drag it into the AI chat (Claude, ChatGPT, Gemini with file upload) and describe what you need – an old PowerPoint is welcome.",
-  "Die KI liefert die Datei oder das Folienskript zurück.": "The AI returns the file or the deck script.",
-  "Hier „Neue Präsentation“ → „Folienskript“ wählen und die .html-Datei oder den Text importieren.":
-    "Here, choose “New presentation” → “Deck script” and import the .html file or the text.",
-  "Auch ohne Internet: per Doppelklick öffnen, bearbeiten, präsentieren, als PDF oder PowerPoint speichern.":
-    "Works without internet too: open by double-click, edit, present, save as PDF or PowerPoint.",
-  "Folienskript importieren": "Import deck script",
-  "Offline-Studio mit leerer Titelfolie": "Offline studio with a blank title slide",
+  "Eine KI ist verbunden und darf Präsentationen anlegen.": "An AI is connected and may create presentations.",
+  "Verbundene KIs ansehen": "View connected AIs",
+  "In der KI einfügen und abschicken.": "Paste it into the AI and send it.",
+  "Folien von einer KI schreiben lassen": "Let an AI write the slides",
+  "Direkt aus Ihrem KI-Chat, durch Kopieren oder mit einer Datei. Das Aussehen kommt immer von Ihrer Website.":
+    "Straight from your AI chat, by copying or with a file. The look always comes from your website.",
+  "Sie schreiben im Chat, was Sie brauchen. Die Präsentation liegt danach hier.":
+    "You write in the chat what you need. The presentation is then here.",
+  "Ihre KI einmal mit dem CMS verbinden. Sie erlauben den Zugriff hier im CMS.":
+    "Connect your AI to the CMS once. You allow the access here in the CMS.",
+  "Im Chat schreiben, zum Beispiel: „Erstelle in {site} eine Präsentation für den Kundentermin am Freitag.“":
+    "Write in the chat, for example: “Create a presentation in {site} for the client meeting on Friday.”",
+  "Schritt für Schritt für": "Step by step for",
+  "Kopieren und einfügen": "Copy and paste",
+  "Geht mit jeder KI, auch mit einer internen.": "Works with any AI, an internal one too.",
+  "„Mit KI erstellen“ wählen, das Thema beschreiben und die Anleitung kopieren.":
+    "Choose “Create with AI”, describe the topic and copy the guide.",
+  "Die Antwort hier einfügen. Daraus werden Folien im Aussehen von {site}.":
+    "Paste the answer here. It becomes slides in the look of {site}.",
+  "Mit einer Datei": "With a file",
+  "Für KI-Chats, die Dateien lesen, und für alte PowerPoints. Geht auch ohne Internet.":
+    "For AI chats that read files, and for old PowerPoints. Works without the internet too.",
+  "Die Datei herunterladen und in den Chat ziehen, gern zusammen mit einer PowerPoint.":
+    "Download the file and drag it into the chat, together with a PowerPoint if you like.",
+  "Das Ergebnis der KI hier wieder einlesen.": "Bring the AI’s result back in here.",
+  "Datei herunterladen": "Download the file",
+  "Ergebnis einlesen": "Bring back the result",
+  "Dieselbe Datei ohne Beispielfolien": "The same file without example slides",
+  "Fertige Folien": "Finished slides",
+  "Vier Vorträge mit Beispielsätzen": "Four talks with example sentences",
+  "Nur die erste Folie": "Only the first slide",
+  "Eine vorhandene Datei übernehmen": "Bring in a file you already have",
+  "Text oder Datei": "Text or file",
+  "Folienskript oder Datei für unterwegs": "Deck script or file for on the road",
+  "Beschreiben, worum es geht": "Describe what it is about",
+  "Übernehmen und öffnen": "Bring in and open",
+  "Womit möchten Sie beginnen?": "What would you like to begin with?",
+  "Sie beginnen mit der ersten Folie im Aussehen Ihrer Website. Weitere Folien holen Sie im Studio aus der Vorlagenauswahl.":
+    "You begin with the first slide in the look of your website. Further slides come from the templates in the studio.",
+  "Fügen Sie das Folienskript ein oder wählen Sie die Datei, die Sie heruntergeladen und unterwegs bearbeitet haben. Ihre Bilder kommen mit.":
+    "Paste the deck script or choose the file you downloaded and edited on the road. Its pictures come along.",
+  "Texte, Listen, Tabellen, Bilder und Notizen kommen mit und erhalten das Aussehen Ihrer Website. Animationen und frei gezeichnete Formen werden einfacher. Sie prüfen das Ergebnis, bevor es gespeichert wird.":
+    "Texts, lists, tables, pictures and notes come along and take on the look of your website. Animations and freely drawn shapes become simpler. You check the result before it is saved.",
+  "Schreiben Sie Ihrer KI im Chat, was Sie brauchen. Die Präsentation liegt danach hier in der Übersicht. Zum Beispiel:":
+    "Tell your AI in the chat what you need. The presentation is then here in the overview. For example:",
+  "Ist Ihre KI mit dem CMS verbunden, füllen Sie hier nichts aus: Sie schreiben im Chat, was Sie brauchen, und die Präsentation liegt in der Übersicht.":
+    "Once your AI is connected to the CMS there is nothing to fill in here: you write in the chat what you need, and the presentation is in the overview.",
+  "Thema, Publikum, Anlass und Länge, zum Beispiel: neues Serviceangebot für Bestandskunden, Kundentermin, etwa 15 Minuten.":
+    "Topic, audience, occasion and length, for example: new service offer for existing clients, client meeting, about 15 minutes.",
+  "Sie erklärt der KI, wie die Folien aufgebaut sind. Daten aus dem CMS stehen nicht darin.":
+    "It tells the AI how the slides are built. It contains no data from the CMS.",
+  "Kopiert, jetzt in die KI einfügen": "Copied, now paste it into the AI",
+  "Die ganze Antwort der KI hier einfügen. Titel und Sprache stehen darin, Text drumherum stört nicht.":
+    "Paste the AI’s whole answer here. Title and language are in it, text around it does no harm.",
+  "Für KIs, die Dateien lesen: herunterladen, im Chat anhängen, gern zusammen mit einer alten PowerPoint, und beschreiben, was Sie brauchen. Das Ergebnis kommt über „Text oder Datei“ zurück.":
+    "For AIs that read files: download it, attach it in the chat, together with an old PowerPoint if you like, and describe what you need. The result comes back through “Text or file”.",
+  "Eine Folie erkannt.": "One slide found.",
+  "Sprache der Folien": "Language of the slides",
+  "Zuletzt bearbeitet:": "Last edited:",
+  "Fertige Folien im Look Ihrer Website. Sie ändern nur, was bei Ihnen anders ist.":
+    "Finished slides in the look of your website. You only change what is different for you.",
+  Weiterarbeiten: "Continue working",
+  "Titel oder Person": "Title or person",
+  "Präsentationen filtern": "Filter presentations",
+  "Hier liegen später Ihre Präsentationen. Ein Klick auf einen Stapel oben, und die erste entsteht.":
+    "Your presentations will be here. One click on a stack above and the first one is made.",
+  "Keine Präsentation mit diesem Titel oder dieser Person.": "No presentation with this title or person.",
+  "Hier liegt noch nichts.": "Nothing here yet.",
+  Vorführen: "Present",
+  "Datei für unterwegs, ohne Internet": "File for on the road, without the internet",
+  "Text der Folien": "Text of the slides",
+  "eine Folie": "one slide",
+  "eine Erwähnung für Sie": "one mention for you",
+  "{n} Erwähnungen für Sie": "{n} mentions for you",
+  "ein offener Kommentar": "one open comment",
+  "{n} offene Kommentare": "{n} open comments",
+  "über einen Link geteilt": "shared through a link",
+  "über {n} Links geteilt": "shared through {n} links",
+  "nur für ausgewählte Personen": "only for selected people",
+  "Aussehen festgehalten": "look kept as it was",
+  "nur zum Ansehen": "view only",
+  "{slides}, {when} von {name}": "{slides}, {when} by {name}",
+  "Anders beginnen": "Begin another way",
+  "leer oder aus PowerPoint": "empty or from PowerPoint",
+  "Vorhaben vorstellen": "Present a project",
+  "Neues erklären, Zustimmung holen": "Explain something new, get a yes",
+  "Unternehmen vorstellen": "Introduce the company",
+  "Wer Sie sind und wie Sie arbeiten": "Who you are and how you work",
+  Angebot: "Offer",
+  "Zwei Wege zeigen, einen empfehlen": "Show two ways, recommend one",
+  Workshop: "Workshop",
+  "Ablauf, Fragen und Ergebnis": "Schedule, questions and result",
+  "{date} von {name}, {n} Folien": "{date} by {name}, {n} slides",
+  "Ansehen und vorführen": "View and present",
+  "Neuer Link, jetzt kopieren": "New link, copy it now",
+  Aussehen: "Look",
+  "Festgehalten am {date}: Farben, Schrift und Logo bleiben so, auch wenn sich das Design der Website ändert.":
+    "Kept since {date}: colours, typeface and logo stay as they are, even when the design of the website changes.",
+  "Ändern sich Farben, Schrift oder Logo der Website, ändert sich diese Präsentation mit.":
+    "When colours, typeface or logo of the website change, this presentation changes with them.",
+  "So festhalten, wie es jetzt aussieht": "Keep it the way it looks now",
+  "Gleichzeitig geändert, bitte entscheiden": "Changed at the same time, please decide",
+  "Präsentation: {name}": "Presentation: {name}",
+  Werkzeuge: "Tools",
+  "Das Aussehen wurde geändert.": "The look has been changed.",
+  Laden: "Download",
+  "zum Drucken und Verschicken": "for printing and sending",
+  "zum Weiterarbeiten in PowerPoint": "for further work in PowerPoint",
+  "zum Vorführen und Bearbeiten ohne Internet": "for presenting and editing without the internet",
+  "Datei für unterwegs": "File for on the road",
+  "nur die Folie, die Sie gerade sehen": "only the slide you see right now",
+  "Bild dieser Folie": "Picture of this slide",
+  "Text der Folien (.md)": "Text of the slides (.md)",
+  "Text der Folien (.txt)": "Text of the slides (.txt)",
 };

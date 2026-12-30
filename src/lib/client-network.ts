@@ -20,15 +20,3 @@ export function clientNetwork(ip: string): string {
       .join(":") + "::/64"
   );
 }
-
-// A stored SMTP password is only reused for the same server and account, so it is never sent to a newly entered host.
-export function sameSmtpAccount(
-  next: { host: string; port: number; user: string },
-  previous: { host: string; port: number; user: string },
-): boolean {
-  return (
-    next.host.trim().toLowerCase() === previous.host.trim().toLowerCase() &&
-    next.port === previous.port &&
-    next.user.trim() === previous.user.trim()
-  );
-}

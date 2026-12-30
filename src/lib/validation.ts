@@ -1,26 +1,33 @@
-import "./zod-config";
 import { cmsAppearanceSchema } from "./cms-appearance-schema";
 import { siteStyleSchema } from "./site-style-schema";
 import { CLUB_FIXTURE_MODES, isClubTimeZone } from "./club/fixtures";
-import { catalogRuleIssues, DELIVERY_COUNTRIES } from "./commerce/pricing";
+import { COACH_SPORTS } from "./coach/sports";
+import { catalogRuleIssues, DELIVERY_COUNTRIES, MEASURE_UNITS } from "./commerce/pricing";
+import { COMONDI_PLANETS, comondiSectionGuides } from "./comondi-sections";
 import { z } from "zod";
+import "./zod-config";
 import { restaurantMenuPlacementSchema, restaurantMenuSchema } from "./restaurant-menu/schema";
 import { reservationPlacementSchema, reservationsSchema } from "./reservations/schema";
 import { consentConfigSchema } from "./consent/validation";
 import { CREATOR_HERO_PRESETS, CREATOR_PLATFORMS } from "./creator/types";
-import { CREATOR_REMIX_MODULES, CREATOR_TOOLS, SECTION_TYPES } from "./types";
-import { COMONDI_PLANETS, comondiSectionGuides } from "./comondi-sections";
+import { CREATOR_REMIX_MODULES, CREATOR_TOOLS, DESIGN_VARIANTS, SECTION_TYPES, type ImagePosition } from "./types";
 import { languageForSlug } from "./site-languages";
 import { isReservedPageSlug } from "./slug";
 import { safeLink } from "./safe-links";
 import { motionStoryModelUrl, motionStoryVideoUrl } from "./motion-story";
 import { ROUTE_TEMPLATE_KEYS, TEMPLATE_CONTENT_ID, TEMPLATE_INTRO_ID } from "./route-template-keys";
-import { SHARE_DESCRIPTION_MAX, SHARE_TITLE_MAX } from "./share-metadata";
 
 const short = z.string().max(500);
 const text = z.string().max(30000);
 const link = z.string().max(2000).refine(safeLink, "Bitte einen sicheren Link angeben.");
 const color = z.string().regex(/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6}|[\da-fA-F]{8})$/, "Bitte eine Hex-Farbe angeben.");
+/** The most important spot of a picture ("40% 25%"), kept in view by every crop. */
+export const imagePositionSchema = z
+  .string()
+  .regex(
+    /^(?:100|\d{1,2}(?:\.\d)?)% (?:100|\d{1,2}(?:\.\d)?)%$/,
+    "Bitte die Bildposition in Prozent angeben.",
+  ) as unknown as z.ZodType<ImagePosition>;
 const image = z.object({
   srcSet: z
     .string()
@@ -39,9 +46,10 @@ const image = z.object({
   width: z.number().int().min(1).max(20000).optional(),
   height: z.number().int().min(1).max(20000).optional(),
   original: z.boolean().optional(),
+  cutout: z.boolean().optional(),
   src: link,
   alt: short,
-  position: z.enum(["0% 0%", "50% 0%", "100% 0%", "0% 50%", "50% 50%", "100% 50%", "0% 100%", "50% 100%", "100% 100%"]),
+  position: imagePositionSchema,
   caption: short.optional(),
 });
 const item = z.object({
@@ -84,24 +92,6 @@ const item = z.object({
   tags: z.array(short).max(30).optional(),
   details: z.array(text).max(60).optional(),
 });
-/** Own texts for shared links (Open Graph, Twitter): trimmed and limited; an empty field uses the search text. */
-export const shareTextsSchema = z
-  .object({
-    title: z
-      .string()
-      .trim()
-      .max(SHARE_TITLE_MAX, `Der Titel beim Teilen darf höchstens ${SHARE_TITLE_MAX} Zeichen lang sein.`)
-      .optional(),
-    description: z
-      .string()
-      .trim()
-      .max(
-        SHARE_DESCRIPTION_MAX,
-        `Die Beschreibung beim Teilen darf höchstens ${SHARE_DESCRIPTION_MAX} Zeichen lang sein.`,
-      )
-      .optional(),
-  })
-  .strict();
 const navItem = z.object({ label: short, href: link });
 const footer = z.object({
   brandText: short,
@@ -144,6 +134,26 @@ const palette = z.object({
   surface: color,
   border: color,
 });
+/** Own texts for shared links (1.52). Present = own texts; an empty field falls back to the search text. */
+export const shareTextSchema = z
+  .object({
+    title: z.string().trim().max(140, "Der Titel beim Teilen darf höchstens 140 Zeichen enthalten.").optional(),
+    description: z
+      .string()
+      .trim()
+      .max(400, "Die Beschreibung beim Teilen darf höchstens 400 Zeichen enthalten.")
+      .optional(),
+  })
+  .strict();
+const pageSeo = z.object({
+  title: short,
+  description: z.string().max(2000),
+  image: link.optional(),
+  noindex: z.boolean().optional(),
+  share: shareTextSchema.optional(),
+});
+/** Site-wide search and sharing defaults (1.52): the default picture of shared links. */
+export const siteSeoSchema = z.object({ shareImage: link.optional() }).strict();
 export const commerceProductSchema = z.object({
   id: z.string().min(1).max(150),
   slug: z
@@ -157,6 +167,18 @@ export const commerceProductSchema = z.object({
   descriptionEn: text.optional(),
   sample: z.boolean().optional(),
   kind: z.enum(["physical", "digital", "service"]),
+  delivery: z.enum(["shipping", "pickup", "both"]).optional(),
+  manufacturer: z.string().trim().max(500, "Die Herstellerangabe darf höchstens 500 Zeichen enthalten.").optional(),
+  measure: z
+    .object({
+      amount: z
+        .number("Bitte den Inhalt als Zahl eingeben.")
+        .positive("Der Inhalt muss größer als 0 sein.")
+        .max(1000000, "Der Inhalt darf höchstens 1.000.000 betragen."),
+      unit: z.enum(MEASURE_UNITS),
+    })
+    .strict()
+    .optional(),
   groupId: z.string().min(1).max(100).optional(),
   taxRuleId: z.string().min(1).max(100).optional(),
   priceCents: z
@@ -242,11 +264,28 @@ export const modulesSchema = z.object({
         )
         .max(20)
         .optional(),
+      pickup: z
+        .object({
+          place: z.string().max(200, "Der Abholort darf höchstens 200 Zeichen enthalten."),
+          note: z.string().max(400, "Der Hinweis zur Abholung darf höchstens 400 Zeichen enthalten.").optional(),
+          noteEn: z.string().max(400, "Der Hinweis zur Abholung darf höchstens 400 Zeichen enthalten.").optional(),
+        })
+        .strict()
+        .optional(),
+      deliveryDays: z
+        .object({ min: z.number().int().min(1).max(365), max: z.number().int().min(1).max(365) })
+        .strict()
+        .refine(days => days.min <= days.max, "Bei der Lieferzeit darf „von“ nicht größer als „bis“ sein.")
+        .optional(),
     })
     .optional(),
   socialStudio: z.object({ enabled: z.boolean() }).strict().optional(),
+  flyerStudio: z.object({ enabled: z.boolean() }).strict().optional(),
   presentationStudio: z.object({ enabled: z.boolean() }).strict().optional(),
-  coachStudio: z.object({ enabled: z.boolean() }).strict().optional(),
+  coachStudio: z
+    .object({ enabled: z.boolean(), sport: z.enum(COACH_SPORTS).optional() })
+    .strict()
+    .optional(),
   clubManagement: z
     .object({
       enabled: z.boolean(),
@@ -280,6 +319,7 @@ export const sectionSchema = z
           .optional(),
         newsletterGroupId: z.union([z.literal(""), z.uuid()]).optional(),
         creatorPartnership: z.boolean().optional(),
+        liveStatus: z.boolean().optional(),
         blogFeed: z
           .object({ limit: z.number().int().min(1).max(30).optional(), archiveLink: z.boolean().optional() })
           .strict()
@@ -295,6 +335,30 @@ export const sectionSchema = z
             successText: text.optional(),
             helpText: text.optional(),
           })
+          .optional(),
+        contactCopy: z
+          .object({
+            hoursHeading: short.optional(),
+            routeLabel: short.optional(),
+            faxLabel: short.optional(),
+            alternativeText: short.optional(),
+          })
+          .strict()
+          .optional(),
+        detailsLabel: short.optional(),
+        search: z
+          .object({
+            label: short.optional(),
+            placeholder: short.optional(),
+            allLabel: short.optional(),
+            resultsLabel: short.optional(),
+            emptyHeading: short.optional(),
+            emptyText: text.optional(),
+            resetLabel: short.optional(),
+            contactLabel: short.optional(),
+            enquiryLabel: short.optional(),
+          })
+          .strict()
           .optional(),
         heading: short,
         subheading: text.optional(),
@@ -323,13 +387,13 @@ export const sectionSchema = z
       .partial({ text: true }),
     design: z.object({
       ...cmsAppearanceSchema.shape,
+      comondiPlanet: z.enum(COMONDI_PLANETS).optional(),
       scroll3dPlayback: z.enum(["scroll", "loop"]).optional(),
       scroll3dLength: z.number().min(0.5).max(1.8).optional(),
       motionText: z.boolean().optional(),
       motionTrigger: z.enum(["loop", "scroll"]).optional(),
       motionEffect: z.enum(["glaze", "assembly", "studio"]).optional(),
       creatorHero: z.enum(CREATOR_HERO_PRESETS).optional(),
-      comondiPlanet: z.enum(COMONDI_PLANETS).optional(),
       heroLayout: z.enum(["auto", "panorama", "split", "portrait", "compact", "bento"]).optional(),
       theme: z.enum(["light", "dark", "accent", "soft"]),
       background: color.optional(),
@@ -387,25 +451,25 @@ export const blogPostSchema = z.object({
   status: z.enum(["draft", "published"]),
   cover: image.optional(),
   sections: z.array(sectionSchema).max(100),
-  seo: z.object({
-    title: short,
-    description: z.string().max(2000),
-    image: link.optional(),
-    noindex: z.boolean().optional(),
-    share: shareTextsSchema.optional(),
-  }),
+  seo: pageSeo,
 });
-const templateSeo = z.object({
-  title: short,
-  description: z.string().max(2000),
-  image: link.optional(),
-  noindex: z.boolean().optional(),
-  share: shareTextsSchema.optional(),
-});
+const templateSeo = pageSeo;
 const routeTemplates = z.partialRecord(
   z.enum(ROUTE_TEMPLATE_KEYS),
   z.object({ seo: templateSeo, sections: z.array(sectionSchema).min(1).max(100) }).strict(),
 );
+export const liquidGlassSchema = z
+  .object({
+    enabled: z.boolean(),
+    background: z.enum(["aurora", "space", "none"]),
+    intensity: z.number().min(0).max(100),
+    speed: z.number().min(0).max(100),
+    depth: z.number().min(0).max(100),
+    reveal: z.boolean(),
+    feedback: z.boolean(),
+    revealDuration: z.number().int().min(350).max(1400),
+  })
+  .strict();
 export const comondiMotionSchema = z
   .object({
     enabled: z.boolean(),
@@ -420,18 +484,6 @@ export const comondiMotionSchema = z
     revealDuration: z.number().int().min(350).max(1400),
     starDensity: z.enum(["sparse", "balanced", "dense"]),
     design: z.enum(["kosmos", "atlas"]).optional(),
-  })
-  .strict();
-export const liquidGlassSchema = z
-  .object({
-    enabled: z.boolean(),
-    background: z.enum(["aurora", "space", "none"]),
-    intensity: z.number().min(0).max(100),
-    speed: z.number().min(0).max(100),
-    depth: z.number().min(0).max(100),
-    reveal: z.boolean(),
-    feedback: z.boolean(),
-    revealDuration: z.number().int().min(350).max(1400),
   })
   .strict();
 export const websiteSchema = z
@@ -471,11 +523,14 @@ export const websiteSchema = z
             "3": palette.optional(),
             "4": palette.optional(),
             "5": palette.optional(),
+            "6": palette.optional(),
+            "7": palette.optional(),
+            "8": palette.optional(),
           })
           .optional(),
         ...siteStyleSchema.shape,
       }),
-      designVariant: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+      designVariant: z.literal(DESIGN_VARIANTS).optional(),
       consent: consentConfigSchema,
       analytics: z.object({
         googleId: z
@@ -490,7 +545,7 @@ export const websiteSchema = z
       }),
       footer: footer.optional(),
       blog: blog.optional(),
-      seo: z.object({ shareImage: link.optional() }).strict().optional(),
+      seo: siteSeoSchema.optional(),
     }),
     pages: z
       .array(
@@ -507,13 +562,7 @@ export const websiteSchema = z
             .max(80)
             .regex(/^[a-z0-9-]+$/)
             .optional(),
-          seo: z.object({
-            title: short,
-            description: z.string().max(2000),
-            image: link.optional(),
-            noindex: z.boolean().optional(),
-            share: shareTextsSchema.optional(),
-          }),
+          seo: pageSeo,
           sections: z.array(sectionSchema).max(100),
         }),
       )
@@ -694,6 +743,7 @@ const mailSubject = z
   .refine(value => !/[\r\n]/.test(value), "Bitte einen einzeiligen Betreff verwenden.");
 export const settingsSchema = z
   .object({
+    revision: z.number().int().nonnegative().optional(),
     emailTemplates: z
       .object({
         orderSubject: mailSubject.optional(),
@@ -704,6 +754,8 @@ export const settingsSchema = z
         contactBody: text.optional(),
         partialRefundSubject: mailSubject.optional(),
         partialRefundBody: text.optional(),
+        pickupSubject: mailSubject.optional(),
+        pickupBody: text.optional(),
       })
       .optional(),
     smtp: z.object({

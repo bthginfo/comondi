@@ -1,0 +1,582 @@
+/*
+ * "This week in the club". On wide screens the seven days hang on the stage like the display board of a stadium; on
+ * phones they are the same lines on paper, only the days with something in them.
+ */
+.stage h1 {
+  font-size: calc(34px * var(--club-title-scale));
+  line-height: 1.04;
+  font-stretch: var(--fit, 88%);
+}
+.stage h1 > span {
+  display: block;
+}
+/* Inside the CMS the state of things is said in the voice of the website, as on its own start page. */
+[data-owner] .stage h1 {
+  font-family: var(--club-title-family);
+  font-weight: var(--club-title-weight);
+  letter-spacing: var(--club-title-tracking);
+  text-transform: var(--club-title-case);
+}
+.lead {
+  display: grid;
+  gap: 20px;
+}
+.next {
+  display: grid;
+  gap: 14px;
+}
+.next > p {
+  font-size: 17px;
+  line-height: 25px;
+  text-wrap: pretty;
+}
+.promise {
+  max-width: 52ch;
+  color: var(--stage-ink-2);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+/* ---------- Seven days ---------- */
+.board {
+  --board-ink: var(--club-ink);
+  --board-ink-2: var(--club-muted);
+  --board-rule: var(--club-rule-strong);
+  --board-tag: var(--club-accent-muted);
+  --board-on-tag: var(--club-ink);
+  --board-yes: var(--club-link);
+  --board-shade: var(--club-paper);
+  padding: 4px max(var(--club-gutter), env(safe-area-inset-right)) 30px
+    max(var(--club-gutter), env(safe-area-inset-left));
+  color: var(--board-ink);
+}
+.day {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px 14px;
+  border-top: 1px solid var(--board-rule);
+}
+.day[data-free] {
+  display: none;
+}
+.board > ol > .day:first-child {
+  border-top: 0;
+}
+.entries {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.entries > ul {
+  display: grid;
+  gap: 18px;
+}
+.entry {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+  transition:
+    background-color 500ms linear,
+    box-shadow 500ms linear;
+}
+.main {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.main > time {
+  padding-top: 3px;
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 29px;
+  line-height: 0.8;
+  font-weight: 800;
+  font-stretch: 70%;
+  font-variant-numeric: tabular-nums;
+}
+.copy {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.copy > strong {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 660;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.copy > span {
+  color: var(--board-ink-2);
+}
+.entry[data-cancelled] :is(time, strong) {
+  color: var(--board-ink-2);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.going {
+  --stage-ink: var(--board-yes);
+  --stage: var(--board-shade);
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  color: var(--board-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.going > :global(.club-member-shirts) {
+  gap: 3px 2px;
+  max-width: calc(var(--columns) * 15px);
+  padding-top: 0;
+}
+.going > :global(.club-member-share) {
+  max-width: 240px;
+  height: 10px;
+}
+.gap {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--board-tag);
+  color: var(--board-on-tag);
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 640;
+}
+.more {
+  justify-self: start;
+  min-height: 44px;
+  color: var(--board-ink-2);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.add {
+  display: none;
+}
+.create {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* ---------- Below: what else is open, what has been, what follows ---------- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+}
+.tasks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-block: 12px;
+  border-top: 1px solid var(--club-rule);
+}
+.tasks li:first-child {
+  border-top: 0;
+}
+.tasks li > p {
+  flex: 1 1 210px;
+  font-size: 16px;
+  line-height: 23px;
+  text-wrap: pretty;
+}
+
+/* ---------- The first four steps ---------- */
+.guide {
+  display: grid;
+  gap: 18px;
+}
+.guideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.guideHead h2 {
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 740;
+  font-stretch: 92%;
+}
+.guide ol {
+  display: grid;
+  gap: 30px;
+}
+.guide li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+.picture {
+  display: grid;
+  place-items: center;
+  min-height: 172px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--club-sunken);
+  overflow: hidden;
+}
+.guide li:not([data-current], [data-done]) .picture {
+  opacity: 0.62;
+}
+.pictureShirt > :global(.club-member-shirt) {
+  width: 116px;
+}
+.pictureInvite {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  width: min(100%, 230px);
+  padding: 16px 18px 14px;
+  border-radius: 16px;
+  background: var(--club-card);
+  box-shadow: var(--club-shadow);
+  color: var(--club-link);
+}
+.pictureInvite b {
+  margin-top: 8px;
+  color: var(--club-ink);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  font-stretch: 92%;
+}
+.pictureInvite small {
+  color: var(--club-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.picturePhone {
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  align-self: end;
+  width: 148px;
+  min-height: 152px;
+  margin-bottom: -18px;
+  padding: 18px 14px 14px;
+  border-radius: 24px 24px 0 0;
+  background: var(--club-stage);
+  color: var(--club-on-stage);
+}
+.picturePhone > span:last-child {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.picturePhone i {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--club-ground);
+  color: var(--club-on-ground);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.picturePhone i[data-yes] {
+  background: var(--club-accent);
+  color: var(--club-on-accent);
+}
+.pictureSite {
+  display: grid;
+  gap: 2px;
+  width: min(100%, 250px);
+  padding: 14px 16px;
+  border-top: 3px solid var(--club-link);
+  background: var(--club-card);
+  box-shadow: var(--club-shadow);
+}
+.pictureSite small {
+  color: var(--club-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.pictureSite b {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pictureSite > span {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 19px;
+}
+.guideCopy {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.guideCopy h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 720;
+  font-stretch: 94%;
+}
+.guideCopy p {
+  color: var(--club-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+  text-wrap: pretty;
+}
+.guideCopy > button {
+  margin-top: 8px;
+}
+.step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--club-sunken);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.guide li[data-current] .step {
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+}
+.guide li[data-done] .step {
+  background: var(--club-accent-muted);
+  color: var(--club-link);
+}
+
+@media (hover: hover) {
+  .main:hover .copy > strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+  .gap:hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--board-on-tag) 9%, transparent) 0 0);
+  }
+  .add:hover {
+    background: var(--board-shade);
+    color: var(--board-ink);
+  }
+  .more:hover {
+    color: var(--board-ink);
+  }
+}
+
+@media (min-width: 700px) {
+  .stage h1 {
+    font-size: calc(44px * var(--club-title-scale));
+    font-stretch: 88%;
+  }
+  .next {
+    justify-items: start;
+  }
+  .create {
+    width: auto;
+  }
+  .guide ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 28px;
+  }
+  .picture {
+    height: 196px;
+  }
+}
+
+@media (min-width: 900px) {
+  .stage h1 {
+    font-size: calc(clamp(40px, 3.1vw + 8px, 56px) * var(--club-title-scale));
+    line-height: 1.02;
+  }
+  .lead {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 372px);
+    align-items: end;
+    gap: 28px 64px;
+    max-width: 1360px;
+  }
+  .lead > .promise {
+    padding-bottom: 6px;
+  }
+  /* The stage goes on as the board, so its paper edge moves to the end of the board. */
+  .stage[data-week] {
+    padding-bottom: 30px;
+  }
+  .stage[data-week]::after {
+    display: none;
+  }
+  .board {
+    --board-ink: var(--club-on-stage);
+    --board-ink-2: var(--club-on-stage-2);
+    --board-rule: color-mix(in srgb, var(--club-on-stage) 20%, var(--club-stage));
+    --board-tag: var(--club-on-stage);
+    --board-on-tag: var(--club-stage);
+    --board-yes: var(--club-accent);
+    --board-shade: color-mix(in srgb, var(--club-on-stage) 11%, var(--club-stage));
+    position: relative;
+    padding: 0 26px calc(var(--club-corner) + 22px) 40px;
+    background: var(--club-stage);
+  }
+  .board::after {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: calc(var(--club-corner) + 1px);
+    border-radius: var(--club-corner) var(--club-corner) 0 0;
+    background: var(--club-paper);
+    content: "";
+  }
+  .board :focus-visible {
+    outline-color: var(--club-on-stage);
+  }
+  .board > ol {
+    display: grid;
+    grid-template-columns: var(--days);
+    max-width: 1360px;
+  }
+  .day,
+  .day[data-free] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 0 14px 0 14px;
+    border-top: 0;
+    border-left: 1px solid var(--board-rule);
+  }
+  .board > ol > .day:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .day > :global(.club-member-day-date) {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    min-height: 30px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--board-ink-2);
+    font-size: 15px;
+  }
+  .day > :global(.club-member-day-date) strong {
+    order: -1;
+    color: var(--board-ink-2);
+    font-size: 30px;
+  }
+  .day[data-today] > :global(.club-member-day-date) {
+    background: none;
+    color: var(--board-ink);
+    font-weight: 700;
+  }
+  .day[data-today] > :global(.club-member-day-date) strong {
+    color: var(--board-ink);
+  }
+  .day[data-free] {
+    padding-inline: 10px 4px;
+  }
+  .day[data-free] > :global(.club-member-day-date) {
+    display: grid;
+    justify-items: start;
+    gap: 9px;
+  }
+  .day[data-free] > :global(.club-member-day-date) strong {
+    order: -1;
+    padding-top: 4px;
+  }
+  .entries {
+    flex: 1;
+    grid-template-rows: auto auto 1fr;
+  }
+  .entries > ul {
+    gap: 22px;
+  }
+  .main > time {
+    font-size: 38px;
+    line-height: 0.76;
+  }
+  .copy > strong {
+    font-size: 16px;
+    line-height: 20px;
+  }
+  .copy > span {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  /* Nine in a row, always of the same size: how full it gets can be compared from day to day. */
+  .going > :global(.club-member-shirts) {
+    grid-template-columns: repeat(9, minmax(0, 14px));
+    max-width: none;
+  }
+  .entry[data-saved] {
+    background: var(--board-shade);
+    box-shadow: 0 0 0 8px var(--board-shade);
+  }
+  .gap {
+    min-height: 30px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+  .add {
+    display: grid;
+    place-items: center;
+    align-self: end;
+    justify-self: start;
+    width: 34px;
+    height: 34px;
+    margin-left: -8px;
+    border-radius: 10px;
+    color: var(--board-ink-2);
+  }
+  .create {
+    display: none;
+  }
+  .below {
+    padding-top: 26px;
+  }
+  .columns {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 40px 64px;
+  }
+}
+@media (min-width: 1180px) {
+  .guide ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+  }
+}
+/* Large touch screens show the board as well. */
+@media (min-width: 900px) and (pointer: coarse) {
+  .gap,
+  .more {
+    min-height: 44px;
+  }
+  .add {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .board::after {
+    border-top: 1px solid CanvasText;
+  }
+  .gap {
+    border: 1px solid ButtonText;
+  }
+}

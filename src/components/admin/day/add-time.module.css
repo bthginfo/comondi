@@ -1,0 +1,38 @@
+/* One more time (add-time.tsx). */
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) 146px auto;
+  align-items: end;
+  justify-content: start;
+  gap: 8px 10px;
+}
+.add :global(.cms-field) {
+  margin: 0;
+}
+.add input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.add > :global(.cms-button) {
+  min-height: 44px;
+}
+.problem {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--cms-danger);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+}
+@media (max-width: 560px) {
+  .add {
+    grid-template-columns: minmax(0, 1fr) 146px;
+    justify-content: stretch;
+  }
+  .add > :global(.cms-button) {
+    grid-column: 1 / -1;
+    min-height: 48px;
+    font-size: 16px;
+  }
+}

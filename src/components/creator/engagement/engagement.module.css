@@ -96,7 +96,7 @@
   max-width: 11ch;
   margin: 0;
   font:
-    700 52px/0.91 var(--kc-headline-font, "Barlow Condensed"),
+    700 52px/1.08 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -229,7 +229,7 @@
 .mobile .heading {
   max-width: 100%;
   font-size: 42px;
-  line-height: 0.96;
+  line-height: 1.08;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }

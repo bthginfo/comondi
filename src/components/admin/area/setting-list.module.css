@@ -1,0 +1,179 @@
+/* The list of the settings (setting-list.tsx): beside its subject on a wide screen, a level of its own on a phone. */
+.list {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.search {
+  margin-bottom: 2px;
+}
+.group {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  width: 100%;
+  padding: 7px 12px 8px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: var(--a-ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.row > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--a-ink-3);
+}
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.text > strong {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+}
+.value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.value > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row[aria-current="page"] {
+  background: var(--cms-accent-tint);
+}
+.row[aria-current="page"] > svg {
+  color: var(--a-ink);
+}
+.row[aria-current="page"] .value {
+  color: var(--a-ink-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:not([aria-current="page"]):hover {
+    background: var(--cms-fill);
+  }
+}
+.swatches {
+  display: inline-flex;
+  flex: none;
+}
+.swatches > i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgb(127 127 127 / 0.35),
+    0 0 0 2px var(--swatch-gap, var(--a-sheet));
+}
+.swatches > i + i {
+  margin-left: -4px;
+}
+.row[aria-current="page"] {
+  --swatch-gap: var(--cms-accent-tint);
+}
+/* A change that is not saved yet */
+.changed {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--a-ink);
+  vertical-align: 2px;
+}
+.none {
+  margin: 4px 12px;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---------- On its own: name on the left, what is set on the right, tap to open ---------- */
+.list[data-single] {
+  gap: 24px;
+}
+.list[data-single] .search {
+  margin-bottom: 0;
+}
+.list[data-single] .group {
+  --swatch-gap: var(--a-sunken);
+  gap: 0;
+  overflow: clip;
+  border-radius: 18px;
+  background: var(--a-sunken);
+}
+.list[data-single] .row {
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 7px 10px 7px 16px;
+  border-radius: 0;
+}
+/* One line where both fit, otherwise the value stands below its name. */
+.list[data-single] .text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+.list[data-single] .text > strong {
+  flex: 1 0 auto;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 22px;
+}
+.list[data-single] .value {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 20px;
+}
+.list[data-single] .row[data-result] .text {
+  display: grid;
+}
+.list[data-single] .row > .go {
+  color: var(--cms-faint);
+}
+.list[data-single] .group > li + li .row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 16px;
+  height: 1px;
+  background: var(--a-line);
+}
+.list[data-single] .row:active {
+  background: var(--cms-fill-2);
+}
+.list[data-single] .row:focus-visible {
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  .row[aria-current="page"]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* The colours of the website are what is shown here. */
+  .swatches > i {
+    forced-color-adjust: none;
+  }
+}

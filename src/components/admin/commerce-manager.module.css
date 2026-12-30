@@ -1,0 +1,105 @@
+/* The shop (commerce-manager.tsx). Its parts have their own styles in ./shop. */
+.shop > header {
+  margin-bottom: 22px;
+}
+/* Four views do not fit on a small phone: they move aside instead of breaking. */
+.views {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.views::-webkit-scrollbar {
+  display: none;
+}
+.views > div {
+  width: max-content;
+}
+.views button {
+  white-space: nowrap;
+}
+.view {
+  margin-top: 30px;
+}
+.filter {
+  width: 200px;
+  min-width: 0;
+}
+.tools > :global(.cms-select-wrap) {
+  flex: none;
+}
+/* On a tablet and a phone the filter has a line of its own; beside the views it would push the page out of the screen. */
+@media (max-width: 1000px) {
+  .tools {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .tools > .views {
+    flex: 1000 1 calc(100% - 52px);
+  }
+}
+@media (max-width: 760px) {
+  .tools > :global(.cms-select-wrap) {
+    flex: 1 1 100%;
+  }
+  .filter {
+    width: 100%;
+    max-width: none;
+  }
+}
+.failed,
+.wall {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.failed {
+  margin-bottom: 20px;
+}
+.wall {
+  justify-items: stretch;
+  gap: 26px;
+}
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 0 -12px;
+}
+.groups > button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--cms-r-pill, 99px);
+  background: none;
+  color: var(--a-ink-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 520;
+  cursor: pointer;
+}
+.groups > button[aria-pressed="true"] {
+  background: var(--cms-fill);
+  color: var(--a-ink);
+  font-weight: 600;
+}
+.groups > .edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  color: var(--a-link);
+}
+.groups > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .groups > button:hover {
+    color: var(--a-ink);
+  }
+}
+@media (pointer: coarse) {
+  .groups > button {
+    min-height: 44px;
+  }
+}

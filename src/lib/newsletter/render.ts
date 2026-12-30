@@ -1,4 +1,5 @@
 import { defaultDesign, newsletterLink, type Brand, type CampaignDraft, type Design } from "./model";
+import type { SiteLanguage } from "../types";
 
 export const escapeHtml = (text: string) =>
   text.replace(
@@ -6,18 +7,32 @@ export const escapeHtml = (text: string) =>
     letter => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[letter]!,
   );
 const lines = (text: string) => escapeHtml(text).replace(/\r?\n/g, "<br>");
-function buttonText(hex: string) {
+/** Black or white, whichever can be read on the button; the letter in the workspace uses the same one. */
+export function buttonText(hex: string) {
   const [r, g, b] = [1, 3, 5]
     .map(i => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
     .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#111111" : "#ffffff";
 }
 
-function shell(brand: Brand, design: Design, title: string, preview: string, body: string, unsubscribe?: string) {
+function shell(
+  brand: Brand,
+  design: Design,
+  title: string,
+  preview: string,
+  body: string,
+  {
+    unsubscribe,
+    unsubscribeLabel = "",
+    language = "de",
+  }: { unsubscribe?: string; unsubscribeLabel?: string; language?: SiteLanguage },
+) {
   const font = design.font === "editorial" ? "Georgia, serif" : "Arial, Helvetica, sans-serif";
   const legal = [brand.legalName, brand.address, brand.email].filter(Boolean).join("\n");
   return (
-    '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+    '<!doctype html><html lang="' +
+    language +
+    '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     escapeHtml(title) +
     "</title></head>" +
     '<body style="margin:0;background:' +
@@ -51,7 +66,9 @@ function shell(brand: Brand, design: Design, title: string, preview: string, bod
     (unsubscribe
       ? '<p><a style="color:inherit;text-decoration:underline" href="' +
         escapeHtml(unsubscribe) +
-        '">Newsletter abmelden</a></p>'
+        '">' +
+        unsubscribeLabel +
+        "</a></p>"
       : "") +
     "</td></tr></table></td></tr></table></body></html>"
   );
@@ -72,7 +89,14 @@ function button(label: string, href: string, design: Design) {
   );
 }
 
-export function renderCampaign(campaign: CampaignDraft, brand: Brand, unsubscribe: string) {
+/** `language` is that of the recipient's signup and applies to the unsubscribe link; the issue itself is editorial. */
+export function renderCampaign(
+  campaign: CampaignDraft,
+  brand: Brand,
+  unsubscribe: string,
+  language: SiteLanguage = "de",
+) {
+  const unsubscribeLabel = tokenPages[language].unsubscribe.label;
   const { design } = campaign,
     parts: string[] = [],
     plain: string[] = [];
@@ -116,7 +140,7 @@ export function renderCampaign(campaign: CampaignDraft, brand: Brand, unsubscrib
   }
   return {
     subject: campaign.subject,
-    html: shell(brand, design, campaign.subject, campaign.preview, parts.join(""), unsubscribe),
+    html: shell(brand, design, campaign.subject, campaign.preview, parts.join(""), { unsubscribe, unsubscribeLabel }),
     text: [
       campaign.subject,
       campaign.preview,
@@ -124,49 +148,79 @@ export function renderCampaign(campaign: CampaignDraft, brand: Brand, unsubscrib
       brand.legalName,
       brand.address,
       brand.email,
-      "Newsletter abmelden · " + unsubscribe,
+      unsubscribeLabel + " · " + unsubscribe,
     ]
       .filter(Boolean)
       .join("\n\n"),
   };
 }
 
-export function renderConfirmation(brand: Brand, link: string) {
-  const subject = "Newsletter-Anmeldung bestätigen";
-  const intro = "Für diese E-Mail-Adresse wurde ein Newsletter bei " + brand.name + " angefragt.";
-  const hint =
-    "Wenn Sie die Anmeldung nicht selbst angefragt haben, können Sie diese E-Mail ignorieren. Der Link ist 48 Stunden gültig.";
+export function renderConfirmation(brand: Brand, link: string, language: SiteLanguage = "de") {
+  const say = (german: string, english: string) => (language === "en" ? english : german);
+  const subject = say("Newsletter-Anmeldung bestätigen", "Confirm your newsletter subscription");
+  const intro = say(
+    "Für diese E-Mail-Adresse wurde ein Newsletter bei " + brand.name + " angefragt.",
+    "Someone asked to receive the newsletter from " + brand.name + " at this email address.",
+  );
+  const hint = say(
+    "Wenn Sie die Anmeldung nicht selbst angefragt haben, können Sie diese E-Mail ignorieren. Der Link ist 48 Stunden gültig.",
+    "If you did not request this yourself, you can ignore this email. The link is valid for 48 hours.",
+  );
   const body =
     '<h1 style="font-size:25px">' +
     subject +
     "</h1><p>" +
     escapeHtml(intro) +
     "</p>" +
-    button("Zur Bestätigung", link, defaultDesign) +
+    button(say("Zur Bestätigung", "Confirm subscription"), link, defaultDesign) +
     "<p>" +
     hint +
     "</p>";
   return {
     subject,
     text: [intro, link, hint, brand.legalName, brand.email].join("\n\n"),
-    html: shell(brand, defaultDesign, subject, "", body),
+    html: shell(brand, defaultDesign, subject, "", body, { language }),
   };
 }
 
 const tokenPages = {
-  confirm: {
-    label: "Newsletter abonnieren",
-    description: "Bestätigen Sie Ihre Anmeldung, um den Newsletter zu erhalten.",
-    success: "Ihre Newsletter-Anmeldung ist bestätigt.",
+  de: {
+    confirm: {
+      label: "Newsletter abonnieren",
+      description: "Bestätigen Sie Ihre Anmeldung, um den Newsletter zu erhalten.",
+      success: "Ihre Newsletter-Anmeldung ist bestätigt.",
+    },
+    unsubscribe: {
+      label: "Newsletter abmelden",
+      description: "Hier können Sie Ihre Einwilligung zum Newsletter widerrufen.",
+      success: "Sie sind vom Newsletter abgemeldet.",
+    },
+    invalid: "Dieser Link ist ungültig oder abgelaufen. Wenden Sie sich an die Kontaktadresse im Impressum.",
+    home: "Zur Website",
   },
-  unsubscribe: {
-    label: "Newsletter abmelden",
-    description: "Hier können Sie Ihre Einwilligung zum Newsletter widerrufen.",
-    success: "Sie sind vom Newsletter abgemeldet.",
+  en: {
+    confirm: {
+      label: "Subscribe to the newsletter",
+      description: "Confirm your subscription to receive the newsletter.",
+      success: "Your newsletter subscription is confirmed.",
+    },
+    unsubscribe: {
+      label: "Unsubscribe from the newsletter",
+      description: "Here you can withdraw your consent to the newsletter.",
+      success: "You have been unsubscribed from the newsletter.",
+    },
+    invalid: "This link is invalid or has expired. Please use the contact address in the legal notice.",
+    home: "Go to the website",
   },
 };
-export function newsletterActionPage(action: "confirm" | "unsubscribe", token: string, result?: boolean) {
-  const content = tokenPages[action];
+export function newsletterActionPage(
+  action: "confirm" | "unsubscribe",
+  token: string,
+  result?: boolean,
+  language: SiteLanguage = "de",
+) {
+  const copy = tokenPages[language],
+    content = copy[action];
   const body =
     result === undefined
       ? "<p>" +
@@ -176,19 +230,20 @@ export function newsletterActionPage(action: "confirm" | "unsubscribe", token: s
         '"><button>' +
         content.label +
         "</button></form>"
-      : '<p role="status">' +
-        (result
-          ? content.success
-          : "Dieser Link ist ungültig oder abgelaufen. Wenden Sie sich an die Kontaktadresse im Impressum.") +
-        "</p>";
+      : '<p role="status">' + (result ? content.success : copy.invalid) + "</p>";
   return new Response(
-    '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+    '<!doctype html><html lang="' +
+      language +
+      '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
       content.label +
       "</title><main><h1>" +
       content.label +
       "</h1>" +
       body +
-      '<p><a href="/">Zur Website</a></p></main><style>body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f2efe8;color:#192938}main{max-width:38rem;margin:10vh auto;padding:24px}button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:6px;padding:8px 16px;color:white;background:#183247;cursor:pointer}a{color:inherit}</style></html>',
+      '<p><a href="/">' +
+      copy.home +
+      "</a></p></main>" +
+      "<style>body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f2efe8;color:#192938}main{max-width:38rem;margin:10vh auto;padding:24px}button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:6px;padding:8px 16px;color:white;background:#183247;cursor:pointer}a{color:inherit}</style></html>",
     {
       status: result === false ? 400 : 200,
       headers: {

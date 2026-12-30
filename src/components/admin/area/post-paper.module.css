@@ -1,0 +1,32 @@
+/*
+ * The paper of the website: background, ink and text face of the page for texts that are read and written in the
+ * workspace (post-face.ts brings the values). In the dark appearance the sheet of the workspace takes its place.
+ */
+.paper {
+  --w-paper: var(--site-paper, var(--cms-surface));
+  --w-ink: var(--site-ink, var(--cms-ink));
+  --w-ink-2: color-mix(in srgb, var(--w-ink) 84%, var(--w-paper));
+  --w-ink-3: color-mix(in srgb, var(--w-ink) 66%, var(--w-paper));
+  --w-line: color-mix(in srgb, var(--w-ink) 15%, transparent);
+  --w-fill: color-mix(in srgb, var(--w-ink) 6%, transparent);
+  background: var(--w-paper);
+  color: var(--w-ink);
+  font-family: var(--site-body, var(--cms-font));
+}
+:global(.cms-app--glass[data-scheme="dark"]) .paper {
+  --w-paper: var(--cms-sheet);
+  --w-ink: var(--cms-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :global(.cms-app--glass[data-scheme="auto"]) .paper {
+    --w-paper: var(--cms-sheet);
+    --w-ink: var(--cms-ink);
+  }
+}
+/* Headings speak in the heading face of the website. */
+.heading {
+  font-family: var(--cms-title-font);
+  font-weight: var(--cms-title-weight, 600);
+  letter-spacing: var(--cms-title-tracking, -0.03em);
+  text-transform: var(--cms-title-case, none);
+}

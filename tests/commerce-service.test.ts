@@ -2,7 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import seed from "./fixtures/starter-content.json";
 import { createCommerceService, type CommerceDependencies } from "../src/lib/commerce/engine";
-import { CommerceError, emptyCommerceStore, signAccess, type CommerceStore } from "../src/lib/commerce/model";
+import {
+  CommerceError,
+  emptyCommerceStore,
+  signAccess,
+  type CommerceOrder,
+  type CommerceStore,
+} from "../src/lib/commerce/model";
 import {
   CheckoutAttemptLimitError,
   clearCheckoutAttempt,
@@ -113,6 +119,20 @@ function fixture() {
       state = structuredClone(update(structuredClone(state)));
       return structuredClone(state);
     },
+    moveOrders: async update => {
+      const move = await update(structuredClone(state), id => deps.getRecord("commerce-archive", id));
+      if (!move) return;
+      state = structuredClone(move.next);
+      for (const [id, order] of Object.entries(move.put ?? {}))
+        records.set("commerce-archive:" + id, structuredClone(order));
+      for (const id of move.remove ?? []) records.delete("commerce-archive:" + id);
+    },
+    findArchived: async requestKey =>
+      ([...records]
+        .filter(([key]) => key.startsWith("commerce-archive:"))
+        .map(([, order]) => order as CommerceOrder)
+        .find(order => order.requestKey === requestKey) as CommerceOrder) ?? null,
+    searchArchived: async () => [],
     stripe: async (path, body, key) => {
       requests.push({ path, body: body?.toString(), key });
       if (path === "checkout/sessions" && body) {
@@ -265,7 +285,10 @@ test("real service uses persisted authoritative intent and safely replays parall
   assert.equal(f.state().orders.length, 1);
   const bodies = f.requests.filter(r => r.path === "checkout/sessions");
   assert.equal(bodies[0].body, bodies[1].body);
-  assert.equal(new URLSearchParams(bodies[0].body).get("expires_at"), null);
+  assert.equal(
+    new URLSearchParams(bodies[0].body).get("expires_at"),
+    String(Math.floor(Date.parse(f.state().orders[0].createdAt) / 1000) + 3 * 3600),
+  );
   assert.equal(new URLSearchParams(bodies[0].body).get("line_items[0][price_data][unit_amount]"), "3000");
   await assert.rejects(
     f.service.createCheckout([{ productId: "shirt", variant: "L", quantity: 1 }], f.key),
@@ -870,6 +893,29 @@ test("new paid invoices receive one atomic number and preserve branding, buyer a
   const later = await f.service.orderDocument(a.orderId, f.access(a.orderId));
   assert.deepEqual(later, first);
   await assert.rejects(f.service.orderDocument(a.orderId, "x".repeat(43)));
+
+  // Every refund gets its own numbered correction; a repeated or older report adds none.
+  await f.refund(a.orderId, 500, "refund_again");
+  await f.refund(a.orderId, 700, "refund_more");
+  await f.refund(a.orderId, 1000, "refund_rest");
+  const order = f.state().orders[0];
+  assert.deepEqual(
+    order.cancellations?.map(entry => [entry.number, entry.amountCents]),
+    [
+      ["SHOP-2026-00002", 500],
+      ["SHOP-2026-00003", 200],
+      ["SHOP-2026-00004", 300],
+    ],
+  );
+  const { cancellations } = await f.service.publicOrder(a.orderId, f.access(a.orderId));
+  assert.match(cancellations[1].url, /cancellation=SHOP-2026-00003$/);
+  const { input } = await f.service.orderDocument(a.orderId, f.access(a.orderId), "SHOP-2026-00002");
+  assert.equal(input.kind, "cancellation");
+  assert.equal(input.partial, true);
+  assert.match(input.title, /SHOP-2026-00001/);
+  assert.equal(input.supplier.address, first.input.supplier.address);
+  assert.deepEqual(input.items, [{ description: "Teilerstattung", quantity: 1, unitPriceCents: 500, taxRate: 19 }]);
+  await assert.rejects(f.service.orderDocument(a.orderId, f.access(a.orderId), "SHOP-2026-00001"), /nicht gefunden/);
 });
 test("invoice and small-business readiness fail before a provider call when tax configuration is contradictory", async () => {
   const { initialBusinessSettings } = await import("../src/lib/business/settings");
@@ -1014,4 +1060,86 @@ test("a wrong 'ausgeliefert' click can be taken back and the customer page follo
   await f.service.fulfillOrder(a.orderId, "DHL 0035");
   assert.equal((await f.service.listOrders())[0].tracking, "DHL 0035");
   await assert.rejects(f.service.reopenOrder("missing-order"), (e: unknown) => e instanceof CommerceError);
+});
+
+const shirt = [{ productId: "shirt", variant: "M", quantity: 1 }];
+const code = (expected: string) => (e: unknown) => e instanceof CommerceError && e.code === expected;
+
+test("an order that never got a payment link gives its stock back, by release or after 25 hours", async () => {
+  const f = fixture();
+  const available = async () =>
+    (await f.service.adminSnapshot()).inventory.find(p => p.productId === "shirt")!.available;
+  f.timeout();
+  await assert.rejects(f.service.createCheckout(shirt, f.key), code("PROVIDER_UNAVAILABLE"));
+  const [stuck] = f.state().orders;
+  assert.equal(await available(), 0);
+  // Stripe might still accept the same request again, so nothing is given away before that ends.
+  f.advance(24 * 3600000);
+  assert.equal(await available(), 0);
+  await assert.rejects(f.service.orderAction(stuck.id, f.access(stuck.id), "refresh"), code("RECONCILIATION_REQUIRED"));
+  f.advance(3600000);
+  assert.equal(await available(), 1);
+  assert.equal((await f.service.orderAction(stuck.id, f.access(stuck.id), "refresh")).order.status, "expired");
+
+  const second = await fixtureWithStuckOrder();
+  await second.f.service.releaseOrder(second.id);
+  assert.equal(second.f.state().orders[0].status, "expired");
+  const next = await second.f.service.createCheckout(shirt, "another-fixture-attempt-01");
+  assert.equal(next.state, "open");
+});
+
+async function fixtureWithStuckOrder() {
+  const f = fixture();
+  f.timeout();
+  await assert.rejects(f.service.createCheckout(shirt, f.key));
+  return { f, id: f.state().orders[0].id };
+}
+
+test("a release never ends an order that can still be paid or was paid", async () => {
+  const f = fixture();
+  const { orderId } = await f.service.createCheckout(shirt, f.key);
+  await assert.rejects(f.service.releaseOrder(orderId), code("CHECKOUT_NOT_CANCELED"));
+  assert.equal(f.state().orders[0].status, "pending");
+  const session = f.sessions.get(f.state().orders[0].stripeSessionId!)!;
+  Object.assign(session, { status: "complete", payment_status: "paid", payment_intent: "pi_" + orderId });
+  await f.service.releaseOrder(orderId);
+  assert.equal(f.state().orders[0].status, "paid");
+  await assert.rejects(f.service.releaseOrder(orderId), /offener Zahlung/);
+  // An expired Session releases the order.
+  const other = fixture();
+  await other.service.createCheckout(shirt, other.key);
+  other.sessions.get(other.state().orders[0].stripeSessionId!)!.status = "expired";
+  await other.service.releaseOrder(other.state().orders[0].id);
+  assert.equal(other.state().orders[0].status, "expired");
+});
+
+test("the owner hears about a paid order once, however often the payment is confirmed", async () => {
+  const f = fixture();
+  const notices: string[] = [];
+  f.deps.notifyOwner = order => void notices.push(order.id);
+  const { orderId } = await f.service.createCheckout(shirt, f.key);
+  assert.deepEqual(notices, []);
+  await Promise.all([f.pay(orderId, "evt_a"), f.pay(orderId, "evt_b")]);
+  await f.pay(orderId, "evt_a");
+  await f.refund(orderId, 100);
+  assert.deepEqual(notices, [orderId]);
+});
+
+test("an English order returns to the English page and gets an English mail; others stay German", async () => {
+  const f = fixture();
+  f.settings.smtp.enabled = true;
+  const english = await f.service.createCheckout(shirt, f.key, undefined, [], undefined, "en");
+  const request = new URLSearchParams(f.requests.find(r => r.path === "checkout/sessions")!.body);
+  assert.match(english.statusUrl, /^\/en\/checkout\/result\?order=/);
+  assert.equal(request.get("success_url"), "https://shop.example.test" + english.statusUrl);
+  assert.equal(request.get("cancel_url"), "https://shop.example.test" + english.statusUrl + "&canceled=1");
+  await f.pay(english.orderId);
+  const mail = f.mails[0] as { language?: string; total: string; receiptUrl: string };
+  assert.equal(mail.language, "en");
+  assert.equal(mail.total, "€34.90");
+  assert(mail.receiptUrl.endsWith(english.statusUrl));
+  const german = await f.service.createCheckout([{ productId: "guide", quantity: 1 }], "german-fixture-attempt-01");
+  assert.match(german.statusUrl, /^\/checkout\/ergebnis\?order=/);
+  await f.pay(german.orderId, "evt_german");
+  assert.equal("language" in (f.mails[1] as object), false);
 });

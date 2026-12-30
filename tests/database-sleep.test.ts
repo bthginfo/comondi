@@ -9,16 +9,19 @@ const read = (file: string) => readFileSync(file, "utf8");
 test("the consent banner and privacy page read the statistics switch from the Data Cache", () => {
   assert.match(read("src/app/api/analytics/config/route.ts"), /cachedAnalyticsConfig\(\)/);
   const page = read("src/components/site/published-page.tsx");
-  // The statistics switch is rendered into the page (consent banner and privacy notice) from the cached read.
-  assert.match(page, /tracking \|\| privacyPage \? await cachedAnalyticsConfig\(\) : undefined;/);
+  assert.match(page, /const statistics = tracking \|\| privacyPage \? await cachedAnalyticsConfig\(\) : undefined;/);
   assert.match(
     page,
-    /analyticsPrivacy\(\s*statistics!,\s*privacyLanguage,?\s*\),\s*cachedNewsletterDisclosure\(\s*privacyLanguage,?\s*\)/,
+    /analyticsPrivacy\(statistics!, privacyLanguage\),\s+cachedNewsletterDisclosure\(privacyLanguage\)/,
   );
   assert.doesNotMatch(page, /analytics\.publicConfig\(\)|newsletter\.disclosure\(\)/);
   assert.match(
     read("src/app/api/admin/analytics/route.ts"),
     /revalidatePublicSettings\(\);\s+revalidatePath\("\/", "layout"\);[\s\S]*revalidatePublicSettings\(\);\s+revalidatePath\("\/", "layout"\);/,
+  );
+  assert.match(
+    read("src/app/api/admin/newsletter/route.ts"),
+    /if \(command\.action !== "pump"\) revalidatePublicSettings\(\);\s+if \(command\.action === "settings"\) \{\s+revalidatePath\("\/datenschutz"\);\s+revalidatePath\("\/en\/privacy"\);\s+\}/,
   );
 });
 
@@ -41,9 +44,11 @@ test("bots are dropped before the Postgres rate limit; signed-out admin probes a
 });
 
 test("the live statistics view polls once a minute and pauses after ten minutes", () => {
-  const panel = read("src/lib/workspace/analytics-panel.ts");
+  const panel = read("src/components/admin/area/visit-live.tsx");
   assert.match(panel, /const livePollMs = 60_000,\s+liveWatchMs = 10 \* 60_000;/);
   assert.doesNotMatch(panel, /20_000/);
+  // Nobody looks at a hidden tab: it stops there and asks again when somebody comes back.
+  assert.match(panel, /document\.visibilityState === "hidden" \? stop\(\) : resume\(\)/);
 });
 
 test("the published index alone resolves every public address, so the guard never hides a real page", async () => {
@@ -94,7 +99,7 @@ test("public widgets read cached lists; the writes that change them expire the c
     /if \(command\.action !== "pump"\) revalidatePublicSettings\(\);/,
   );
   const consultations = read("src/app/api/consultations/route.ts");
-  assert.match(consultations, /slots: await cachedAvailability\(\)/);
+  assert.match(consultations, /slots: \(await cachedAvailability\(\)\)\.filter\(/);
   assert.match(consultations, /revalidateConsultations\(\);\s+return json\(booked, 201\);/);
   assert.match(
     read("src/app/api/admin/consultations/route.ts"),

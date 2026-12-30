@@ -10,7 +10,7 @@ node scripts/create-site.mjs --name "Eigenes Studio" --out "../eigenes-studio" -
 
 Alternativ enthält das Briefing `"aesthetic": "liquid-glass"`. `style` beschreibt weiterhin die eigene Bildidee, Typografie und Komposition. Ohne diese Auswahl erzeugt der Generator die bisherigen Ausgangslayouts. Neue Kundenprojekte behalten ihre eigenen Inhalte, Bilder, Konten, Passwörter und Cloud-Ressourcen.
 
-Unter **Einstellungen → Gestaltung → Look & räumliche Tiefe** ist der Stil auch im CMS wählbar. Die Auswahl setzt Panorama und eine dunkle Palette im lokalen Entwurf. Vorhandene Seiten und Inhalte bleiben bestehen. **Entwurf speichern** sichert die Auswahl; **Seiten bearbeiten → Veröffentlichen** gibt sie frei. Beim Wechsel zu einem anderen Ausgangsentwurf wird der Glas-Look ausgeschaltet. Die gewählte Palette bleibt separat bearbeitbar und lässt sich mit den vorhandenen Farbwerkzeugen zurücksetzen.
+Unter **Website → Design** ist der Stil auch im CMS wählbar, Licht und Bewegung stehen dort unter **Form**. Die Auswahl setzt Panorama und eine dunkle Palette im lokalen Entwurf. Vorhandene Seiten und Inhalte bleiben bestehen. **Sichern** speichert die Auswahl, **Veröffentlichen** gibt sie frei. Beim Wechsel zu einem anderen Ausgangsentwurf wird der Glas-Look ausgeschaltet. Die gewählte Palette bleibt separat bearbeitbar und lässt sich mit den vorhandenen Farbwerkzeugen zurücksetzen.
 
 ## Gestaltung und Bewegung
 
@@ -25,6 +25,6 @@ Planeten, Weltraummotive und 3D gehören zum jeweiligen Auftrag. Die neutrale Op
 
 ## Umsetzung und Prüfung
 
-Die gemeinsame Konfiguration liegt in `src/lib/liquid-glass.mjs`; Typ und striktes Schema ergänzen `types.ts` und `validation.ts`. `LiquidGlassEditor` schreibt ausschließlich den Entwurf. `SiteView` setzt das Opt-in-Attribut; `LiquidGlassLayer` wird nur für den gewählten Stil geladen. Die Hintergrundebene nutzt Sticky innerhalb des Container-Query-Rahmens, damit sie auch in der CMS-Vorschau korrekt hinter dem Inhalt bleibt. Alle Gestaltungsregeln in `src/styles/liquid-glass.css` sind darauf begrenzt. Die Abschnittsrenderer werden in CMS und öffentlicher Website gemeinsam verwendet.
+Die gemeinsame Konfiguration liegt in `src/lib/liquid-glass.mjs`; Typ und striktes Schema ergänzen `types.ts` und `validation.ts`. `LiquidGlassEditor` schreibt ausschließlich den Entwurf. `SiteView` setzt das Opt-in-Attribut; `LiquidGlassLayer` wird nur für den gewählten Stil geladen. Die Hintergrundebene nutzt Sticky innerhalb des Container-Query-Rahmens, damit sie auch in der CMS-Vorschau korrekt hinter dem Inhalt bleibt. Alle Gestaltungsregeln in `src/styles/liquid-glass.css` sind darauf begrenzt; das Stylesheet lädt nur, solange Liquid Glass, ein Präsentationsprofil oder der Fotoatlas aktiv ist (`src/components/site/aesthetic-styles.ts`). Die Abschnittsrenderer werden in CMS und öffentlicher Website gemeinsam verwendet.
 
 Prüfen: Typecheck, Tests und Production-Build; Standardseite ohne Glas-Attribut; Generator mit und ohne Stil; CMS-Auswahl, Speichern, Neuladen, getrennte Veröffentlichung; eigene Abschnittsfarben; Desktop, Smartphone, Tastatur, Pause, reduzierte Bewegung und tatsächliche Hintergrundtiefe. Die sichtbaren Inhalte und die wichtigsten Aktionen bleiben vollständig im CMS bearbeitbar.

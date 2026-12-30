@@ -11,9 +11,11 @@ Lokal `npm ci`, `npm run setup`, `npm run dev`. Lokale Tests nutzen `.data`. Ser
 - `npm run typecheck`, relevante Tests und `npm run build`. Den Browserablauf mit lokaler API und richtiger Rolle durchspielen. Entwurf ändern, speichern, neu laden, veröffentlichen und die öffentliche Fassung getrennt prüfen.
 - Bei Consent erst ablehnen, dann eine einzelne Kategorie freigeben und widerrufen. DE/EN und Rechtslinks prüfen. Eigene Webanalyse zählt nach Statistik-Einwilligung. Benutzerdefinierte Tags kategorisieren; isolierten Kontext bevorzugen. Seitenkontext nur für einen konkret benötigten vertrauenswürdigen Tag.
 - Club aus, Club allein und Club mit Coach Studio unterscheiden. Rollen, Einladungslink, private Bilder, Detailrouten, öffentliche Ergebnisse, Nachrichtenempfänger und die mobile Oberfläche prüfen. Bei Coach Studio zusätzlich Phase, Wiedergabe, Export und View/Edit-Freigabe testen.
-- Anleitung `docs/workspace-apps.md`: Manifeste, Appsymbole, Installation, Tour, Geräteberechtigung und gegebenenfalls Push auf das eigene Testgerät prüfen. Keine privaten HTML- oder Daten-Caches. Betriebssystem- oder Provider-Erfolg erst nach tatsächlichem Test melden.
+- Anleitung `docs/workspace-apps.md`: Manifeste, Appsymbole, Installation, Rundgang, Geräteberechtigung und gegebenenfalls Push auf das eigene Testgerät prüfen. Keine privaten HTML- oder Daten-Caches. Betriebssystem- oder Provider-Erfolg erst nach tatsächlichem Test melden.
 
 ## Freigabe
+
+Vor der Abnahme `npm run help:capture` ausführen, damit die Hilfe die Website des Kunden zeigt. Danach `npm run build` und `npm test`; Inhalte der Live-Website lassen sich mit `--content=<Sicherung>` aus „Inhalte sichern“ verwenden ([Bebilderte Anleitungen](../../../docs/help-guides.md)).
 
 Vor Produktion echten Namen, Domain, Kontakt, Medienrechte und auf das Projekt abgestimmte Rechtstexte prüfen. Platzhalter nur bei gewünschter Demo. Bei beauftragter Veröffentlichung das konkrete Ziel überprüfen, ausliefern und die echte Domain testen. Anbieterzugänge nur für das beauftragte Projekt verwenden.
 

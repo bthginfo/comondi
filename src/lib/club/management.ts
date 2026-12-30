@@ -43,6 +43,8 @@ function saveRow<Row extends Revisioned>(rows: readonly Row[], slot: Slot, build
   return previous ? rows.map(item => (item.id === row.id ? row : item)) : [...rows, row];
 }
 
+const activeAdmin = (person: ClubDirectory["people"][number]) => person.role === "admin" && person.status === "active";
+
 function checkManage(actor: ClubActor, directory: ClubDirectory, teamId: string) {
   if (!canManageTeam(actor, teamId)) accessDenied();
   assertTeam(directory, teamId);
@@ -125,7 +127,11 @@ export async function updateClubProfile(actor: ClubActor, id: string, input: z.i
       sessionVersion: input.status !== undefined && input.status !== person.status ? version : person.sessionVersion,
       invitation: input.status === "disabled" ? undefined : person.invitation,
     };
-    return { ...directory, people: directory.people.map(item => (item.id === id ? next : item)) };
+    const people = directory.people.map(item => (item.id === id ? next : item));
+    // The CMS owner keeps full access without a club account and may change every role.
+    if (!actor.owner && activeAdmin(person) && !people.some(activeAdmin))
+      throw new AppError("The club needs at least one active admin.", 409);
+    return { ...directory, people };
   });
 }
 

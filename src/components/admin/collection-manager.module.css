@@ -1,0 +1,245 @@
+/* The entries of a section: one row each, pulled by hand or with the keys, opened with one press. */
+.list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.list > h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font: 620 15px/20px var(--cms-font);
+}
+.list > h3 > span {
+  font-weight: 450;
+  color: var(--cms-muted);
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 0;
+  font: 400 13px/18px var(--cms-font);
+  color: var(--cms-muted);
+}
+.rows {
+  display: grid;
+  gap: 2px;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.rows > li {
+  min-width: 0;
+  border-radius: 14px;
+}
+.rows > li[data-open] {
+  background: var(--cms-fill);
+}
+.rows > li[data-open] + li,
+.rows > li + li[data-open] {
+  margin-top: 6px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 12px;
+}
+.row:hover {
+  background: var(--cms-fill);
+}
+li[data-open] > .row:hover {
+  background: none;
+}
+.toggle {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.toggle:focus-visible,
+.grip:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.picture {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--cms-fill-2);
+  color: var(--cms-ink-2);
+  font: 550 13px/1 var(--cms-font);
+  font-variant-numeric: tabular-nums;
+}
+.picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: 500 14px/19px var(--cms-font);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.name[data-empty] {
+  color: var(--cms-muted);
+}
+.toggle > svg {
+  flex: none;
+  color: var(--cms-muted);
+  transition: rotate var(--cms-fast) var(--cms-ease);
+}
+.toggle[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cms-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.grip:hover {
+  color: var(--cms-ink);
+}
+.entry {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 8px 12px 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cms-line);
+}
+/* "Mehr zu diesem Eintrag" ends with the rule above these buttons. */
+.entry > details + .actions {
+  margin-top: -16px;
+}
+.actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--cms-ink);
+  font: 550 13px/18px var(--cms-font);
+  cursor: pointer;
+}
+.actions > button:hover:not(:disabled) {
+  background: var(--cms-fill-2);
+}
+.actions > button:disabled {
+  color: color-mix(in srgb, var(--cms-ink) 34%, transparent);
+  cursor: default;
+}
+.actions > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -1px;
+}
+.actions > [data-first] {
+  margin-left: auto;
+}
+.actions > [data-tone="danger"] {
+  color: var(--cms-danger);
+}
+.adds {
+  display: grid;
+  gap: 8px;
+}
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 550 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.add:hover:not(:disabled) {
+  background: var(--cms-fill-2);
+}
+.add:disabled {
+  color: var(--cms-muted);
+  cursor: default;
+}
+.add[data-quiet] {
+  background: none;
+  color: var(--cms-ink-2);
+}
+.add[data-quiet]:hover {
+  background: var(--cms-fill);
+}
+.add:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.batch {
+  display: grid;
+  gap: 10px;
+}
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .grip {
+    width: 44px;
+    height: 52px;
+  }
+  .actions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .add {
+    min-height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toggle > svg {
+    transition: none;
+  }
+}

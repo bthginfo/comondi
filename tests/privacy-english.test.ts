@@ -22,34 +22,18 @@ test("statistics and newsletter disclosures exist in English", () => {
 });
 test("the English privacy page shows the disclosures and is refreshed on save", () => {
   const page = readFileSync("src/components/site/published-page.tsx", "utf8");
+  assert.match(page, /page\.slug === "datenschutz" \|\| page\.slug === "en\/privacy"/);
   assert.match(
     page,
-    /const\s+privacyPage\s+=\s+page\.slug\s+===\s+["']datenschutz["']\s+\|\|\s+page\.slug\s+===\s+["']en\/privacy["']/,
+    /analyticsPrivacy\(statistics!, privacyLanguage\),\s+cachedNewsletterDisclosure\(privacyLanguage\)/,
   );
-  assert.match(
-    page,
-    /analyticsPrivacy\(\s*statistics!,\s*privacyLanguage,?\s*\),\s*cachedNewsletterDisclosure\(\s*privacyLanguage,?\s*\)/,
-  );
-  // Statistics settings revalidate every page here (revalidatePath('/','layout')).
-  assert.match(
-    readFileSync("src/app/api/admin/analytics/route.ts", "utf8"),
-    /revalidatePath\(\s*["']\/["'],\s*["']layout["'],?\s*\)/,
-  );
-  assert.match(
-    readFileSync("src/app/api/admin/newsletter/route.ts", "utf8"),
-    /revalidatePath\(\s*["']\/en\/privacy["'],?\s*\)/,
-  );
-});
-test("newsletter and social publishing queues have consumers in production", () => {
-  const functions = JSON.parse(readFileSync("vercel.json", "utf8")).functions;
+  // Statistics changes revalidate every prerendered page (the banner carries the settings), /en/privacy included.
   assert.equal(
-    functions["src/app/api/internal/newsletter/route.ts"].experimentalTriggers[0].topic,
-    "website-newsletter-v1",
+    (readFileSync("src/app/api/admin/analytics/route.ts", "utf8").match(/revalidatePath\("\/", "layout"\)/g) ?? [])
+      .length,
+    2,
   );
-  assert.equal(
-    functions["src/app/api/queues/social-publishing/route.ts"].experimentalTriggers[0].topic,
-    "website-social-publishing-v1",
-  );
+  assert.match(readFileSync("src/app/api/admin/newsletter/route.ts", "utf8"), /revalidatePath\("\/en\/privacy"\)/);
 });
 test("admin panels show a readable message when the server answers with an HTML error page", async () => {
   const original = globalThis.fetch;

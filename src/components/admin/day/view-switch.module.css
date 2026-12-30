@@ -1,0 +1,6 @@
+/* How many there are, beside the name of a view (view-switch.tsx). */
+.count {
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}

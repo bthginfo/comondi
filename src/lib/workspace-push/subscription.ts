@@ -42,6 +42,8 @@ const pushPreferences = z.strictObject({
   tactics: z.boolean(),
   inquiries: z.boolean(),
   appointments: z.boolean().default(false),
+  orders: z.boolean().default(false),
+  reservations: z.boolean().default(false),
 });
 export const pushDeviceInput = z.strictObject({
   subscription: pushSubscriptionInput.optional(),

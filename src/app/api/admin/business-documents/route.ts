@@ -37,7 +37,7 @@ export const POST = handler(async request => {
       action: z.enum(["save", "pdf", "email"]),
       settings: z.unknown(),
       baseRevision: z.number().int().min(0).optional(),
-      emailKind: z.enum(["order", "refund", "partialRefund", "contact"]).optional(),
+      emailKind: z.enum(["order", "refund", "partialRefund", "pickup", "contact"]).optional(),
     })
     .strict()
     .parse(await readJson(request, 250000));
@@ -69,6 +69,7 @@ export const POST = handler(async request => {
       shipping: "0,00 €",
       tax: "30,82 €",
       refundAmount: "49,00 €",
+      pickup: "Abholung: Musterstraße 1, 12345 Musterstadt\nBitte vorher kurz anrufen.",
       receiptUrl: new URL("/checkout/ergebnis?beispiel=1", url.origin).toString(),
       createdAt: "04.11.2026, 12:00",
       inquiryId: "BEISPIEL-12",
@@ -95,7 +96,9 @@ export const POST = handler(async request => {
           ? "Danke für deine Bestellung."
           : kind === "contact"
             ? "Eine neue Anfrage ist da."
-            : "Deine Rückerstattung",
+            : kind === "pickup"
+              ? "Deine Bestellung liegt bereit."
+              : "Deine Rückerstattung",
       body: text,
       actionLabel: kind === "contact" ? "Anfrage im CMS ansehen" : "Bestellung ansehen",
       actionUrl: kind === "contact" ? values.adminUrl : values.receiptUrl,

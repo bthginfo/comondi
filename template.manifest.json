@@ -1,6 +1,6 @@
 {
   "id": "website-starter",
-  "version": "1.59.2",
+  "version": "1.62.0",
   "repository": "https://github.com/bthginfo/website-starter",
   "stack": "nextjs-react-typescript",
   "runtime": "node-24",
@@ -79,13 +79,29 @@
     "liquid-glass-aesthetic",
     "photo-atlas-aesthetic",
     "visual-review",
+    "mobile-review",
+    "link-review",
     "robust-draft-saving",
     "overview-task-list",
     "media-usage-and-local-store",
     "workspace-search-pages-settings",
     "cms-liquid-glass-workspace",
     "cms-design-area",
-    "presentation-studio"
+    "page-overview",
+    "flyer-studio",
+    "presentation-studio",
+    "help-guides",
+    "share-preview",
+    "search-standard",
+    "canvas-sources",
+    "topic-search-face-row",
+    "motif-workshop",
+    "eight-start-designs",
+    "workspace-command-field",
+    "live-page-edit-link",
+    "image-focus-and-cutouts",
+    "designed-error-pages",
+    "bilingual-visitor-pages"
   ],
   "recipes": [
     "podcast",
@@ -106,25 +122,26 @@
     "kantiq": "reviewed generic Canvas social-editor code adapted to React; no customer content, branding, credentials or infrastructure copied"
   },
   "optionalModules": {
-    "coach-studio": "explicit opt-in for every profile; private bilingual rugby playbook, editable fullscreen pitch, phase animation, PDF and offline interactive HTML export, expiring view or collaborator links, and reviewed coaching proposals with a separately configured AI provider",
+    "coach-studio": "explicit opt-in for every profile; private bilingual tactics board for twelve sports (modules.coachStudio.sport, rugby when absent) with true-to-scale fields, shirts in the colours of the website and own templates; plays are drawn with a pen, phases follow by themselves and run as an animation, seen from above or from the stand; operable without dragging; unsaved changes kept on the device; PDF with overview and phase sheets in colour or as ink on white paper, offline interactive HTML export, expiring view or collaborator links with QR code, and reviewed coaching proposals with a separately configured AI provider",
     "creator": "explicit creator profile; defaults off for other profiles",
-    "commerce": "server-authoritative Stripe Checkout; separate merchant configuration and sandbox validation required; grouped products and services, explicit inclusive VAT rules, country delivery zones, immutable numbered paid-invoice snapshots and private PDF originals, separated Stripe test/live modes and a two-step consumer withdrawal form with durable receipt",
+    "commerce": "server-authoritative Stripe Checkout (default) or PayPal directly without Stripe (COMMERCE_PAYMENT_PROVIDER=paypal, separate test and live access); separate merchant configuration and sandbox validation required; shipping, collection or both per product with a collection notice by email; unit prices, VAT, shipping costs, delivery time, manufacturer and the official EU notice on the legal guarantee in German and English; grouped products and services, explicit inclusive VAT rules, country delivery zones, immutable numbered paid-invoice snapshots and private PDF originals, credit notes for refunds, an archive for older orders, separated test/live modes and a two-step consumer withdrawal form with durable receipt",
     "social-sources": "local mock sources and official adapter contract; no account configured",
+    "flyer-studio": "independent opt-in for every profile, default off; the Design Studio (UI name, flag and route stay flyer-studio): a Canva-like private editor for social posts, carousels, stories, reels and videos, presentations, screen formats and print (A4/A5 one- or two-sided, A6, DL, roll fold, zigzag, folded card, posters, custom size) with a searchable catalogue of 94 format presets by platform including best-practice hints; 22 neutral templates filled from the site settings, design settings and media library plus 69 built-in layout templates and own templates saved per website; 126 embedded OFL font families served only by the module's private route; 54 shapes, lines, arrows and curves, 1,700 icons and 57 vector graphics in colour sets made from the brand colours; video mode with timeline, clips, animations, transitions, music and captions on private Blob storage (PRIVATE_DESIGN_BLOB_READ_WRITE_TOKEN, else PRIVATE_SOCIAL_BLOB_READ_WRITE_TOKEN), exported in the browser as MP4 or WebM; PNG, JPG, WebP, SVG and PDF export, PDF with embedded TrueType subsets, optional 3 mm bleed and crop marks; touch editing, smart guides and position controls; owner and editor roles; German and English CMS texts",
+    "presentation-studio": "independent opt-in for every profile, default off; presentations in the website's brand derived automatically from the design settings (colours with contrast correction, logo with a white variant for dark slides, CMS typeface, name, claim, footer) or pinned to a stored brand state; the sandboxed studio kit of src/lib/presentation-studio (58 layouts, 155 templates, elements, scenes, symbols, speaker view) embedded through a postMessage bridge; four start decks by occasion in the slide design \"canvas\", blank, deck script, PowerPoint import mapped for real-world Office, corporate-master and LibreOffice slides (title from the first slide, nothing dropped silently) and the same three AI ways in both AI dialogs and a guide card on the overview (connected AI through the agent access, copy the guide and paste the answer, offline file); offline studio download in the website's brand without CMS data; private records with revisions, versions and restore; private content-addressed images from the device or the media library; event-based collaboration without polling (presence on open, focus, slide change and leave; slide-by-slide three-way merge on save; conflict dialog per slide); comments per slide with mentions and resolved state; per-presentation roles (manage, edit, view) on top of owner and editor; expiring, revocable, noindex share links to view or edit along; exports PDF (print path with embedded fonts), PPTX (brand master, compact media), offline single-file HTML with the studio and AI guide, deck script (.md/.txt) and slide PNG; MCP tools presentation_list/read/create/update/validate/catalog/guide/link in the existing agent access; German and English CMS texts",
     "social-studio": "independent opt-in for every profile; private design collection, post/carousel/reel creation, format copies, media search and in-place media replacement, private MP4/WebM layers, local rendering and lazy exports",
-    "presentation-studio": "independent opt-in for every profile, default off; presentations in the website's brand derived automatically from the design settings (colours with contrast correction, logo with a white variant for dark slides, CMS typeface, name, claim, footer) or pinned to a stored brand state; the sandboxed studio kit of src/lib/presentation-studio (58 layouts, 155 templates, elements, scenes, symbols, speaker view) embedded through a postMessage bridge; start deck, blank, deck script, PowerPoint import and copy-paste AI creation; private records with revisions, versions and restore; private content-addressed images from the device or the media library; event-based collaboration without polling (presence on open, focus, slide change and leave; slide-by-slide three-way merge on save; conflict dialog per slide); comments per slide with mentions and resolved state; per-presentation roles (manage, edit, view) on top of owner and editor; expiring, revocable, noindex share links to view or edit along; exports PDF (print path with embedded fonts), PPTX (brand master, compact media), offline single-file HTML with the studio and AI guide, deck script (.md/.txt) and slide PNG; MCP tools presentation_list/read/create/update/validate/catalog/guide/link in the existing agent access; German and English CMS texts",
     "security-center": "owner-only dashboard, lockfile advisory checks, weekly GitHub dependency workflow and protected CMS responses",
     "ai-assistant": "explicit independent opt-in; selected text editing, reviewed pages from available sections, native factual CMS guidance, social drafts and ideas; own server-only OpenAI or Anthropic configuration for generation, separate labeled public simulations and editable generic assistant-showcase section",
     "social-publishing": "explicit default-off Post-Planner requiring Social-Studio; eight manual channels and native connectors including Meta Unified Login for new Instagram apps and preserved legacy Instagram Login, encrypted per-platform app settings, official OAuth and explicit account selection; own provider approval, private media and durable Queue setup required for real delivery; five-step visual provider onboarding; explicit Instagram carousels of 2–20 immutable JPEG slides with joint approval and durable native publishing; bounded provider-confirmed token lifetimes; separate explicit first-party Meta system-user import with explicit profile and publishing-authorization verification and 60-day renewal; visual week/month/list planner with immutable previews, focused editing and optional setup help; provider-confirmed scheduled delivery for Instagram, Facebook Pages, Threads, LinkedIn, Pinterest, YouTube and Bluesky; TikTok scheduled verified-domain PULL_FROM_URL inbox handoff with read-only reconciliation, final publication in TikTok; Bluesky UTF-8 link facets",
     "document-studio": "private brand logo, readable colors and PDF layouts with actual mobile canvas previews; editable order, refund, partial refund and inquiry emails with revision guards; own legal/tax profile, no invented bank or tax details",
     "mcp-agent-access": "private default-off HTTP MCP server for Claude, ChatGPT, Gemini, Copilot and custom agents: OAuth 2.1 per MCP authorization (protected resource and authorization server metadata, owner consent page, PKCE S256, iss, audience-bound hourly tokens, rotating refresh for public clients; Client ID Metadata Documents with SSRF guard, limited Dynamic Client Registration, owner-created OAuth apps with client secret) or one-time hashed API keys; 1/7/30/90/180/365 day or explicit Endless lifetimes, immediate revocation, scoped versioned text/page drafts, optional Social-Studio drafts and presentations, native CMS help and aggregate analytics; external agent supplies its own model; no automatic publication, payment or secrets",
-    "newsletter": "Owner-only editor, audience groups, public double opt-in signup section, private delivery queue, opt-out, and aggregate reporting. Default off. Configure SMTP and add the consent-aware signup section only for customers who request it. See docs/newsletter.md.",
+    "newsletter": "Owner-only editor with the mail beside it, a test to the owner's own address, audience groups, public double opt-in signup section, private delivery queue, opt-out, and aggregate reporting. Default off. Configure SMTP and add the consent-aware signup section only for customers who request it. See docs/newsletter.md.",
     "native-analytics": "private enabled-at-setup consent-only first-party statistics with signed bounded event grants, pseudonymous browser/session identifiers, visible active time, UTC date/device/path/source/campaign/country filters, complete prior-period comparison, interactive dashboard, CSV, goal and outcome breakdowns, and an owner-only five-minute Live view based on existing consented signals; automatic consent renewal and privacy disclosure; 30/90/180/365 day retention and cleanup; excludes private routes and raw IPs, form contents and URL parameters",
     "project-proposals": "default-off owner workspace for versioned inquiry proposals and single-use decisions with private, expiring links",
     "creator-media-kit": "editable profile page or section with authentic metrics, optional PDF link and a categorized partnership inquiry",
-    "club-management": "independent opt-in for private club management and member app; email/password invitations, scoped roles, record details, attendance, fixtures, news, club inbox, appearance editor, calendar export and optional coaching assignments",
+    "club-management": "independent opt-in for private club management and member app; email/password invitations, scoped roles, the next seven days as the start page, record details, attendance, fixtures that reach the website only when switched on, news, club inbox, invitations by QR code, appearance editor, calendar export and optional coaching assignments",
     "scroll-3d": "explicit default-off section for a continuous scroll-controlled GLB with optional ambient motion, editable chapters, timing and composition, desktop and mobile playback, and an accessible poster fallback",
-    "restaurant-menu": "Central ordered categories and items, optional price sizes in EUR, featured and visibility controls, and three configurable page-section layouts.",
-    "reservations": "Table capacity, per-weekday bookable windows and seating duration, closures, pending holds, manual acceptance, decline and cancellation, optional SMTP replies, and three guest widget layouts.",
+    "restaurant-menu": "Central ordered categories and items, written directly on the card, optional price sizes in EUR, featured items, taking an item off the card for the day, and three configurable page-section layouts.",
+    "reservations": "Table capacity, per-weekday bookable windows and seating duration, closures, pending holds, manual acceptance, decline and cancellation that can be taken back for six seconds, optional SMTP replies, and three guest widget layouts.",
     "consultations": "Availability, one-to-one appointments, confirmations and guest self-service."
   },
   "activation": {
@@ -146,7 +163,18 @@
       "security-center",
       "workspace-apps",
       "workspace-push",
-      "workspace-brand-icons"
+      "workspace-brand-icons",
+      "help-guides",
+      "share-preview",
+      "search-standard",
+      "canvas-sources",
+      "topic-search-face-row",
+      "motif-workshop",
+      "workspace-command-field",
+      "live-page-edit-link",
+      "image-focus-and-cutouts",
+      "designed-error-pages",
+      "bilingual-visitor-pages"
     ],
     "note": "New sites include accessible, section-level entrance motion. Core analytics collect only after consent. Push only delivers on devices where the user enables it. No shared storage, keys or external providers.",
     "modules": {
@@ -168,11 +196,17 @@
         "guide": "docs/coach-studio.md",
         "use": "The user explicitly asks for tactical animation or Coach Studio. Independent of the club module."
       },
+      "flyer-studio": {
+        "policy": "brief",
+        "flag": "flyer-studio",
+        "guide": "docs/flyer-studio.md",
+        "use": "The brief asks to design social media posts, stories, reels or short videos, presentations, or printed flyers, folded leaflets, postcards, posters, vouchers or notices in the CMS (a Canva-like Design Studio). Default off; the module adds no public section and no route while switched off."
+      },
       "presentation-studio": {
         "policy": "brief",
         "flag": "presentation-studio",
         "guide": "docs/presentation-studio.md",
-        "use": "The brief asks to create, present, share or download presentations (PDF, PowerPoint) in the company's look inside the CMS, or to work on presentations with an AI through MCP. Default off; no public section; share links are private, expiring and noindex."
+        "use": "The brief asks to create, present, share or download presentations (PDF, PowerPoint) in the company's look inside the CMS, or to work on presentations with an AI (claude.ai, ChatGPT, Gemini or Copilot connected through mcp-agent-access, copy and paste, or the offline file). Default off; no public section; share links are private, expiring and noindex."
       },
       "social-studio": {
         "policy": "brief",
@@ -276,7 +310,14 @@
         "use": "Enable when the brief asks visitors to book one-to-one appointments from published availability."
       }
     },
-    "frontendExamples": ["material-studio", "night-programme", "field-notes"],
+    "cmsLanguage": {
+      "policy": "brief",
+      "flag": "--cms-language en",
+      "config": "defaultAdminLanguage",
+      "guide": "docs/recipes/multilingual.md",
+      "use": "The client or team works in English. The CMS starts in German otherwise; each person can switch in the menu under the website name."
+    },
+    "frontendExamples": ["material-studio", "night-programme", "field-notes", "tax-office"],
     "aesthetics": {
       "photo-atlas": {
         "policy": "explicit",
@@ -298,6 +339,53 @@
         ],
         "guide": "docs/recipes/liquid-glass.md",
         "use": "The brief explicitly chooses an iOS-like Liquid Glass direction with visual depth. Existing profiles and default designs stay unchanged. No fixed brand assets, planets, credentials or external services."
+      }
+    },
+    "designs": {
+      "policy": "profile",
+      "flag": "--design 1-8",
+      "config": "designVariant",
+      "guide": "docs/recipes/designs-2027.md",
+      "note": "New projects start with the design of their profile, or with the one the brief names (\"design\": 1-8 or its name). Not together with an aesthetic or the creator profile. Existing websites keep theirs; owners can switch in the design area without losing content.",
+      "variants": {
+        "1": {
+          "name": "Panorama",
+          "use": "The neutral base; carries liquid-glass and photo-atlas."
+        },
+        "2": {
+          "name": "Magazin"
+        },
+        "3": {
+          "name": "Fotobühne"
+        },
+        "4": {
+          "name": "Noir"
+        },
+        "5": {
+          "name": "Navy"
+        },
+        "6": {
+          "name": "Schaufenster",
+          "profiles": [
+            "services"
+          ],
+          "use": "Crafts, shops, practices and other businesses with a place to visit."
+        },
+        "7": {
+          "name": "Verzeichnis",
+          "profiles": [
+            "portfolio",
+            "consulting"
+          ],
+          "use": "Many works or topics that visitors read as a list or search in their own words."
+        },
+        "8": {
+          "name": "Ausgabe",
+          "profiles": [
+            "editorial"
+          ],
+          "use": "Posts first: a cover that follows the picture of the newest story."
+        }
       }
     }
   }

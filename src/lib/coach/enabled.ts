@@ -10,6 +10,7 @@ export function coachStudioEnabledIn(config: Pick<SiteConfig, "modules">) {
 }
 
 export const coachStudioEnabled = cache(async () => coachStudioEnabledIn(await getDraftConfig()));
+export const configuredCoachSport = cache(async () => (await getDraftConfig()).modules?.coachStudio?.sport ?? "rugby");
 
 export async function requireCoachStudioPage() {
   if (!(await coachStudioEnabled())) notFound();

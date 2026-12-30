@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/db";
-import { anyActor } from "@/lib/presentations/guest";
+import { anyActor, guestActor } from "@/lib/presentations/guest";
 import { readAsset, toDataUrl } from "@/lib/presentations/assets";
 import { INLINE_ASSET_BYTES, atLeast, dataUrlLength } from "@/lib/presentations/model";
 import { presentationForStudio, requirePresentationStudio } from "@/lib/presentations/store";
@@ -21,6 +21,10 @@ function requestOrigin(request: Request) {
  * The studio document of one presentation for the iframe of the CMS editor or the share page: the kit's engine with the
  * website's brand, the deck and the first images. Sandboxed by its own CSP (also when opened directly), framed only by
  * pages of this website, never cached.
+ *
+ * `as=link` (sent by the share page) means the rights of the share link alone: someone who is also signed in to the CMS
+ * then gets the studio exactly as the page around it saves, and nothing without a valid link. Addresses without it, as in
+ * older embeds, keep working: CMS session first, else the link.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const headers = {
@@ -33,7 +37,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     await requirePresentationStudio();
     const { id } = await params;
-    const actor = await anyActor(id);
+    const query = new URL(request.url).searchParams;
+    const actor = query.get("as") === "link" ? await guestActor(id) : await anyActor(id);
+    if (!actor) throw new AppError("Diese Präsentation ist nicht mehr vorhanden oder nicht freigegeben.", 404);
     const { record, role } = await presentationForStudio(id, actor);
     // Images in the order the deck uses them, up to INLINE_ASSET_BYTES and the room the kit leaves in the response
     // (checked before a file is read); the rest, a large video for example, follows through the page after the first slide.
@@ -57,7 +63,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     };
     const readonly = !atLeast(role, "edit");
     // The page's key for this frame: the studio sends it with every message, the page accepts nothing without it.
-    const key = new URL(request.url).searchParams.get("k") ?? "";
+    const key = query.get("k") ?? "";
     // In the CMS (not on share pages) the dialog "Mit KI" offers a connected AI and the offline file through the page.
     const ai =
       actor.kind === "admin" && !readonly ? { ...(await aiConnection(actor.siteRole)), download: true } : undefined;

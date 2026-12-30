@@ -9,6 +9,7 @@
  * as a download only, because restoring it could silently replace newer work.
  */
 import { reconcileDraft, type DraftSignatures } from "./draft-merge";
+import { equal } from "./publication-changes";
 import type { WebsiteContent } from "./types";
 
 export const DRAFT_RECOVERY_KEY = "ws-admin-unsaved-draft-v1";
@@ -95,7 +96,7 @@ export function recoveryDecision(
 ): RecoveryDecision {
   if (!record) return "none";
   if (now - Date.parse(record.savedAt) > DRAFT_RECOVERY_MAX_AGE) return "none";
-  if (JSON.stringify(record.content) === JSON.stringify(serverDraft)) return "none";
+  if (equal(record.content, serverDraft)) return "none";
   if (record.revision === serverRevision) return "restore";
   return record.base ? "merge" : "outdated";
 }

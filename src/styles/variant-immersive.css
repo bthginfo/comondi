@@ -1,22 +1,3 @@
-.ws-site.ws-design-3 {
-  --ws-ink: var(--ws-palette-primary, #1d1c58) !important;
-  --ws-paper: var(--ws-palette-background, #f4f2fa) !important;
-  --ws-accent: var(--ws-palette-accent, #fbd8ee) !important;
-  --ws-display: var(--font-cinematic), sans-serif !important;
-  background: var(--ws-palette-primary, #1d1c58);
-  color: var(--ws-palette-background, #f7f4ff);
-  position: relative;
-}
-.ws-site.ws-design-3 ::selection {
-  background: var(--ws-palette-accent, #fbd8ee);
-  color: var(--ws-palette-primary, #1d1c58);
-}
-.ws-site.ws-design-3 :focus-visible {
-  outline-color: #c67baa;
-}
-.ws-site.ws-design-3 ::-webkit-scrollbar-thumb {
-  background: #827aa8;
-}
 .ws-site .iv-section {
   background: var(--iv-section-bg, var(--ws-palette-primary, #1d1c58));
   color: var(--iv-section-fg, var(--ws-palette-background, #fff9ff));
@@ -428,8 +409,13 @@
 }
 .ws-site .iv-hero-shade {
   background:
-    linear-gradient(90deg, #1d1c58ed 0%, #1d1c58a1 46%, #1d1c5829 100%),
-    linear-gradient(0deg, #1d1c58f5 0%, #1d1c5800 65%);
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 92.9%, transparent) 0%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 63.1%, transparent) 46%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 16.1%, transparent) 100%
+    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 96.1%, transparent) 0%, transparent 65%);
   pointer-events: none;
 }
 .ws-site .iv-hero--portrait .iv-hero-photo {
@@ -437,8 +423,14 @@
 }
 .ws-site .iv-hero--portrait .iv-hero-shade {
   background:
-    linear-gradient(90deg, var(--ws-palette-primary, #1d1c58) 12%, #1d1c58ee 30%, #1d1c5844 66%, #1d1c5811 100%),
-    linear-gradient(0deg, #1d1c58e8, #1d1c5800 70%);
+    linear-gradient(
+      90deg,
+      var(--ws-palette-primary, #1d1c58) 12%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 93.3%, transparent) 30%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 26.7%, transparent) 66%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 6.7%, transparent) 100%
+    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 91%, transparent), transparent 70%);
 }
 .ws-site .iv-hero--portrait .iv-hero-heading {
   max-width: 12ch;
@@ -672,7 +664,7 @@
   gap: 12%;
   margin-top: 58px;
   padding-top: 32px;
-  border-top: 1px solid #1d1c5838;
+  border-top: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 22%, transparent);
 }
 .ws-site .iv-statement-bottom > div {
   grid-column: 2;
@@ -710,7 +702,7 @@
   display: flex;
   gap: 11px;
   align-items: center;
-  border-bottom: 1px solid #1d1c5866;
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 40%, transparent);
   margin-top: 30px;
   padding: 7px 0;
   min-height: 48px;
@@ -754,7 +746,7 @@
   display: inline-flex;
   gap: 12px;
   align-items: center;
-  border: 1px solid #1d1c5833;
+  border: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 20%, transparent);
   border-radius: 0;
   background: transparent;
   color: #564875;
@@ -769,7 +761,7 @@
 }
 .ws-site .iv-topic-filter > :is(button, :where([data-editable-choice])):hover {
   background: #e6e0f0;
-  border-color: #1d1c5880;
+  border-color: color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 50.2%, transparent);
 }
 .ws-site .iv-topic-filter > :is(button, :where([data-editable-choice]))[aria-pressed="true"] {
   background: var(--ws-palette-primary, #1d1c58);
@@ -782,10 +774,10 @@
   margin-bottom: 20px;
 }
 .ws-site .iv-law-result {
-  border-top: 1px solid #1d1c5847;
+  border-top: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 27.8%, transparent);
 }
 .ws-site .iv-law-result:last-child {
-  border-bottom: 1px solid #1d1c5847;
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 27.8%, transparent);
 }
 .ws-site .iv-law-result > :is(summary, :where([data-editable-summary])) {
   display: flex;
@@ -817,7 +809,7 @@
   display: flex;
   width: 43px;
   height: 43px;
-  border: 1px solid #1d1c583d;
+  border: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 23.9%, transparent);
   border-radius: 50%;
   align-items: center;
   justify-content: center;
@@ -854,7 +846,7 @@
   gap: 0;
 }
 .ws-site .iv-law-topics > span {
-  border-top: 1px solid #1d1c5826;
+  border-top: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 14.9%, transparent);
   font-size: 12px;
   line-height: 1.6;
   padding: 10px 0;
@@ -892,7 +884,7 @@
   align-items: center;
   flex-direction: column;
   gap: 20px;
-  border-top: 1px solid #1d1c5833;
+  border-top: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 20%, transparent);
 }
 .ws-site .iv-finder-empty h3 {
   font-family: var(--iv-heading-font, var(--font-cinematic)), sans-serif;
@@ -1168,7 +1160,7 @@
 }
 .ws-site .iv-split-item {
   margin-top: 28px;
-  border-top: 1px solid #1d1c5833;
+  border-top: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 20%, transparent);
   padding-top: 20px;
   width: 100%;
 }
@@ -1215,9 +1207,8 @@
   margin-bottom: 22px;
   border-radius: var(--iv-radius);
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 20px;
-  box-shadow: 0 -10px 30px #1d1c581f;
+  grid-template-columns: minmax(0, 1fr);
+  box-shadow: 0 -10px 30px color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 12.2%, transparent);
 }
 .ws-site .iv-process-panel:nth-child(3n + 2) {
   background: var(--ws-palette-accent, #fbd8ee);
@@ -1226,14 +1217,6 @@
 .ws-site .iv-process-panel:nth-child(3n) {
   background: #d9d3ef;
   color: var(--ws-palette-primary, #1d1c58);
-}
-.ws-site .iv-process-number {
-  font-family: var(--iv-heading-font, var(--font-cinematic)), sans-serif;
-  font-size: 36px;
-  line-height: 1.1;
-  font-weight: 300;
-  padding-top: 4px;
-  font-variant-numeric: tabular-nums;
 }
 .ws-site .iv-process-panel > div {
   display: grid;
@@ -1244,7 +1227,7 @@
 }
 .ws-site .iv-process-panel h3 {
   font-family: var(--iv-heading-font, var(--font-cinematic)), sans-serif;
-  font-size: calc(clamp(2.8rem, 4.5cqi, 4.8rem) * var(--iv-scale, 1));
+  font-size: calc(clamp(2.8rem, 5.6cqi, 6rem) * var(--iv-scale, 1));
   font-weight: 400;
   line-height: 1.05;
   letter-spacing: -0.025em;
@@ -1260,6 +1243,16 @@
   position: absolute;
   right: 31px;
   top: 25px;
+  pointer-events: none;
+}
+/* The large arrow stands for the link of the step, so it leads there too. */
+.ws-site .iv-process-panel .iv-underline-link::after {
+  content: "";
+  position: absolute;
+  right: 30px;
+  top: 24px;
+  width: 44px;
+  height: 44px;
 }
 .ws-site .iv-process-stack--editing .iv-process-panel {
   position: relative;
@@ -1278,10 +1271,10 @@
   margin-bottom: 60px;
 }
 .ws-site .iv-faq-list {
-  border-top: 1px solid #1d1c584d;
+  border-top: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 30.2%, transparent);
 }
 .ws-site .iv-faq-item {
-  border-bottom: 1px solid #1d1c584d;
+  border-bottom: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 30.2%, transparent);
 }
 .ws-site .iv-faq-item > :is(summary, :where([data-editable-summary])) {
   list-style: none;
@@ -1694,55 +1687,6 @@
 }
 
 /* Even long legal and service pages retain the same visual language. */
-.ws-design-3 .iv-fallback .ws-section-heading,
-.ws-design-3 .iv-fallback .ws-hero-heading,
-.ws-design-3 .iv-fallback .ws-richtext > h2 {
-  font-family: var(--iv-heading-font, var(--font-cinematic)), sans-serif;
-  text-transform: uppercase;
-  font-weight: 400;
-  letter-spacing: -0.025em;
-  font-size: clamp(3.3rem, 6cqi, 6.2rem);
-  line-height: 1;
-}
-.ws-design-3 .iv-fallback .ws-richtext {
-  max-width: 1050px;
-}
-.ws-design-3 .iv-fallback .ws-richtext-body {
-  max-width: 76ch;
-}
-.ws-design-3 .iv-fallback .ws-richtext-block h3,
-.ws-design-3 .iv-fallback .ws-editorial-card h3,
-.ws-design-3 .iv-fallback .ws-content-list h3 {
-  font-family: var(--iv-heading-font, var(--font-cinematic)), sans-serif;
-  text-transform: uppercase;
-  font-size: clamp(1.8rem, 2.6cqi, 3rem);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-.ws-design-3 .iv-fallback .ws-editorial-card {
-  background: transparent;
-  border-radius: 0;
-}
-.ws-design-3 .iv-fallback .ws-editorial-cards {
-  gap: 45px;
-}
-.ws-design-3 .iv-fallback .ws-richtext-block {
-  border-top: 1px solid #1d1c5830;
-  padding-top: 28px;
-}
-.ws-design-3 .iv-fallback .ws-button {
-  border-radius: 0;
-}
-.ws-design-3 .iv-fallback .ws-section[data-theme="dark"] {
-  --section-bg: var(--ws-palette-primary, #1d1c58) !important;
-}
-.ws-design-3 .iv-fallback .ws-section[data-theme="accent"] {
-  --section-bg: var(--ws-palette-accent, #fbd8ee) !important;
-}
-.ws-design-3 .iv-fallback .ws-section[data-theme="soft"] {
-  --section-bg: #e5def0 !important;
-}
 
 /* Inspector overrides retain readable foregrounds in every section theme. */
 .ws-site .iv-hero-heading {
@@ -1886,8 +1830,6 @@
   }
   .ws-site .iv-process-panel {
     padding: 32px 30px 35px;
-    grid-template-columns: 58px 1fr;
-    gap: 14px;
   }
   .ws-site .iv-process-panel > div {
     gap: 9%;
@@ -2044,13 +1986,28 @@
   }
   .ws-site .iv-hero-shade {
     background:
-      linear-gradient(90deg, #1d1c58dc, #1d1c5833), linear-gradient(0deg, #1d1c58f2 0%, #1d1c5888 45%, #1d1c5811 100%);
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 86.3%, transparent),
+        color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 20%, transparent)
+      ),
+      linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 94.9%, transparent) 0%,
+        color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 53.3%, transparent) 45%,
+        color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 6.7%, transparent) 100%
+      );
   }
   .ws-site .iv-hero--portrait .iv-hero-photo {
     left: 0;
   }
   .ws-site .iv-hero--portrait .iv-hero-shade {
-    background: linear-gradient(0deg, #1d1c58f5 5%, #1d1c58c2 45%, #1d1c5833 100%);
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 96.1%, transparent) 5%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 76.1%, transparent) 45%,
+      color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 20%, transparent) 100%
+    );
   }
   .ws-site .iv-hero--portrait .iv-hero-heading {
     font-size: calc(14.5cqi * var(--iv-scale, 1));
@@ -2305,17 +2262,15 @@
     min-height: 0;
     border-radius: min(var(--iv-radius), 8px);
   }
-  .ws-site .iv-process-number {
-    display: block;
-    font-size: 29px;
-    margin-bottom: 29px;
-    padding-top: 0;
-  }
   .ws-site .iv-process-arrow {
     right: 22px;
     top: 24px;
     width: 34px;
     height: 34px;
+  }
+  .ws-site .iv-process-panel .iv-underline-link::after {
+    right: 17px;
+    top: 19px;
   }
   .ws-site .iv-process-panel > div {
     display: block;
@@ -2541,19 +2496,6 @@
   .ws-site .iv-back-top {
     display: flex;
   }
-  .ws-design-3 .iv-fallback .ws-section-heading,
-  .ws-design-3 .iv-fallback .ws-richtext > h2 {
-    font-size: clamp(3rem, 10.4cqi, 5.2rem);
-  }
-  .ws-design-3 .iv-fallback .ws-richtext-block h3,
-  .ws-design-3 .iv-fallback .ws-editorial-card h3,
-  .ws-design-3 .iv-fallback .ws-content-list h3 {
-    font-size: 29px;
-  }
-  .ws-design-3 .iv-fallback .ws-richtext-body {
-    font-size: 14px;
-    line-height: 1.9;
-  }
 }
 @container ws-site (max-width: 470px) {
   .ws-site .iv-header-appointment {
@@ -2750,10 +2692,10 @@
   min-height: 820px;
   height: min(104svh, 1200px);
   position: relative;
-  background: var(--ws-palette-primary, #1d1c58);
+  background: var(--ws-night, #1d1c58);
   isolation: isolate;
   overflow: hidden;
-  color: var(--ws-palette-background, #fff9ff);
+  color: var(--ws-night-type, #fff);
 }
 .ws-site .iv-cinema-image-plane {
   position: absolute;
@@ -2774,9 +2716,17 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  /* The dark brand colour, a little darker still. */
+  --shade: color-mix(in srgb, var(--ws-night, #1d1c58) 80%, #000);
   background:
-    linear-gradient(180deg, #17163f80 0%, #17163f10 23%, #17163f22 47%, #17163fe6 100%),
-    linear-gradient(90deg, #17163f70, #17163f00 70%);
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--shade) 55%, transparent) 0%,
+      color-mix(in srgb, var(--shade) 44%, transparent) 23%,
+      color-mix(in srgb, var(--shade) 47%, transparent) 47%,
+      color-mix(in srgb, var(--shade) 90%, transparent) 100%
+    ),
+    linear-gradient(90deg, color-mix(in srgb, var(--shade) 44%, transparent), transparent 70%);
   pointer-events: none;
 }
 .ws-site .iv-cinema-type-plane {
@@ -2789,12 +2739,21 @@
   font-family: var(--iv-heading-font, var(--font-cinematic)), sans-serif;
   text-transform: uppercase;
   font-weight: 500;
-  font-size: calc(clamp(90px, 14.2cqi, 245px) * var(--iv-scale, 1));
+  /* As large as the design wants it, as long as the longest word stays in one piece (src/lib/capital-fit.ts). */
+  --room: 90.6cqi;
+  --size: calc(clamp(90px, 14.2cqi, 245px) * var(--iv-scale, 1));
+  --word: calc(
+    (var(--iv-word, 1) * var(--ws-heading-breadth, var(--iv-breadth, 0.72)) - var(--iv-letters, 1) * 0.03) *
+      var(--ws-type, 1)
+  );
+  font-size: min(var(--size), max(var(--room) / var(--word), 9cqi));
   line-height: 0.81;
   letter-spacing: -0.03em;
   white-space: pre-line;
+  /* The outline copy is no heading element, yet has to break its lines like the h1 above it. */
+  text-wrap: balance;
   max-width: 100%;
-  color: var(--ws-palette-background, #fff9ff);
+  color: var(--ws-night-type, #fff);
   position: relative;
   z-index: 2;
 }
@@ -2851,7 +2810,7 @@
   border-color: transparent;
 }
 .ws-site .iv-cinema-actions .iv-secondary-link {
-  color: var(--ws-palette-background, #fff9ff);
+  color: var(--ws-night-type, #fff);
 }
 .ws-site .iv-cinema-person {
   position: absolute;
@@ -2929,12 +2888,17 @@
 }
 .ws-site .iv-cinema--portrait .iv-cinema-vignette {
   background:
-    linear-gradient(90deg, var(--ws-palette-primary, #1d1c58) 8%, #1d1c58e0 26%, #1d1c581c 75%),
-    linear-gradient(0deg, #1d1c58ed, #1d1c5800 80%);
+    linear-gradient(
+      90deg,
+      var(--ws-night, #1d1c58) 8%,
+      color-mix(in srgb, var(--ws-night, #1d1c58) 88%, transparent) 26%,
+      color-mix(in srgb, var(--ws-night, #1d1c58) 11%, transparent) 75%
+    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--ws-night, #1d1c58) 93%, transparent), transparent 80%);
 }
 .ws-site .iv-cinema--portrait .iv-cinema-heading {
-  max-width: 11ch;
-  font-size: calc(clamp(75px, 12cqi, 190px) * var(--iv-scale, 1));
+  --size: calc(clamp(75px, 12cqi, 190px) * var(--iv-scale, 1));
+  max-width: max(11ch, calc(var(--word) * 1em));
 }
 .ws-site .iv-cinema--portrait .iv-cinema-brief {
   right: auto;
@@ -2967,7 +2931,7 @@
   font-weight: 550;
 }
 .ws-site .iv-live-contact-dock > :is(a, :where([data-content-link])) + :is(a, :where([data-content-link])) {
-  border-left: 1px solid #1d1c5840;
+  border-left: 1px solid color-mix(in srgb, var(--ws-palette-primary, #1d1c58) 25.1%, transparent);
 }
 .ws-site .iv-live-contact-dock > :is(a, :where([data-content-link])):hover {
   background: var(--ws-palette-background, #fff9ff);
@@ -3279,7 +3243,7 @@
     top: 23%;
   }
   .ws-site .iv-cinema-heading {
-    font-size: calc(14cqi * var(--iv-scale, 1));
+    --size: calc(14cqi * var(--iv-scale, 1));
   }
   .ws-site .iv-cinema-brief {
     width: 47%;
@@ -3313,22 +3277,29 @@
   .ws-site .iv-brand > span {
     font-size: 11px;
   }
+  /* Heading, text and main action follow each other, so long headings push the text down instead of covering it. */
   .ws-site .iv-cinema {
-    min-height: 860px;
-    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    min-height: max(100svh, 640px);
+    height: auto;
   }
   .ws-site .iv-cinema-image-plane {
     inset: 7px 7px 62px;
   }
   .ws-site .iv-cinema-type-plane {
-    top: 20%;
-    left: 23px;
-    right: 23px;
+    position: relative;
+    inset: auto;
+    margin: 150px 23px 0;
   }
   .ws-site .iv-cinema-heading {
-    font-size: calc(18.6cqi * var(--iv-scale, 1));
+    --room: calc(100cqi - 46px);
+    --size: calc(17cqi * var(--iv-scale, 1));
     line-height: 0.88;
-    max-width: 15ch;
+    max-width: 100%;
+    hyphens: auto;
+    hyphenate-limit-chars: 13 4 4;
+    overflow-wrap: break-word;
   }
   .ws-site .iv-cinema-heading-outline {
     inset: 8px -6px -8px 6px;
@@ -3343,11 +3314,14 @@
     display: none;
   }
   .ws-site .iv-cinema-brief {
+    position: relative;
+    inset: auto;
     width: auto;
-    left: 23px;
-    right: 23px;
-    bottom: 110px;
+    margin: 34px 23px 110px;
     max-width: none;
+  }
+  .ws-site .iv-cinema:has(.iv-cinema-person) .iv-cinema-brief {
+    margin-bottom: 270px;
   }
   .ws-site .iv-cinema-copy {
     font-size: 13px;
@@ -3393,10 +3367,7 @@
     width: 13px;
   }
   .ws-site .iv-cinema-down {
-    left: 23px;
-    bottom: 355px;
-    width: 43px;
-    height: 43px;
+    display: none;
   }
   .ws-site .iv-cinema-baseline {
     bottom: 24px;
@@ -3415,17 +3386,11 @@
     top: 20%;
   }
   .ws-site .iv-cinema--portrait .iv-cinema-heading {
-    font-size: calc(17cqi * var(--iv-scale, 1));
-    max-width: 10ch;
+    --size: calc(17cqi * var(--iv-scale, 1));
   }
   .ws-site .iv-cinema--portrait .iv-cinema-brief {
     width: auto;
-    left: 23px;
-    right: 23px;
-    bottom: 105px;
-  }
-  .ws-site .iv-cinema--portrait .iv-cinema-down {
-    display: none;
+    inset: auto;
   }
   .ws-site .iv-live-contact-dock {
     left: 14px;
@@ -3548,7 +3513,7 @@
 
 @container ws-site (max-width: 700px) {
   .ws-site .iv-cinema-person {
-    bottom: 290px;
+    bottom: 80px;
     width: 34%;
   }
   .ws-site .iv-cinema-person-photo {

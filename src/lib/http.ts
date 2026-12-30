@@ -6,8 +6,8 @@ import { AppError } from "./db";
 import { CommerceError } from "./commerce/model";
 import { digest } from "./security";
 import { clientNetwork } from "./client-network";
-import { issueLocation } from "./zod-config";
 import { formatErrorLog } from "./error-log";
+import type { SiteLanguage } from "./types";
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, {
@@ -30,18 +30,19 @@ export function sameOrigin(request: Request): void {
   if (!origin || !allowed.has(origin))
     throw new AppError("Diese Anfrage ist nicht zulässig. Bitte öffnen Sie die Seite erneut.", 403);
 }
-export async function readJson(request: Request, max = 3 * 1024 * 1024): Promise<unknown> {
-  if (!request.headers.get("content-type")?.includes("application/json"))
-    throw new AppError("Bitte senden Sie die Anfrage im vorgesehenen Format.", 415);
-  if (Number(request.headers.get("content-length") || 0) > max) throw new AppError("Die Anfrage ist zu groß.", 413);
-  let bytes: Uint8Array;
+/** The body as text; stops reading as soon as it is larger than allowed. */
+export async function readText(request: Request, max: number): Promise<string> {
   try {
-    bytes = await limitedBody(request, max);
+    return new TextDecoder().decode(await limitedBody(request, max));
   } catch (error) {
     if (error instanceof BodyLimitError) throw new AppError(error.message, 413);
     throw error;
   }
-  const body = new TextDecoder().decode(bytes);
+}
+export async function readJson(request: Request, max = 3 * 1024 * 1024): Promise<unknown> {
+  if (!request.headers.get("content-type")?.includes("application/json"))
+    throw new AppError("Bitte senden Sie die Anfrage im vorgesehenen Format.", 415);
+  const body = await readText(request, max);
   try {
     return JSON.parse(body);
   } catch {
@@ -56,36 +57,37 @@ export function ipKey(request: Request, purpose: string): string {
     "local";
   return digest(`${purpose}:${clientNetwork(ip)}:${process.env.AUTH_SECRET || "development"}`);
 }
-export function apiError(error: unknown, describeFields = false): NextResponse {
+export function apiError(error: unknown, language: SiteLanguage = "de"): NextResponse {
   if (error instanceof CommerceError) return json({ error: error.message, code: error.code }, error.status);
-  if (error instanceof AppError) return json({ error: error.message, messages: error.messages }, error.status);
-  if (error instanceof z.ZodError) {
-    const issue = error.issues[0];
-    const location = describeFields && issue ? issueLocation(issue.path) : "";
-    return json(
-      { error: (location ? `${location}: ` : "") + (issue?.message || "Bitte prüfen Sie Ihre Angaben.") },
-      400,
-    );
+  if (error instanceof AppError && error.status === 429) {
+    const { retryAfter } = error;
+    const message = language === "en" ? "Please try again in a few minutes." : error.message;
+    const response = json({ error: message, ...(retryAfter ? { retryAfter } : {}) }, 429);
+    if (retryAfter) response.headers.set("Retry-After", String(retryAfter));
+    return response;
   }
+  if (error instanceof AppError) return json({ error: error.message, messages: error.messages }, error.status);
+  if (error instanceof z.ZodError)
+    return json({ error: error.issues[0]?.message || "Bitte prüfen Sie Ihre Angaben." }, 400);
   const reference = crypto.randomUUID().slice(0, 8);
   console.error(formatErrorLog(`ws-api:${reference}`, error));
   return json(
     {
-      error: `Die Anfrage konnte gerade nicht verarbeitet werden. Bitte versuchen Sie es erneut. Fehlerkennung: ${reference}`,
+      error:
+        language === "en"
+          ? `Your request could not be processed right now. Please try again. Error reference: ${reference}`
+          : `Die Anfrage konnte gerade nicht verarbeitet werden. Bitte versuchen Sie es erneut. Fehlerkennung: ${reference}`,
     },
     500,
   );
 }
-/** describeFields names the affected CMS field in validation errors; only for CMS routes, whose paths follow the content structure. */
-export function handler(
-  fn: (request: Request) => Promise<Response>,
-  { describeFields = false }: { describeFields?: boolean } = {},
-) {
+/** `language` is for errors that a visitor of an English page reads as sent. */
+export function handler(fn: (request: Request) => Promise<Response>, language?: SiteLanguage) {
   return async (request: Request) => {
     try {
       return await fn(request);
     } catch (error) {
-      return apiError(error, describeFields);
+      return apiError(error, language);
     }
   };
 }

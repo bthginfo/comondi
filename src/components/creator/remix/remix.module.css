@@ -41,7 +41,7 @@
 .intro h1,
 .intro h2 {
   font:
-    700 clamp(65px, 6.4vw, 104px)/0.9 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(65px, 6.4vw, 104px)/0.9 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.015em;
   text-transform: uppercase;
@@ -276,6 +276,7 @@
 .moduleCopy > [data-content-link] {
   font:
     700 clamp(24px, 2.7vw, 40px)/0.95 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   text-transform: uppercase;
   letter-spacing: -0.01em;
@@ -321,6 +322,7 @@
 .empty p {
   font:
     700 39px/0.95 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   margin: 0;
 }

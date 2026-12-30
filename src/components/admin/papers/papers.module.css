@@ -1,0 +1,549 @@
+/*
+ * Letterhead and automatic messages (papers-view.tsx). The sheet lies large on the table; on the left the small sheets
+ * to choose from, on the right the fields of the one that lies there.
+ */
+.papers {
+  --page-dock: var(--cms-dock-space, 0px);
+}
+.desk {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) minmax(300px, 348px);
+  align-items: start;
+  gap: 32px;
+}
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+/* ---------- The small sheets ---------- */
+.strip {
+  position: sticky;
+  top: calc(var(--cms-sticky, 8px) + 20px);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.strip > button {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  width: 84px;
+  padding: 6px 0 2px;
+  border: 0;
+  border-radius: var(--cms-r-xs);
+  background: none;
+  color: var(--a-ink-2);
+  font: 500 13px / 17px var(--cms-font);
+  text-align: center;
+  cursor: pointer;
+}
+.strip > button[aria-selected="true"] {
+  color: var(--a-ink);
+  font-weight: 620;
+}
+.strip > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.mini,
+.blank {
+  position: relative;
+  display: block;
+  width: 62px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--around, var(--a-sunken));
+  box-shadow: var(--cms-shadow-page);
+  transition: box-shadow var(--cms-fast) linear;
+}
+.strip > button[aria-selected="true"] .mini {
+  box-shadow:
+    0 0 0 3px var(--a-sheet),
+    0 0 0 5px var(--a-ink);
+}
+@media (hover: hover) {
+  .strip > button:not([aria-selected="true"]):hover .mini {
+    box-shadow:
+      0 0 0 3px var(--a-sheet),
+      0 0 0 4.5px var(--a-line-strong);
+  }
+}
+.mini > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7px;
+  border-top: 2px solid var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+}
+.mini:not([data-letter]) > span {
+  inset: 5px 0 0;
+  border-top: 0;
+  padding-top: 4px;
+}
+.mini:not([data-letter]) > span::before {
+  content: "";
+  height: 1.5px;
+  margin-bottom: 4px;
+  background: var(--accent);
+}
+.mini[data-letter] > span {
+  inset: 7px 6px;
+  padding: 6px 5px;
+  border-radius: 3px;
+}
+.mini img {
+  width: var(--logo);
+  max-width: 100%;
+  max-height: 10px;
+  object-fit: contain;
+  object-position: left;
+}
+.mini img[data-align="right"] {
+  align-self: flex-end;
+  object-position: right;
+}
+.mini b {
+  overflow: hidden;
+  font: 700 6px / 8px var(--cms-font);
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.mini i {
+  flex: none;
+  display: block;
+}
+.mini i[data-title] {
+  width: 58%;
+  height: 4px;
+  margin-top: 7px;
+  background: currentcolor;
+  opacity: 0.82;
+}
+.mini i[data-lines] {
+  height: 11px;
+  margin-top: 5px;
+  background: repeating-linear-gradient(currentcolor 0 1px, transparent 1px 4px);
+  opacity: 0.38;
+}
+.mini i[data-table] {
+  height: 15px;
+  margin-top: 6px;
+  background:
+    linear-gradient(currentcolor, currentcolor) 100% 100% / 34% 2px no-repeat,
+    repeating-linear-gradient(currentcolor 0 0.5px, transparent 0.5px 4px);
+  opacity: 0.5;
+}
+.mini i[data-button] {
+  width: 24px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: min(var(--round), 3.5px);
+  background: var(--accent);
+}
+.mini i[data-foot] {
+  width: 70%;
+  height: 5px;
+  margin-top: auto;
+  background: repeating-linear-gradient(currentcolor 0 1px, transparent 1px 3px);
+  opacity: 0.28;
+}
+
+/* ---------- The table ---------- */
+.table {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 52px clamp(16px, 4vw, 48px) 22px;
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-stage);
+  transition: box-shadow var(--cms-fast) linear;
+}
+.table[data-over] {
+  box-shadow: inset 0 0 0 3px var(--cms-ring);
+}
+.corner {
+  position: absolute;
+  inset: 8px 8px auto auto;
+}
+.aside {
+  max-width: 52ch;
+  margin: 18px 0 0;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+.paper {
+  position: relative;
+  width: 100%;
+  max-width: 660px;
+  aspect-ratio: 595.28 / 841.89;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(10 16 24 / 0.12),
+    0 28px 60px -28px rgb(10 16 24 / 0.42);
+}
+.paper > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.paper[data-shown] > canvas {
+  opacity: 1;
+  transition: opacity var(--cms-slow) var(--cms-ease-out);
+}
+.place {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+  /* Once, when the sheet has come: these parts can be chosen. */
+  animation: place-glimpse 1500ms 500ms ease-in-out backwards;
+}
+.place::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  min-height: 100%;
+}
+@keyframes place-glimpse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1.5px transparent;
+  }
+  35%,
+  65% {
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, #1f6feb 55%, transparent);
+  }
+}
+/* The marks lie on paper of any colour, so they bring their own blue, as in the editor of the pages. */
+.place:is(:hover, :focus-visible) {
+  background: rgb(31 111 235 / 0.07);
+  box-shadow: 0 0 0 1.5px #1f6feb;
+  outline: 0;
+}
+.place[data-active] {
+  box-shadow: 0 0 0 2px #1f6feb;
+}
+@media (pointer: coarse) {
+  .place::after {
+    inset: -10px -4px;
+  }
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--a-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The fields ---------- */
+.column {
+  position: sticky;
+  top: calc(var(--cms-sticky, 8px) + 20px);
+  min-width: 0;
+  max-height: calc(var(--cms-view-height, 100dvh) - 40px);
+  margin: -10px -12px 0;
+  padding: 0 12px calc(var(--cms-dock-space, 72px) + 12px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.group {
+  border-top: 1px solid var(--a-line);
+}
+.group:first-child {
+  border-top: 0;
+}
+.group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  list-style: none;
+  cursor: pointer;
+}
+.group > summary::-webkit-details-marker {
+  display: none;
+}
+.group > summary:focus-visible {
+  border-radius: var(--cms-r-xs);
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.papers .group h2 {
+  margin: 0;
+  font-family: var(--cms-font);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.group > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: solid var(--a-ink-3);
+  border-width: 0 1.7px 1.7px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--cms-medium) var(--cms-ease);
+}
+.group[open] > summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+.fields {
+  display: grid;
+  gap: 18px;
+}
+.group > .fields {
+  padding-bottom: 26px;
+}
+.group > .fields > p {
+  margin: -10px 0 0;
+  color: var(--a-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.fields :global(.cms-field) {
+  margin: 0;
+}
+.column [data-place] {
+  border-radius: var(--cms-r-sm);
+  scroll-margin-block: 72px 110px;
+}
+.column [data-reached] {
+  animation: place-reached 1600ms ease-out;
+}
+@keyframes place-reached {
+  0% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  15%,
+  50% {
+    background: var(--cms-accent-tint-strong);
+    box-shadow: 0 0 0 8px var(--cms-accent-tint-strong);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+.logo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.logo > span {
+  display: grid;
+  place-items: center;
+  flex: 1 0 100%;
+  height: 92px;
+  padding: 14px;
+  border-radius: var(--cms-r-sm);
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+.logo img {
+  max-width: 100%;
+  max-height: 64px;
+  object-fit: contain;
+}
+.logo > label {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.logo > label > input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.logo > label:has(:focus-visible) {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.logo > p {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.swatches > button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+  cursor: pointer;
+}
+.swatches > button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--a-sheet),
+    0 0 0 4px var(--a-ink);
+}
+.swatches > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 4px;
+}
+.swatches > span {
+  margin-left: 2px;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (pointer: coarse) {
+  .swatches > button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.choice {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+.choice > span {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.size {
+  display: grid;
+  gap: 8px;
+}
+.size > span {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 550;
+}
+.size output {
+  color: var(--a-ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.size input {
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  accent-color: var(--a-ink);
+}
+@media (pointer: coarse) {
+  .size input {
+    min-height: 44px;
+  }
+}
+.message.message {
+  field-sizing: content;
+  min-height: 236px;
+  max-height: 460px;
+  line-height: 22px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -6px 0 0 -10px;
+}
+/* The way back stands above the bar that saves. */
+.undo[data-raised] {
+  --cms-dock-space: calc(var(--page-dock) + 66px);
+}
+
+@media (max-width: 1240px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+    gap: 24px 28px;
+  }
+  .strip {
+    position: static;
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 12px;
+  }
+}
+@media (max-width: 940px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .column {
+    position: static;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .table {
+    padding: 56px 28px 20px;
+  }
+}
+@media (max-width: 640px) {
+  .strip {
+    margin: 0 -20px;
+    padding: 0 14px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+  .strip > button {
+    width: 88px;
+  }
+  .table {
+    margin: 0 -20px;
+    padding: 56px 16px 20px;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper[data-shown] > canvas,
+  .group > summary::after {
+    transition: none;
+  }
+  .place,
+  .column [data-reached] {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .strip > button[aria-selected="true"] .mini {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}

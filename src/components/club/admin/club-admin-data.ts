@@ -12,7 +12,6 @@ import type {
   ClubTraining,
   ClubWorkspace,
 } from "@/lib/club/model";
-import { clubDate, useMemberTimeZone } from "../member/member-shared";
 
 export type Language = "de" | "en";
 export type Text = (de: string, en: string) => string;
@@ -32,12 +31,12 @@ export const clubViews = [
 export type ClubView = (typeof clubViews)[number];
 
 export const viewLabels: Record<ClubView, Copy> = {
-  overview: ["Übersicht", "Overview"],
+  overview: ["Woche", "This week"],
   people: ["Personen", "People"],
   teams: ["Teams", "Teams"],
   trainings: ["Trainings", "Training"],
-  fixtures: ["Spieltermine", "Fixtures"],
-  news: ["Vereinsnews", "Club news"],
+  fixtures: ["Spiele", "Matches"],
+  news: ["Neuigkeiten", "News"],
   messages: ["Nachrichten", "Messages"],
   tactics: ["Taktiken", "Tactics"],
   appearance: ["Darstellung", "Appearance"],
@@ -45,9 +44,29 @@ export const viewLabels: Record<ClubView, Copy> = {
 
 export const roleLabels: Record<ClubRole, Copy> = {
   member: ["Mitglied", "Member"],
-  coach: ["Coach", "Coach"],
+  coach: ["Trainer", "Coach"],
   board: ["Vorstand", "Board"],
-  admin: ["Administrator", "Administrator"],
+  admin: ["Vereinsadmin", "Club admin"],
+};
+
+/** What somebody may do with a role, for the moment in which it is chosen. */
+export const roleNotes: Record<ClubRole, Copy> = {
+  member: [
+    "Sagt zu oder ab, sieht Termine und Ergebnisse, liest und schreibt Nachrichten.",
+    "Replies to training, sees dates and results, reads and writes messages.",
+  ],
+  coach: [
+    "Trägt für die eigenen Teams Trainings, Spiele und Ergebnisse ein und sieht, wer kommt.",
+    "Enters training, matches and results for their own teams and sees who is coming.",
+  ],
+  board: [
+    "Pflegt alle Teams, Termine und Neuigkeiten und legt fest, wer welches Team leitet.",
+    "Looks after all teams, dates and news, and decides who leads which team.",
+  ],
+  admin: [
+    "Darf alles im Verein, auch einladen, Rollen vergeben und den Mitgliederbereich gestalten.",
+    "May do everything in the club, including invitations, roles and the look of the member area.",
+  ],
 };
 
 export const statusLabels: Record<ClubStatus, Copy> = {
@@ -58,27 +77,15 @@ export const statusLabels: Record<ClubStatus, Copy> = {
 
 export const matchLabels: Record<ClubMatch["status"], Copy> = {
   scheduled: ["Geplant", "Scheduled"],
-  final: ["Beendet", "Final"],
+  final: ["Gespielt", "Played"],
   cancelled: ["Abgesagt", "Cancelled"],
 };
 
 export const responseLabels: Record<ClubRsvp, Copy> = {
-  yes: ["Zusage", "Going"],
+  yes: ["Dabei", "Going"],
   maybe: ["Vielleicht", "Maybe"],
-  no: ["Absage", "Declined"],
+  no: ["Nicht dabei", "Not going"],
 };
-
-export function attendanceCounts(training: ClubTraining) {
-  const counts: Record<ClubRsvp, number> = { yes: 0, maybe: 0, no: 0 };
-  for (const entry of training.attendance ?? []) counts[entry.response]++;
-  return counts;
-}
-
-export function attendanceLabel(response: ClubRsvp, count: number, t: Text) {
-  if (count !== 1 && response === "yes") return t("Zusagen", "Going");
-  if (count !== 1 && response === "no") return t("Absagen", "Declined");
-  return t(...responseLabels[response]);
-}
 
 export type Records = {
   people: ClubPerson;
@@ -112,20 +119,51 @@ export type Resource = keyof Records;
 export type EditDialog =
   | { kind: "people"; item: ClubPerson }
   | { kind: "teams"; item?: ClubTeam }
-  | { kind: "trainings"; item?: ClubTraining; teamId?: string }
-  | { kind: "matches"; item?: ClubMatch; teamId?: string; finish?: boolean }
+  | { kind: "trainings"; item?: ClubTraining; teamId?: string; day?: number; choose?: boolean }
+  | {
+      kind: "matches";
+      item?: ClubMatch;
+      teamId?: string;
+      /** Opens the two big numbers instead of the form. */
+      finish?: boolean;
+      /** The result is known, the website is what is missing. */
+      publish?: boolean;
+      /** The notes for the team are what somebody came for: the form starts there. */
+      notes?: boolean;
+      /** A day of the week that was tapped, counted by dayIndex. */
+      day?: number;
+      /** Training or match is still open. */
+      choose?: boolean;
+    }
   | { kind: "news"; item?: ClubNews }
   | { kind: "assignments"; item?: ClubAssignment; playId?: string };
 
 export type SaveResource = <K extends Resource>(kind: K, fields: Fields[K], item?: Records[K]) => void;
 export type ClubDialog =
   | EditDialog
-  | { kind: "invite"; previous?: ClubInvite; teamIds?: string[] }
+  | { kind: "invite"; previous?: ClubInvite; teamIds?: string[]; role?: ClubRole }
   | { kind: "invited"; result: Invitation }
   | { kind: "revoke"; invite: ClubInvite }
+  | { kind: "reset"; person: ClubPerson }
+  | { kind: "leads"; id: string }
   | { kind: "roster"; id: string }
   | { kind: "attendance"; id: string }
   | { kind: "remove"; resource: Exclude<Resource, "people">; id: string; revision: number; label: string };
+
+/** What every area of the administration gets from the shell. */
+export type ViewProps = {
+  workspace: ClubWorkspace;
+  language: Language;
+  now: number;
+  t: Text;
+  query: string;
+  teamId: string;
+  /** The entry that has just been saved; it lights up for a moment. */
+  saved?: string;
+  open: (dialog: ClubDialog) => void;
+  navigate: (view: ClubView, teamId?: string) => void;
+  clearFilters: () => void;
+};
 
 export function clubView(value: string | null | undefined): ClubView {
   return clubViews.find(view => view === value) ?? "overview";
@@ -160,48 +198,6 @@ export function textFilter(language: Language, query: string) {
   const needle = normalize(query.trim());
   return (...values: (string | null | undefined)[]) =>
     !needle || values.some(value => value && normalize(value).includes(needle));
-}
-
-export function localDateInput(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const year = String(date.getFullYear()).padStart(4, "0");
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return (
-    year +
-    "-" +
-    pad(date.getMonth() + 1) +
-    "-" +
-    pad(date.getDate()) +
-    "T" +
-    pad(date.getHours()) +
-    ":" +
-    pad(date.getMinutes())
-  );
-}
-
-export function clubDateIso(value: string, previous?: string) {
-  if (previous && localDateInput(previous) === value) return previous;
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u.test(value)) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  const instant = date.toISOString();
-  // Reject nonexistent local times and normalized dates. An unchanged saved time keeps its original offset.
-  return localDateInput(instant) === value ? instant : "";
-}
-
-export function useClubDates(language: Language) {
-  const zone = useMemberTimeZone();
-  const formatClubDate = (value: string | number, options: Intl.DateTimeFormatOptions) =>
-    clubDate(value, language, options, zone);
-  return {
-    formatClubDate,
-    shortDate: (value: string) => formatClubDate(value, { day: "numeric", month: "short", year: "numeric" }),
-    eventDate: (value: string) =>
-      formatClubDate(value, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
-    eventTime: (value: string) => formatClubDate(value, { hour: "2-digit", minute: "2-digit" }),
-  };
 }
 
 export class ClubRequestError extends Error {
@@ -240,17 +236,29 @@ export async function clubRequest<T>(path: string, owner: boolean, method = "GET
 export function requestProblem(error: unknown): Copy {
   if (!(error instanceof ClubRequestError))
     return [
-      "Die Verbindung wurde unterbrochen. Lade die Ansicht neu, um den aktuellen Stand zu prüfen.",
-      "The connection was interrupted. Refresh to check the latest state.",
+      "Keine Verbindung. Was du eingegeben hast, steht noch hier. Versuch es gleich noch einmal.",
+      "No connection. What you entered is still here. Try again in a moment.",
     ];
   const specific: Record<string, Copy> = {
     [revisionMessage]: [
-      "Der Eintrag wurde inzwischen geändert. Beim Neuladen werden deine Eingaben verworfen.",
-      "This record was updated elsewhere. Reloading discards your entries.",
+      "Jemand anderes hat das inzwischen geändert. Lade den aktuellen Stand, deine Eingaben gehen dabei verloren.",
+      "Somebody else has changed this in the meantime. Load the latest version; your entries will be lost.",
     ],
     "An account already exists for this email.": [
       "Für diese E-Mail-Adresse gibt es bereits ein Konto.",
       "An account already exists for this email.",
+    ],
+    "You cannot reset your own access.": [
+      "Deinen eigenen Zugang kannst du nicht zurücksetzen.",
+      "You cannot reset your own access.",
+    ],
+    "The club needs at least one active admin.": [
+      "Der Verein braucht mindestens einen aktiven Admin. Gib zuerst einer anderen Person diese Rolle.",
+      "The club needs at least one active admin. Give another person this role first.",
+    ],
+    "Only active accounts can be reset.": [
+      "Nur aktive Konten lassen sich zurücksetzen.",
+      "Only active accounts can be reset.",
     ],
     "The club directory has reached its capacity.": [
       "Das Mitgliederverzeichnis hat sein Limit erreicht.",
@@ -277,30 +285,33 @@ export function requestProblem(error: unknown): Copy {
       "End time must be after the start time.",
     ],
     "Enter both scores to mark the match as final.": [
-      "Gib beide Punktzahlen ein, um das Spiel zu beenden.",
+      "Für ein Ergebnis fehlen noch beide Zahlen.",
       "Enter both scores to mark the match as final.",
     ],
     "Select active coaches or club admins as team leads.": [
-      "Wähle aktive Coaches oder Vereinsadministratoren für die Teamleitung.",
+      "Ein Team leiten können nur Trainer und Vereinsadmins mit aktivem Zugang.",
       "Select active coaches or club admins as team leads.",
     ],
   };
   if (Object.hasOwn(specific, error.message)) return specific[error.message];
   const details: Record<number, Copy> = {
-    400: ["Prüfe deine Eingaben und versuche es erneut.", "Check your entries and try again."],
-    401: ["Deine Sitzung ist abgelaufen. Melde dich erneut an.", "Your session has expired. Sign in again."],
-    403: ["Dein Zugang erlaubt diese Änderung nicht.", "Your account does not allow this change."],
-    404: ["Dieser Eintrag ist nicht verfügbar.", "This record is unavailable."],
-    409: [
-      "Die Änderung steht im Konflikt mit einem vorhandenen Eintrag.",
-      "This change conflicts with an existing record.",
+    400: [
+      "Etwas davon passt nicht. Prüf deine Eingaben noch einmal.",
+      "Something doesn’t fit. Check your entries again.",
     ],
-    429: ["Zu viele Anfragen. Versuche es später erneut.", "Too many requests. Try again later."],
+    401: ["Du bist nicht mehr angemeldet. Melde dich neu an.", "You’re no longer signed in. Sign in again."],
+    403: ["Dein Zugang erlaubt diese Änderung nicht.", "Your account does not allow this change."],
+    404: ["Diesen Eintrag gibt es nicht mehr.", "This entry is gone."],
+    409: [
+      "Das passt nicht zu einem Eintrag, den es schon gibt.",
+      "This doesn’t fit with an entry that already exists.",
+    ],
+    429: ["Das waren viele Änderungen auf einmal. Warte einen Moment.", "That was a lot at once. Wait a moment."],
   };
   return (
     details[error.status] ?? [
-      "Die Anfrage konnte gerade nicht verarbeitet werden.",
-      "The request could not be completed.",
+      "Das hat gerade nicht geklappt. Versuch es gleich noch einmal.",
+      "That didn’t work just now. Try again in a moment.",
     ]
   );
 }

@@ -1,0 +1,771 @@
+/*
+ * The paper a post is written on (writing-desk.tsx). One column for reading, a wider one for pictures and parts of the
+ * website; everything that is not the post itself waits in the margins until it is needed.
+ */
+.desk {
+  --col: 660px;
+  --wide: 980px;
+  --gutter: 24px;
+  --side: max(var(--gutter), (100% - var(--col)) / 2);
+  position: relative;
+  min-height: 100dvh;
+  padding-bottom: 28vh;
+  font-size: 19px;
+  line-height: 32px;
+  outline: 0;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Cover ---------- */
+.cover {
+  position: relative;
+  height: min(62vh, 640px);
+  background: var(--w-fill);
+}
+.cover > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover[data-drop]::after,
+.noCover[data-drop]::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 2px dashed currentcolor;
+  border-radius: 18px;
+  color: #fff;
+  background: rgb(10 14 20 / 0.42);
+}
+.noCover[data-drop]::after {
+  color: var(--cms-ring);
+  background: color-mix(in srgb, var(--cms-ring) 8%, transparent);
+}
+/* On a picture the tools stand on dark glass, whatever the picture shows. */
+.coverTools,
+.arrival,
+.missing {
+  background: rgb(18 21 26 / 0.92);
+  color: #fff;
+}
+.coverTools {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  font-family: var(--cms-font);
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.cover:hover > .coverTools,
+.cover:focus-within > .coverTools {
+  opacity: 1;
+}
+.coverTools > button,
+.arrival > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: 550 13px/18px var(--cms-font);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .coverTools > button:hover,
+  .arrival > button:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+.coverTools > button:focus-visible,
+.arrival > button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.noCover {
+  position: relative;
+  padding: 116px var(--side) 0;
+}
+.noCover > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  margin-left: -14px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--w-ink-3);
+  font: 500 15px/20px var(--cms-font);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .noCover > button:hover {
+    background: var(--w-fill);
+    color: var(--w-ink);
+  }
+}
+.noCover > button:focus-visible,
+.byline:focus-visible,
+.extra:focus-visible,
+.inlinePicture:focus-visible,
+.pictureEmpty:focus-visible,
+.rest:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Title, introduction, name and date ---------- */
+.opening {
+  padding: clamp(28px, 5vh, 56px) max(var(--gutter), (100% - var(--wide)) / 2) 0 var(--side);
+}
+.region {
+  outline: 0;
+  min-height: 1lh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  caret-color: var(--cms-ring);
+}
+/* The caret shows where one is; a frame around every text would turn the paper into a form. */
+.desk .region:focus-visible {
+  outline: 0;
+}
+.region::selection {
+  background: color-mix(in srgb, var(--cms-ring) 24%, transparent);
+}
+/* The hint stands where the first word will stand. */
+.region[data-empty]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: color-mix(in srgb, var(--w-ink) 38%, var(--w-paper));
+  pointer-events: none;
+}
+.region[data-quiet][data-empty]:not(:focus) {
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.title {
+  font-size: calc(clamp(38px, 4.6vw, 62px) * var(--cms-title-scale, 1));
+  line-height: 1.04;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.title[aria-invalid] {
+  box-shadow: 0 6px 0 -4px var(--cms-danger);
+}
+.titleMissing {
+  margin: 14px 0 0;
+  font: 500 14px/20px var(--cms-font);
+  color: var(--cms-danger);
+}
+.excerpt {
+  max-width: var(--col);
+  margin-top: clamp(16px, 2.4vh, 24px);
+  font-size: 23px;
+  line-height: 34px;
+  color: var(--w-ink-2);
+}
+/* A block of its own: as part of a line its place would hang on the baseline, and the hint above needs a second line. */
+.byline {
+  display: flex;
+  width: fit-content;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 40px 0 0 -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--w-ink-3);
+  font: 500 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .byline:hover {
+    background: var(--w-fill);
+    color: var(--w-ink);
+  }
+}
+
+/* ---------- The text ---------- */
+.body {
+  padding-top: clamp(28px, 5vh, 52px);
+}
+.block {
+  position: relative;
+  margin: 0 var(--side) 32px;
+  scroll-margin: 110px;
+}
+.block[data-kind="prose"] {
+  margin-bottom: 24px;
+}
+/* A text that begins without a heading goes on from the one before it. */
+.block[data-hidden] > :not(.blockTools, .hiddenNote) {
+  opacity: 0.42;
+}
+.hiddenNote {
+  margin: 6px 0 0;
+  font: 500 13px/18px var(--cms-font);
+  color: var(--w-ink-3);
+}
+.large {
+  margin: 44px 0 14px;
+  font-size: calc(35px * var(--cms-title-scale, 1));
+  line-height: 1.14;
+}
+.block:first-child > .large:first-child {
+  margin-top: 0;
+}
+.subheading {
+  margin: -4px 0 14px;
+  font-size: 21px;
+  line-height: 31px;
+  color: var(--w-ink-2);
+}
+.entry {
+  margin-top: 30px;
+}
+.small {
+  margin: 0 0 8px;
+  font-size: calc(24px * var(--cms-title-scale, 1));
+  line-height: 1.24;
+}
+.quote {
+  margin: 44px 0;
+  padding: 0;
+  border: 0;
+}
+.quote > :first-child {
+  font-size: calc(33px * var(--cms-title-scale, 1));
+  line-height: 1.24;
+  text-wrap: pretty;
+}
+.attribution {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--w-ink-3);
+}
+.extra {
+  margin: 14px 0 0;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--w-fill);
+  color: var(--w-ink-2);
+  font: 500 13px/18px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.extra:hover {
+  background: color-mix(in srgb, var(--w-ink) 11%, transparent);
+  color: var(--w-ink);
+}
+.inlinePicture {
+  display: block;
+  width: 100%;
+  margin: 8px 0 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: clip;
+  background: var(--w-fill);
+  cursor: pointer;
+}
+.inlinePicture > img {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: cover;
+}
+
+/* ---------- Pictures in the text ---------- */
+.block[data-kind="pictures"],
+.block[data-kind="other"] {
+  margin-inline: max(var(--gutter), (100% - var(--wide)) / 2);
+  margin-block: 44px;
+}
+.pictures {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.pictures[data-count="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+.pictures[data-count="3"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+.picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 180px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: clip;
+  background: var(--w-fill);
+  cursor: pointer;
+}
+.picture > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  object-fit: cover;
+}
+.pictures:is([data-count="2"], [data-count="3"]) > .picture > img {
+  height: 100%;
+  aspect-ratio: 4 / 3;
+}
+.picture[data-arriving] {
+  cursor: default;
+}
+.picture[data-arriving] > img {
+  opacity: 0.55;
+}
+.picture:focus-visible,
+.otherOpen:focus-visible,
+.block[data-selected] > :is(.pictures > .picture, .other) {
+  outline: 3px solid var(--cms-ring);
+  outline-offset: 4px;
+}
+.block[data-selected] > .other {
+  border-radius: 14px;
+}
+.missing {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  font: 550 13px/18px var(--cms-font);
+}
+.pictureEmpty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 240px;
+  border: 1.5px dashed var(--w-line);
+  border-radius: 14px;
+  background: none;
+  color: var(--w-ink-3);
+  font: 500 15px/20px var(--cms-font);
+  cursor: pointer;
+}
+.pictureEmpty:hover {
+  background: var(--w-fill);
+  color: var(--w-ink);
+}
+.caption {
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--w-ink-3);
+}
+.arrival {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  min-height: 42px;
+  padding: 4px 16px 4px 12px;
+  border-radius: 14px;
+  font: 500 14px/20px var(--cms-font);
+  translate: -50% 0;
+}
+.arrival[data-stage="error"] {
+  padding: 4px 6px 4px 16px;
+}
+.picture > .arrival:only-child {
+  bottom: auto;
+  top: 50%;
+  translate: -50% -50%;
+}
+
+/* ---------- Other parts of the website: as they stand on the page ---------- */
+.other {
+  position: relative;
+  border-radius: 14px;
+}
+.otherPicture {
+  overflow: clip;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--w-line);
+}
+.otherOpen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start end;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+}
+.otherOpen > span {
+  padding: 8px 14px;
+  border-radius: 11px;
+  background: rgb(18 21 26 / 0.92);
+  color: #fff;
+  font: 560 13px/18px var(--cms-font);
+  opacity: 0;
+  transition: opacity 140ms;
+}
+.otherOpen:is(:hover, :focus-visible) > span {
+  opacity: 1;
+}
+
+/* ---------- Tools in the margin ---------- */
+.blockTools {
+  position: absolute;
+  top: -4px;
+  right: -52px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.block:is(:hover, :focus-within) > .blockTools,
+.blockTools:has(:popover-open) {
+  opacity: 1;
+}
+.toolButton,
+.insertButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--w-ink-3);
+  cursor: pointer;
+}
+.toolButton:hover,
+.toolButton[aria-expanded="true"] {
+  background: var(--w-fill);
+  color: var(--w-ink);
+}
+.toolButton:focus-visible,
+.insertButton:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 1px;
+}
+/* Beside an empty line: what can stand here. */
+.insert {
+  position: absolute;
+  left: calc((100% - var(--col)) / 2 - 50px);
+  margin-top: -2px;
+}
+.insertButton {
+  box-shadow: inset 0 0 0 1px var(--w-line);
+  color: var(--w-ink-2);
+  transition: rotate 180ms var(--cms-ease);
+}
+.insertButton:hover,
+.insertButton[aria-expanded="true"] {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  box-shadow: none;
+}
+.insertButton[aria-expanded="true"] {
+  rotate: 45deg;
+}
+/* Above marked words. */
+.marked {
+  --half: 212px;
+  position: absolute;
+  z-index: 5;
+  left: clamp(var(--half), var(--x), 100% - var(--half));
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  box-shadow: 0 14px 34px -12px rgb(10 16 24 / 0.5);
+  translate: -50% calc(-100% - 10px);
+}
+.marked > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: 550 13px/18px var(--cms-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.marked > button:hover {
+  background: color-mix(in srgb, currentcolor 15%, transparent);
+}
+.marked > button:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: -2px;
+}
+.dropLine {
+  position: absolute;
+  left: var(--side);
+  right: var(--side);
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--cms-ring);
+  pointer-events: none;
+}
+
+/* ---------- Below the text ---------- */
+.starts {
+  margin: 24px var(--side) 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--w-line);
+}
+.desk .starts > h2 {
+  margin: 0 0 20px;
+  font: 560 15px/22px var(--cms-font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--w-ink-2);
+}
+.rest {
+  display: block;
+  width: calc(100% - 2 * var(--side));
+  min-height: 72px;
+  margin: 0 var(--side);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: color-mix(in srgb, var(--w-ink) 38%, var(--w-paper));
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.length {
+  margin: 28px var(--side) 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--w-line);
+  font: 500 13px/18px var(--cms-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--w-ink-3);
+}
+
+/* ---------- Narrow windows and phones ---------- */
+@media (max-width: 1040px) {
+  .blockTools {
+    right: -4px;
+    top: -34px;
+  }
+  .block[data-kind="prose"] > .blockTools {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .desk {
+    --gutter: 20px;
+    font-size: 18px;
+    line-height: 29px;
+    padding-bottom: calc(40vh + env(safe-area-inset-bottom));
+  }
+  .cover {
+    height: min(52vh, 430px);
+  }
+  .coverTools {
+    right: 12px;
+    bottom: 12px;
+    opacity: 1;
+  }
+  .coverTools > button {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .noCover {
+    padding-top: calc(82px + env(safe-area-inset-top));
+  }
+  .noCover > button {
+    height: 48px;
+  }
+  .opening {
+    padding-top: 24px;
+  }
+  .title {
+    font-size: calc(clamp(32px, 9.4vw, 40px) * var(--cms-title-scale, 1));
+    line-height: 1.08;
+  }
+  .excerpt {
+    font-size: 20px;
+    line-height: 30px;
+  }
+  .byline {
+    min-height: 44px;
+    align-items: center;
+    margin-top: 30px;
+  }
+  .large {
+    margin-top: 34px;
+    font-size: calc(28px * var(--cms-title-scale, 1));
+  }
+  .small {
+    font-size: calc(22px * var(--cms-title-scale, 1));
+  }
+  .quote {
+    margin: 34px 0;
+  }
+  .quote > :first-child {
+    font-size: calc(26px * var(--cms-title-scale, 1));
+  }
+  /* Pictures reach from edge to edge. */
+  .block[data-kind="pictures"] {
+    margin-inline: 0;
+  }
+  .picture,
+  .pictureEmpty {
+    border-radius: 0;
+  }
+  .caption {
+    margin-inline: var(--gutter);
+  }
+  .pictures {
+    gap: 8px;
+  }
+  .pictures[data-count="3"] {
+    grid-template-columns: 1fr 1fr;
+  }
+  .block[data-kind="other"] {
+    margin-inline: 12px;
+  }
+  .extra {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .block:is([data-kind="prose"], [data-kind="quote"]) > .blockTools {
+    display: none;
+  }
+  .block:is([data-kind="pictures"], [data-kind="other"]) > .blockTools {
+    top: 10px;
+    right: 10px;
+    opacity: 1;
+  }
+  .blockTools > .toolButton {
+    width: 44px;
+    height: 44px;
+    background: rgb(18 21 26 / 0.92);
+    color: #fff;
+  }
+  .otherOpen > span {
+    display: none;
+  }
+}
+
+/* The tools of a phone lie right above the keyboard. */
+.touch {
+  position: fixed;
+  z-index: 85;
+  inset: auto 0 var(--keyboard, 0px);
+  display: flex;
+  align-items: center;
+  padding: 4px 6px max(4px, env(safe-area-inset-bottom) - var(--keyboard, 0px));
+  background: var(--cms-glass-strong, var(--cms-surface));
+  backdrop-filter: var(--cms-blur);
+  border-top: 1px solid var(--cms-line);
+  color: var(--cms-ink);
+  font-family: var(--cms-font);
+}
+.touchRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.touchRow::-webkit-scrollbar {
+  display: none;
+}
+.touchButton,
+.touchText {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: 550 15px/20px var(--cms-font);
+}
+.touchText {
+  grid-auto-flow: column;
+  gap: 8px;
+  padding: 0 14px;
+}
+.touchButton:disabled {
+  opacity: 0.36;
+}
+.touchDone {
+  padding: 0 12px;
+  color: var(--cms-accent-text);
+}
+.touchButton:active,
+.touchText:active {
+  background: var(--cms-fill);
+}
+
+@media (hover: none) {
+  .coverTools,
+  .otherOpen > span {
+    opacity: 1;
+  }
+}
+@media (prefers-contrast: more) {
+  .region[data-empty]::before {
+    color: var(--w-ink-3);
+  }
+}
+@media (forced-colors: active) {
+  .dropLine {
+    background: Highlight;
+  }
+  .toolButton,
+  .insertButton,
+  .marked {
+    border: 1px solid ButtonText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insertButton {
+    transition: none;
+  }
+}

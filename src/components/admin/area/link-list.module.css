@@ -1,0 +1,213 @@
+/* Links in their order, one row each (link-list.tsx): grip, name, target, menu. */
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, 0.92fr) 36px;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 42px;
+  border-bottom: 1px solid var(--a-line);
+  background: var(--a-sheet);
+}
+.row[data-indent] {
+  margin-left: 22px;
+}
+/* In the hand a row is a slip of its own. It leaves the list, so it brings its colours along. */
+.row.row:global(.cms-sort-ghost) {
+  --a-ink: var(--cms-ink);
+  --a-ink-2: var(--cms-ink-2);
+  --a-ink-3: var(--cms-muted);
+  margin: 0;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-surface);
+}
+.row[data-heading] {
+  border-bottom-color: var(--a-line-strong);
+}
+.row[data-heading]:not(:first-child) {
+  margin-top: 12px;
+}
+.grip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cms-r-xs);
+  background: none;
+  color: var(--a-ink-3);
+  cursor: grab;
+}
+.name {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cms-r-xs);
+  background: transparent;
+  color: var(--a-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 550;
+  outline: 0;
+  text-overflow: ellipsis;
+}
+.row[data-heading] .name {
+  font-weight: 620;
+}
+.name::placeholder {
+  color: var(--cms-danger);
+  font-weight: 450;
+  opacity: 1;
+}
+.row[data-heading] .name::placeholder {
+  color: var(--a-ink-3);
+}
+.target {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--cms-r-xs);
+  background: none;
+  color: var(--a-ink-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+/* Where a link leads is written out, however long the title of the page: the row grows with it. */
+.target > span {
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.target > svg {
+  flex: none;
+}
+.target[title] > svg {
+  color: var(--cms-warning);
+}
+.target[data-missing] {
+  color: var(--a-link);
+  font-weight: 560;
+}
+.target[aria-expanded] > svg {
+  color: var(--a-ink-3);
+  transition: rotate 160ms var(--a-ease);
+}
+.target[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+/* The ring itself is the one of the frame. */
+.name:focus {
+  background: var(--a-sunken);
+}
+.row :is(.name, .target, .grip):focus-visible {
+  outline-offset: 0;
+}
+@media (hover: hover) {
+  .row:hover {
+    border-bottom-color: var(--a-line-strong);
+  }
+  .grip,
+  .row > :last-child {
+    opacity: 0.55;
+  }
+  .row:is(:hover, :focus-within) > :is(.grip, :last-child) {
+    opacity: 1;
+  }
+  .name:not(:focus):hover,
+  .target:hover {
+    background: var(--cms-fill);
+  }
+  .target:hover {
+    color: var(--a-ink);
+  }
+}
+.add {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.add[data-indent] {
+  margin-left: 22px;
+}
+.add > p {
+  margin: 0;
+  color: var(--a-ink-3);
+  font-size: 13px;
+}
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-left: -4px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: var(--cms-r-xs);
+  background: none;
+  color: var(--a-link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 560;
+  cursor: pointer;
+}
+.addButton:hover {
+  background: var(--cms-fill);
+}
+.addButton:focus-visible {
+  outline: 2px solid var(--cms-ring);
+}
+@media (pointer: coarse) {
+  .row {
+    grid-template-columns: 32px minmax(0, 1fr) minmax(0, 0.9fr) 44px;
+    gap: 0 2px;
+    min-height: 52px;
+  }
+  .grip {
+    width: 40px;
+    height: 48px;
+    margin-left: -8px;
+  }
+  .name {
+    height: 44px;
+    font-size: 16px;
+  }
+  .target {
+    min-height: 44px;
+    padding: 6px;
+  }
+  .row[data-indent],
+  .add[data-indent] {
+    margin-left: 12px;
+  }
+  .add {
+    min-height: 52px;
+  }
+  .addButton {
+    min-height: 48px;
+    font-size: 15px;
+  }
+}
+@media (forced-colors: active) {
+  .name:focus {
+    outline: 2px solid;
+  }
+}

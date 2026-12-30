@@ -1,388 +1,466 @@
 "use client";
-import { useState } from "react";
+
+import { useRef, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
+import {
+  canPickUp,
+  canShip,
+  DELIVERY_COUNTRIES,
+  catalogRuleIssues,
+  type PickupPoint,
+  type ShippingZone,
+  type TaxRule,
+} from "@/lib/commerce/pricing";
 import type { SiteModules } from "@/lib/types";
-import { DELIVERY_COUNTRIES, catalogRuleIssues } from "@/lib/commerce/pricing";
-import { Button, Field, Input, Textarea, Select, Toggle, Notice } from "./admin-ui";
+import { useAdminLanguage } from "./admin-language";
+import { Button, Field, Input, Notice, Select, Textarea, Toggle } from "./admin-ui";
 import { BusinessNumberInput } from "./business-number-input";
-import { useAdminLanguage } from "@/components/admin/admin-language";
+import { commerceMessage } from "./commerce-admin-model";
+import { ShopExample } from "./shop/example";
+import { RuleRow } from "./shop/rule-row";
+import { countries, rateText, shopMoney } from "./shop/shop-text";
+import styles from "./shop/rules.module.css";
+
 type Config = NonNullable<SiteModules["commerce"]>;
+
+/** Shipping and taxes as lines that say what they do, and beside them the receipt they lead to. */
 export function CommerceRules({
-  tab,
   config,
+  name,
   onChange,
+  onRemoved,
 }: {
-  tab: "groups" | "taxes" | "shipping";
   config: Config;
+  /** The name of the website, it stands on the receipt. */
+  name: string;
   onChange: (config: Config) => void;
+  onRemoved: (text: string, undo: () => void) => void;
 }) {
-  const { t } = useAdminLanguage();
-  // A half-typed rate is not a number yet; say so instead of showing "NaN %".
-  const rateLabel = (rate: number | undefined) =>
-    rate !== undefined && Number.isFinite(rate) ? `${rate.toLocaleString("de-DE")} %` : t("Satz prüfen");
-  const [selected, setSelected] = useState("");
-  const groups = config.productGroups || [],
-    rules = config.taxRules || [],
+  const { language, t } = useAdminLanguage();
+  const [open, setOpen] = useState<string | null>(null);
+  const latest = useRef(config);
+  latest.current = config;
+  const rules = config.taxRules || [],
     zones = config.shippingZones || [];
-  const list = tab === "groups" ? groups : tab === "taxes" ? rules : zones,
-    active = list.some(x => x.id === selected) ? selected : list[0]?.id;
   const issues = catalogRuleIssues(config);
-  function add() {
-    const id = crypto.randomUUID();
-    if (tab === "groups")
-      onChange({ ...config, productGroups: [...groups, { id, name: "Neue Produktgruppe", description: "" }] });
-    else if (tab === "taxes")
-      onChange({ ...config, taxRules: [...rules, { id, name: "Neue Steuerregel", rate: 0, note: "" }] });
-    else
-      onChange({
-        ...config,
-        shippingZones: [...zones, { id, name: "Neues Liefergebiet", countries: [], shippingCents: 0, active: true }],
-      });
-    setSelected(id);
+  const toggle = (id: string) => setOpen(open === id ? null : id);
+  const money = (cents: number) => shopMoney(cents, language);
+  const goods = config.products.some(canShip);
+  const things = config.products.filter(product => product.kind === "physical"),
+    collected = things.filter(canPickUp).length;
+  const pickup = config.pickup;
+  function setPickup(patch: Partial<PickupPoint>) {
+    const next = { place: "", ...pickup, ...patch };
+    const { pickup: _pickup, ...rest } = config;
+    onChange(next.place || next.note || next.noteEn ? { ...config, pickup: next } : rest);
   }
+  function setDays(patch: Partial<NonNullable<Config["deliveryDays"]>>) {
+    const next = { ...config.deliveryDays, ...patch };
+    const { deliveryDays: _days, ...rest } = config;
+    // One number is enough; the other field follows until it gets its own.
+    const min = next.min ?? next.max,
+      max = next.max ?? next.min;
+    onChange(min === undefined || max === undefined ? rest : { ...config, deliveryDays: { min, max } });
+  }
+
+  const setZone = (id: string, patch: Partial<ShippingZone>) =>
+    onChange({ ...config, shippingZones: zones.map(zone => (zone.id === id ? { ...zone, ...patch } : zone)) });
+  const setRule = (id: string, patch: Partial<TaxRule>) =>
+    onChange({ ...config, taxRules: rules.map(rule => (rule.id === id ? { ...rule, ...patch } : rule)) });
+  function addZone() {
+    const id = crypto.randomUUID();
+    const first = !zones.length;
+    onChange({
+      ...config,
+      shippingZones: [
+        ...zones,
+        // The first area takes over what applied everywhere until now.
+        {
+          id,
+          name: first ? "Deutschland" : "Neues Liefergebiet",
+          countries: first ? ["DE"] : [],
+          shippingCents: first && Number.isInteger(config.shippingCents) ? config.shippingCents : 0,
+          ...(first && Number.isInteger(config.freeShippingAboveCents)
+            ? { freeAboveCents: config.freeShippingAboveCents }
+            : {}),
+          // With a single rule there is nothing to choose.
+          ...(rules.length === 1 ? { taxRuleId: rules[0].id } : {}),
+          active: true,
+        },
+      ],
+    });
+    setOpen(id);
+  }
+  function addRule() {
+    const id = crypto.randomUUID();
+    onChange({ ...config, taxRules: [...rules, { id, name: "Neue Steuerregel", rate: 0, note: "" }] });
+    setOpen(id);
+  }
+  function removeZone(zone: ShippingZone) {
+    const place = zones.indexOf(zone);
+    onChange({ ...config, shippingZones: zones.filter(entry => entry.id !== zone.id) });
+    onRemoved(t("„{p1}“ ist entfernt.", { p1: zone.name || t("Ohne Namen") }), () => {
+      const now = latest.current.shippingZones || [];
+      if (now.some(entry => entry.id === zone.id)) return;
+      onChange({ ...latest.current, shippingZones: [...now.slice(0, place), zone, ...now.slice(place)] });
+    });
+  }
+  function removeRule(rule: TaxRule) {
+    const place = rules.indexOf(rule);
+    onChange({ ...config, taxRules: rules.filter(entry => entry.id !== rule.id) });
+    onRemoved(t("„{p1}“ ist entfernt.", { p1: rule.name || t("Ohne Namen") }), () => {
+      const now = latest.current.taxRules || [];
+      if (now.some(entry => entry.id === rule.id)) return;
+      onChange({ ...latest.current, taxRules: [...now.slice(0, place), rule, ...now.slice(place)] });
+    });
+  }
+  const priceOf = (cents: number, free?: number) =>
+    !Number.isFinite(cents)
+      ? t("Preis prüfen")
+      : !cents
+        ? t("kostenlos")
+        : free !== undefined && Number.isFinite(free)
+          ? t("{p1}, ab {p2} kostenlos", { p1: money(cents), p2: money(free) })
+          : money(cents);
+  const placesOf = (codes: readonly string[]) => {
+    const names = countries(codes, language);
+    return names.length > 4
+      ? t("{p1} und {p2} weitere Länder", { p1: names.slice(0, 3).join(", "), p2: names.length - 3 })
+      : names.join(", ");
+  };
   return (
-    <section className="commerce-rules">
-      <header className="commerce-rules-heading">
-        <div>
-          <h2>{tab === "groups" ? t("Produktgruppen") : tab === "taxes" ? t("Steuerregeln") : t("Liefergebiete")}</h2>
-          <p>
-            {tab === "groups"
-              ? t("Ordnen Sie Ihr Sortiment. Kunden können die Gruppen im Shop auswählen.")
-              : tab === "taxes"
-                ? t("Wählen Sie pro Produkt eine klare Preisregel. Alle Shop-Preise sind Endpreise.")
-                : t("Länder, Versandkosten und Versandfreigrenzen direkt hier verwalten.")}
-          </p>
-        </div>
-        <Button onClick={add} disabled={list.length >= (tab === "groups" ? 50 : tab === "taxes" ? 30 : 20)}>
-          <Plus size={16} />
-          {tab === "groups" ? t("Gruppe anlegen") : tab === "taxes" ? t("Regel anlegen") : t("Liefergebiet anlegen")}
-        </Button>
-      </header>
-      {issues.length > 0 && (
-        <Notice tone="error">
-          <strong>{t("Noch vervollständigen:")}</strong>
-          <ul>
-            {issues.slice(0, 5).map(issue => (
-              <li key={issue}>{issue}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-      <div className="commerce-rules-layout">
-        <nav
-          aria-label={
-            tab === "groups"
-              ? t("Produktgruppe auswählen")
-              : tab === "taxes"
-                ? t("Steuerregel auswählen")
-                : t("Liefergebiet auswählen")
-          }
-        >
-          {list.map(item => (
-            <button
-              type="button"
-              key={item.id}
-              aria-current={active === item.id ? "page" : undefined}
-              onClick={() => setSelected(item.id)}
-            >
-              <strong>{item.name || t("Ohne Namen")}</strong>
-              <span>
-                {tab === "groups"
-                  ? t("{0} Produkte", { 0: config.products.filter(p => p.groupId === item.id).length })
-                  : tab === "taxes"
-                    ? rateLabel(rules.find(r => r.id === item.id)?.rate)
-                    : zones
-                        .find(z => z.id === item.id)
-                        ?.countries.map(c => DELIVERY_COUNTRIES[c] || c)
-                        .join(", ") || t("Länder auswählen")}
-              </span>
-            </button>
-          ))}
-        </nav>
-        <div className="commerce-rule-editor">
-          {!list.length ? (
-            <div className="cms-commerce-setup-help">
-              <h3>
-                {tab === "groups"
-                  ? t("Mehr Übersicht im Sortiment.")
-                  : tab === "taxes"
-                    ? t("Steuern bewusst festlegen.")
-                    : t("Passende Liefergebiete anlegen.")}
-              </h3>
-              <p>
-                {tab === "taxes"
-                  ? t(
-                      "Eine Regel enthält einen Namen, den gewählten Steuersatz und bei Bedarf einen Hinweis. Sobald Regeln eingerichtet sind, braucht jedes aktive Produkt eine Auswahl.",
-                    )
-                  : tab === "shipping"
-                    ? t(
-                        "Zum Beispiel Deutschland mit einer Versandpauschale und ein weiteres Gebiet für Österreich und die Schweiz. Regeln gelten erst nach Speichern und Veröffentlichen.",
-                      )
-                    : t("Legen Sie zum Beispiel Merch, Downloads und persönliche Leistungen als Gruppen an.")}
-              </p>
-            </div>
-          ) : tab === "groups" ? (
-            groups
-              .filter(x => x.id === active)
-              .map(group => (
-                <div key={group.id}>
-                  <Field label={t("Name der Produktgruppe")}>
-                    <Input
-                      maxLength={120}
-                      value={group.name}
-                      onChange={e =>
-                        onChange({
-                          ...config,
-                          productGroups: groups.map(g => (g.id === group.id ? { ...g, name: e.target.value } : g)),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label={t("Beschreibung")} hint={t("Optional. Hilft bei der Einordnung des Sortiments.")}>
-                    <Textarea
-                      maxLength={500}
-                      rows={3}
-                      value={group.description || ""}
-                      onChange={e =>
-                        onChange({
-                          ...config,
-                          productGroups: groups.map(g =>
-                            g.id === group.id ? { ...g, description: e.target.value } : g,
-                          ),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Button
-                    disabled={config.products.some(p => p.groupId === group.id)}
-                    onClick={() => {
-                      if (window.confirm(t("Diese leere Produktgruppe entfernen?")))
-                        onChange({ ...config, productGroups: groups.filter(g => g.id !== group.id) });
-                    }}
-                  >
-                    <Trash2 size={15} />
-                    {t("Leere Gruppe entfernen")}
-                  </Button>
-                  {config.products.some(p => p.groupId === group.id) && (
-                    <p className="cms-hint">{t("Ordnen Sie die Produkte zuerst einer anderen Gruppe zu.")}</p>
-                  )}
-                </div>
-              ))
-          ) : tab === "taxes" ? (
-            rules
-              .filter(x => x.id === active)
-              .map(rule => (
-                <div key={rule.id}>
-                  <Field label={t("Name der Steuerregel")}>
-                    <Input
-                      maxLength={100}
-                      value={rule.name}
-                      onChange={e =>
-                        onChange({
-                          ...config,
-                          taxRules: rules.map(r => (r.id === rule.id ? { ...r, name: e.target.value } : r)),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field
-                    label={t("Umsatzsteuer in Prozent")}
-                    hint={t("Der Satz ist im Endpreis enthalten, er wird nicht aufgeschlagen.")}
-                  >
-                    <BusinessNumberInput
-                      value={rule.rate}
-                      min={0}
-                      max={100}
-                      onChange={v =>
-                        onChange({
-                          ...config,
-                          taxRules: rules.map(r => (r.id === rule.id ? { ...r, rate: v ?? Number.NaN } : r)),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field
-                    label={t("Steuerhinweis")}
-                    hint={t("Optional, zum Beispiel die für Ihr Unternehmen zutreffende Steuerbefreiung.")}
-                  >
-                    <Textarea
-                      rows={3}
-                      maxLength={400}
-                      value={rule.note || ""}
-                      onChange={e =>
-                        onChange({
-                          ...config,
-                          taxRules: rules.map(r => (r.id === rule.id ? { ...r, note: e.target.value } : r)),
-                        })
-                      }
-                    />
-                  </Field>
-                  <p className="cms-hint">
-                    {t(
-                      "Diese feste Regel wird den ausgewählten Produkten zugeordnet. Eine automatische länderabhängige Steuerbestimmung ist damit nicht aktiviert.",
-                    )}
-                  </p>
-                  <Button
-                    disabled={
-                      config.products.some(p => p.taxRuleId === rule.id) || zones.some(z => z.taxRuleId === rule.id)
+    <div className={styles.layout}>
+      <div>
+        {issues.length > 0 && (
+          <Notice tone="error">
+            {issues
+              .slice(0, 3)
+              .map(issue => commerceMessage(t, issue))
+              .join(" ")}
+          </Notice>
+        )}
+        <section className={styles.set} aria-labelledby="shop-shipping">
+          <header>
+            <h2 id="shop-shipping">{t("Versand")}</h2>
+            <p>
+              {zones.length
+                ? t("Das Lieferland wählt der Besucher vor der Kasse. Geliefert wird nur in diese Länder.")
+                : goods
+                  ? t("Ohne Liefergebiete gilt überall derselbe Preis.")
+                  : t("Nur Produkte, die verschickt werden, brauchen das.")}
+            </p>
+          </header>
+          {zones.length ? (
+            <ul className={styles.rows}>
+              {zones.map(zone => {
+                const taken = new Set(
+                  zones.filter(entry => entry.id !== zone.id && entry.active).flatMap(entry => entry.countries),
+                );
+                return (
+                  <RuleRow
+                    key={zone.id}
+                    id={zone.id}
+                    title={zone.name || t("Ohne Namen")}
+                    detail={
+                      zone.countries.length
+                        ? zone.countries.length === 1 && countries(zone.countries, language)[0] === zone.name
+                          ? undefined
+                          : placesOf(zone.countries)
+                        : t("Noch ohne Land")
                     }
-                    onClick={() => {
-                      if (window.confirm(t("Diese ungenutzte Steuerregel entfernen?")))
-                        onChange({ ...config, taxRules: rules.filter(r => r.id !== rule.id) });
-                    }}
+                    value={zone.active ? priceOf(zone.shippingCents, zone.freeAboveCents) : t("ausgeschaltet")}
+                    quiet={!zone.active}
+                    open={open === zone.id}
+                    onToggle={() => toggle(zone.id)}
                   >
-                    <Trash2 size={15} />
-                    {t("Ungenutzte Regel entfernen")}
-                  </Button>
-                </div>
-              ))
-          ) : (
-            zones
-              .filter(x => x.id === active)
-              .map(zone => (
-                <div key={zone.id}>
-                  <Field label={t("Name des Liefergebiets")}>
-                    <Input
-                      maxLength={100}
-                      value={zone.name}
-                      onChange={e =>
-                        onChange({
-                          ...config,
-                          shippingZones: zones.map(z => (z.id === zone.id ? { ...z, name: e.target.value } : z)),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label={t("Land hinzufügen")} hint={t("Jedes Land gehört zu höchstens einem aktiven Gebiet.")}>
-                    <Select
-                      value=""
-                      onChange={e => {
-                        if (e.target.value)
-                          onChange({
-                            ...config,
-                            shippingZones: zones.map(z =>
-                              z.id === zone.id ? { ...z, countries: [...z.countries, e.target.value] } : z,
-                            ),
-                          });
-                      }}
-                    >
-                      <option value="">{t("Land auswählen")}</option>
-                      {Object.entries(DELIVERY_COUNTRIES)
-                        .filter(
-                          ([code]) =>
-                            !zone.countries.includes(code) &&
-                            !zones.some(z => z.id !== zone.id && z.active && z.countries.includes(code)),
-                        )
-                        .map(([code, name]) => (
-                          <option value={code} key={code}>
-                            {name}
-                          </option>
-                        ))}
-                    </Select>
-                  </Field>
-                  <div className="commerce-country-chips">
-                    {zone.countries.map(c => (
-                      <button
-                        type="button"
-                        key={c}
-                        aria-label={t("{0} aus dem Liefergebiet entfernen", { 0: DELIVERY_COUNTRIES[c] })}
-                        onClick={() =>
-                          onChange({
-                            ...config,
-                            shippingZones: zones.map(z =>
-                              z.id === zone.id ? { ...z, countries: z.countries.filter(v => v !== c) } : z,
-                            ),
-                          })
-                        }
-                      >
-                        {DELIVERY_COUNTRIES[c]}
-                        <X size={13} />
-                      </button>
-                    ))}
-                  </div>
-                  <div className="cms-form-grid">
-                    <Field label={t("Versandkosten in EUR")}>
-                      <BusinessNumberInput
-                        value={zone.shippingCents}
-                        money
-                        max={100000}
-                        onChange={v =>
-                          onChange({
-                            ...config,
-                            shippingZones: zones.map(z =>
-                              z.id === zone.id ? { ...z, shippingCents: v ?? Number.NaN } : z,
-                            ),
-                          })
-                        }
+                    <Field label={t("Name")}>
+                      <Input
+                        maxLength={100}
+                        value={zone.name}
+                        onChange={event => setZone(zone.id, { name: event.target.value })}
                       />
                     </Field>
-                    <Field label={t("Kostenlos ab EUR")} hint={t("Optional. Leer = keine Versandfreigrenze.")}>
-                      <BusinessNumberInput
-                        value={zone.freeAboveCents}
-                        optional
-                        money
-                        max={10000000}
-                        onChange={v =>
-                          onChange({
-                            ...config,
-                            shippingZones: zones.map(z => (z.id === zone.id ? { ...z, freeAboveCents: v } : z)),
-                          })
-                        }
-                      />
-                    </Field>
-                  </div>
-                  {rules.length > 0 && (
-                    <Field label={t("Steuerregel für Versandkosten")}>
+                    <Field label={t("Länder")} hint={t("Jedes Land gehört zu höchstens einem aktiven Gebiet.")}>
                       <Select
-                        value={zone.taxRuleId || ""}
-                        onChange={e =>
-                          onChange({
-                            ...config,
-                            shippingZones: zones.map(z =>
-                              z.id === zone.id ? { ...z, taxRuleId: e.target.value || undefined } : z,
-                            ),
-                          })
+                        value=""
+                        onChange={event =>
+                          event.target.value && setZone(zone.id, { countries: [...zone.countries, event.target.value] })
                         }
                       >
-                        <option value="">{t("Steuerregel wählen")}</option>
-                        {rules.map(r => (
-                          <option key={r.id} value={r.id}>
-                            {r.name} · {rateLabel(r.rate)}
-                          </option>
-                        ))}
+                        <option value="">{t("Land hinzufügen")}</option>
+                        {Object.keys(DELIVERY_COUNTRIES)
+                          .filter(code => !zone.countries.includes(code) && !taken.has(code))
+                          .map(code => [code, countries([code], language)[0]] as const)
+                          .sort((one, two) => one[1].localeCompare(two[1], language))
+                          .map(([code, label]) => (
+                            <option value={code} key={code}>
+                              {label}
+                            </option>
+                          ))}
                       </Select>
                     </Field>
-                  )}
-                  <Toggle
-                    label={t("Liefergebiet anbieten")}
-                    checked={zone.active}
-                    onChange={active =>
-                      onChange({ ...config, shippingZones: zones.map(z => (z.id === zone.id ? { ...z, active } : z)) })
-                    }
-                  />
-                  <p className="cms-hint">
-                    {t(
-                      "Das Lieferland wird vor der Kasse gewählt. Die Kasse lässt anschließend ausschließlich dieses Land zu. Bereits begonnene Bestellungen behalten ihren bestätigten Preis.",
+                    {zone.countries.length > 0 && (
+                      <ul className={styles.countries}>
+                        {countries(zone.countries, language).map((label, index) => (
+                          <li key={zone.countries[index]}>
+                            {label}
+                            <button
+                              type="button"
+                              aria-label={t("{0} aus dem Liefergebiet entfernen", { 0: label })}
+                              onClick={() =>
+                                setZone(zone.id, { countries: zone.countries.filter((_, place) => place !== index) })
+                              }
+                            >
+                              <X size={15} strokeWidth={2} aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     )}
-                  </p>
-                  <Button
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          t("Dieses Liefergebiet aus dem Entwurf entfernen? Bestehende Bestellungen bleiben erhalten."),
-                        )
-                      )
-                        onChange({ ...config, shippingZones: zones.filter(z => z.id !== zone.id) });
-                    }}
-                  >
-                    <Trash2 size={15} />
-                    {t("Liefergebiet entfernen")}
-                  </Button>
-                </div>
-              ))
+                    <div className={styles.pair}>
+                      <Field label={t("Versandkosten in Euro")}>
+                        <BusinessNumberInput
+                          value={zone.shippingCents}
+                          money
+                          max={100000}
+                          onChange={value => setZone(zone.id, { shippingCents: value ?? Number.NaN })}
+                        />
+                      </Field>
+                      <Field label={t("Kostenlos ab")} hint={t("Kann leer bleiben.")}>
+                        <BusinessNumberInput
+                          value={zone.freeAboveCents}
+                          optional
+                          money
+                          max={10000000}
+                          onChange={value => setZone(zone.id, { freeAboveCents: value })}
+                        />
+                      </Field>
+                    </div>
+                    {rules.length > 0 && (
+                      <Field label={t("Steuer auf den Versand")}>
+                        <Select
+                          value={zone.taxRuleId || ""}
+                          onChange={event => setZone(zone.id, { taxRuleId: event.target.value || undefined })}
+                        >
+                          <option value="">{t("Steuerregel wählen")}</option>
+                          {rules.map(rule => (
+                            <option key={rule.id} value={rule.id}>
+                              {t("{p1}, {p2}", { p1: rule.name, p2: rateText(rule.rate, language, t) })}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                    )}
+                    <Toggle
+                      label={t("Hierhin liefern")}
+                      checked={zone.active}
+                      onChange={active => setZone(zone.id, { active })}
+                    />
+                    <Button variant="quiet" className={styles.remove} onClick={() => removeZone(zone)}>
+                      <Trash2 size={17} strokeWidth={1.8} aria-hidden="true" />
+                      {t("Liefergebiet entfernen")}
+                    </Button>
+                  </RuleRow>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className={styles.pair}>
+              <Field label={t("Versandkosten in Euro")} hint={t("0 = kostenloser Versand.")}>
+                <BusinessNumberInput
+                  value={config.shippingCents}
+                  money
+                  max={100000}
+                  onChange={value => onChange({ ...config, shippingCents: value ?? Number.NaN })}
+                />
+              </Field>
+              <Field label={t("Kostenlos ab")} hint={t("Kann leer bleiben.")}>
+                <BusinessNumberInput
+                  value={config.freeShippingAboveCents}
+                  optional
+                  money
+                  max={10000000}
+                  onChange={value => onChange({ ...config, freeShippingAboveCents: value })}
+                />
+              </Field>
+            </div>
           )}
-        </div>
+          <Button onClick={addZone} disabled={zones.length >= 20}>
+            <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+            {t("Liefergebiet hinzufügen")}
+          </Button>
+          {goods && (
+            <div className={styles.pair}>
+              <Field
+                label={t("Lieferzeit von")}
+                hint={t("In Werktagen. Steht im Shop bei jedem Produkt, das verschickt wird.")}
+              >
+                <BusinessNumberInput
+                  value={config.deliveryDays?.min}
+                  optional
+                  min={1}
+                  max={365}
+                  decimals={0}
+                  onChange={min => (min === undefined ? setDays({ min, max: undefined }) : setDays({ min }))}
+                />
+              </Field>
+              <Field label={t("bis")}>
+                <BusinessNumberInput
+                  value={config.deliveryDays?.max}
+                  optional
+                  min={1}
+                  max={365}
+                  decimals={0}
+                  onChange={max => (max === undefined ? setDays({ min: undefined, max }) : setDays({ max }))}
+                />
+              </Field>
+            </div>
+          )}
+        </section>
+        <section className={styles.set} aria-labelledby="shop-pickup">
+          <header>
+            <h2 id="shop-pickup">{t("Abholung")}</h2>
+            <p>
+              {!things.length
+                ? t("Nur Produkte zum Anfassen lassen sich abholen.")
+                : !collected
+                  ? t("Noch kein Produkt lässt sich abholen. Das stellen Sie beim Produkt ein oder hier für alle.")
+                  : collected === things.length
+                    ? t("Alle Produkte lassen sich abholen, ohne Versandkosten.")
+                    : t("{p1} von {p2} Produkten lassen sich abholen, ohne Versandkosten.", {
+                        p1: collected,
+                        p2: things.length,
+                      })}
+            </p>
+          </header>
+          <div className={styles.column}>
+            <Field label={t("Abholort")} hint={t("Steht im Shop, in der Bestellung und in der Mail.")}>
+              <Input
+                maxLength={200}
+                value={pickup?.place ?? ""}
+                onChange={event => setPickup({ place: event.target.value })}
+              />
+            </Field>
+            <Field label={t("Hinweis zur Abholung")} hint={t("Zum Beispiel, wann jemand da ist.")}>
+              <Textarea
+                rows={2}
+                maxLength={400}
+                value={pickup?.note ?? ""}
+                onChange={event => setPickup({ note: event.target.value || undefined })}
+              />
+            </Field>
+            <Field label={t("Hinweis auf Englisch")} hint={t("Kann leer bleiben.")}>
+              <Textarea
+                rows={2}
+                maxLength={400}
+                value={pickup?.noteEn ?? ""}
+                onChange={event => setPickup({ noteEn: event.target.value || undefined })}
+              />
+            </Field>
+          </div>
+          {things.length > 0 && !collected && (
+            <Button
+              onClick={() =>
+                onChange({
+                  ...config,
+                  products: config.products.map(product =>
+                    product.kind === "physical" ? { ...product, delivery: "both" } : product,
+                  ),
+                })
+              }
+            >
+              {t("Abholung bei allen Produkten anbieten")}
+            </Button>
+          )}
+        </section>
+        <section className={styles.set} aria-labelledby="shop-taxes">
+          <header>
+            <h2 id="shop-taxes">{t("Steuern")}</h2>
+            <p>
+              {rules.length
+                ? t("Alle Preise im Shop sind Endpreise. Die Steuer steckt darin und steht auf dem Beleg.")
+                : t(
+                    "Noch steht keine Umsatzsteuer auf dem Beleg. Sobald es eine Regel gibt, braucht jedes Produkt im Angebot eine davon.",
+                  )}
+            </p>
+          </header>
+          {rules.length > 0 && (
+            <ul className={styles.rows}>
+              {rules.map(rule => {
+                const used = config.products.filter(product => product.taxRuleId === rule.id).length;
+                const needed = used > 0 || zones.some(zone => zone.taxRuleId === rule.id);
+                return (
+                  <RuleRow
+                    key={rule.id}
+                    id={rule.id}
+                    title={rule.name || t("Ohne Namen")}
+                    detail={
+                      used === 1
+                        ? t("Gilt für ein Produkt")
+                        : used
+                          ? t("Gilt für {p1} Produkte", { p1: used })
+                          : undefined
+                    }
+                    value={rateText(rule.rate, language, t)}
+                    quiet={!needed}
+                    open={open === rule.id}
+                    onToggle={() => toggle(rule.id)}
+                  >
+                    <div className={styles.pair}>
+                      <Field label={t("Name")}>
+                        <Input
+                          maxLength={100}
+                          value={rule.name}
+                          onChange={event => setRule(rule.id, { name: event.target.value })}
+                        />
+                      </Field>
+                      <Field label={t("Satz in Prozent")}>
+                        <BusinessNumberInput
+                          value={rule.rate}
+                          min={0}
+                          max={100}
+                          onChange={value => setRule(rule.id, { rate: value ?? Number.NaN })}
+                        />
+                      </Field>
+                    </div>
+                    <Field
+                      label={t("Hinweis auf dem Beleg")}
+                      hint={t("Optional, zum Beispiel die für Ihr Unternehmen zutreffende Steuerbefreiung.")}
+                    >
+                      <Textarea
+                        rows={3}
+                        maxLength={400}
+                        value={rule.note || ""}
+                        onChange={event => setRule(rule.id, { note: event.target.value })}
+                      />
+                    </Field>
+                    <p className={styles.note}>
+                      {t("Der Satz gilt in jedem Lieferland gleich, er passt sich nicht von selbst an.")}
+                    </p>
+                    {needed ? (
+                      <p className={styles.note}>
+                        {t("Entfernen geht, sobald kein Produkt und kein Versand sie mehr braucht.")}
+                      </p>
+                    ) : (
+                      <Button variant="quiet" className={styles.remove} onClick={() => removeRule(rule)}>
+                        <Trash2 size={17} strokeWidth={1.8} aria-hidden="true" />
+                        {t("Steuerregel entfernen")}
+                      </Button>
+                    )}
+                  </RuleRow>
+                );
+              })}
+            </ul>
+          )}
+          <Button onClick={addRule} disabled={rules.length >= 30}>
+            <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+            {t("Steuerregel hinzufügen")}
+          </Button>
+        </section>
       </div>
-    </section>
+      <aside className={styles.beside}>
+        <ShopExample config={config} name={name} />
+      </aside>
+    </div>
   );
 }

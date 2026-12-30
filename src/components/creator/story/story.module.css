@@ -63,7 +63,7 @@
 .copy h2,
 .copy h3 {
   font:
-    700 clamp(52px, 7.6vw, 96px)/0.9 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(52px, 7.6vw, 96px)/0.9 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.02em;
   text-transform: uppercase;

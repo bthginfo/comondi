@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUpRight, Globe2, Pause, Play } from "lucide-react";
 import type { CreatorSectionProps } from "@/lib/creator/types";
 import { ContentLink, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { creatorCopy } from "../marketing/creator-copy";
 import { CreatorPhoto } from "../marketing/creator-photo";
 import { useArtworkMotion } from "../motion/creator-motion";
@@ -197,6 +198,7 @@ function CreatorRibbon({
   onChange,
 }: Pick<CreatorSectionProps, "section" | "editable" | "onChange">) {
   const items = section.content.items?.filter(item => !item.tags?.includes("ui")) ?? [];
+  const { say } = useSiteLanguage();
   const ui = creatorCopy(section),
     ribbon = useRef<HTMLDivElement>(null),
     trackId = useId();
@@ -324,8 +326,16 @@ function CreatorRibbon({
           className={styles.ribbonToggle}
           aria-controls={trackId}
           aria-pressed={paused}
-          aria-label={paused ? ui("resumeRibbon") || "Laufband fortsetzen" : ui("pauseRibbon") || "Laufband pausieren"}
-          title={paused ? ui("resumeRibbon") || "Laufband fortsetzen" : ui("pauseRibbon") || "Laufband pausieren"}
+          aria-label={
+            paused
+              ? ui("resumeRibbon") || say("Laufband fortsetzen", "Resume the ticker")
+              : ui("pauseRibbon") || say("Laufband pausieren", "Pause the ticker")
+          }
+          title={
+            paused
+              ? ui("resumeRibbon") || say("Laufband fortsetzen", "Resume the ticker")
+              : ui("pauseRibbon") || say("Laufband pausieren", "Pause the ticker")
+          }
           onClick={togglePlayback}
         >
           {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}

@@ -18,11 +18,13 @@ import {
   issueClubInvite,
   loginToClub,
   logoutFromClub,
+  resetClubAccess,
   revokeClubInvite,
 } from "@/lib/club/auth";
 import { readAvatar, updateAvatar } from "@/lib/club/avatar";
-import { accessDenied, clubCalendar, clubCoach, clubDirectory, clubWide, updateCalendar } from "@/lib/club/data";
+import { accessDenied, clubCalendar, clubCoach, clubDirectory, clubWide, dropPlayAssignments } from "@/lib/club/data";
 import { readClubAppearanceImage, saveClubAppearance } from "@/lib/club/appearance";
+import { refreshClubEntrance } from "@/lib/club/entrance";
 import { calendarDownload, calendarEventDownload, fixtureExport } from "@/lib/club/exports";
 import { clubFeatures } from "@/lib/club/enabled";
 import {
@@ -80,7 +82,8 @@ async function route(request: Request, context: Context) {
   const method = request.method;
   const query = new URL(request.url).searchParams;
   const mode = query.get("mode") === "manage" ? "manage" : "member";
-  if (extra || (action && (resource !== "trainings" || action !== "rsvp"))) return json({ error: "Not found." }, 404);
+  if (extra || (action && resource + "/" + action !== "trainings/rsvp" && resource + "/" + action !== "people/reset"))
+    return json({ error: "Not found." }, 404);
   if (method !== "GET") sameOrigin(request);
   if (method === "GET" && resource === "fixtures" && !itemId) return json({ fixtures: await publicClubFixtures() });
 
@@ -162,7 +165,9 @@ async function route(request: Request, context: Context) {
   if (resource === "appearance" && method === "PUT" && !id) {
     if (actor.role !== "admin") accessDenied();
     await rateLimit(ipKey(request, "club-appearance"), 32, 3600);
-    return json({ appearance: await saveClubAppearance(actor, request) });
+    const appearance = await saveClubAppearance(actor, request);
+    refreshClubEntrance();
+    return json({ appearance });
   }
   if (resource === "appearance-image" && method === "GET" && id) return readClubAppearanceImage(id);
   if (resource === "calendar" && method === "GET" && !id) {
@@ -201,6 +206,12 @@ async function route(request: Request, context: Context) {
   if (resource === "invites" && method === "DELETE" && id) {
     await revokeClubInvite(actor, id);
     return json({ ok: true });
+  }
+  if (resource === "people" && id && action === "reset" && method === "POST") {
+    await rateLimit(ipKey(request, "club-invite"), 40, 3600);
+    const { revision } = revisionInput.parse(await readJson(request, 1_000));
+    const { invite, token } = await resetClubAccess(actor, id, revision);
+    return json({ invite, link: clubInviteLink(request, token), delivery: "link" }, 201);
   }
   if (resource === "people" && method === "PATCH" && id) {
     await updateClubProfile(actor, id, profileInput.parse(await readJson(request, 10_000)));
@@ -255,10 +266,7 @@ async function route(request: Request, context: Context) {
         if (error instanceof CoachConflict) return json({ error: "conflict", record: error.record }, 409);
         throw error;
       }
-      await updateCalendar(value => ({
-        ...value,
-        assignments: value.assignments.filter(assignment => assignment.playId !== id),
-      }));
+      await dropPlayAssignments(id);
       return json({ ok: true });
     }
   }

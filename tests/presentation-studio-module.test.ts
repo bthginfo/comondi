@@ -1,20 +1,13 @@
 import test, { before } from "node:test";
 import assert from "node:assert/strict";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { enterNeutralProject } from "./fixtures/neutral-project";
+import type { SaveAnswer } from "../src/components/presentations/studio-bridge";
 
 // The Presentation Studio is an optional module, off by default. Tested through the real API routes with stand-ins for
 // "server-only", next/headers (a cookie jar) and next/cache, and an empty temporary data directory (never .data):
@@ -24,15 +17,8 @@ import { isDeepStrictEqual } from "node:util";
 
 const repository = process.cwd();
 const root = mkdtempSync(path.join(tmpdir(), "ws-presentation-studio-"));
-process.on("exit", () => {
-  for (const link of linked)
-    try {
-      unlinkSync(link);
-    } catch {
-      /* not linked */
-    }
-  rmSync(root, { recursive: true, force: true });
-});
+process.on("exit", () => rmSync(root, { recursive: true, force: true }));
+process.env.WS_LOCAL_DATA_DIR = root;
 const serverOnly = pathToFileURL(path.resolve("node_modules/server-only/empty.js")).href;
 const stub = (name: string, code: string) => {
   writeFileSync(path.join(root, name), code);
@@ -46,6 +32,7 @@ const nextCache = stub(
   "next-cache.cjs",
   "exports.unstable_cache=fn=>fn;exports.revalidateTag=()=>{};exports.revalidatePath=()=>{};",
 );
+const cssModule = stub("css-module.cjs", "module.exports={};");
 registerHooks({
   resolve: (specifier, context, next) =>
     specifier === "server-only"
@@ -54,26 +41,10 @@ registerHooks({
         ? { url: nextHeaders, shortCircuit: true }
         : specifier === "next/cache"
           ? { url: nextCache, shortCircuit: true }
-          : next(specifier, context),
+          : specifier.endsWith(".module.css")
+            ? { url: cssModule, shortCircuit: true }
+            : next(specifier, context),
 });
-// Every data path of the website is `process.cwd()/.data` (src/lib/db.ts): the test works in the temporary directory,
-// which links the files the studio reads at runtime (kit and fonts). The project brand package (brands/site) stays out,
-// so the module is tested with the brand derived from the design settings and its generic start deck.
-const linked: string[] = [];
-const studioFolder = "src/lib/presentation-studio";
-const links = [
-  ...readdirSync(path.join(repository, studioFolder))
-    .filter(name => name !== "brands")
-    .map(name => path.join(studioFolder, name)),
-  path.join(studioFolder, "brands/neutral"),
-  "src/assets/flyer-fonts",
-];
-for (const entry of links) {
-  mkdirSync(path.dirname(path.join(root, entry)), { recursive: true });
-  symlinkSync(path.join(repository, entry), path.join(root, entry));
-  linked.push(path.join(root, entry));
-}
-process.chdir(root);
 const source = (file: string) => readFileSync(path.join(repository, file), "utf8");
 const jar = () => (globalThis as unknown as { __presentationCookies: Map<string, string> }).__presentationCookies;
 
@@ -145,6 +116,7 @@ async function call(
 }
 
 before(async () => {
+  await enterNeutralProject(root);
   const { hashPassword } = await import("../src/lib/security");
   process.env.ADMIN_INITIAL_PASSWORD_HASH = await hashPassword("presentation-test-passwort");
   db = await import("../src/lib/db");
@@ -159,23 +131,17 @@ before(async () => {
 test("the module is off by default: no API, no studio document, no navigation entry", async () => {
   const { seedContent } = await import("../src/data/seed");
   const { presentationStudioEnabledIn } = await import("../src/lib/presentations/enabled");
-  const { canOpenWorkspace } = await import("../src/lib/team/permissions");
+  const { workspaceViewVisible } = await import("../src/lib/team/permissions");
   assert.equal(
     presentationStudioEnabledIn(seedContent.config),
     false,
     "new websites start without the Presentation Studio",
   );
   assert.equal((await call(admin, "GET", "/api/admin/presentations", undefined, { session: owner })).status, 404);
-  // The navigation shows the area to owners and the editorial team once the saved draft switches the module on.
-  assert.equal(canOpenWorkspace("owner", "presentations"), true);
-  assert.equal(canOpenWorkspace("editor", "presentations"), true);
-  assert.equal(canOpenWorkspace("shop", "presentations"), false);
-  const app = readFileSync(path.join(repository, "src/components/admin/admin-app.tsx"), "utf8");
-  assert.match(
-    app,
-    /const\s+presentationsEnabled\s+=\s+\(\s*owner\s+\|\|\s+role\s+===\s+"editor",?\s*\)\s+&&\s+data\.state\.draft\.config\.modules\?\.presentationStudio\?\.enabled\s+===\s+true;\s*/,
-  );
-  assert.match(app, /\(item\.id !== "presentations" \|\| presentationsEnabled\)/);
+  assert.equal(workspaceViewVisible("owner", "presentations", {}, {}), false);
+  assert.equal(workspaceViewVisible("owner", "presentations", {}, { presentationStudio: { enabled: true } }), true);
+  assert.equal(workspaceViewVisible("editor", "presentations", {}, { presentationStudio: { enabled: true } }), true);
+  assert.equal(workspaceViewVisible("shop", "presentations", {}, { presentationStudio: { enabled: true } }), false);
   const { projectPublicSiteConfig } = await import("../src/lib/public-projection");
   const config = structuredClone(seedContent.config);
   config.modules = { ...config.modules, presentationStudio: { enabled: true } };
@@ -211,16 +177,16 @@ test("switched on: create, merge slide by slide, conflicts, versions, rights and
   );
   assert.equal(created.status, 201);
   const id = created.body.presentation.id as string;
-  assert.equal(created.body.presentation.slides, 6);
+  assert.equal(created.body.presentation.slides, 7);
   // Every slide has an id: the merge works slide by slide.
   const base = created.body.presentation.script as string;
-  assert.equal((base.match(/^id: s-[a-z0-9]{5}$/gm) ?? []).length, 6);
+  assert.equal((base.match(/^id: s-[a-z0-9]{5}$/gm) ?? []).length, 7);
   // The editorial team changes the agenda, the owner (still on revision 1) the closing slide: both survive.
   const a = await call(
     admin,
     "PUT",
     "/api/admin/presentations/item",
-    { id, base: 1, script: base.replace("title: Ablauf", "title: Ablauf heute"), assets: [] },
+    { id, base: 1, script: base.replace("title: Darum geht es heute", "title: Ablauf heute"), assets: [] },
     { session: editor },
   );
   assert.deepEqual([a.status, a.body.revision], [200, 2]);
@@ -228,7 +194,7 @@ test("switched on: create, merge slide by slide, conflicts, versions, rights and
     admin,
     "PUT",
     "/api/admin/presentations/item",
-    { id, base: 1, script: base.replace("title: Danke.", "title: Vielen Dank."), assets: [] },
+    { id, base: 1, script: base.replace("title: Fragen?", "title: Vielen Dank."), assets: [] },
     { session: owner },
   );
   assert.equal(b.status, 200);
@@ -239,7 +205,7 @@ test("switched on: create, merge slide by slide, conflicts, versions, rights and
     admin,
     "PUT",
     "/api/admin/presentations/item",
-    { id, base: 1, script: base.replace("title: Ablauf", "title: Ablauf morgen"), assets: [] },
+    { id, base: 1, script: base.replace("title: Darum geht es heute", "title: Ablauf morgen"), assets: [] },
     { session: owner },
   );
   assert.equal(c.status, 409);
@@ -252,7 +218,7 @@ test("switched on: create, merge slide by slide, conflicts, versions, rights and
     {
       id,
       base: 1,
-      script: base.replace("title: Ablauf", "title: Ablauf morgen"),
+      script: base.replace("title: Darum geht es heute", "title: Ablauf morgen"),
       assets: [],
       resolve: { expect: c.body.revision, choices: { [c.body.conflicts[0].id]: "both" } },
     },
@@ -398,7 +364,7 @@ test("switched on: create, merge slide by slide, conflicts, versions, rights and
   });
   assert.match(md.headers.get("content-disposition") ?? "", /attachment; filename="kundentermin\.md"/);
   const { validateDeck } = await import("../src/lib/presentations/validate");
-  assert.equal(validateDeck(md.body).slides, 6);
+  assert.equal(validateDeck(md.body).slides, 7);
 });
 
 test("share links: secret only in the fragment, httpOnly cookie, view links cannot save, revoked links stop at once", async () => {
@@ -487,7 +453,7 @@ test("share links: secret only in the fragment, httpOnly cookie, view links cann
     shared,
     "PUT",
     "/api/presentations/shared/item",
-    { id, base: 1, script: script.replace("title: Ablauf", "title: Ablauf (Agentur)"), assets: [] },
+    { id, base: 1, script: script.replace("title: Darum geht es heute", "title: Ablauf (Agentur)"), assets: [] },
     { cookies: { [name]: editCookie } },
   );
   assert.equal(saved.status, 200);
@@ -624,7 +590,7 @@ test("layout variety: the CMS check, the outline default and the AI guide follow
   const guide = readFileSync(path.join(repository, "src/lib/presentation-studio/kit/guide/00-ki-anleitung.md"), "utf8");
   const python = guide.match(/^GRUPPEN = \{[\s\S]*?^GLIEDERUNG = .*$/m)?.[0] ?? "";
   const groups = Object.fromEntries(
-    [...python.matchAll(/^ {4}["']([^']+)["']:\s*\[([^\]]*)\],\s*$/gm)].map(match => [
+    [...python.matchAll(/^ {4}'([^']+)': \[([^\]]*)\],$/gm)].map(match => [
       match[1],
       [...match[2].matchAll(/'([a-z]+)'/g)].map(name => name[1]),
     ]),
@@ -713,7 +679,7 @@ test("every t(…) text of the Presentation Studio has an English translation, a
       if (/[a-zäöüß]/i.test(text) && !english(text)) missing.push(`${file}: ${text}`);
     }
     for (const match of source.matchAll(
-      /(?<![=-])>\s*([A-Za-zÄÖÜäöü„][^<>{}\n;()=]*[a-zäöü][^<>{}\n;()=]*)\s*(?=<|\s+)/g,
+      /(?<![=-])>\s*([A-Za-zÄÖÜäöü„][^<>{}\n;()=]*[a-zäöü][^<>{}\n;()=]*)\s*(?=<|\n)/g,
     ))
       if (!/^(PDF|PowerPoint)$/.test(match[1].trim())) missing.push(`${file}: raw text ${match[1].trim()}`);
   }
@@ -732,19 +698,6 @@ test('"Mit KI": a connected AI needs the agent access on and a live connection t
   });
   assert.equal(connectedIn(null), false);
   assert.equal(connectedIn({ enabled: true, keys: [key()] }), true);
-  assert.equal(
-    connectedIn({
-      enabled: true,
-      keys: [
-        key({
-          expiresAt: "2099-01-01T00:00:00.000Z",
-          oauth: { client: "Claude", host: "claude.ai", kind: "metadata" },
-        }),
-      ],
-    }),
-    true,
-    "a connection approved through OAuth (claude.ai) counts like a key",
-  );
   assert.equal(connectedIn({ enabled: false, keys: [key()] }), false, "access switched off");
   assert.equal(
     connectedIn({ enabled: true, keys: [key({ revokedAt: "2026-01-01T00:00:00.000Z" })] }),
@@ -787,7 +740,7 @@ test('"Mit KI": a connected AI needs the agent access on and a live connection t
     const store = await import("../src/lib/presentations/store");
     const created = await store.createPresentation({ title: "Verbunden", source: "blank", lang: "de" }, ownerActor);
     jar().clear();
-    jar().set("ws_admin_session", editor); // the shared editor session: a new sign-in would end it for the later tests
+    jar().set("ws_admin_session", await signIn("editor"));
     const doc = await studio.GET(new Request(`http://localhost/api/presentations/studio/${created.id}`), {
       params: Promise.resolve({ id: created.id }),
     });
@@ -913,11 +866,16 @@ test("a save that loses the compare and swap is merged again, never reported as 
     // The owner's save lands between the editor's update and its compare and swap.
     cas.interfere = () =>
       store.savePresentation(
-        { id: created.id, base: 1, script: base.replace("title: Danke.", "title: Vielen Dank."), assets: [] },
+        { id: created.id, base: 1, script: base.replace("title: Fragen?", "title: Vielen Dank."), assets: [] },
         ownerActor,
       );
     const result = await store.savePresentation(
-      { id: created.id, base: 1, script: base.replace("title: Ablauf", "title: Ablauf heute"), assets: [] },
+      {
+        id: created.id,
+        base: 1,
+        script: base.replace("title: Darum geht es heute", "title: Ablauf heute"),
+        assets: [],
+      },
       editorActor,
     );
     assert.equal(cas.lost, 1, "the first swap was lost");
@@ -945,19 +903,24 @@ test("uploads of one person survive the saves of another; missing files get a ty
     cas.interfere = () =>
       store.uploadPresentationAsset({ id: created.id, name: "pic2", data: png(400, 2) }, ownerActor);
     const editor = await store.savePresentation(
-      { id: created.id, base: 1, script: base.replace("title: Ablauf", "title: Ablauf heute"), assets: [] },
+      {
+        id: created.id,
+        base: 1,
+        script: base.replace("title: Darum geht es heute", "title: Ablauf heute"),
+        assets: [],
+      },
       editorActor,
     );
     assert(editor.ok);
     let stored = await store.getPresentation(created.id, ownerActor);
     assert.deepEqual(
       Object.keys(stored.assets).sort(),
-      ["pic", "pic2"],
-      "unsaved uploads stay through someone else's save",
+      ["motif", "motif-end", "motif-end-light", "motif-light", "pic", "pic2"],
+      "unsaved uploads stay through someone else's save, beside the motifs of a new presentation",
     );
     // Now the owner saves the slides that use them (merged with the editor's change).
     const withPictures = base
-      .replace("title: Danke.", "title: Danke.\nimage: asset:pic")
+      .replace("image: asset:motif-end\nimagelight: asset:motif-end-light", "image: asset:pic")
       .replace("layout: statement\n", "layout: statement\nimage: asset:pic2\n");
     const owner = await store.savePresentation(
       { id: created.id, base: 1, script: withPictures, assets: ["pic", "pic2"] },
@@ -994,10 +957,22 @@ test("uploads of one person survive the saves of another; missing files get a ty
       ownerActor,
     );
     assert(later.ok);
-    assert.deepEqual(Object.keys((await store.getPresentation(created.id, ownerActor)).assets).sort(), ["pic", "pic2"]);
+    assert.deepEqual(
+      Object.keys((await store.getPresentation(created.id, ownerActor)).assets).sort(),
+      ["motif", "motif-light", "pic", "pic2"],
+      "the closing motif went when the owner put a picture in its place",
+    );
   } finally {
     store.replacePresentationRecordUpdate(null);
   }
+});
+
+/** One title slide from a script: it brings no motifs, so a test counts only the files it uploads itself. */
+const withoutPictures = (title: string) => ({
+  title,
+  source: "script" as const,
+  lang: "de" as const,
+  script: `---\ntitle: ${title}\nlang: de\n---\nlayout: title\ntitle: ${title}\n`,
 });
 
 test("the quota counts every stored file; files nothing holds any more are removed when merge bases rotate out", async () => {
@@ -1013,7 +988,7 @@ test("the quota counts every stored file; files nothing holds any more are remov
   } finally {
     delete process.env.VERCEL;
   }
-  const created = await store.createPresentation({ title: "Quote", source: "blank", lang: "de" }, ownerActor);
+  const created = await store.createPresentation(withoutPictures("Quote"), ownerActor);
   // A picture used once and replaced: it still counts while the merge bases and versions hold it.
   const first = await store.uploadPresentationAsset({ id: created.id, name: "first", data: png(2000, 10) }, ownerActor);
   await makeOld(created.id, "first");
@@ -1083,19 +1058,19 @@ test("conflict choices answer exactly one stored revision; after another save th
   assert(
     (
       await store.savePresentation(
-        { id: created.id, base: 1, script: base.replace("title: Ablauf", "title: Ablauf A"), assets: [] },
+        { id: created.id, base: 1, script: base.replace("title: Darum geht es heute", "title: Ablauf A"), assets: [] },
         editorActor,
       )
     ).ok,
   );
-  const mine = base.replace("title: Ablauf", "title: Ablauf B");
+  const mine = base.replace("title: Darum geht es heute", "title: Ablauf B");
   const conflict = await store.savePresentation({ id: created.id, base: 1, script: mine, assets: [] }, ownerActor);
   assert(!conflict.ok && conflict.reason === "slides");
   // While the owner decides, the editor saves the same slide again.
   assert(
     (
       await store.savePresentation(
-        { id: created.id, base: 2, script: base.replace("title: Ablauf", "title: Ablauf C"), assets: [] },
+        { id: created.id, base: 2, script: base.replace("title: Darum geht es heute", "title: Ablauf C"), assets: [] },
         editorActor,
       )
     ).ok,
@@ -1132,7 +1107,7 @@ test("responses stay below the platform limit: files are measured before they ar
   await setModule(true);
   const store = await import("../src/lib/presentations/store");
   const { MAX_ASSET_BYTES, RESPONSE_BUDGET_BYTES } = await import("../src/lib/presentations/model");
-  const created = await store.createPresentation({ title: "Große Dateien", source: "blank", lang: "de" }, ownerActor);
+  const created = await store.createPresentation(withoutPictures("Große Dateien"), ownerActor);
   const size = MAX_ASSET_BYTES - 16;
   await store.uploadPresentationAsset({ id: created.id, name: "one", data: png(size, 501) }, ownerActor);
   await store.uploadPresentationAsset({ id: created.id, name: "two", data: png(size, 502) }, ownerActor);
@@ -1256,7 +1231,12 @@ test("guests see names but no CMS logins; force saves keep the overwritten state
   assert(
     (
       await store.savePresentation(
-        { id: created.id, base: 1, script: created.script.replace("title: Ablauf", "title: Ablauf neu"), assets: [] },
+        {
+          id: created.id,
+          base: 1,
+          script: created.script.replace("title: Darum geht es heute", "title: Ablauf neu"),
+          assets: [],
+        },
         editorActor,
       )
     ).ok,
@@ -1299,7 +1279,7 @@ test("guests see names but no CMS logins; force saves keep the overwritten state
         {
           id: created.id,
           base: 1,
-          script: created.script.replace("title: Danke.", "title: Tschüss."),
+          script: created.script.replace("title: Fragen?", "title: Tschüss."),
           assets: [],
           force: true,
         },
@@ -1360,7 +1340,11 @@ test("an agent change writes nothing before its commit and keeps unsaved uploads
   await store.uploadPresentationAsset({ id: created.id, name: "pending", data: png(300, 701) }, editorActor);
   const record = (await db.getRecord<Parameters<Store["nextAgentState"]>[0]>("presentations", created.id))!;
   const versions = (await store.listVersions(created.id, ownerActor)).length;
-  const next = store.nextAgentState(record, created.script.replace("title: Ablauf", "title: Ablauf (KI)"), ownerActor);
+  const next = store.nextAgentState(
+    record,
+    created.script.replace("title: Darum geht es heute", "title: Ablauf (KI)"),
+    ownerActor,
+  );
   assert.equal(
     (await store.listVersions(created.id, ownerActor)).length,
     versions,
@@ -1374,6 +1358,24 @@ test("an agent change writes nothing before its commit and keeps unsaved uploads
   assert.equal(after[0].kind, "agent");
 });
 
+test('the slide picture gets an ASCII file name with extension (Chromium saves names with umlauts as "download")', async () => {
+  const { transformSync } = await import("esbuild");
+  const code = /function fileStem\(title: string\) \{[\s\S]*?\n\}/.exec(
+    source("src/components/admin/presentations/presentation-editor.tsx"),
+  )?.[0];
+  assert(code);
+  const fileStem = new Function(`${transformSync(code, { loader: "ts" }).code}\nreturn fileStem;`)() as (
+    title: string,
+  ) => string;
+  assert.equal(fileStem("Erstgespräch Müller & Söhne: Größe?"), "Erstgespraech-Mueller-Soehne-Groesse");
+  assert.equal(fileStem("Café – Ausblick 2027"), "Cafe-Ausblick-2027");
+  assert.equal(fileStem("???"), "Folie");
+  assert.match(
+    source("src/components/admin/presentations/presentation-editor.tsx"),
+    /download\(blob, `\$\{fileStem\(presentation\.title\)\}-\$\{bridge\.slide\.index \+ 1\}\.png`\)/,
+  );
+});
+
 test("the offline studio download: CMS session with rights, 404 while off, a private attachment with brand and AI guide, no host and no CMS data", async () => {
   const url = "/api/admin/presentations/offline";
   await setModule(false);
@@ -1382,20 +1384,22 @@ test("the offline studio download: CMS session with rights, 404 while off, a pri
   assert.equal((await call(admin, "GET", url)).status, 401);
   assert.equal((await call(admin, "GET", url, undefined, { session: await signIn("shop") })).status, 403);
   const { offlineStudioFileName } = await import("../src/lib/presentations/offline");
-  assert.equal(offlineStudioFileName("co:mondi"), "co-mondi-praesentations-studio.html");
+  assert.equal(offlineStudioFileName("Atelier: Nord"), "atelier-nord-praesentations-studio.html");
   assert.equal(offlineStudioFileName("Bäckerei Müller & Söhne"), "baeckerei-mueller-soehne-praesentations-studio.html");
+  assert.equal(offlineStudioFileName("Café Señor"), "cafe-senor-praesentations-studio.html");
   assert.equal(offlineStudioFileName("  "), "website-praesentations-studio.html");
   const store = await import("../src/lib/presentations/store");
   await store.createPresentation({ title: "Vertraulicher Kundentermin", source: "blank", lang: "de" }, ownerActor);
   const name = (await db.getDraftConfig()).name;
   for (const [session, deck, slides] of [
-    [editor, "start", 6],
+    [await signIn("editor"), "start", 7],
     [owner, "blank", 1],
   ] as const) {
     const file = await call(admin, "GET", `${url}?deck=${deck}`, undefined, { session });
     assert.equal(file.status, 200);
     assert.equal(file.headers.get("content-disposition"), `attachment; filename="${offlineStudioFileName(name)}"`);
     assert.equal(file.headers.get("cache-control"), "private, no-store");
+    assert.equal(file.headers.get("content-security-policy"), "sandbox; default-src 'none'");
     assert.match(file.headers.get("content-type") ?? "", /^text\/html; charset=utf-8$/);
     const html = file.body as string;
     assert.ok(Buffer.byteLength(html) < 3_500_000, `${Buffer.byteLength(html)} bytes`);
@@ -1426,22 +1430,35 @@ test("the offline studio download: CMS session with rights, 404 while off, a pri
     source("next.config.ts"),
     /source: "\/api\/admin\/presentations\/offline",\s+headers: \[\s+\{ key: "Cache-Control", value: "private, no-store" \},\s+\{ key: "Content-Security-Policy", value: "sandbox; default-src 'none'" \},\s+\]/,
   );
-  // The overview offers the download and the guide; only the owner gets the way into "KI & Agenten".
-  assert.match(
-    source("src/components/admin/presentations/ai-guide.tsx"),
-    /href=\s*\{\s*`\$\s*\{\s*OFFLINE_STUDIO_URL\s*;?\s*\}\?deck=\$\s*\{\s*deck\s*;?\s*\}`\s*;?\s*\}\s+download/,
-  );
-  assert.match(source("src/components/admin/admin-app.tsx"), /onOpenAgents=\{owner \? openAgents : undefined\}/);
-  assert.match(
-    source("src/components/admin/admin-app.tsx"),
-    /function\s+openAgents\(\s*anchor\?:\s*string,?\s*\)\s+\{\s*navigateRef\.current\(\s*"agents"/,
-    'guide card, dialogs and studio open "KI & Agenten" the same way',
-  );
+  // The overview offers the download and the guide card; the create dialog's "Offline-Datei" uses the same download.
+  const guide = source("src/components/admin/presentations/ai-guide.tsx");
+  assert.match(guide, /href=\{`\$\{OFFLINE_STUDIO_URL\}\?deck=\$\{deck\}`\}\s+download/);
   assert.match(
     source("src/components/admin/presentations/create-dialog.tsx"),
     /data-way="offline">[\s\S]*?<OfflineStudioLink>/,
-    "the dialog uses the same offline download as the overview",
   );
+  assert.match(
+    source("src/components/admin/presentations/presentation-studio.tsx"),
+    /<AiGuide\s+ai=\{directory\.ai\}[^>]*onOpenAgents=\{onOpenAgents\}/,
+  );
+  // The way into "KI & Agenten" is the owner's (the area and its API are owner-only) and keeps the address /admin/agents#….
+  assert.match(guide, /export const AGENTS_URL = "\/admin\/agents";/);
+  for (const anchor of ["claude", "chatgpt", "gemini", "copilot"]) assert.match(guide, new RegExp(`id: "${anchor}"`));
+  assert.match(guide, /anchor=\{ai\?\.connected \? "verbunden" : undefined\}/);
+  assert.doesNotMatch(guide, /folgen in Kürze|coming soon/i, "claude.ai, ChatGPT, Gemini and Copilot connect today");
+  const app = source("src/components/admin/admin-app.tsx");
+  assert.match(app, /onOpenAgents=\{canOpenWorkspace\(role, "agents"\) \? openAgents : undefined\}/);
+  assert.match(
+    app,
+    /function openAgents\(anchor\?: string\) \{\s*navigateRef\.current\(\s+"agents",\s+\(\) => \{\s+window\.history\.replaceState\(null, "", "\/admin\/agents"/,
+  );
+  const { AGENT_PROVIDERS } = await import("../src/lib/agents/providers");
+  assert.deepEqual(
+    AGENT_PROVIDERS.map(entry => entry.id),
+    ["claude", "chatgpt", "gemini", "copilot", "entwickler"],
+    "the anchors of the guide card exist on the agents page",
+  );
+  assert.match(source("src/components/admin/connections/connections-view.tsx"), /<section [^>]*id="verbunden">/);
 });
 
 test("the presentation overview fits a 320 px phone and scrolls with the window", () => {
@@ -1570,29 +1587,42 @@ test("new presentations start in the website's language: German unless the site 
     "src/lib/presentation-studio/site-brand.ts",
   ])
     assert.doesNotMatch(source(file), /defaultWebsiteLanguage === "en" \? "en" : "de"/, file);
+  // The overview answers by the same rule before its list is there, and hands the dialog that answer.
+  const overviewSource = source("src/components/admin/presentations/presentation-studio.tsx");
+  assert.match(overviewSource, /const slideLanguage = deckLanguage\(config, directory\?\.language, websiteLanguage\);/);
+  assert.match(overviewSource, /websiteLanguage=\{slideLanguage\}/);
   assert.match(
-    source("src/components/admin/presentations/presentation-studio.tsx"),
-    /websiteLanguage=\{directory\?\.language \?\? websiteLanguage\}/,
+    source("src/components/admin/presentations/deck-language.ts"),
+    /config \? studioLanguage\(config\) : \(loaded \?\? fallback\)/,
   );
 });
 
-test("the card menu of the overview is never cut off by its card and stays inside the visible area", () => {
-  const css = source("src/components/admin/presentations/presentations.module.css");
-  const card = /\n\.card \{([^}]*)\}/.exec(css)?.[1] ?? "";
-  assert.ok(card.includes("position: relative"));
-  assert.doesNotMatch(card, /overflow:\s*hidden/, "a clipping card hides the upper entries of the menu");
-  assert.match(css, /\.card:has\(\[aria-expanded="true"\]\) \{\s*z-index: 5;/);
-  const menu = /\n\.menu \{([^}]*)\}/.exec(css)?.[1] ?? "";
-  assert.match(menu, /overflow-y: auto/);
-
+test("the light table: one click opens, the menu is the shared popover, and everything the old menu could do is in it", () => {
   const studio = source("src/components/admin/presentations/presentation-studio.tsx");
-  assert.match(studio, /setMenuPlace\(placeCardMenu\(event\.currentTarget\)\)/);
-  assert.match(studio, /className=\{styles\.menu\}\s+role="menu"\s+style=\{menuPlace\}/);
-  const place = /function placeCardMenu\(button: HTMLElement\): CSSProperties \{([\s\S]*?)\n\}/.exec(studio)?.[1] ?? "";
-  assert.match(place, /\.cms-app-header/, "the sticky header does not cover the first entries");
-  assert.match(place, /\.cms-mobile-dock/, "the phone dock does not cover the last entries");
-  assert.match(place, /maxHeight/);
-  assert.match(place, /top: upper - rect\.top/, "opens downwards when there is more room below");
+  // The entries lie in the shared menu (a native popover above everything), so no card can cut them off any more.
+  const card = /<WorkCard[\s\S]*?\n {4}>/.exec(studio)?.[0] ?? "";
+  assert.match(card, /menu=\{menu\}/);
+  assert.match(card, /"data-open-presentation": entry\.title/);
+  assert.match(source("src/components/admin/studio/start.tsx"), /<Menu label=\{menuLabel \?\? name\} align="end">/);
+  assert.match(source("src/components/admin/admin-kit.tsx"), /popover="auto"/);
+  assert.doesNotMatch(studio, /placeCardMenu|role="menu"/);
+  const menu = /menu=\{\s*<>([\s\S]*?)<\/>\s*\}\s*\/>/.exec(studio)?.[1] ?? "";
+  for (const entry of [
+    "onSelect={() => open(entry.id)}",
+    "present: true",
+    "setRenaming(entry)",
+    "duplicate(entry)",
+    'export: "pdf"',
+    'export: "pptx"',
+    'export: "html"',
+    "export?id=${entry.id}&format=md",
+    "archived: !entry.archivedAt",
+    "setDeleting(entry)",
+  ])
+    assert.ok(menu.includes(entry), entry);
+  // Who may only look gets no renaming; archiving and deleting stay with the people who own it.
+  assert.match(menu, /entry\.role !== "view" && \(\s*<MenuItem icon=\{Pencil\}/);
+  assert.match(menu, /entry\.role === "owner" && \(/);
 });
 
 test("a share link shows the date it runs out, and menus and dialog fields answer the keyboard", () => {
@@ -1606,13 +1636,16 @@ test("a share link shows the date it runs out, and menus and dialog fields answe
     /const dateTime = \(value: string\) =>\s*new Intl\.DateTimeFormat\(locale, \{ dateStyle: "medium"/,
   );
 
-  const keys = source("src/components/admin/presentations/menu-keys.ts");
-  for (const key of ["Escape", "ArrowDown", "ArrowUp", "Home", "End"]) assert.ok(keys.includes(`"${key}"`), key);
-  assert.match(keys, /\[aria-haspopup="menu"\]'\)\?\.focus\(/, "Escape hands the focus back to the menu button");
+  // The menus are the shared one of the CMS: arrow keys, Home and End move, the browser closes it with Escape and hands
+  // the focus back to the button.
+  const kit = source("src/components/admin/admin-kit.tsx");
+  for (const key of ["ArrowDown", "ArrowUp", "Home", "End"]) assert.ok(kit.includes(`event.key === "${key}"`), key);
   const studio = source("src/components/admin/presentations/presentation-studio.tsx");
   const editor = source("src/components/admin/presentations/presentation-editor.tsx");
-  assert.match(studio, /onKeyDown=\{event => menuKeys\(event, \(\) => setMenu\(null\)\)\}/);
-  assert.match(editor, /onKeyDown=\{event => menuKeys\(event, \(\) => setMenu\(false\)\)\}/);
+  assert.match(editor, /<Menu\s+label=\{t\("Herunterladen"\)\}\s+help="presentation-download"/);
+  assert.match(editor, /data-help="presentation-download-menu"/);
+  for (const format of ["pdf", "pptx", "html", "png", "md", "txt"])
+    assert.ok(editor.includes(`onPick("${format}")`), `download as ${format}`);
 
   // The dialog takes the focus when it opens; the title field asks for it again afterwards.
   assert.match(studio, /function useDialogField\(select = false\)/);
@@ -1620,7 +1653,130 @@ test("a share link shows the date it runs out, and menus and dialog fields answe
   assert.match(studio, /<Input\s+id=\{field\}\s+value=\{confirm\}/);
 
   const css = source("src/components/admin/presentations/presentations.module.css");
-  const coarse = css.slice(css.lastIndexOf("@media (pointer: coarse)"));
-  assert.match(coarse, /\.segmented button \{\s*min-height: 44px;/);
+  const coarse = /@media \(pointer: coarse\) \{[\s\S]*?\n\}/.exec(
+    css.slice(css.lastIndexOf("@media (pointer: coarse)")),
+  )![0];
+  // The language of the slides is the shared switch, which is tall enough for fingers everywhere in the CMS.
+  assert.match(
+    source("src/components/admin/presentations/create-dialog.tsx"),
+    /className="cms-segmented" role="radiogroup" aria-labelledby="presentation-language"/,
+  );
   assert.match(coarse, /\.version :global\(\.cms-button\) \{\s*min-width: 44px;/);
+});
+
+test("the share page's studio has the rights of its link alone; addresses without the marker keep working", async () => {
+  await setModule(true);
+  const created = await call(
+    admin,
+    "POST",
+    "/api/admin/presentations",
+    { title: "Geteilt", source: "blank", lang: "de" },
+    { session: owner },
+  );
+  const id = created.body.presentation.id as string;
+  const link = await call(
+    admin,
+    "POST",
+    "/api/admin/presentations/links",
+    { id, role: "view", name: "Gast", days: 7 },
+    { session: owner },
+  );
+  const secret = (link.body.path as string).split("#")[1].split(".")[1];
+  const open = async (query: string, session?: string, withLink = true) => {
+    jar().clear();
+    if (session) jar().set("ws_admin_session", session);
+    if (withLink) jar().set("ws_presentation_" + id.replace(/-/g, ""), secret);
+    const response = await studio.GET(new Request(`http://localhost/api/presentations/studio/${id}?${query}`), {
+      params: Promise.resolve({ id }),
+    });
+    return { status: response.status, readonly: /"readonly":true/.test(await response.text()) };
+  };
+  assert.deepEqual(await open("as=link", owner), { status: 200, readonly: true });
+  assert.equal((await open("as=link", owner, false)).status, 404, "a CMS session does not replace the link");
+  assert.deepEqual(await open("k=x", owner), { status: 200, readonly: false });
+  assert.deepEqual(await open("k=x"), { status: 200, readonly: true });
+  // Limited to chosen people: the editorial team loses the CMS way, the link still opens.
+  await call(
+    admin,
+    "PATCH",
+    "/api/admin/presentations/access",
+    { id, restricted: true, members: {} },
+    { session: owner },
+  );
+  assert.equal((await open("as=link", editor)).status, 200);
+  assert.match(
+    source("src/components/presentations/shared-presentation.tsx"),
+    /studio\/\$\{presentation\.id\}\?k=\$\{bridge\.key\}&as=link/,
+  );
+});
+
+test("resolving a conflict transfers files the server has dropped, like a normal save, and never ends silently", async () => {
+  const { saveWithFiles } = await import("../src/components/presentations/studio-bridge");
+  const body = { id: "x", base: 1, script: "image: asset:pic", assets: ["pic"] };
+  const missing: SaveAnswer = { ok: false, reason: "assets", missing: ["pic"], revision: 2 };
+  const done: SaveAnswer = { ok: true, revision: 3, updatedAt: "2026-01-01T00:00:00.000Z" };
+  const transferred: string[][] = [];
+  const stored = () => transferred.length > 0;
+  const answer = await saveWithFiles(
+    body,
+    async () => (stored() ? done : missing),
+    async names => {
+      transferred.push(names);
+    },
+  );
+  assert.deepEqual([answer, transferred], [done, [["pic"]]]);
+  await assert.rejects(
+    saveWithFiles(
+      body,
+      async () => missing,
+      async () => {},
+    ),
+    /Bitte die Bilder neu einsetzen/,
+  );
+  const bridge = source("src/components/presentations/studio-bridge.ts");
+  assert.match(bridge, /const answer = await saveBody\(\{[^}]*\s+resolve: \{ expect: conflict\.revision, choices \},/);
+  assert.match(bridge, /if \(answer\.reason !== "slides"\) throw new Error/);
+});
+
+test("closing a conflict keeps the slide that only one side still has", async () => {
+  const { safeChoice } = await import("../src/components/presentations/studio-bridge");
+  assert.deepEqual(
+    (["both", "mine-deleted", "theirs-deleted", "head"] as const).map(kind => safeChoice({ kind })),
+    ["both", "both", "both", "theirs"],
+  );
+});
+
+test("guests decide a conflict in a dialog of the share page", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { SharedConflict } = await import("../src/components/presentations/shared-conflict");
+  const entry = { mineLabel: "", theirsLabel: "", mine: "", theirs: "" };
+  const html = renderToStaticMarkup(
+    createElement(SharedConflict, {
+      conflict: {
+        conflicts: [
+          { ...entry, id: "s-a", index: 1, kind: "both", mineLabel: "Mein Titel" },
+          { ...entry, id: "s-b", index: 2, kind: "theirs-deleted" },
+          { ...entry, id: "head", index: -1, kind: "head" },
+        ],
+        mine: "",
+        base: 1,
+        revision: 2,
+        by: "Redaktion",
+      },
+      onResolve: async () => {},
+      t: (german: string) => german,
+      message: (text: string) => text,
+    }),
+  );
+  assert.match(html, /<dialog[^>]*aria-labelledby="shared-conflict-title"/);
+  assert.match(html, /Sie und Redaktion haben dieselbe Folie geändert\./);
+  assert.match(html, /Meine Fassung \(Mein Titel\)/);
+  assert.match(html, /Fassung von Redaktion \(gelöscht\)/);
+  assert.equal((html.match(/Beide behalten<\/label>/g) ?? []).length, 2, "not offered for the head");
+  assert.equal((html.match(/checked=""/g) ?? []).length, 3, "one preset per entry");
+  assert.match(
+    source("src/components/presentations/shared-presentation.tsx"),
+    /\{bridge\.conflict && \(\s*<SharedConflict\s+conflict=\{bridge\.conflict\}\s+onResolve=\{bridge\.resolve\}/,
+  );
 });

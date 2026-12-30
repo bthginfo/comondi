@@ -9,6 +9,7 @@ import { AppError, getRecord, mutateRecord } from "@/lib/db";
 import type { MediaAsset } from "@/lib/types";
 import { idSchema, type SocialAsset } from "@/lib/social/model";
 import { requireSocialEnabled, socialAssetView } from "./store";
+import { localDataDirectory } from "@/lib/database-policy";
 import { LOCAL_MEDIA_PREFIX, readLocalMedia } from "@/lib/local-media";
 
 export const MAX_SOCIAL_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -21,7 +22,7 @@ type AssetRecord = SocialAsset & {
 const digest = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 function localPath(id: string) {
   z.uuid().parse(id);
-  return resolve(process.cwd(), ".data", "social-assets", id + ".webp");
+  return resolve(localDataDirectory(), "social-assets", id + ".webp");
 }
 export async function prepareSocialImage(bytes: Buffer, mimeType: string) {
   if (!bytes.length || bytes.length > MAX_SOCIAL_IMAGE_BYTES)

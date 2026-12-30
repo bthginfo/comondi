@@ -134,10 +134,7 @@
   padding-bottom: 25px;
   border-bottom: 1px solid color-mix(in srgb, var(--blog-fg) 22%, transparent);
 }
-.ws-site .ws-blog-card > .ws-blog-image-link:empty {
-  display: none;
-}
-.ws-site .ws-blog-card > .ws-blog-image-link:empty + .ws-blog-meta {
+.ws-site .ws-blog-card > .ws-blog-meta:first-child {
   margin-top: 0;
 }
 .ws-site .ws-blog-card .ws-blog-excerpt {

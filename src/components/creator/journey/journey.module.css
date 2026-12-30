@@ -18,7 +18,7 @@
 .intro h2,
 .intro h3 {
   font:
-    700 clamp(54px, 6.3vw, 96px)/0.92 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(54px, 6.3vw, 96px)/0.92 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.02em;
   white-space: pre-line;
@@ -134,7 +134,7 @@
 }
 .sourceCopy > p {
   font:
-    700 clamp(29px, 3.3vw, 46px)/0.97 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(29px, 3.3vw, 46px)/0.97 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.015em;
   text-transform: uppercase;
@@ -267,7 +267,7 @@
 }
 .siteCopy h3 {
   font:
-    700 clamp(32px, 3vw, 46px)/0.95 var(--kc-headline-font, "Barlow Condensed"),
+    700 clamp(32px, 3vw, 46px)/0.95 var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
     sans-serif;
   letter-spacing: -0.015em;
   text-transform: uppercase;

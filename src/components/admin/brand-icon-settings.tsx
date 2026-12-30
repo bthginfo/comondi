@@ -16,29 +16,29 @@ const formats = ["image/png", "image/jpeg", "image/webp", "image/avif"];
 const maxBytes = 3 * 1024 * 1024;
 const choices = {
   favicon: {
-    title: ["Favicon", "Favicon"],
-    description: ["Im Browser-Tab der Website.", "In the website’s browser tab."],
+    title: ["Symbol im Browser-Tab", "Browser tab icon"],
+    description: ["Steht vor dem Namen der Website im Tab.", "Sits before the website’s name in the tab."],
     icon: Globe,
   },
   cms: {
-    title: ["CMS-App-Symbol", "CMS app icon"],
-    description: ["Für den installierten CMS-Arbeitsbereich.", "For the installed CMS workspace."],
+    title: ["Symbol der Verwaltung", "Workspace icon"],
+    description: ["Für diese Verwaltung als installierte App.", "For this workspace as an installed app."],
     icon: AppWindow,
   },
   member: {
-    title: ["Mitglieder-App-Symbol", "Member app icon"],
-    description: ["Für den installierten Mitgliederbereich.", "For the installed member area."],
+    title: ["Symbol des Mitgliederbereichs", "Member area icon"],
+    description: ["Für den Mitgliederbereich als installierte App.", "For the member area as an installed app."],
     icon: UsersRound,
   },
 } as const;
 const messages: Record<Message, readonly [string, string]> = {
-  saved: ["Das neue Symbol wurde gespeichert.", "The new icon was saved."],
+  saved: ["Das neue Symbol ist gespeichert.", "The new icon is saved."],
   reset: ["Das Standardsymbol ist wieder aktiv.", "The default icon is active again."],
   file: [
     "Wählen Sie ein PNG-, JPEG-, WebP- oder AVIF-Bild bis 3 MB.",
     "Choose a PNG, JPEG, WebP or AVIF image up to 3 MB.",
   ],
-  owner: ["Melden Sie sich als CMS-Inhaber an, um Symbole zu ändern.", "Sign in as the CMS owner to change icons."],
+  owner: ["Symbole ändert nur der Inhaber dieser Website.", "Only the owner of this website changes icons."],
   error: [
     "Das Symbol konnte gerade nicht geändert werden. Versuchen Sie es erneut.",
     "The icon could not be changed. Try again in a moment.",
@@ -95,13 +95,14 @@ function BrandIconItem({
   const choice = choices[kind];
   const Icon = choice.icon;
   const title = choice.title[index];
+  const state = icon.version ? (index ? "Your own icon" : "Eigenes Symbol") : index ? "Default icon" : "Standardsymbol";
   const success = message === "saved" || message === "reset";
   return (
     <li className={styles.item} aria-busy={busy}>
       <div className={styles.identity}>
         <span className={styles.preview} aria-hidden="true">
           {failed === icon.href ? (
-            <Icon size={24} />
+            <Icon size={22} strokeWidth={1.7} />
           ) : (
             <img src={icon.href} width={64} height={64} alt="" onError={() => setFailed(icon.href)} />
           )}
@@ -109,9 +110,7 @@ function BrandIconItem({
         <div>
           <h4>{title}</h4>
           <p>{choice.description[index]}</p>
-          <span className={styles.state}>
-            {icon.version ? (index ? "Custom icon" : "Eigenes Symbol") : index ? "Default icon" : "Standardsymbol"}
-          </span>
+          <p className={styles.state}>{state}</p>
         </div>
       </div>
       <input
@@ -130,10 +129,10 @@ function BrandIconItem({
           type="button"
           disabled={disabled}
           busy={busy}
-          aria-label={(index ? "Choose image" : "Bild wählen") + " · " + title}
+          aria-label={(index ? "Choose image" : "Bild wählen") + ", " + title}
           onClick={() => input.current?.click()}
         >
-          <Upload size={16} aria-hidden="true" />
+          <Upload size={17} strokeWidth={1.75} aria-hidden="true" />
           {index ? "Choose image" : "Bild wählen"}
         </Button>
         {icon.version && (
@@ -141,11 +140,11 @@ function BrandIconItem({
             type="button"
             disabled={disabled}
             variant="quiet"
-            aria-label={(index ? "Reset to default" : "Auf Standard zurücksetzen") + " · " + title}
+            aria-label={(index ? "Reset to default" : "Auf Standard zurücksetzen") + ", " + title}
             onClick={() => onChange(kind)}
           >
-            <RotateCcw size={15} aria-hidden="true" />
-            {index ? "Reset to default" : "Auf Standard zurücksetzen"}
+            <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+            {index ? "Use default" : "Standard"}
           </Button>
         )}
       </div>
@@ -205,16 +204,14 @@ export function BrandIconSettings({ language, showMember = true }: { language: A
     }
   }
 
-  // The public site ships a fixed brand icon (src/app/layout.tsx); an uploaded favicon would only change /admin and
-  // /members, so the website favicon is not offered here.
-  const visibleIcons = iconTypes.filter(kind => kind !== "favicon" && (showMember || kind !== "member"));
+  const visibleIcons = showMember ? iconTypes : iconTypes.filter(kind => kind !== "member");
   return (
-    <section className={`cms-form-section ${styles.section}`} aria-labelledby="cms-public-icons-heading">
-      <h3 id="cms-public-icons-heading">{en ? "Public icons" : "Öffentliche Symbole"}</h3>
-      <p>
+    <section className={styles.section} aria-labelledby="cms-public-icons-heading">
+      <h3 id="cms-public-icons-heading">{en ? "Icons" : "Symbole"}</h3>
+      <p className={styles.hint}>
         {en
-          ? "Browsers and app installations can access these icons publicly. Use PNG, JPEG, WebP or AVIF images up to 3 MB."
-          : "Browser und App-Installationen können diese Symbole öffentlich abrufen. Verwenden Sie PNG-, JPEG-, WebP- oder AVIF-Bilder bis 3 MB."}
+          ? "Square PNG, JPEG, WebP or AVIF images up to 3 MB. Icons are public."
+          : "Quadratische Bilder als PNG, JPEG, WebP oder AVIF bis 3 MB. Symbole sind öffentlich."}
       </p>
       {icons ? (
         <ul className={styles.list} role="list">

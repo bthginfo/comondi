@@ -31,8 +31,10 @@ export function footerConfig(site: SiteConfig): FooterConfig {
     }
   );
 }
-export function copyrightText(site: SiteConfig): string {
-  return footerConfig(site)
-    .copyright.replaceAll("{year}", String(new Date().getFullYear()))
-    .replaceAll("{name}", site.name);
+export function copyrightText(site: SiteConfig, year = new Date().getFullYear()): string {
+  return footerConfig(site).copyright.replaceAll("{year}", String(year)).replaceAll("{name}", site.name);
+}
+/** First letter or digit of the website's name, the large ornament of the Noir design. */
+export function siteInitial(name: string): string {
+  return name.match(/[\p{L}\p{N}]/u)?.[0].toLocaleUpperCase("de") ?? "&";
 }

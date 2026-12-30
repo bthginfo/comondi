@@ -115,10 +115,10 @@ test("native CMS how-to answers actual media, SEO, design, structure and save qu
     context: { brandName: "Eigener Betrieb", helpTopic: "cms" },
   };
   const cases = [
-    ["Wie ändere ich den SEO Seitentitel?", "Seiteneinstellungen und SEO", "pages"],
-    ["Wie kann ich ein Bild hochladen?", "Mediathek", "pages"],
-    ["Wo ändere ich die Farben?", "Gestaltung", "settings"],
-    ["Wie kann ich eine Section hinzufügen?", "Abschnitt hinzufügen", "pages"],
+    ["Wie ändere ich den SEO Seitentitel?", "„Seite einrichten“", "pages"],
+    ["Wie kann ich ein Bild hochladen?", "„Ersetzen“", "pages"],
+    ["Wo ändere ich die Farben?", "„Website“ → „Design“", "design"],
+    ["Wie kann ich eine Section hinzufügen?", "„Abschnitt einfügen“", "pages"],
     ["Was passiert beim Speichern?", "öffentliche Website bleibt", "pages"],
   ];
   for (const [prompt, phrase, action] of cases) {

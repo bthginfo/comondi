@@ -67,7 +67,11 @@
   text-wrap: balance;
 }
 .section[data-audience="creator"] .heading {
-  font-family: var(--showcase-heading-font, var(--kc-headline-font, "Barlow Condensed"), sans-serif);
+  font-family: var(
+    --showcase-heading-font,
+    var(--kc-headline-font, "Barlow Condensed", "Barlow Condensed Fallback"),
+    sans-serif
+  );
   font-weight: 700;
   text-transform: uppercase;
   font-size: calc(clamp(54px, 6vw, 92px) * var(--showcase-scale, 1));

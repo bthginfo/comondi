@@ -1,13 +1,21 @@
 "use client";
 
-import { Bot, ChevronDown, ClipboardCopy, Download, FileText, HardDriveDownload, Sparkles } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useState, type MouseEvent, type ReactNode } from "react";
+import type { AiConnection } from "@/lib/presentations/model";
 import { Button } from "../admin-ui";
-import type { AgentProviderId } from "@/lib/workspace/agents-panel";
 import { usePresentationText } from "./i18n";
 import styles from "./presentations.module.css";
 
 export const OFFLINE_STUDIO_URL = "/api/admin/presentations/offline";
+/** "KI & Agenten" keeps this address; its anchors open one provider's guide or the list of connected AIs. */
+export const AGENTS_URL = "/admin/agents";
+const PROVIDERS = [
+  { id: "claude", name: "Claude" },
+  { id: "chatgpt", name: "ChatGPT" },
+  { id: "gemini", name: "Gemini" },
+  { id: "copilot", name: "Copilot" },
+] as const;
 const STORAGE_KEY = "cms-presentations-ai-guide";
 
 function storedOpen(): boolean | null {
@@ -48,66 +56,72 @@ export function OfflineStudioLink({
   );
 }
 
-/** The provider guides of "KI & Agenten" (deep links /admin/agents#claude …), for the owner's own AI account. */
-const PROVIDER_LINKS = [
-  { id: "claude", name: "Claude" },
-  { id: "chatgpt", name: "ChatGPT" },
-  { id: "gemini", name: "Gemini" },
-  { id: "copilot", name: "Copilot" },
-] as const satisfies readonly { id: AgentProviderId; name: string }[];
-
-/** "Anleitung für: Claude · ChatGPT · Gemini · Copilot": real links (new tab works too), opened in the CMS without a reload. */
-export function AgentProviderLinks({
+/**
+ * A link into "KI & Agenten" (/admin/agents#…). A plain click stays in the CMS (the page saves first and keeps its state);
+ * a new tab or window opens the address itself.
+ */
+function AgentsLink({
+  anchor,
   onOpenAgents,
   className,
+  children,
 }: {
+  anchor?: string;
   onOpenAgents: (anchor?: string) => void;
   className?: string;
+  children: ReactNode;
 }) {
-  const { t } = usePresentationText();
+  const open = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpenAgents(anchor);
+  };
   return (
-    <p className={className ?? styles.wayNote} data-agent-providers="">
-      {t("Anleitung für:")}{" "}
-      {PROVIDER_LINKS.map((provider, index) => (
-        <span key={provider.id}>
-          {index > 0 && " · "}
-          <a
-            href={`/admin/agents#${provider.id}`}
-            onClick={event => {
-              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              onOpenAgents(provider.id);
-            }}
-          >
-            {provider.name}
-          </a>
-        </span>
-      ))}
-    </p>
+    <a
+      className={className}
+      href={anchor ? `${AGENTS_URL}#${anchor}` : AGENTS_URL}
+      onClick={open}
+      data-agents-link={anchor ?? ""}
+    >
+      {children}
+    </a>
   );
 }
 
+/** Turns the names of the providers into a sentence of links: "Claude, ChatGPT, Gemini und Copilot". */
+function ProviderLinks({ onOpenAgents }: { onOpenAgents: (anchor?: string) => void }) {
+  const { t } = usePresentationText();
+  return PROVIDERS.map((provider, index) => (
+    <span key={provider.id}>
+      {index > 0 && (index === PROVIDERS.length - 1 ? ` ${t("und")} ` : ", ")}
+      <AgentsLink anchor={provider.id} onOpenAgents={onOpenAgents}>
+        {provider.name}
+      </AgentsLink>
+    </span>
+  ));
+}
+
 /**
- * "Mit KI arbeiten – drei Wege": connected AI, copy in and out of the studio, or the offline file. Collapsible; the
- * choice is remembered in this browser (open on the first visit and while there are no presentations yet).
+ * Three ways to slides written by an AI: connected, by copying in and out of the studio, or with the offline file. The
+ * same ways, names and order as both "Mit KI" dialogs. It stays closed until someone wants it (open while there is no
+ * presentation yet), and this browser remembers the choice. Only people who may manage AI connections (the owner) get
+ * the way into them.
  */
 export function AiGuide({
-  site,
+  ai,
   empty,
   onOpenAgents,
   onImport,
 }: {
-  site: string;
+  ai?: AiConnection;
   empty: boolean;
   onOpenAgents?: (anchor?: string) => void;
   onImport: () => void;
 }) {
   const { t } = usePresentationText();
   const id = useId();
-  const [open, setOpen] = useState(() => storedOpen() ?? true);
-  useEffect(() => {
-    if (empty) setOpen(true);
-  }, [empty]);
+  const site = ai?.site || "Website";
+  const [open, setOpen] = useState(() => storedOpen() ?? empty);
   const toggle = () =>
     setOpen(value => {
       storeOpen(!value);
@@ -116,131 +130,95 @@ export function AiGuide({
 
   return (
     <section className={styles.guide} aria-labelledby={`${id}-title`} data-ai-guide={open ? "open" : "closed"}>
-      <button
-        type="button"
-        className={styles.guideHead}
-        aria-expanded={open}
-        aria-controls={`${id}-body`}
-        onClick={toggle}
-      >
-        <Sparkles size={18} aria-hidden="true" />
-        <span className={styles.guideTitle}>
-          <strong id={`${id}-title`}>{t("Mit KI arbeiten – drei Wege")}</strong>
-          <small>
-            {t("Verbunden, per Kopieren im Studio oder mit der Offline-Datei – je nachdem, welche KI Sie nutzen.")}
-          </small>
-        </span>
-        <span className={styles.guideToggle}>
-          {open ? t("Ausblenden") : t("Anzeigen")}
-          <ChevronDown size={16} aria-hidden="true" />
-        </span>
-      </button>
+      <h2>
+        <button
+          type="button"
+          id={`${id}-title`}
+          aria-expanded={open}
+          aria-controls={open ? `${id}-body` : undefined}
+          onClick={toggle}
+        >
+          {t("Folien von einer KI schreiben lassen")}
+          <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </h2>
+      <p>
+        {t(
+          "Direkt aus Ihrem KI-Chat, durch Kopieren oder mit einer Datei. Das Aussehen kommt immer von Ihrer Website.",
+        )}
+      </p>
       {open && (
         <div id={`${id}-body`} className={styles.ways}>
-          <article className={styles.way} data-way="connected">
-            <h3>
-              <Bot size={17} aria-hidden="true" />
-              {t("Verbundene KI")}
-            </h3>
-            <p className={styles.wayLead}>{t("Kein Kopieren: Die KI legt die Präsentation direkt hier an.")}</p>
-            <p className={styles.wayWhen}>
-              {t("Sinnvoll, wenn Sie regelmäßig mit Claude, ChatGPT, Gemini oder Copilot arbeiten.")}
-            </p>
-            <ol className={styles.waySteps}>
-              <li>
-                {t(
-                  "Unter „KI & Agenten“ Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto verbinden. Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt die Verbindung im CMS.",
-                )}
-              </li>
-              <li>
-                {t(
-                  "Im Chat schreiben, z. B. „Erstelle in {site} eine Präsentation für den Kundentermin mit … über …“.",
-                  { site },
-                )}
-              </li>
-              <li>{t("Die Präsentation erscheint hier in der Übersicht.")}</li>
-            </ol>
-            <p className={styles.wayNote}>
-              {t(
-                "Verfügbar unter „KI & Agenten“ für claude.ai (auch Desktop- und Smartphone-App), ChatGPT, Gemini und Microsoft Copilot – mit Ihrem eigenen Konto, ohne Schlüssel. Claude Code und eigene Programme nutzen einen API-Schlüssel.",
-              )}
-            </p>
-            {onOpenAgents && <AgentProviderLinks onOpenAgents={onOpenAgents} />}
-            <div className={styles.wayActions}>
+          <article data-way="connected">
+            <header>
+              <h3>{t("Verbundene KI")}</h3>
+              <p>{t("Sie schreiben im Chat, was Sie brauchen. Die Präsentation liegt danach hier.")}</p>
+            </header>
+            <div>
+              <ol>
+                <li>{t("Ihre KI einmal mit dem CMS verbinden. Sie erlauben den Zugriff hier im CMS.")}</li>
+                <li>
+                  {t(
+                    "Im Chat schreiben, zum Beispiel: „Erstelle in {site} eine Präsentation für den Kundentermin am Freitag.“",
+                    { site },
+                  )}
+                </li>
+              </ol>
               {onOpenAgents ? (
-                <Button onClick={() => onOpenAgents()}>
-                  <Bot size={16} aria-hidden="true" />
-                  {t("KI & Agenten öffnen")}
-                </Button>
+                <>
+                  <p className={styles.wayActions}>
+                    <AgentsLink
+                      className="cms-button cms-button--default"
+                      anchor={ai?.connected ? "verbunden" : undefined}
+                      onOpenAgents={onOpenAgents}
+                    >
+                      {ai?.connected ? t("Verbundene KIs ansehen") : t("KI verbinden")}
+                    </AgentsLink>
+                  </p>
+                  <p className={styles.wayNote}>
+                    {t("Schritt für Schritt für")} <ProviderLinks onOpenAgents={onOpenAgents} />
+                  </p>
+                </>
               ) : (
-                <p className={styles.wayNote}>{t("Zum Verbinden bitte die Inhaberin oder den Inhaber fragen.")}</p>
+                <p className={styles.wayNote}>
+                  {ai?.connected
+                    ? t("Eine KI ist verbunden und darf Präsentationen anlegen.")
+                    : t("Eine KI verbinden kann die Inhaberin oder der Inhaber der Website.")}
+                </p>
               )}
             </div>
           </article>
-          <article className={styles.way} data-way="studio">
-            <h3>
-              <ClipboardCopy size={17} aria-hidden="true" />
-              {t("Im Studio")}
-            </h3>
-            <p className={styles.wayLead}>{t("Einmal hin, einmal zurück kopieren.")}</p>
-            <p className={styles.wayWhen}>
-              {t("Funktioniert mit jeder KI, auch ohne Verbindung – auch mit internen Modellen.")}
-            </p>
-            <ol className={styles.waySteps}>
-              <li>
-                {t(
-                  "Präsentation öffnen, oben „KI“ → „Anleitung für die KI kopieren“. Sie erklärt der KI Format und Layouts.",
-                )}
-              </li>
-              <li>{t("In der KI einfügen und dazuschreiben, was Sie brauchen.")}</li>
-              <li>
-                {t(
-                  "Die Antwort der KI kopieren und im Studio mit Strg+V einfügen – das Studio baut daraus automatisch die Folien im {site}-Look.",
-                  { site },
-                )}
-              </li>
+          <article data-way="studio">
+            <header>
+              <h3>{t("Kopieren und einfügen")}</h3>
+              <p>{t("Geht mit jeder KI, auch mit einer internen.")}</p>
+            </header>
+            <ol>
+              <li>{t("„Mit KI erstellen“ wählen, das Thema beschreiben und die Anleitung kopieren.")}</li>
+              <li>{t("In der KI einfügen und abschicken.")}</li>
+              <li>{t("Die Antwort hier einfügen. Daraus werden Folien im Aussehen von {site}.", { site })}</li>
             </ol>
           </article>
-          <article className={styles.way} data-way="offline">
-            <h3>
-              <HardDriveDownload size={17} aria-hidden="true" />
-              {t("Offline-Datei")}
-            </h3>
-            <p className={styles.wayLead}>
-              {t("Die Datei enthält die Anleitung schon – nichts kopieren, einfach in den KI-Chat ziehen.")}
-            </p>
-            <p className={styles.wayWhen}>{t("Sinnvoll für KI-Chats mit Datei-Upload und alte PowerPoints.")}</p>
-            <ol className={styles.waySteps}>
-              <li>
-                {t(
-                  "Offline-Studio herunterladen, in den KI-Chat ziehen (Claude, ChatGPT, Gemini mit Datei-Upload) und beschreiben, was Sie brauchen – gern mit alter PowerPoint.",
-                )}
-              </li>
-              <li>{t("Die KI liefert die Datei oder das Folienskript zurück.")}</li>
-              <li>
-                {t("Hier „Neue Präsentation“ → „Folienskript“ wählen und die .html-Datei oder den Text importieren.")}
-              </li>
-            </ol>
-            <p className={styles.wayNote}>
-              {t(
-                "Auch ohne Internet: per Doppelklick öffnen, bearbeiten, präsentieren, als PDF oder PowerPoint speichern.",
-              )}
-            </p>
-            <div className={styles.wayActions}>
-              <OfflineStudioLink>
-                <Download size={16} aria-hidden="true" />
-                {t("Offline-Studio herunterladen")}
-              </OfflineStudioLink>
-              <Button variant="quiet" onClick={onImport}>
-                <FileText size={16} aria-hidden="true" />
-                {t("Folienskript importieren")}
-              </Button>
+          <article data-way="offline">
+            <header>
+              <h3>{t("Mit einer Datei")}</h3>
+              <p>{t("Für KI-Chats, die Dateien lesen, und für alte PowerPoints. Geht auch ohne Internet.")}</p>
+            </header>
+            <div>
+              <ol>
+                <li>{t("Die Datei herunterladen und in den Chat ziehen, gern zusammen mit einer PowerPoint.")}</li>
+                <li>{t("Das Ergebnis der KI hier wieder einlesen.")}</li>
+              </ol>
+              <p className={styles.wayActions}>
+                <OfflineStudioLink>{t("Datei herunterladen")}</OfflineStudioLink>
+                <Button onClick={onImport}>{t("Ergebnis einlesen")}</Button>
+              </p>
+              <p className={styles.wayNote}>
+                <a href={`${OFFLINE_STUDIO_URL}?deck=blank`} download data-offline-studio="blank">
+                  {t("Dieselbe Datei ohne Beispielfolien")}
+                </a>
+              </p>
             </div>
-            <p className={styles.wayNote}>
-              <a href={`${OFFLINE_STUDIO_URL}?deck=blank`} download data-offline-studio="blank">
-                {t("Offline-Studio mit leerer Titelfolie")}
-              </a>
-            </p>
           </article>
         </div>
       )}

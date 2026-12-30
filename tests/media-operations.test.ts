@@ -75,6 +75,10 @@ test("retained-media checks include version content and private social proxy ref
       asset,
     ),
   );
+  for (const key of ["flyers:a", "flyer-templates:a", "newsletter:workspace"]) {
+    assert(hasLocalMediaReference({ state: {}, records: { [key]: { blocks: [{ src: asset.url }] } } }, asset), key);
+    assert(MEDIA_REFERENCE_QUERY.includes(`'${key.split(":")[0]}'`), key);
+  }
   assert(!hasLocalMediaReference({ state: {}, records: { ["media:" + asset.id]: asset } }, asset));
 });
 
@@ -159,6 +163,12 @@ test("a retained reference blocks both blob and metadata deletion; normal deleti
   const unused = memory({ find: async () => asset });
   await unused.service.remove(asset.id);
   assert.deepEqual(unused.calls, ["blob.delete", "record.delete"]);
+  const local = memory({ find: async () => ({ ...asset, url: "/api/media/local/image.webp" }) });
+  await local.service.remove(asset.id);
+  assert.deepEqual(local.calls, ["blob.delete", "record.delete"], "uploads in .data/media are removed too");
+  const bundled = memory({ find: async () => ({ ...asset, url: "/media/image.webp" }) });
+  await bundled.service.remove(asset.id);
+  assert.deepEqual(bundled.calls, ["record.delete"], "images shipped with the project stay");
   const providerFailed = memory({
     find: async () => asset,
     removeBlob: async () => {

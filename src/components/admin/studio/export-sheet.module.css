@@ -1,0 +1,226 @@
+/* The export sheet (export-sheet.tsx): the work on the neutral floor, beside it the choice and one button. */
+.sheet {
+  position: relative; /* hidden inputs stay inside the part that scrolls */
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 1fr);
+  gap: 28px;
+  align-items: stretch;
+}
+/* The work stays in view while the choices beside it scroll. */
+.view {
+  --floor: 28px;
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  min-height: 456px;
+  max-height: calc(90dvh - 132px);
+  padding: var(--floor);
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-stage);
+  overflow: hidden;
+}
+/* Pages measure the room they are given (flyers/light-table.tsx), so they must not make it larger themselves. */
+.view > [data-light-table] {
+  position: absolute;
+  inset: var(--floor);
+}
+.view > :not([data-light-table]) {
+  box-shadow:
+    0 0 0 1px rgb(10 16 24 / 0.07),
+    0 18px 40px -18px rgb(10 16 24 / 0.4);
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.choices {
+  display: grid;
+}
+.choices label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 13px 14px;
+  border-radius: var(--cms-r-sm);
+  color: var(--cms-ink);
+  cursor: pointer;
+}
+.choices label + label::before {
+  content: "";
+  position: absolute;
+  inset: 0 14px auto 52px;
+  border-top: 1px solid var(--cms-line);
+}
+.choices label[data-on]::before,
+.choices label[data-on] + label::before {
+  border-color: transparent;
+}
+.choices label[data-on] {
+  background: var(--cms-accent-tint);
+  box-shadow: inset 0 0 0 1.5px var(--cms-accent);
+}
+.choices label:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.choices label:has(input:focus-visible) {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.choices input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.choices svg {
+  margin-top: 1px;
+}
+.choices strong,
+.choices small {
+  display: block;
+}
+.choices strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.choices small {
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (hover: hover) {
+  .choices label:not([data-on]):hover {
+    background: var(--cms-fill);
+  }
+}
+.hint {
+  margin: 0;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The button never leaves the sheet, however much is opened above it. It sticks above the padding of the sheet (that is
+   where browsers measure from); its shadow covers what scrolls through below. */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: auto;
+  padding-top: 10px;
+  background: var(--cms-surface);
+  box-shadow: 0 24px 0 var(--cms-surface);
+}
+.foot > :global(.cms-button) {
+  width: 100%;
+  min-height: 48px;
+}
+.run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: center;
+  font-size: 14px;
+  line-height: 20px;
+}
+.run progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--cms-fill-2);
+  overflow: hidden;
+  accent-color: var(--cms-ink);
+}
+.run progress::-webkit-progress-bar {
+  background: var(--cms-fill-2);
+}
+.run progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--cms-ink);
+  transition: width 200ms linear;
+}
+.run progress::-moz-progress-bar {
+  background: var(--cms-ink);
+}
+.done {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 8px;
+  height: 100%;
+}
+.done > svg {
+  color: var(--cms-success);
+}
+.done h3 {
+  margin: 0;
+  font-family: var(--cms-title-font);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 34px;
+}
+.done p {
+  margin: 0;
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 22px;
+}
+.done p > span {
+  overflow-wrap: anywhere;
+}
+.done p > small {
+  margin-left: 10px;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.done .hint {
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (max-width: 759px) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .view {
+    --floor: 16px;
+    position: relative;
+    min-height: 0;
+    height: min(34vh, 300px);
+  }
+  .foot {
+    box-shadow: 0 20px 0 var(--cms-surface);
+  }
+}
+/* A phone on its side: the work and the choices stay next to each other, the button stays in reach. */
+@media (max-height: 500px) and (min-width: 600px) {
+  .sheet {
+    grid-template-columns: minmax(0, 0.8fr) minmax(300px, 1fr);
+    gap: 20px;
+  }
+  .view {
+    --floor: 14px;
+    min-height: 0;
+    height: calc(90dvh - 126px);
+    max-height: none;
+  }
+}
+@media (forced-colors: active) {
+  .choices label[data-on] {
+    outline: 2px solid Highlight;
+  }
+}

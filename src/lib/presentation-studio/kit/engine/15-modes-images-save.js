@@ -22,6 +22,15 @@ function setSlideMode(index, mode) {
   afterModeChange(L(slideMode(slide) === 'light' ? 'mode.slide.light' : 'mode.slide.dark', { n: index + 1 }));
 }
 
+/** The deck's design: "canvas" (Leinwand) or the one with light spots and cards that every deck without `design:` has. */
+function setDeckLook(look) {
+  commitActiveEdit();
+  pushUndo();
+  if (look === 'canvas') DECK.meta.design = 'canvas';
+  else delete DECK.meta.design;
+  afterModeChange(L(look === 'canvas' ? 'mode.look.canvas.done' : 'mode.look.classic.done'));
+}
+
 const toggleSlideMode = index => setSlideMode(index, slideMode(DECK.slides[index]) === 'light' ? 'dark' : 'light');
 
 function afterModeChange(message) {
@@ -44,16 +53,18 @@ function openModeDialog() {
 <div class="kn-modepick-body">
 <section><h3>${esc(L('mode.deck'))} <span class="kn-modepick-keys"><kbd>D</kbd></span></h3><div class="kn-segs">${seg('deck', 'dark', deck, 'darkMode', L('mode.dark'))}${seg('deck', 'light', deck, 'lightMode', L('mode.light'))}</div></section>
 <section><h3>${esc(L('mode.slide', { n: S.index + 1 }))} <span class="kn-modepick-keys"><kbd>Shift</kbd>+<kbd>D</kbd></span></h3><div class="kn-segs">${seg('slide', '', own, '', L('mode.inherit'))}${seg('slide', 'dark', own, 'darkMode', L('mode.dark'))}${seg('slide', 'light', own, 'lightMode', L('mode.light'))}</div></section>
+<section><h3>${esc(L('mode.look'))}</h3><div class="kn-segs">${seg('look', 'canvas', canvasDeck() ? 'canvas' : 'classic', '', L('mode.look.canvas'))}${seg('look', 'classic', canvasDeck() ? 'canvas' : 'classic', '', L('mode.look.classic'))}</div><p class="kn-modepick-note">${esc(L(canvasDeck() ? 'mode.look.canvas.note' : 'mode.look.classic.note'))}</p></section>
 <p class="kn-modepick-note">${esc(others.length ? L('mode.others', { list: others.join(', ') }) : L('mode.none'))}</p>
 ${others.length ? `<button type="button" class="kn-btn" data-reset>${icon('replay')}${esc(L('mode.reset'))}</button>` : ''}
 </div></div>`,
     'is-mode',
   );
   UI.modal.addEventListener('click', event => {
-    const button = event.target.closest('[data-deck], [data-slide], [data-reset]');
+    const button = event.target.closest('[data-deck], [data-slide], [data-look], [data-reset]');
     if (!button) return;
     if (button.dataset.deck !== undefined) setDeckMode(button.dataset.deck);
     else if (button.dataset.slide !== undefined) setSlideMode(S.index, button.dataset.slide || null);
+    else if (button.dataset.look !== undefined) setDeckLook(button.dataset.look);
     else {
       commitActiveEdit();
       pushUndo();
@@ -182,6 +193,7 @@ function decorateForEdit(el) {
     ensurePositioned(list);
     list.insertAdjacentHTML('beforeend', `<button type="button" class="kn-ed-add" data-ui data-add="${list.dataset.list}">${icon('add')}<span>${esc(L('item.add'))}</span></button>`);
   });
+  if (canvasDeck()) canvasOffers(el);
   placeAddButtons(el);
   el.querySelectorAll(MEDIA_SLOTS).forEach(slot => {
     if (advanced) return;
@@ -259,6 +271,12 @@ function onEditMouseDown(event) {
     event.preventDefault();
     commitActiveEdit();
     openDataEditor();
+    return;
+  }
+  const offer = event.target.closest('[data-offer]');
+  if (offer) {
+    event.preventDefault();
+    canvasTake(offer.dataset.offer);
     return;
   }
   const tableTool = event.target.closest('[data-tbl]');
@@ -582,8 +600,11 @@ async function setImageFromFile(target, file) {
 function setImage(target, ref) {
   const slide = DECK.slides[S.index];
   pushUndo();
-  if (target.path !== undefined && target.path !== null) setPath(slide, target.path, ref);
-  else if (target.k !== undefined) {
+  if (target.path !== undefined && target.path !== null) {
+    setPath(slide, target.path, ref);
+    // A picture someone chooses counts for the light and the dark stage.
+    if (target.path === 'image') delete slide.imagelight;
+  } else if (target.k !== undefined) {
     const tag = isVideoRef(ref) ? 'video' : 'img';
     const fresh = node => {
       const media = node.ownerDocument.createElement(tag);

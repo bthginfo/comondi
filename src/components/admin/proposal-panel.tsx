@@ -1,11 +1,14 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Copy, Link2, RefreshCw } from "lucide-react";
+import { CalendarClock, Copy, FileSignature, RefreshCw } from "lucide-react";
 import type { Inquiry } from "@/lib/types";
 import { proposalStatusLabels, type ProposalView } from "@/lib/proposals/model";
 import { BusinessNumberInput } from "./business-number-input";
 import { Button, Field, Input, Modal, Notice, Select, Textarea, api, errorMessage, formatDate } from "./admin-ui";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+import { MoreMenu } from "./area/area";
+import { spokenTime } from "./area/words";
+import styles from "./proposal-panel.module.css";
 
 export function ProposalPanel({
   inquiry,
@@ -96,94 +99,85 @@ export function ProposalPanel({
     new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE", { style: "currency", currency: "EUR" }).format(
       cents / 100,
     );
+  // Where the proposal stands, as a sentence; the details are below it.
+  const state = !proposal
+    ? ""
+    : proposal.status === "offered"
+      ? expired
+        ? t("Die Antwortfrist ist abgelaufen.")
+        : t("Wartet auf Antwort, möglich bis {date}.", { date: formatDate(proposal.expiresAt, true, language) })
+      : t(proposalStatusLabels[proposal.status]) +
+        (proposal.decidedAt ? " " + spokenTime(proposal.decidedAt, language) : "") +
+        ".";
   return (
-    <section className="cms-proposal-panel">
-      <div className="cms-inline-heading">
-        <h3>
-          <Link2 size={17} />
-          {" " + t("Projektfreigabe")}
-        </h3>
+    <section className={styles.panel} data-state={expired ? "expired" : proposal?.status}>
+      <div className={styles.head}>
+        <h3>{t("Angebot oder Termin")}</h3>
         {proposal && (
-          <span className="cms-team-status">
-            {expired ? t("Abgelaufen") : t(proposalStatusLabels[proposal.status])}
-          </span>
+          <MoreMenu
+            label={t("Weitere Aktionen")}
+            disabled={busy}
+            items={[
+              { label: t("Status prüfen"), icon: RefreshCw, onSelect: () => void refresh() },
+              enabled &&
+                proposal.status !== "accepted" && {
+                  label: t("Neuen Link erstellen"),
+                  icon: FileSignature,
+                  onSelect: () => {
+                    setError("");
+                    setOpen("issue");
+                  },
+                },
+              proposal.status === "offered" && {
+                label: t("Link zurückziehen") + " …",
+                danger: true,
+                separated: true,
+                onSelect: () => {
+                  setError("");
+                  setOpen("revoke");
+                },
+              },
+            ]}
+          />
         )}
       </div>
-      <p>
-        {proposal ? (
-          <strong>{proposal.title}</strong>
-        ) : (
-          t("Senden Sie einen persönlichen Link für ein Angebot oder einen Termin.")
-        )}
-      </p>
-      {proposal && (
-        <dl className="cms-proposal-facts">
-          {proposal.kind === "offer" && proposal.priceCents !== undefined && (
-            <div>
-              <dt>{t("Gesamtpreis")}</dt>
-              <dd>{money(proposal.priceCents)}</dd>
-            </div>
+      {!proposal ? (
+        <>
+          <p className={styles.lead}>{t("Senden Sie einen persönlichen Link für ein Angebot oder einen Termin.")}</p>
+          {enabled && (
+            <Button
+              onClick={() => {
+                setError("");
+                setOpen("issue");
+              }}
+              disabled={busy}
+            >
+              {t("Vorschlag erstellen")}
+            </Button>
           )}
-          {proposal.kind === "appointment" && proposal.startsAt && (
-            <div>
-              <dt>{t("Terminvorschlag")}</dt>
-              <dd>
+        </>
+      ) : (
+        <>
+          <p className={styles.state}>
+            <i aria-hidden="true" />
+            {state}
+          </p>
+          <div className={styles.offer}>
+            <strong>{proposal.title}</strong>
+            {proposal.kind === "offer" && proposal.priceCents !== undefined && (
+              <span className={styles.price}>{money(proposal.priceCents)}</span>
+            )}
+            {proposal.kind === "appointment" && proposal.startsAt && (
+              <span className={styles.when}>
+                <CalendarClock size={17} strokeWidth={1.7} aria-hidden="true" />
                 {formatDate(proposal.startsAt, true, language)}
-                {proposal.minutes ? " · " + t("{0} Minuten", { 0: proposal.minutes }) : ""}
-              </dd>
-            </div>
-          )}
-          {proposal.status === "offered" && (
-            <div>
-              <dt>{t("Antwort möglich bis")}</dt>
-              <dd>{formatDate(proposal.expiresAt, true, language)}</dd>
-            </div>
-          )}
-          <div>
-            <dt>
-              {proposal.kind === "offer" ? t("Leistungsumfang und Konditionen") : t("Worum geht es beim Termin?")}
-            </dt>
-            <dd>{proposal.description}</dd>
+                {proposal.minutes ? ", " + t("{0} Minuten", { 0: proposal.minutes }) : ""}
+              </span>
+            )}
+            <p>{proposal.description}</p>
           </div>
-        </dl>
+        </>
       )}
-      {proposal?.decidedAt && (
-        <small>
-          {t("Antwort am") + " "}
-          {formatDate(proposal.decidedAt, true, language)}
-        </small>
-      )}
-      <div className="cms-team-actions">
-        {enabled && proposal?.status !== "accepted" && (
-          <Button
-            onClick={() => {
-              setError("");
-              setOpen("issue");
-            }}
-            disabled={busy}
-          >
-            {proposal ? t("Neuen Link erstellen") : t("Vorschlag erstellen")}
-          </Button>
-        )}
-        {proposal && (
-          <Button variant="quiet" onClick={() => void refresh()} disabled={busy}>
-            <RefreshCw size={15} />
-            {t("Status prüfen")}
-          </Button>
-        )}
-        {proposal?.status === "offered" && (
-          <Button
-            variant="quiet"
-            onClick={() => {
-              setError("");
-              setOpen("revoke");
-            }}
-            disabled={busy}
-          >
-            {t("Link zurückziehen")}
-          </Button>
-        )}
-      </div>
       {error && !open && !link && <Notice tone="error">{t(error)}</Notice>}
       {open === "issue" && (
         <Modal

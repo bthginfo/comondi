@@ -34,7 +34,6 @@
   border-radius: 20px;
   background: color-mix(in srgb, var(--preview-card) 88%, transparent);
   backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 .brand {
   min-width: 0;

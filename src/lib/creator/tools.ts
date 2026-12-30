@@ -1,5 +1,5 @@
 import preset from "../../../profiles/creator-post-planner.json";
-import { CREATOR_TOOLS, type ContentItem, type CreatorTool } from "../types";
+import { CREATOR_TOOLS, type ContentItem, type CreatorTool, type SiteLanguage } from "../types";
 
 export const creatorToolLabels: Record<CreatorTool, string> = {
   planner: "Ideen und Produktion",
@@ -71,14 +71,14 @@ export function parseDemoPosts(value: string): DemoPost[] | null {
   }
 }
 
-export function demoWeek(start: string) {
+export function demoWeek(start: string, language: SiteLanguage = "de") {
   const safe =
     /^\d{4}-\d{2}-\d{2}$/.test(start) && Number.isFinite(Date.parse(`${start}T12:00:00Z`)) ? start : "2026-11-02";
   return Array.from({ length: 7 }, (_, day) => {
     const date = new Date(`${safe}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() + day);
     const format = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat("de-DE", { ...options, timeZone: "UTC" }).format(date);
+      new Intl.DateTimeFormat(language === "en" ? "en-GB" : "de-DE", { ...options, timeZone: "UTC" }).format(date);
     return {
       date: date.toISOString().slice(0, 10),
       short: format({ weekday: "short" }),

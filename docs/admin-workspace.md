@@ -1,51 +1,53 @@
 # Admin-Arbeitsbereich
 
-Stand 26. November 2026 · Template 1.46.1.
+Template 1.62.0. Diese Seite sagt, wer im CMS was sieht, wie Speichern und Veröffentlichen zusammenhängen und was vor einer Übergabe zu prüfen ist. Warum das CMS so aussieht und welche Datei wofür zuständig ist, steht in [CMS-Gestaltung](cms-design.md), der Umfang je Bereich im [Funktionskatalog](features.md#cms).
 
-Seit 1.47.0 folgt die Verwaltung dem Liquid-Glass-Konzept in [CMS-Gestaltung](cms-design.md): Akzent aus der Markenfarbe, gläserne schwebende Ebenen, Fokusmodus für „Seiten bearbeiten“ und „Design“, hell und dunkel. Die Verwaltung nutzt eine gemeinsame Arbeitsoberfläche mit gruppierter Navigation, einer Bereichssuche (Strg/⌘ K), klaren Speicherzuständen und einer mobilen Schnellnavigation. Website-Inhalte, Social-Studio und Planer sind direkt erreichbar. Lange Einrichtungsanleitungen werden erst über Hilfe oder aufklappbare Hinweise angezeigt. Das öffentliche Website-Design bleibt unabhängig.
+## Wer was sieht
 
-Seit 30. November 2026 beginnt „Seiten bearbeiten“ mit einer Seitenübersicht (Startseite oben, alle Seiten als Karten mit Stand, Abschnitten, SEO-Hinweis und Navigation, Suche und Filter, `/admin?view=pages`), siehe [Seitenübersicht](page-overview.md). Die Hilfe zeigt bebilderte Schritt-für-Schritt-Anleitungen mit Bildschirmfotos aus dem co:mondi-CMS und ist auch für die Redaktion erreichbar, siehe [Bebilderte Anleitungen](help-guides.md).
+Regeln in `src/lib/team/permissions.ts`. Navigation, Befehlszeile, Rundgang und Hilfe folgen ihnen, die API prüft dieselben Rechte noch einmal.
+
+| Rolle | Beginnt mit | Bereiche |
+| --- | --- | --- |
+| Inhaber | Heute | Alle. Nur hier: Veröffentlichen, Anfragen, Besuche, Newsletter, Vorlagen, Termine, Reservierungen, Social-Studio, Post-Planer, Vereinsverwaltung, Coach Studio, Einstellungen, Team, KI & Agenten, Sicherheit |
+| Redaktion | Website | Website, Editor, Seitenvorlagen, Beiträge, Medien, dazu Speisen & Getränke, Design Studio und Präsentationen, wenn eingeschaltet. Sichert den Entwurf, veröffentlicht nicht. Design, Menü, Fußbereich und Einstellungen ändert nur der Inhaber, ebenso die Adresse einer Seite, die im Menü steht. |
+| Shop-Team | Shop | Bestellungen und Produktdaten |
+
+Jede Person hat „Mein Zugang“ (Inhaber: Einstellungen → Zugang) und die Hilfe mit den Anleitungen für ihre Bereiche.
+
+Bereiche von Modulen erscheinen erst, wenn das Modul eingeschaltet ist. Design Studio, Präsentationen, Social-Studio, Post-Planer, Vereinsverwaltung und Coach Studio warten dafür auf den gesicherten Entwurf.
+
+## Sichern, veröffentlichen, zurückholen
+
+- **Sichern** schreibt nur den Entwurf (Knopf oben oder Strg/⌘ S). Besucher sehen davon nichts.
+- **Veröffentlichen** sichert bei Bedarf zuerst, zeigt dann die Änderungen als Sätze neben der echten Seite und meldet „Jetzt online“ erst, wenn der Server es bestätigt hat. Fehlende Pflichtangaben sperren und führen mit „Beheben“ zur Stelle.
+- **Verloren geht nichts:** Ungesichertes liegt als Kopie im Browser und wird nach dem Neuladen angeboten. Eine abgelaufene Sitzung wird im selben Fenster erneuert.
+- **Zwei Personen oder Fenster:** Änderungen an verschiedenen Teilen führt das CMS zusammen. Haben beide denselben Teil geändert, wählt die Person eine Fassung ([Architektur](architecture.md#gleichzeitiges-speichern)).
+- **Frühere Fassungen** liegen im Editor im Menü der Seite und kommen in den Entwurf zurück, nicht direkt auf die Website.
+- Das CMS fragt den Server nicht regelmäßig ab. Es gleicht den Stand beim Zurückkehren in den Tab einmal ab.
+
+Eigenen Stand haben Beiträge (je Beitrag), Newsletter, Shop, Termine, Reservierungen, Anfragen, Design Studio, Präsentationen, Social-Studio und Coach Studio: Sie sichern für sich und ändern den Website-Entwurf nicht. Die Speisekarte gehört zum Entwurf.
+
+## Vorlagen für Belege und E-Mails
+
+**Vorlagen** (`/admin/vorlagen`) zeigt ein Blatt groß und sechs zur Wahl: Beleg, Bestellbestätigung, abholbereite Bestellung, vollständige und teilweise Rückerstattung, neue Kontaktanfrage. Ein Klick auf Logo, Absender, Farbe oder Schlusstext führt in das Feld dazu, der Beleg ist als PDF zu laden. Änderungen gelten für neue Belege und E-Mails, Verschicktes bleibt. Einzelheiten in [Vorlagen, Sortiment und Belege](business-studio.md).
 
 ## Post-Planer im Alltag
 
-1. Die Woche zeigt die echten Beitragsmotive, Kanal, Uhrzeit und Status. „Heute“ springt zurück; Monat und Beitragsliste bieten andere Ansichten. Die zuletzt gewählte Ansicht wird nur lokal im Browser gemerkt.
-2. „Beitrag planen“ oder das Plus eines Tages öffnet die Auswahl aus Studio-Design, fertiger Datei und Text/Verweis. Ein Datum aus dem Kalender wird vorbesetzt.
-3. Ein Klick auf einen vorhandenen Beitrag öffnet den Editor mit Vorschau und Beitragstext. Design-/Formatdetails, Bildbeschreibungen und Export liegen unter aufklappbaren Punkten. Ungespeicherte Änderungen verlangen vor dem Wechsel eine Entscheidung.
-4. „Kanäle“ öffnet die vorhandene eigene Konto- und App-Einrichtung. Die Fünf-Schritt-Anleitung bleibt erreichbar, startet aber geschlossen. Hilfe erklärt die Unterschiede zwischen Planen, Freigeben und Veröffentlichen.
+1. Der Kalender zeigt Woche, Monat oder Liste mit den echten Motiven, Kanal, Uhrzeit und Stand. Ziehen verschiebt einen Beitrag auf einen anderen Tag, Ideen ohne Termin warten unter dem Kalender.
+2. „Beitrag planen“ beginnt mit einem Design aus dem Studio, einer fertigen Datei oder einer Textidee.
+3. „Kanäle“ zeigt, welche Konten verbunden sind. Ohne verbundenes Konto postet man selbst und hakt den Beitrag ab.
 
-„Manuell geplant“ löst keinen Versand aus. „Freigegeben“ bedeutet eine gespeicherte Zustimmung mit künftigem Queue-Auftrag, nicht bereits veröffentlicht. Plattformbestätigte Veröffentlichungen bleiben von manuell erledigten Beiträgen getrennt. Ein Termin oder eine Vorschau erteilt keine Freigabe.
-
-Vorbereitete Medien kommen ausschließlich aus dem geschützten eigenen Medien-Endpunkt. Bei Studio-Planungen ohne vorbereitete Datei wird beim Sichtbarwerden der eingefrorene Planungsstand geladen und lokal als kleine Vorschau gerendert. Neue Studio-Änderungen ersetzen diesen Stand nicht. Keine Medien von fremden Verweisen laden.
+Ein Termin ist noch keine Freigabe. Versendet wird nur, was jemand für genau diesen Inhalt, dieses Konto und diesen Zeitpunkt freigegeben hat; mit einem neuen Termin verfällt die Freigabe. „Veröffentlicht“ steht erst da, wenn die Plattform es bestätigt hat, selbst Erledigtes bleibt davon getrennt. Vorschauen kommen nur aus dem geschützten eigenen Medienspeicher, nie von fremden Adressen. Ablauf und Einrichtung: [Post-Planer](social-publishing.md).
 
 ## Modulgrenzen
 
-Der Starter bleibt neutral; Social-Studio und Post-Planer sind weiterhin ausdrücklich zu aktivierende Module. Keine Kantiq-Inhalte, Accounts, Schlüssel, Termine, Datenbank- oder Blob-Zuordnungen werden mitgeliefert. OAuth, Berechtigungen, Medienprüfung, ausdrückliche Versandfreigabe und dauerhafte Queue bleiben unverändert.
+Der Starter bleibt neutral. Social-Studio, Post-Planer und alle anderen zuschaltbaren Bereiche kommen ohne Konten, Schlüssel, Termine, Datenbank- oder Blob-Zuordnungen. Anmeldung bei Plattformen, Berechtigungen, Medienprüfung und Versandfreigabe bleiben je Website eigene Schritte.
 
-## Prüfung dieses Stands
-
-Kalenderarithmetik, Zeitzonen, Statusdarstellung, Filter und unveränderliche Vorschauwahl sind automatisiert geprüft. Der gesamte Starter-Testlauf hat 338 Tests bestanden. In einer getrennten lokalen Next-Instanz mit eigenem Dateispeicher und deaktiviertem SMTP wurde ein Studio-Beitrag tatsächlich angelegt und gespeichert; Schließen nach einer Änderung öffnete den Verwerfen-/Speichern-Dialog. Woche, Monat, Liste und die mobile Tagesauswahl wurden im Browser geprüft. Desktop (1440 px), Tablet (820 px) und Smartphone (390 px) wurden visuell kontrolliert; keine seitlichen Dokumentüberläufe. Eigene Provider-Apps und echte Veröffentlichungen sind damit nicht für neue Kunden vorkonfiguriert oder nachgewiesen.
-
-Ab 1.12.1: Erledigte und abgebrochene Beiträge ohne Termin liegen in einer zunächst eingeklappten historischen Gruppe. Offene Entwürfe und fehlgeschlagene oder zu prüfende Vorgänge bleiben sichtbar. Suche und Erledigt-Filter öffnen passende historische Ergebnisse; die Beitragsliste enthält weiterhin sämtliche Datensätze. Die Gruppierung ändert keine gespeicherten Status oder Freigaben.
-
-## Usability-Korrekturen ab 1.12.2
-
-Die gemeinsamen Dialoge schützen ungespeicherte Eingaben beim Schließen, Escape und entsprechend markiertem Abbrechen. Weiter bearbeiten erhält Eingaben, Scrollstand und Fokus. Neue Seiten, Medien-Metadaten und Linkauswahl nutzen diesen Schutz. Die Bestätigungsansicht verdeckt den bestehenden Formularinhalt, ohne ihn neu anzulegen.
-
-Im mobilen Social-Studio gehört die untere Leiste ausschließlich den Design-Werkzeugen; die globale Schnellnavigation bleibt in allen anderen Ansichten erhalten. Die obere Aktionszeile passt ohne überlagernde zweite Zeile. Zahlenfelder erlauben leere Zwischenstände und negative oder dezimale Eingaben; gültige Werte erscheinen sofort in der Vorschau, Grenzen greifen erst beim Verlassen.
-
-Der aktuelle vollständige Testlauf besteht aus 342 bestandenen Tests. In einer echten getrennten lokalen Next-Instanz wurden der geschützte Neue-Seite-Dialog und die Tastatureingabe einer neuen Schriftgröße bestätigt. Der native Gesamtcheck für Anmeldung, Entwurf, Versionskonflikt, öffentliche Projektion, Veröffentlichung, Anfrage, Export und Wiederherstellung ist ebenfalls bestanden. Die finale Typprüfung und der vollständige isolierte native Next-Build mit Webpack sind erfolgreich. Keine echte Provider-Veröffentlichung oder Zahlung wurde dafür ausgelöst.
 ## Prüfung vor der Übergabe
 
-- **Inhaber** öffnet den Betriebscheck, sendet eine Testmail an das eingerichtete Postfach und prüft bei aktivem Shop den Bestellablauf im Testkonto. Beim Post-Planer den erwarteten Kanal und die letzte Bestätigung kontrollieren.
-- **Redaktion** meldet sich mit dem eigenen Zugang am Handy an, ändert Öffnungszeiten und ein Bild und speichert den Entwurf. Der Inhaber prüft die Änderung und gibt sie frei.
-- **Shop-Team** findet eine Testbestellung, öffnet den Beleg und markiert eine bezahlte Testbestellung als ausgeliefert. Zahlungs- und Zugangseinstellungen verwaltet der Inhaber.
+- **Inhaber** arbeitet **Heute → Vor dem Start** ab, prüft unter **Heute → Technik** Verbindungen und Betriebscheck und sendet eine Testmail an das eingerichtete Postfach. Bei aktivem Shop den Bestellablauf im Testkonto, beim Post-Planer den erwarteten Kanal und die letzte Bestätigung prüfen.
+- **Redaktion** meldet sich mit dem eigenen Zugang am Handy an, ändert einen Text und ein Bild und sichert den Entwurf. Der Inhaber prüft die Änderung und veröffentlicht sie.
+- **Shop-Team** findet eine Testbestellung, öffnet den Beleg und meldet eine bezahlte Testbestellung als verschickt. Zahlungs- und Zugangseinstellungen verwaltet der Inhaber.
 - **Creator** lädt im Post-Planer ein fertiges Testmotiv hoch, wählt einen Zeitpunkt und prüft den Eintrag im Kalender. Im Media Kit ergänzt die Person eine echte Kennzahl mit Zeitraum und beantwortet eine Test-Kooperationsanfrage.
-- **Projektfreigabe** legt im Anfragepostfach einen Vorschlag an und öffnet den Link in einem getrennten Browserprofil. Die Entscheidung lässt sich anschließend in der Anfrage prüfen. Terminvorschläge werden nach der Annahme im eigenen Kalender eingetragen.
-
-## Verlässliches Speichern und Orientierung ab 1.46.0
-
-Die Übersicht beantwortet zuerst: Was ist live, was wartet auf Veröffentlichung, was braucht Aufmerksamkeit und was ist der nächste Schritt. Die Veröffentlichungsprüfung führt bei Bedarf in die Geräte-Vorschau des Entwurfs. Speichern und Veröffentlichen melden Fehler mit „Erneut versuchen“ (beim Veröffentlichen direkt im Prüfdialog); eine abgelaufene Sitzung wird im Fenster erneuert, ohne den Entwurf zu verlieren. Rückkehr in einen Tab gleicht die gespeicherte Revision einmal ab (keine regelmäßige Abfrage). Ungespeicherte Änderungen werden lokal gesichert und nach dem Neuladen angeboten.
-
-Die Mediathek zeigt Verwendungsorte, fragt nach dem Upload die Bildbeschreibung ab und filtert fehlende Beschreibungen. Die Suche (Strg/⌘ K) findet Bereiche, Seiten und Einstellungen. Alle Verwaltungstexte haben mindestens 12 px; Toasts, Speichern-Leisten und der KI-Assistent liegen auf Smartphones über der unteren Navigation.
-
-Geprüft mit dem wiederverwendbaren Browserlauf (Anmeldung, Canvas-Text, Strg/⌘+S, Neuladen, Veröffentlichung, Versionen, Abschnitte, Seiten, Navigation, Medien, Anfragen, Einstellungen, Suche, Tour, Sitzungsablauf, zwei Tabs, Offline, Smartphone, axe) in den Profilen `services` und `creator`.
+- **Projektfreigabe:** in einer Anfrage „Angebot oder Termin“ anlegen und den Link in einem getrennten Browserprofil öffnen. Die Entscheidung steht danach in der Anfrage. Angenommene Termine trägt man im eigenen Kalender ein.
+- **Hilfe:** Bilder mit `npm run help:capture` neu aufnehmen und die Hilfe als Inhaber und als Redaktion ansehen ([Bebilderte Anleitungen](help-guides.md)).

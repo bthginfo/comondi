@@ -1,12 +1,9 @@
 "use client";
-export default function ErrorPage({ reset }: { reset: () => void }) {
-  return (
-    <main className="system-page">
-      <div>
-        <h1>Die Seite konnte gerade nicht geladen werden.</h1>
-        <p>Bitte versuchen Sie es erneut.</p>
-        <button onClick={reset}>Erneut versuchen</button>
-      </div>
-    </main>
-  );
+import { useState } from "react";
+import { FailedPage, lookOfFailedPage } from "@/components/site/system-page";
+
+/** `retry` fetches the page again; `reset` would draw the same failure once more. */
+export default function ErrorPage({ retry }: { retry: () => void }) {
+  const [site] = useState(lookOfFailedPage);
+  return <FailedPage site={site} onRetry={retry} />;
 }

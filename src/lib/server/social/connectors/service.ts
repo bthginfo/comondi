@@ -62,6 +62,9 @@ const renewableSession = (platform: ConnectorProvider, session: ProviderSession)
         session.extra?.instagramTokenSource === "portfolio-system-user")),
   );
 
+// Long-lived access is renewed a week ahead: maintenance runs once a day, so a failed run has further tries before the end.
+const MAINTENANCE_WINDOW = 7 * 86400000;
+
 export function createConnectorService(deps: ConnectorDependencies) {
   const { repo, cipher } = deps;
   const callbackUri = async (platform: ConnectorProvider) =>
@@ -840,7 +843,7 @@ export function createConnectorService(deps: ConnectorDependencies) {
         record.view.status !== "connected" ||
         !record.view.renewable ||
         !record.view.expiresAt ||
-        Date.parse(record.view.expiresAt) > Date.parse(at) + 86400000
+        Date.parse(record.view.expiresAt) > Date.parse(at) + MAINTENANCE_WINDOW
       )
         continue;
       checked++;

@@ -1,0 +1,48 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: clip;
+  background: var(--cms-ground);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+  outline: none;
+}
+.stage[open] {
+  animation: arrive var(--cms-medium, 180ms) linear;
+}
+.stage::backdrop {
+  background: none;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+/* The library stands on the frame like the page in the editor. */
+.library {
+  container: cms-editor / inline-size;
+}
+.library > div {
+  position: absolute;
+  inset: 8px;
+  border-radius: 22px;
+  overflow: clip;
+}
+@media (max-width: 760px) {
+  .library > div {
+    inset: 0;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage[open] {
+    animation: none;
+  }
+}

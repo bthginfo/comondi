@@ -1,0 +1,152 @@
+/* Tools stand on the dark frame of the workspace on a computer, on a light bar at the lower edge of a phone. */
+.tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 500 14px/20px var(--cms-font);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tool[data-symbol] {
+  padding: 0;
+  width: 30px;
+}
+.tool[data-symbol] > span[aria-hidden] {
+  font-size: 17px;
+  line-height: 1;
+}
+.tool:hover:not(:disabled) {
+  background: var(--tool-hover);
+}
+.tool[aria-pressed="true"],
+.tool[aria-expanded="true"] {
+  background: var(--tool-hover);
+}
+.tool:disabled {
+  color: color-mix(in srgb, currentColor 46%, transparent);
+  cursor: default;
+}
+.tool[data-away] {
+  visibility: hidden;
+}
+.tool[data-strong] {
+  font-weight: 620;
+}
+.tool:focus-visible {
+  outline: 2px solid var(--tool-ring);
+  outline-offset: -1px;
+}
+.tool[data-fold] > svg {
+  display: none;
+}
+.line {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 18px;
+  margin: 0 5px;
+  background: var(--tool-line);
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+}
+.stepper .tool[data-value] {
+  min-width: 52px;
+  padding: 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.stepper .tool[data-value]:disabled {
+  color: inherit;
+}
+@container cms-editor (max-width: 1279px) {
+  .tool[data-fold] {
+    padding: 0;
+    width: 30px;
+  }
+  .tool[data-fold] > svg {
+    display: block;
+  }
+  .tool[data-fold] > span {
+    display: none;
+  }
+}
+
+/* ---------- What a tool opens ---------- */
+.flyout {
+  --tool-hover: var(--cms-fill);
+  --tool-line: var(--cms-line-strong);
+  --tool-ring: var(--cms-ring);
+  position: fixed;
+  inset: auto;
+  width: 296px;
+  max-width: calc(100vw - 16px);
+  max-height: min(640px, calc(100dvh - 72px));
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--cms-surface);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+  box-shadow: var(--cms-shadow-3);
+  opacity: 0;
+}
+.flyout[data-wide] {
+  width: 384px;
+}
+.flyout[data-placed] {
+  opacity: 1;
+}
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -6px 0 12px;
+  touch-action: none;
+}
+.sheetHead strong {
+  font: 620 17px/24px var(--cms-font);
+}
+.flyout[data-phone] {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 62dvh;
+  padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  transition: transform var(--cms-slow) var(--cms-ease);
+}
+.flyout[data-phone]::backdrop {
+  background: transparent;
+}
+@starting-style {
+  .flyout[data-phone]:popover-open {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flyout[data-phone] {
+    transition: none;
+  }
+}
+/* Without the surface behind it a chosen tool would look like the others. */
+@media (forced-colors: active) {
+  .tool:is([aria-pressed="true"], [aria-expanded="true"]):not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

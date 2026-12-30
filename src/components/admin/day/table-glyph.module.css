@@ -1,0 +1,38 @@
+/* A table from above (table-glyph.tsx). */
+.glyph {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.glyph > rect {
+  fill: none;
+  stroke: var(--cms-line-strong);
+  stroke-width: 1.4;
+}
+.glyph > rect[data-taken] {
+  fill: var(--cms-ink-solid);
+  stroke: var(--cms-ink-solid);
+}
+.glyph > .top {
+  fill: var(--cms-ink-solid);
+  stroke: var(--cms-ink-solid);
+}
+.glyph > text {
+  fill: var(--cms-on-ink);
+  font-family: var(--cms-title-font);
+  font-size: 17px;
+  font-weight: 640;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+/* Not agreed to yet: the outline of a table. */
+.glyph[data-waiting] > .top {
+  fill: var(--cms-surface);
+  stroke-dasharray: 4 3;
+}
+.glyph[data-waiting] > text {
+  fill: var(--cms-ink);
+}
+:global(.cms-app--glass[data-scheme="dark"]) .glyph > rect:is([data-taken], .top) {
+  stroke: var(--cms-ink-solid);
+}

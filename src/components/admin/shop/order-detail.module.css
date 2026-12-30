@@ -1,0 +1,205 @@
+/* One order as it lies on the packing table (order-detail.tsx). */
+.detail {
+  display: grid;
+  gap: 22px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.detail p {
+  margin: 0;
+}
+.state {
+  font-weight: 550;
+}
+/* The label as it goes onto the parcel: sender small and underlined, below it the recipient. */
+.label {
+  display: grid;
+  justify-items: start;
+  padding: 18px 20px 10px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 9%),
+    var(--cms-shadow-1);
+  color: #14181a;
+}
+.label > small {
+  max-width: 100%;
+  margin-bottom: 14px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid currentcolor;
+  font-size: 12px;
+  line-height: 16px;
+}
+.label > address {
+  display: grid;
+  font-family: var(--cms-title-font);
+  font-size: 21px;
+  line-height: 28px;
+  font-style: normal;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.label > :global(.cms-button) {
+  margin: 10px 0 0 -12px;
+  color: #14181a;
+}
+.items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items > li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+.items > li + li {
+  border-top: 1px solid var(--cms-line);
+}
+.items img,
+.blank {
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  background: var(--cms-fill-2);
+  object-fit: cover;
+}
+.items > li > span:nth-of-type(1):not(.blank) {
+  display: grid;
+}
+.items strong {
+  font-weight: 600;
+}
+.items small {
+  color: var(--cms-muted);
+  font-size: 14px;
+}
+.items > li > :last-child,
+.sums dd {
+  font-variant-numeric: tabular-nums;
+}
+.send {
+  display: grid;
+  gap: 14px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--cms-line);
+}
+.send :global(.cms-field) {
+  margin: 0;
+}
+.sent {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.sent > p {
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.sent > p > span {
+  display: block;
+  color: var(--cms-muted);
+}
+.problem {
+  color: var(--cms-danger);
+  font-weight: 550;
+}
+.sums {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--cms-line);
+}
+.sums > div,
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.sums dd,
+.facts dd {
+  margin: 0;
+}
+.sums > [data-total] {
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 640;
+}
+.sums > [data-small] {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.papers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.papers > p {
+  flex-basis: 100%;
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  border-top: 1px solid var(--cms-line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.facts > div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--cms-line);
+}
+.facts dt {
+  flex: none;
+  color: var(--cms-muted);
+}
+.facts dd {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.facts :is(a, button) {
+  color: var(--cms-accent-text);
+  font: inherit;
+  font-weight: 550;
+}
+.facts a {
+  display: inline-block;
+}
+.facts button {
+  display: block;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.facts code {
+  font: inherit;
+  font-size: 13px;
+}
+/* Large enough for a thumb; the lines keep their height. */
+@media (max-width: 860px), (pointer: coarse) {
+  .facts :is(a, button) {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}
+@media (max-width: 860px) {
+  .send > :global(.cms-button) {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}

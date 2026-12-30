@@ -123,7 +123,7 @@
             "heading": "Dein eigener Platz.",
             "text": "Dieses Creator-Beispiel ist fiktiv und verwendet eigene lokale Platzhalter.",
             "image": {
-              "src": "/media/placeholder-landscape.svg",
+              "src": "/assets/placeholders/landscape.webp",
               "alt": "Lokaler Bildplatzhalter",
               "position": "50% 50%"
             }
@@ -160,7 +160,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/glass.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -173,7 +173,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/sand.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -186,7 +186,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/thread.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -199,7 +199,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/paper.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -212,7 +212,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/quarter.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -225,7 +225,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/detail.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -277,7 +277,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/glass.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -290,7 +290,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/sand.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -303,7 +303,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/thread.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -316,7 +316,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/paper.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -329,7 +329,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/quarter.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }
@@ -342,7 +342,7 @@
                 "placeholder": true,
                 "format": "photo",
                 "image": {
-                  "src": "/media/placeholder-landscape.svg",
+                  "src": "/assets/placeholders/detail.webp",
                   "alt": "Fiktives Plattformbeispiel",
                   "position": "50% 50%"
                 }

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "projectName": "GRATLINIE",
+  "audience": "Wandernde, die alpine Landschaften und durchdachte Tagesetappen entdecken möchten.",
+  "offer": "Ein redaktionelles Feldjournal mit einer zusammenhängenden Tour, drei auswählbaren Wegpunkten und einem kompakten Etappenblatt.",
+  "style": "Ein moderner alpiner Expeditionsatlas. Dramatischer Bildbeschnitt, kühle Schiefertinte und Orange, großzügige Serifentitel, navigierbares schematisches Höhenprofil und bebilderte Etappenblätter.",
+  "hero": {
+    "heading": "Am Falkengrat.",
+    "text": "Durch den Lärchenwald auf eine schmale Kante aus Kalk. Drei Etappen zwischen zwei Tälern."
+  },
+  "colors": {
+    "primary": "#142e37",
+    "accent": "#f47942",
+    "background": "#f3f3ea"
+  },
+  "voice": "Anschauliche, knappe Feldnotizen. Streckendaten sachlich und ohne Superlative.",
+  "pages": [
+    "Feldjournal",
+    "Etappenblatt"
+  ],
+  "contentSources": [
+    "Fiktive redaktionelle Beispieltour mit erfundenen Wegpunkten und Streckenangaben. Vor Verwendung als Wanderführer durch vor Ort geprüfte Daten ersetzen."
+  ],
+  "assets": [
+    "Vier lokal eingebundene, für diesen fiktiven Expeditionsatlas erstellte Alpenmotive."
+  ]
+}

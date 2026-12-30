@@ -1,12 +1,15 @@
 "use client";
 
+// This design's stylesheet travels with its module, so pages load it only where the design is used.
+// Rules for shared content inside the design's page wrappers live in styles/design-shells.css.
+import "@/styles/variant-navy.css";
 import { sectionEntrance } from "../site-motion";
 
 import { useAdminLanguage } from "@/components/admin/admin-language";
 
 import { useGalleryLightbox } from "../gallery-lightbox";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -25,12 +28,11 @@ import {
   X,
 } from "lucide-react";
 import type { ContentItem, SectionContent, SectionType } from "@/lib/types";
-import { copyrightText, footerConfig } from "@/lib/site-config";
+import { footerConfig } from "@/lib/site-config";
 import { FooterLegalLinks } from "../footer-navigation";
 import { ContentIcon } from "../content-icon";
 import { ContactForm } from "../contact-form";
 import { consentEvent, ExternalMedia } from "../consent";
-import { languageForSlug } from "@/lib/site-languages";
 import {
   ContentDisclosure,
   EditableChoice,
@@ -40,9 +42,12 @@ import {
   safeHref,
   teamEmailLabel,
 } from "../editable";
+import { derivedFrom } from "../derived";
 import { SectionHeadingProvider, useSectionHeadingLevel } from "../heading-level";
 import type { VariantSectionProps, VariantSiteProps } from "./types";
 import { useSmartHeader } from "../smart-header";
+import { useSiteMenu } from "../site-menu";
+import { Copyright, isContactPage, useSiteLanguage } from "../site-language";
 
 const navyAliases: Partial<Record<SectionType, SectionType>> = {
   "navy-hero": "hero",
@@ -110,7 +115,6 @@ export function NavySite({
       ["services", "navy-service-tabs", "service-explorer", "focus-finder", "case-deck"].includes(section.type),
     )
     .flatMap(section => section.content.items || []);
-  const sceneImage = sections.find(section => section.type === "split" && section.content.image)?.content.image;
   return (
     <>
       <NavyHeader site={site} page={page} editable={editable} fallback={fallback} />
@@ -134,7 +138,6 @@ export function NavySite({
                 onChange={onSectionChange}
                 portraits={portraits}
                 topics={topics}
-                sceneImage={sceneImage}
               />
             ) : (
               fallback(section)
@@ -148,35 +151,29 @@ export function NavySite({
           </div>
         )}
       </Main>
-      <NavyFooter page={page} site={site} editable={editable} />
+      <NavyFooter site={site} editable={editable} />
     </>
   );
 }
 
 function NavyHeader({ site, page, editable }: VariantSiteProps) {
+  const { home, say } = useSiteLanguage();
   const id = useId();
   const menuRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const smartHeader = useSmartHeader({ open, disabled: editable });
-  const contact = site.navigation.find(item => /\/kontakt(?:$|[?#])/.test(item.href));
+  const contact = site.navigation.find(item => isContactPage(item.href));
   const isCurrent = (href: string) => href.replace(/^\/+|\/+$/g, "") === page.slug.replace(/^\/+|\/+$/g, "");
-  useEffect(() => {
-    const menu = menuRef.current;
-    if (open && menu && !menu.open) menu.showModal();
-    if (!open && menu?.open) {
-      menu.close();
-      triggerRef.current?.focus();
-    }
-  }, [open]);
+  useSiteMenu({ open, setOpen, editable, dialog: menuRef, toggle: triggerRef });
   return (
     <header {...smartHeader} className="nv-header">
       <div className="nv-header-inner">
-        <ContentLink href="/" editable={editable} className="nv-brand">
+        <ContentLink href={home} editable={editable} className="nv-brand">
           <strong>{site.name}</strong>
           <span>{site.tagline}</span>
         </ContentLink>
-        <nav className="nv-desktop-nav" aria-label="Hauptnavigation">
+        <nav className="nv-desktop-nav" aria-label={say("Hauptnavigation", "Main navigation")}>
           {site.navigation
             .filter(item => item !== contact)
             .map((item, index) => (
@@ -201,10 +198,10 @@ function NavyHeader({ site, page, editable }: VariantSiteProps) {
             ref={triggerRef}
             type="button"
             className="nv-menu-toggle"
-            aria-label="Hauptmenü öffnen"
+            aria-label={say("Hauptmenü öffnen", "Open main menu")}
             aria-expanded={open}
             aria-controls={id}
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen(!open)}
           >
             <Menu size={24} />
           </button>
@@ -213,7 +210,8 @@ function NavyHeader({ site, page, editable }: VariantSiteProps) {
           ref={menuRef}
           id={id}
           className="nv-mobile-menu"
-          aria-label="Hauptnavigation"
+          data-site-menu=""
+          aria-label={say("Hauptnavigation", "Main navigation")}
           onCancel={() => setOpen(false)}
           onClick={event => {
             if (event.target === event.currentTarget) setOpen(false);
@@ -222,11 +220,11 @@ function NavyHeader({ site, page, editable }: VariantSiteProps) {
           <div className="nv-menu-panel">
             <div className="nv-menu-top">
               <span>{site.name}</span>
-              <button type="button" aria-label="Menü schließen" onClick={() => setOpen(false)}>
+              <button type="button" aria-label={say("Menü schließen", "Close menu")} onClick={() => setOpen(false)}>
                 <X size={24} />
               </button>
             </div>
-            <nav aria-label="Mobile Hauptnavigation">
+            <nav aria-label={say("Mobile Hauptnavigation", "Mobile main navigation")}>
               {site.navigation.map((item, index) => (
                 <a
                   key={`${item.href}-${index}`}
@@ -266,7 +264,8 @@ function NavyHeader({ site, page, editable }: VariantSiteProps) {
   );
 }
 
-function NavyFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "site" | "editable">) {
+function NavyFooter({ site, editable }: Pick<VariantSiteProps, "site" | "editable">) {
+  const { home, say } = useSiteLanguage();
   const footer = footerConfig(site);
   return (
     <footer className="nv-footer">
@@ -275,7 +274,7 @@ function NavyFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
           <div className="nv-footer-top">
             <div>
               {footer.brandText && (
-                <ContentLink href="/" editable={editable} className="nv-footer-brand">
+                <ContentLink href={home} editable={editable} className="nv-footer-brand">
                   {footer.brandText}
                 </ContentLink>
               )}
@@ -333,7 +332,10 @@ function NavyFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
               {footer.navigationHeading && <h2>{footer.navigationHeading}</h2>}
               <div>
                 {footer.columns.map(column => (
-                  <nav key={column.id} aria-label={column.title || footer.navigationHeading || "Weitere Seiten"}>
+                  <nav
+                    key={column.id}
+                    aria-label={column.title || footer.navigationHeading || say("Weitere Seiten", "More pages")}
+                  >
                     {column.title && column.title !== footer.navigationHeading && <h3>{column.title}</h3>}
                     {column.links.map((link, index) => (
                       <ContentLink href={link.href} editable={editable} key={`${link.href}-${index}`}>
@@ -347,7 +349,9 @@ function NavyFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
           )}
         </div>
         <div className="nv-footer-bottom">
-          <span>{copyrightText(site)}</span>
+          <span>
+            <Copyright site={site} />
+          </span>
           <div>
             <FooterLegalLinks site={site} editable={editable} />
             {footer.showCookieSettings && site.consent.enabled && (
@@ -357,12 +361,12 @@ function NavyFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
                   if (!editable) window.dispatchEvent(new Event(consentEvent));
                 }}
               >
-                {languageForSlug(page.slug) === "en" ? "Cookie settings" : "Cookie-Einstellungen"}
+                {say("Cookie-Einstellungen", "Cookie settings")}
               </button>
             )}
           </div>
           {footer.showBackToTop && (
-            <a href="#hauptinhalt" className="nv-back-top" aria-label="Zum Seitenanfang">
+            <a href="#hauptinhalt" className="nv-back-top" aria-label={say("Zum Seitenanfang", "Back to top")}>
               <ArrowUp size={20} />
             </a>
           )}
@@ -377,6 +381,7 @@ type ItemKey = "title" | "text" | "meta" | "label";
 type TextTag = "h1" | "h2" | "h3" | "p" | "span" | "div" | "blockquote";
 
 function useNavyBindings({ section, editable, onChange }: VariantSectionProps) {
+  const { say } = useSiteLanguage();
   const c = section.content;
   const Heading = useSectionHeadingLevel(section.id);
   const update = <K extends keyof SectionContent>(key: K, value: SectionContent[K]) =>
@@ -470,7 +475,7 @@ function useNavyBindings({ section, editable, onChange }: VariantSectionProps) {
   const itemLink = (
     item: ContentItem,
     index: number,
-    fallback = "Mehr erfahren",
+    fallback = say("Mehr erfahren", "Learn more"),
     className = "nv-text-link",
     download = false,
   ) =>
@@ -719,6 +724,7 @@ export function NavySection(props: VariantSectionProps) {
 }
 
 function NavyHero({ b, portraits = [], site, section, editable }: InnerProps) {
+  const { say } = useSiteLanguage();
   const people = b.c.items === undefined ? portraits.slice(0, 3) : b.items;
   const requested = section.design.heroLayout || "auto";
   const layout = requested === "auto" ? (people.length > 1 ? "bento" : "split") : requested;
@@ -806,7 +812,10 @@ function NavyHero({ b, portraits = [], site, section, editable }: InnerProps) {
     </div>
   );
   const office = (
-    <div className="nv-hero-office">
+    <div
+      className="nv-hero-office"
+      {...derivedFrom(editable, "Die Anschrift kommt aus den Einstellungen.", { settings: "contact" })}
+    >
       <span>
         <MapPin size={23} aria-hidden="true" />
       </span>
@@ -819,7 +828,7 @@ function NavyHero({ b, portraits = [], site, section, editable }: InnerProps) {
       <ContentLink
         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${site.address}, ${site.postalCode} ${site.city}`)}`}
         editable={editable}
-        label="Route zur Unternehmen planen"
+        label={say("Route zum Unternehmen planen", "Plan your route")}
       >
         <ArrowUpRight size={23} />
       </ContentLink>
@@ -911,7 +920,8 @@ function NavyStatement({ b }: InnerProps) {
   );
 }
 
-function NavyServices({ section, b, editable, sceneImage }: InnerProps) {
+function NavyServices({ section, b, editable }: InnerProps) {
+  const { say } = useSiteLanguage();
   const [active, setActive] = useState(0);
   const tablist = useRef<HTMLDivElement>(null);
   const current = Math.min(active, Math.max(0, b.items.length - 1));
@@ -923,7 +933,7 @@ function NavyServices({ section, b, editable, sceneImage }: InnerProps) {
           <div
             className="nv-service-tabs"
             role={editable ? "group" : "tablist"}
-            aria-label={b.c.heading || "Leistungen"}
+            aria-label={b.c.heading || say("Leistungen", "Services")}
             ref={tablist}
           >
             {b.items.map((item, index) => (
@@ -971,7 +981,7 @@ function NavyServices({ section, b, editable, sceneImage }: InnerProps) {
                 data-item-id={item.id}
               >
                 <div className="nv-service-panel-copy">
-                  <span className="nv-service-icon">{b.icon(item, "Scale", 30)}</span>
+                  <span className="nv-service-icon">{b.icon(item, "ArrowUpRight", 30)}</span>
                   {b.itemText(item, index, "title", "h3", "nv-service-title")}
                   {b.itemText(item, index, "meta", "p", "nv-meta")}
                   {b.itemText(item, index, "text", "p", "nv-copy")}
@@ -979,9 +989,9 @@ function NavyServices({ section, b, editable, sceneImage }: InnerProps) {
                   {b.details(item, index)}
                   {b.itemLink(item, index)}
                 </div>
-                {(item.image || b.c.image || sceneImage) && (
+                {(item.image || b.c.image) && (
                   <EditableImage
-                    image={item.image || b.c.image || sceneImage}
+                    image={item.image || b.c.image}
                     editable={editable}
                     className="nv-service-image"
                     onChange={value => (item.image ? b.updateItem(index, "image", value) : b.update("image", value))}
@@ -998,6 +1008,7 @@ function NavyServices({ section, b, editable, sceneImage }: InnerProps) {
 }
 
 function NavyPeople({ b, editable, section }: InnerProps) {
+  const { language, say } = useSiteLanguage();
   const count = b.items.length;
   const requested = section.design.columns;
   const featured = count === 1 || (count > 3 && count % 2 === 1 && count % requested !== 0);
@@ -1038,10 +1049,14 @@ function NavyPeople({ b, editable, section }: InnerProps) {
               {(person.email || person.phone) && (
                 <div className="nv-person-contact">
                   {person.email && (
-                    <ContentLink href={`mailto:${person.email}`} editable={editable} label={teamEmailLabel(person)}>
+                    <ContentLink
+                      href={`mailto:${person.email}`}
+                      editable={editable}
+                      label={teamEmailLabel(person, language)}
+                    >
                       <Mail size={17} />
                       <span>
-                        {person.label === "Sekretariat" ? "Sekretariat: " : ""}
+                        {person.label === "Sekretariat" ? say("Sekretariat: ", "Office: ") : ""}
                         {person.email}
                       </span>
                     </ContentLink>
@@ -1057,7 +1072,7 @@ function NavyPeople({ b, editable, section }: InnerProps) {
               {person.details?.length ? (
                 <details className="nv-person-profile">
                   <summary>
-                    Vita und Qualifikationen
+                    {b.c.detailsLabel || say("Vita und Qualifikationen", "Background and qualifications")}
                     <ChevronDown size={18} />
                   </summary>
                   {b.details(person, index)}
@@ -1104,7 +1119,12 @@ function NavyContact({ b, site, editable }: InnerProps) {
     <div className="nv-wrap nv-scene nv-contact">
       {b.intro()}
       <div className="nv-contact-grid">
-        <div className="nv-contact-card">
+        <div
+          className="nv-contact-card"
+          {...derivedFrom(editable, "Telefon, E-Mail, Anschrift und Öffnungszeiten kommen aus den Einstellungen.", {
+            settings: "contact",
+          })}
+        >
           {site.phone && (
             <ContentLink
               href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}
@@ -1143,7 +1163,7 @@ function NavyContact({ b, site, editable }: InnerProps) {
           {b.actions()}
         </div>
         <div className="nv-contact-form">
-          <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} />
+          <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} copy={b.c.form} />
         </div>
       </div>
     </div>
@@ -1210,7 +1230,7 @@ function NavyProcess({ section, b, editable }: InnerProps) {
                 list.current?.querySelectorAll("button")[next]?.focus();
               }}
             >
-              <span className="nv-step-node">{index + 1}</span>
+              <span className="nv-step-node" aria-hidden="true" />
               {b.itemText(item, index, "title", "span", "nv-step-label")}
             </EditableChoice>
           </li>
@@ -1453,6 +1473,7 @@ function NavyQuote({ b, editable }: InnerProps) {
 }
 
 function NavyLogos({ b, editable }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className="nv-wrap nv-scene nv-affiliations">
       {b.intro()}
@@ -1477,7 +1498,7 @@ function NavyLogos({ b, editable }: InnerProps) {
             {item.image ? b.itemImage(item, index, "nv-logo-image") : b.icon(item, "BadgeCheck", 30)}
             {b.itemText(item, index, "title", "h3")}
             {b.itemText(item, index, "text", "p", "nv-copy")}
-            {b.itemLink(item, index, "Zur Website")}
+            {b.itemLink(item, index, say("Zur Website", "Visit website"))}
           </article>
         ))}
       </div>

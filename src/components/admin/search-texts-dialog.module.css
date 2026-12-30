@@ -1,0 +1,80 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.page {
+  overflow: clip;
+  border-radius: var(--cms-r-lg);
+  box-shadow: 0 0 0 1px var(--cms-line);
+}
+.fields {
+  display: grid;
+  gap: 18px;
+}
+/* A search result in its own plain look, so everybody recognises what the two fields are for. */
+.result {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-sunken);
+  font-size: 14px;
+  line-height: 20px;
+}
+.address {
+  display: grid;
+  color: var(--cms-ink);
+}
+.address small {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.result strong {
+  margin-top: 4px;
+  color: #1a0dab;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+:global(.cms-app[data-scheme="dark"]) .result strong {
+  color: #99c3ff;
+}
+@media (prefers-color-scheme: dark) {
+  :global(.cms-app[data-scheme="auto"]) .result strong {
+    color: #99c3ff;
+  }
+}
+.snippet {
+  color: var(--cms-ink-2);
+}
+.snippet[data-empty] {
+  color: var(--cms-muted);
+}
+.proposal {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.proposal p {
+  flex: 1;
+  margin: 0;
+  color: var(--cms-ink-2);
+}
+.proposal p > span {
+  display: block;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .page {
+    display: none;
+  }
+}

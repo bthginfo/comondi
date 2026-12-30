@@ -21,9 +21,7 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Reduzierte Bewegung wird berücksichtigt. In der Bearbeitung bleibt die Vorschau ruhig. Ohne Liquid Glass bleiben die übrigen Gestaltungen unverändert.":
     "Reduced motion is respected. The editor preview stays still. Other designs keep their styling when Liquid Glass is not selected.",
   "Einstellungen suchen": "Find settings",
-  "Keine passenden Einstellungen.": "No matching settings.",
   "Suche leeren": "Clear search",
-  "Suchergebnis-Titel und Beschreibungen": "Search titles and descriptions",
   "Die veröffentlichten Seiten und Beiträge haben eigene Titel und Beschreibungen.":
     "Published pages and posts have individual titles and descriptions.",
   "„{page}“ ({path}): Einen eigenen Suchergebnis-Titel ergänzen.": "“{page}” ({path}): Add a unique search title.",
@@ -32,128 +30,60 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "“{page}” ({path}): The search title is also used for {other}.",
   "„{page}“ ({path}): Die Meta-Beschreibung wird auch für {other} verwendet.":
     "“{page}” ({path}): The meta description is also used for {other}.",
-  Formatkopie: "Format copy",
-  "Formatkopie erstellen": "Create a format copy",
-  "Ein separates Design mit denselben Inhalten. Das Original bleibt erhalten.":
-    "Create a separate design from the same content. The original is kept.",
   Zielformat: "Target format",
-  "Als Reel (9:16)": "As a reel (9:16)",
-  "Formatkopie geöffnet. Bitte Ausschnitt und Textränder prüfen.":
-    "Format copy opened. Check the crop and text margins.",
   "Reels brauchen 9:16 und dürfen höchstens 90 Sekunden lang sein.":
     "Reels must be 9:16 and no longer than 90 seconds.",
   "Medien suchen": "Search media",
-  "Alle Medien": "All media",
-  "Nur Bilder": "Images only",
-  "Nur Videos": "Videos only",
-  "Keine passenden Medien.": "No matching media.",
-  "Medien ersetzen": "Replace media",
-  "Wählen Sie ein neues Medium. Position, Größe und Ebenengestaltung bleiben erhalten.":
-    "Choose new media. Position, size and layer styling are kept.",
-  "Medium ersetzt.": "Media replaced.",
-  "Ersetzen abbrechen": "Cancel replacement",
   "Beginnt mit /, zum Beispiel /ueber-uns. Interne Links werden im Entwurf angepasst.":
     "Start with /, for example /about. Internal links are updated in the draft.",
   "Diese Adresse ist bereits vergeben oder reserviert.": "This address is already in use or reserved.",
-  "Diese Sprungmarke ist auf der Seite bereits vergeben.": "This anchor is already in use on this page.",
   "Fragen & Antworten": "Questions & answers",
   Karten: "Cards",
   Hinzufügen: "Add item",
   "Einträge finden": "Find items",
-  "Zum Sortieren die Suche leeren.": "Clear the search to reorder items.",
-  "Ziehen zum Sortieren": "Drag to reorder",
   "Nach oben": "Move up",
   "Nach unten": "Move down",
   "Eintrag hinzugefügt.": "Item added.",
   "Reihenfolge geändert.": "Order updated.",
   "Eintrag entfernt. Mit Rückgängig wiederherstellen.": "Item removed. Use Undo to restore it.",
-  "Noch keine Einträge. Mit Hinzufügen beginnen.": "No items yet. Select Add item to get started.",
   "Keine passenden Einträge.": "No matching items.",
   "Die maximale Anzahl ist erreicht.": "The item limit has been reached.",
-  "Mehrere einfügen": "Add several",
   "Ein Titel pro Zeile": "One title per line",
   "Zu viele Zeilen für diesen Abschnitt.": "Too many lines for this section.",
   "Titel dürfen höchstens 300 Zeichen haben.": "Titles must be 300 characters or fewer.",
   "Einträge übernehmen": "Add items",
   "Speisen & Getränke": "Food & drinks",
   Reservierungen: "Reservations",
-  "Neue Kategorie": "New category",
   Tischreservierung: "Table reservation",
   Gastronomie: "Hospitality",
   "Zentrale Karte als Liste, Vorschau oder Auswahl einfügen.":
     "Insert the central menu as a full list, a preview or featured dishes.",
   "Tischanfragen mit verfügbaren Zeiten und Personenanzahl entgegennehmen.":
     "Accept table requests with available times and party size.",
-  "Darstellung der Karte": "Menu layout",
-  "Vollständige Karte": "Full menu",
-  "Kompakte Vorschau": "Compact preview",
-  "Hervorgehobene Auswahl": "Featured selection",
-  "Ohne Auswahl erscheinen alle sichtbaren Kategorien.": "Leave the selection empty to show all visible categories.",
   "Unbenannte Kategorie": "Untitled category",
-  "Einträge pro Kategorie": "Items per category",
-  "Leer lassen für den Standard des Layouts.": "Leave blank to use the layout default.",
-  "Zentrale Karte öffnen": "Open central menu",
   "Darstellung der Reservierung": "Reservation layout",
   Formularkarte: "Form card",
   "Mit Bild": "With image",
   "Reservierungsbereich öffnen": "Open reservations",
-  "Speisen & Getränke aktivieren": "Enable food & drinks",
-  "Schaltet den Kartenbereich und Kartenabschnitte für die Website frei.":
-    "Adds the menu workspace and sections to the website editor.",
-  "Reservierungen aktivieren": "Enable reservations",
-  "Tische und Buchungszeiten pflegen Sie im Bereich Reservierungen.":
-    "Manage tables and booking times in Reservations.",
-  "Kategorien, Preise und Verfügbarkeit für alle Kartenabschnitte bearbeiten.":
-    "Edit categories, prices and availability for all menu sections.",
   "Kategorie hinzufügen": "Add category",
-  "Kategorie nach oben verschieben": "Move category up",
-  "Kategorie nach unten verschieben": "Move category down",
-  "Kategorie entfernen": "Remove category",
-  "Kategorie bearbeiten": "Edit category",
   "Kategorie {p1} bearbeiten": "Edit category {p1}",
   "Änderungen an der Karte gelten für alle Platzierungen im Entwurf.":
     "Menu changes apply to every placement in the draft.",
-  "Zurück zur Vorschau": "Back to preview",
-  "Name der Kategorie": "Category name",
-  "Kategorie anzeigen": "Show category",
   "Einträge suchen": "Search items",
   "Keine passenden Einträge": "No matching items",
-  "Hier ist noch Platz auf der Karte": "Your menu has room to grow",
   "Versuchen Sie einen anderen Suchbegriff.": "Try another search term.",
-  "Fügen Sie Speisen oder Getränke mit ihren Preisen hinzu.": "Add food and drinks with their prices.",
-  "Eintrag anzeigen": "Show item",
-  "Eintrag hervorheben": "Feature item",
-  "Herkunft, Jahrgang oder Hinweise": "Origin, vintage or notes",
   "Größe oder Portion": "Size or portion",
+  Kategorien: "Categories",
+  Preise: "Prices",
+  Datum: "Date",
+  Steuern: "Taxes",
   "Preis in Euro": "Price in euros",
   "Preis entfernen": "Remove price",
   "Preis hinzufügen": "Add price",
-  "In Kategorie verschieben": "Move to category",
-  "Karte anlegen": "Create a menu",
-  "Erste Kategorie anlegen": "Create first category",
-  "Gliedern Sie Ihre Karte beispielsweise in offene Weine, kleine Speisen und alkoholfreie Getränke.":
-    "Group the menu into categories such as wines by the glass, small plates and non-alcoholic drinks.",
-  "Kategorie entfernen?": "Remove category?",
-  "Bitte einen Eurobetrag mit bis zu zwei Nachkommastellen eingeben.":
-    "Enter a euro amount with up to two decimal places.",
   "Bitte einen gültigen Preis in Euro angeben.": "Enter a valid price in euros.",
-  "Anfragen prüfen und verfügbare Tische verwalten.": "Review requests and manage available tables.",
   "Tische & Buchungszeiten": "Tables & booking times",
-  "Online-Reservierungen öffnen": "Accept online reservation requests",
-  "Die Website übernimmt Änderungen nach dem Veröffentlichen.": "Changes apply to the website after publishing.",
-  Tagesübersicht: "Day view",
   "Kommende Anfragen": "Upcoming requests",
-  "Anfragen und Tischbelegung für den ausgewählten Tag.": "Requests and table occupancy for the selected day.",
-  "Anfragen und Zusagen innerhalb des Buchungszeitraums.": "Requests and confirmations within the booking period.",
   "Alle Anfragen": "All requests",
-  "Alle kommenden Tage": "All upcoming days",
-  "Der Mailserver ist gespeichert. Prüfen Sie die Verbindung mit einer Testnachricht.":
-    "The mail server is saved. Verify the connection with a test email.",
-  "E-Mail-Versand ist noch nicht eingerichtet. Antworten können Sie per E-Mail-Link öffnen.":
-    "Email delivery is not configured. Use the email link to open a reply.",
-  "Reservierungen werden geladen …": "Loading reservations …",
-  "Keine Reservierungen gefunden": "No reservations found",
-  "Ändern Sie bei Bedarf Datum oder Status.": "Try changing the date or status.",
   Personen: "People",
   Person: "Person",
   Minuten: "minutes",
@@ -161,49 +91,26 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Zugesagt: "Confirmed",
   Abgelehnt: "Declined",
   Storniert: "Cancelled",
-  "Tisch nicht mehr freigehalten": "The hold on this table has expired",
-  "E-Mail gesendet": "Email sent",
   "E-Mail wird gesendet": "Sending email",
   "E-Mail-Versand fehlgeschlagen": "Email delivery failed",
   Annehmen: "Accept",
   Ablehnen: "Decline",
   Stornieren: "Cancel booking",
-  "Stornierung bestätigen": "Confirm cancellation",
-  "Ablehnung bestätigen": "Confirm decline",
-  "Entscheidung bestätigen": "Confirm decision",
   Tische: "Tables",
-  "Gäste erhalten den kleinsten freien Tisch mit genügend Plätzen.":
-    "Guests are assigned the smallest available table that fits their party.",
   "Tisch hinzufügen": "Add table",
-  "Neuer Tisch": "New table",
   Tischname: "Table name",
   Plätze: "Seats",
   Buchbar: "Bookable",
-  "Tisch entfernen": "Remove table",
   Buchungsfenster: "Booking windows",
-  "Legen Sie pro Wochentag fest, wann ein Tisch buchbar ist und wie lange er belegt bleibt.":
-    "Set bookable hours and seating durations for each weekday.",
-  "Fenster hinzufügen": "Add window",
   Wochentag: "Day of week",
   Von: "From",
   Bis: "To",
   "Dauer in Minuten": "Duration in minutes",
-  "Fenster entfernen": "Remove window",
   Schließtage: "Closures",
-  "Sperren Sie einzelne Tage oder Zeiträume, etwa für Urlaub und private Veranstaltungen.":
-    "Block dates or ranges for holidays and private events.",
-  "Schließzeit hinzufügen": "Add closure",
   "Schließzeit entfernen": "Remove closure",
-  Buchungsregeln: "Booking rules",
-  "Zeitabstand in Minuten": "Time between slots (minutes)",
-  "Vorlauf in Minuten": "Notice (minutes)",
-  "Tage im Voraus": "Days ahead",
-  "Tisch freihalten (Stunden)": "Table hold (hours)",
   "Ein Buchungsfenster ist zu kurz oder überschneidet sich mit einem anderen Fenster.":
     "A booking window is too short or overlaps another window.",
   "Ein Schließzeitraum endet vor seinem Beginn.": "A closure ends before it starts.",
-  "Linkziel bearbeiten": "Edit link destination",
-  "Linkziel geändert.": "Link destination updated.",
   "Schriften und Elementfarben": "Typefaces and element colors",
   "Gestaltung dieses Eintrags": "Style this item",
   Fließtextschrift: "Body typeface",
@@ -217,17 +124,11 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Linkfarbe: "Link color",
   Symbolfarbe: "Icon color",
   Vorschaugerät: "Preview device",
-  "Tablet-Vorschau": "Tablet preview",
-  "Tablet · 768 px": "Tablet · 768 px",
   "Automatische Schleife": "Automatic loop",
   Abspielen: "Play",
   "Interaktive 3D-Scroll-Story": "Interactive 3D scroll story",
   "Ein 3D-Objekt verändert sich beim Scrollen. Mit eigenen Kapiteln, Farben und Kamerabewegung.":
     "A 3D object transforms as visitors scroll, with custom chapters, colors and camera movement.",
-  "Interaktive 3D-Scroll-Stories": "Interactive 3D scroll stories",
-  "3D-Scroll-Stories aktivieren": "Enable 3D scroll stories",
-  "Stellt den 3D-Abschnitt in der Bibliothek bereit. Speichern und veröffentlichen Sie die gewünschten Seiten im CMS.":
-    "Makes the 3D section available in the library. Save and publish the pages where you use it.",
   "3D testen": "Test 3D",
   "Test beenden": "Exit test",
   "3D-Szene lädt …": "Loading the 3D scene…",
@@ -277,12 +178,52 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Themenverzeichnis: "Topic directory",
   "Angebote und Themen als redaktionelle Liste mit Beschreibungen, kleinen Bildern und Links.":
     "List offers and topics with descriptions, thumbnails and links.",
+  "Themen-Suche": "Topic search",
+  "Ab etwa acht Themen: Suchfeld mit Beispielbegriffen, Filter nach Kategorie und sofortige Treffer. Suchbegriffe und Synonyme pflegen Sie je Thema.":
+    "From about eight topics: a search field with example terms, category filters and instant results. Search terms and synonyms are kept per topic.",
+  Gesichterreihe: "Face row",
+  "Runde Porträts der Personen von der Teamseite mit einem Link dorthin. Die Personen pflegen Sie auf der Teamseite.":
+    "Round portraits of the people on the team page with a link to it. The people are kept on the team page.",
+  "Suchbegriffe und Synonyme": "Search terms and synonyms",
+  "Ein Wort, das Besucher suchen": "A word visitors search for",
+  Suchtexte: "Search texts",
+  "Die Suche filtert die Themen dieses Abschnitts direkt im Browser. Suchbegriffe und Synonyme pflegen Sie je Thema.":
+    "The search filters the topics of this section right in the browser. Search terms and synonyms are kept per topic.",
+  "Leere Felder zeigen den bisherigen Text.": "Empty fields show the previous text.",
+  "{n} steht für die Zahl der Treffer.": "{n} stands for the number of results.",
+  "Beschriftung des Suchfelds": "Search field label",
+  "Beispiel im Suchfeld": "Example in the search field",
+  "Filter für alle Themen": "Filter for all topics",
+  "Anzahl der Treffer": "Number of results",
+  "Keine Treffer: Überschrift": "No results: heading",
+  "Keine Treffer: Text": "No results: text",
+  "Keine Treffer: Link zum Kontakt": "No results: link to contact",
+  "Link zur Anfrage je Leistung": "Enquiry link per service",
+  "Texte der Kontaktangaben": "Contact detail texts",
+  "Telefon, E-Mail, Anschrift und Öffnungszeiten kommen aus den Einstellungen. Hier ändern Sie die Beschriftungen daneben.":
+    "Phone, email, address and opening hours come from the settings. Here you change the labels next to them.",
+  "Überschrift der Öffnungszeiten": "Opening hours heading",
+  "Link zur Routenplanung": "Route planning link",
+  "Bezeichnung vor der Faxnummer": "Label before the fax number",
+  "Hinweis über dem Formular bei Online-Terminen": "Note above the form with online appointments",
+  "Beschriftung der Zusatzangaben": "Label of the additional details",
+  "Erscheint über der aufklappbaren Liste einer Person, sobald sie weitere Angaben hat.":
+    "Appears on the expandable list of a person once they have additional details.",
+  "Die Porträts kommen aus den Personen der Seite, auf die der Link zeigt, zum Beispiel aus dem Team. Namen, Rollen und Fotos ändern Sie dort; die Gesichterreihe zeigt bis zu sieben Personen und zählt weitere.":
+    "The portraits come from the people on the page the link points to, for example the team. Change names, roles and photos there; the face row shows up to seven people and counts the rest.",
+  "Die Porträts kommen aus den Personen der verlinkten Seite. Dort ändern Sie Namen, Rollen und Fotos.":
+    "The portraits come from the people on the linked page. Change names, roles and photos there.",
+  "Die Liste kommt aus den weiteren Angaben der Themen in der Themen-Suche.":
+    "The list comes from the additional details of the topics in the topic search.",
   Kategorie: "Category",
   "Einträge mit derselben Kategorie erscheinen unter einem Filter.": "Items in the same category share a filter.",
   "Das erste Projekt mit Bild wird hervorgehoben, wenn alle Projekte angezeigt werden.":
     "The first project with an image is featured when all projects are shown.",
   Bildunterschrift: "Image caption",
   "Optionaler Text unter dem großen Bild.": "Optional text below the main image.",
+  "Erreichbarkeit im Bild zeigen": "Show availability on the image",
+  "Zeigt die Öffnungszeiten aus den Einstellungen. Mit Uhrzeiten erscheint im Browser, ob gerade geöffnet ist.":
+    "Shows the opening hours from the settings. With times, the browser shows whether you are open right now.",
   Panorama: "Panorama",
   Sprache: "Language",
   "Suchen …": "Search…",
@@ -302,11 +243,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.": "Something went wrong. Please try again.",
   Verwaltung: "Administration",
   "Ihre Website.": "Your website.",
-  "Alles an einem Ort.": "All in one place.",
-  "Melden Sie sich mit Ihrem persönlichen Zugang an.": "Sign in with your personal account.",
-  "Melden Sie sich mit Ihrem Inhaber-Passwort an.": "Sign in with your owner password.",
-  "Bitte geben Sie Ihr Passwort ein.": "Enter your password.",
-  "Bitte geben Sie Ihren Benutzernamen ein.": "Enter your username.",
   Benutzername: "Username",
   Passwort: "Password",
   "Passwort verbergen": "Hide password",
@@ -315,7 +251,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Als Inhaber anmelden": "Sign in as owner",
   "Mit Teamzugang anmelden": "Sign in with a team account",
   "Zur öffentlichen Website": "View public website",
-  "Verwaltung für Ihre Website": "Manage your website",
   "Coach Studio": "Coach Studio",
   Webanalyse: "Web analytics",
   Newsletter: "Newsletter",
@@ -339,7 +274,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Die Veröffentlichung ist fehlgeschlagen.": "Publishing failed.",
   "Ihr Entwurf bleibt gespeichert. Sie können es gleich noch einmal versuchen.":
     "Your draft stays saved. You can try again right away.",
-  "Speichern Sie zuerst den Entwurf.": "Save the draft first.",
   "Ihre Änderungen wurden veröffentlicht.": "Your changes have been published.",
   "Die Version wurde als Entwurf wiederhergestellt.": "The version was restored as a draft.",
   "Die Einstellungen wurden gespeichert.": "Settings saved.",
@@ -347,6 +281,7 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Der Beitrag ist jetzt ein Entwurf.": "The post is now a draft.",
   "Der Beitrag wurde gelöscht.": "Post deleted.",
   "Die Blog-Einstellungen wurden übernommen.": "Blog settings updated.",
+  "„{p1}“": "“{p1}”",
   "„{p1}“ wurde hochgeladen.": "“{p1}” was uploaded.",
   "Die Dateiangaben wurden gespeichert.": "File details saved.",
   "Die Datei wurde gelöscht.": "File deleted.",
@@ -393,21 +328,18 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Abmelden: "Sign out",
   "Angemeldet als Inhaber": "Signed in as owner",
   "Hauptmenü öffnen": "Open main menu",
-  "Bereich suchen": "Search workspace",
-  "Hilfe öffnen": "Open help",
-  Entwicklungsumgebung: "Development environment",
   "Website-Verwaltung": "Website administration",
-  "Unternehmen-Zugang": "Organisation account",
+  "Inhaber-Zugang": "Owner account",
+  "Team-Zugang": "Team account",
+  "Bitte geben Sie Ihr Passwort ein.": "Enter your password.",
+  "Bitte geben Sie Ihren Benutzernamen ein.": "Enter your username.",
   "Browser-Entwurf sichern": "Back up browser draft",
   "Aktuellen Stand laden": "Load latest version",
   Schnellzugriff: "Quick access",
   Zugang: "Account",
   Mehr: "More",
-  "Die neue Seite liegt im ungespeicherten Entwurf. Navigation und Veröffentlichung bleiben unverändert.":
-    "The new page is in the unsaved draft. Navigation and the published site are unchanged.",
   "Meldung schließen": "Dismiss notification",
   "Schnell finden": "Quick search",
-  "⌘ K": "⌘ K",
   "Wohin möchten Sie?": "Where would you like to go?",
   "Seiten, Medien, Post-Planer …": "Pages, media, post planner…",
   "Kein Bereich gefunden. Versuchen Sie zum Beispiel „Social“ oder „Seiten“.":
@@ -417,9 +349,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Website ansehen": "View website",
   "Website bearbeiten": "Edit website",
   "Eine Seite öffnen, Inhalte ändern und die Vorschau prüfen.": "Open a page, edit its content and check the preview.",
-  "Zum Seiteneditor": "Open page editor",
-  "Social planen": "Plan social posts",
-  "Social gestalten": "Design social posts",
   "Beiträge, Termine und verbundene Kanäle an einem Ort.": "Manage posts, dates and connected channels in one place.",
   "Ein neues Design gestalten oder einen Entwurf weiterführen.": "Create a design or continue a draft.",
   "Zum Kalender": "Open calendar",
@@ -428,8 +357,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Posteingang öffnen": "Open inbox",
   "Website-Stand": "Website status",
   "Ungespeicherte Änderungen": "Unsaved changes",
-  "Ein Entwurf wartet auf Veröffentlichung": "A draft is waiting to be published",
-  "Website ist veröffentlicht": "Website published",
   "Erste Veröffentlichung vorbereiten": "Prepare the first publication",
   "Zuletzt bearbeitet": "Last edited",
   "Zuletzt veröffentlicht": "Last published",
@@ -439,42 +366,21 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Startcheck öffnen": "Open launch check",
   "Neue Anfragen": "New enquiries",
   "Allgemeine Anfrage": "General enquiry",
-  "Zurzeit gibt es keine neuen Anfragen.": "No new enquiries right now.",
   "Anfragen öffnen": "Open enquiries",
-  "Eine Änderung in drei Schritten": "Make a change in three steps",
   "Seite bearbeiten": "Edit page",
-  "Text direkt in der Vorschau anklicken. Bilder und Gestaltung daneben ändern.":
-    "Select text in the preview to edit it. Adjust images and design alongside it.",
   "Entwurf speichern": "Save draft",
-  "Ihre Arbeit sichern. Die öffentliche Website bleibt bis zur Freigabe auf dem bisherigen Stand.":
-    "Save your work. The public website updates when you publish.",
   Veröffentlichen: "Publish",
-  "Desktop- und Smartphone-Vorschau prüfen und den gespeicherten Entwurf freigeben.":
-    "Check desktop and phone previews, then publish your saved draft.",
-  "Geführte Tour starten": "Start guided tour",
   "Wird gespeichert …": "Saving…",
-  "Einführung abschließen": "Finish introduction",
   "Bilder hochladen und organisieren.": "Upload and organise images.",
   "Kontakt, Versand und Datenschutz.": "Contact, delivery and privacy.",
   "Anleitungen bei Bedarf öffnen.": "Open guides when you need them.",
-  "Startcheck & Verbindungen": "Launch check & connections",
-  "Veröffentlichte Inhalte": "Published content",
-  "Die formalen Inhalts- und Domaineinstellungen sind ausgefüllt.":
-    "The required content and domain settings are complete.",
-  "Prüfen Sie Uploads und Testmails mit den Zugängen dieses Projekts.":
-    "Verify uploads and test emails with this project's credentials.",
   "Einstellungen öffnen": "Open settings",
   Datenbank: "Database",
   "Noch nicht verbunden": "Not connected yet",
   Medienspeicher: "Media storage",
   "Zugang hinterlegt": "Credentials configured",
-  "SMTP gespeichert · Testmail prüfen": "SMTP saved · Send a test email",
-  "In Einstellungen einrichten": "Set up in settings",
   Verbunden: "Connected",
-  "Mindestens eine Verbindung fehlt. Prüfen Sie vor der produktiven Nutzung Datenbank und Medienspeicher.":
-    "At least one connection is missing. Check the database and media storage before launch.",
   "Eine neue Seite anlegen": "Create a page",
-  "Karten direkt auf der Seite bearbeiten": "Edit cards on the page",
   "Ein Symbol auswählen": "Choose an icon",
   "Menü und Fußbereich ändern": "Edit navigation and footer",
   "Blogbeiträge vorbereiten und einzeln veröffentlichen": "Draft and publish blog posts individually",
@@ -484,34 +390,20 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Farben, Schrift und Abstände ändern": "Change colours, typography and spacing",
   "Kontaktanfragen bearbeiten": "Manage contact enquiries",
   "E-Mail-Benachrichtigungen einrichten": "Set up email notifications",
-  "Seiten für Suchmaschinen vorbereiten": "Prepare pages for search engines",
   "Cookie-Hinweis und Statistik verwalten": "Manage cookie notices and analytics",
-  "Eine frühere Fassung wiederherstellen": "Restore a previous version",
   "Wie können wir helfen?": "How can we help?",
-  "Kurze Anleitungen für die Arbeit mit Ihrer Website.": "Short guides for managing your website.",
   "Einführung wiederholen": "Replay introduction",
   "Zum Beispiel Bild ändern oder E-Mail einrichten …": "Try changing an image or setting up email…",
   "Hilfe durchsuchen": "Search help",
   Anleitungen: "Guides",
-  "Zu diesem Suchbegriff gibt es keine Anleitung. Versuchen Sie es mit „Bild“, „Anfrage“, „E-Mail“ oder „Veröffentlichen“.":
-    "No guide matches that search. Try “image”, “enquiry”, “email” or “publish”.",
   "Gut zu wissen": "Good to know",
-  "Ein Entwurf ist noch nicht öffentlich. Erst „Veröffentlichen“ gibt die gespeicherten Inhalte für alle Besucher frei.":
-    "Drafts are private. Select “Publish” to make the saved content visible to visitors.",
   Tastatur: "Keyboard",
   Strg: "Ctrl",
   "Änderung rückgängig": "Undo change",
   Esc: "Esc",
-  "Dialog schließen": "Close dialog",
   Tab: "Tab",
-  "Zum nächsten Feld": "Go to next field",
-  "Auf dem Mac verwenden Sie ⌘ statt Strg. In Textfeldern gelten die üblichen Tastaturbefehle des Browsers.":
-    "Use ⌘ on a Mac. Text fields use your browser's usual shortcuts.",
   "Inhalte sichern": "Back up content",
-  "Ihre Abschnittsbibliothek": "Your section library",
   Alle: "All",
-  "Bausteine sind im Seiteneditor unter „Abschnitt hinzufügen“ verfügbar.":
-    "Find these building blocks under “Add section” in the page editor.",
   "Ihre Website selbst pflegen.": "Manage your website yourself.",
   "Hier sehen Sie den Stand Ihrer Website und neue Kontaktanfragen. In dieser Einführung lernen Sie die wichtigsten Bereiche kennen.":
     "See your website status and new enquiries. This introduction covers the main areas.",
@@ -542,7 +434,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "Upload images and find existing files here. Image descriptions help people using screen readers.",
   "Mit dem Raster aus neun Punkten richten Sie den Bildausschnitt aus. Bei Porträts sollte das Gesicht gut sichtbar bleiben.":
     "Use the nine-point grid to position the crop. Keep faces visible in portraits.",
-  "Beiträge in Ruhe vorbereiten.": "Prepare posts at your own pace.",
   "Legen Sie einen Beitrag mit Texten, Bildern und Abschnitten an. Jeder Beitrag wird einzeln veröffentlicht.":
     "Create a post with text, images and sections. You can publish each post separately.",
   "Der Blog bleibt ausgeblendet, bis Sie ihn in den Blog-Einstellungen freigeben. Dort wählen Sie auch die Darstellung der Übersicht.":
@@ -553,24 +444,17 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Die Nachrichten werden auch gespeichert, wenn der E-Mail-Versand noch nicht eingerichtet ist.":
     "Messages are saved even before email delivery is configured.",
   Vereinsverwaltung: "Club management",
-  "Vereinsverwaltung aktivieren": "Enable club management",
-  "Verwalten Sie Teams, Mitglieder, Trainings und Spiele in einem geschützten Bereich.":
-    "Manage teams, members, training sessions and matches in a private workspace.",
-  "Die Vereinsverwaltung wird beim Speichern des Entwurfs im Hauptmenü verfügbar.":
-    "Club management appears in the main menu when you save the draft.",
   "Zeitzone für öffentliche Spieltermine": "Public fixture time zone",
-  "Verwenden Sie eine IANA-Zeitzone wie Europe/Berlin oder Europe/London. Ohne Angabe gilt Europe/Berlin.":
-    "Use an IANA time zone such as Europe/Berlin or Europe/London. The default is Europe/Berlin.",
   "Den Verein organisieren.": "Organise your club.",
   "In der Vereinsverwaltung pflegen Sie Teams und Profile, verschicken Einladungen und verwalten Trainings, Rückmeldungen und Spielergebnisse.":
     "Manage teams, profiles, invitations, training sessions, responses and match results in Club management.",
   "Über diesen Menüpunkt öffnen Sie den geschützten Vereinsbereich.":
     "Use this menu item to open the private club workspace.",
   "Trainings und Spielzüge erklären.": "Explain drills and plays.",
-  "Im Coach Studio zeichnen Sie Übungen und Spielzüge auf dem Taktikboard. Speichern Sie die Abläufe als Animation und teilen Sie sie mit Ihrem Team.":
-    "Draw drills and plays on the Coach Studio tactics board. Save them as animations and share them with your team.",
-  "Gespeicherte Taktiken können Sie als PDF oder interaktive HTML-Datei exportieren.":
-    "Export saved tactics as a PDF or an interactive HTML file.",
+  "Stellen Sie Spieler auf den Platz und zeichnen Sie Laufwege und Pässe mit dem Stift. Daraus wird von selbst ein Ablauf, den Sie abspielen und mit Ihrem Team teilen.":
+    "Put players on the field and draw their runs and passes with the pen. That turns into a sequence by itself, which you can play and share with your team.",
+  "Geteilt wird per Link oder QR-Code, als PDF oder als Datei, die auch ohne Internet spielt.":
+    "Share it with a link or QR code, as a PDF or as a file that plays without internet.",
   "Produkte und Bestellungen verwalten.": "Manage products and orders.",
   "Im Shop finden Sie die Produktdaten und eingegangenen Bestellungen für Ihren Zugang.":
     "The Shop shows the products and orders available to your account.",
@@ -581,14 +465,7 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Mit „Rückgängig“ nehmen Sie eine Änderung in dieser Sitzung zurück.":
     "Use “Undo” to reverse a change in this session.",
   "App & Benachrichtigungen": "App & notifications",
-  "Installation und Browser-Benachrichtigungen für dieses Gerät.":
-    "Installation and browser notifications for this device.",
   "Das CMS als App öffnen.": "Open the CMS as an app.",
-  "Fügen Sie den Arbeitsbereich zum Startbildschirm oder Dock hinzu. Verfügbare Browser-Benachrichtigungen können Sie hier für dieses Gerät einschalten.":
-    "Add the workspace to your home screen or dock. You can enable available browser notifications for this device here.",
-  "Die Installationsschritte hängen von Browser und Gerät ab. Den Rundgang können Sie hier erneut starten.":
-    "Installation steps depend on your browser and device. You can restart the tour here.",
-  "Farben für die ganze Website.": "Colours for the whole website.",
   "Diese Farben und Grundeinstellungen gelten für den gewählten Website-Entwurf. Die Vorschau zeigt, wie Texte, Flächen und Schaltflächen zusammenwirken.":
     "These colours and defaults apply to the selected design. The preview shows how text, surfaces and buttons look together.",
   "Einzelne Abschnitte können eigene Farben erhalten. Abschnitte ohne eigene Farben übernehmen die globalen Einstellungen.":
@@ -625,8 +502,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Schritt: "Step",
   von: "of",
   Überspringen: "Skip",
-  "Dieser Bereich ist gerade nicht sichtbar. Mit „Weiter“ setzen Sie die Einführung fort.":
-    "This area is currently hidden. Select “Next” to continue the introduction.",
   Zurück: "Back",
   Abschließen: "Finish",
   Weiter: "Next",
@@ -643,9 +518,7 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Entwurf gespeichert": "Draft saved",
   Speichern: "Save",
   "Speichern Sie zuerst Ihren Entwurf.": "Save your draft first.",
-  "Gespeicherten Entwurf auf der Website veröffentlichen": "Publish saved draft to the website",
   Anwenden: "Apply",
-  "Das Layout gilt für alle Seiten dieses Typs.": "The layout applies to every page of this type.",
   "Änderungen sind erst nach dem Veröffentlichen öffentlich.": "Changes become public when you publish.",
   Versionen: "Versions",
   Aufbau: "Structure",
@@ -654,123 +527,49 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Seitenaufbau: "Page structure",
   "Abschnitt auswählen oder in der Vorschau anklicken.": "Select a section here or in the preview.",
   Abschnitt: "Section",
-  "Abschnitt ausblenden": "Hide section",
   "Abschnitt einblenden": "Show section",
+  "Nicht auf der Website · {reason}": "Not on the website · {reason}",
+  "Nicht auf der Website: {reason}.": "Not on the website: {reason}.",
+  "Beiträge sind ausgeschaltet": "Posts are switched off",
+  "Noch kein veröffentlichter Beitrag": "No published post yet",
+  "Die Liste erscheint, sobald Beiträge eingeschaltet und veröffentlicht sind. Bis dahin zeigt die Vorschau sie zum Bearbeiten.":
+    "The list appears once posts are switched on and published. Until then the preview shows it for editing.",
+  "Beiträge öffnen": "Open posts",
   "{p1} nach oben verschieben": "Move {p1} up",
   "{p1} nach unten verschieben": "Move {p1} down",
   "Abschnitt hinzufügen": "Add section",
-  "SEO & Seiteneinstellungen": "SEO & page settings",
   "Seite löschen": "Delete page",
   Startseite: "Home",
   "Designentwurf in der Vorschau": "Design variation in preview",
-  "1 · Klarer Blick": "1 · Clear view",
-  "Coach Studio aktivieren": "Enable Coach Studio",
-  "Private Rugby-Taktiktafel für Trainingspläne, Animation und Freigabelinks. Speichern Sie den Entwurf, um die Änderung zu übernehmen.":
-    "Private rugby board for session plans, animation and share links. Save the draft to apply this change.",
-  "2 · Neue Perspektive": "2 · New perspective",
-  "3 · Klare Haltung": "3 · Clear direction",
-  "4 · Schwarz": "4 · Black",
-  "5 · Navy": "5 · Navy",
-  Vorschaugröße: "Preview size",
-  "Veröffentlichte Seite öffnen": "Open published page",
-  "Veröffentlichte Seite in neuem Tab öffnen": "Open published page in a new tab",
-  "Suchbegriff für die Vorschau": "Preview search term",
-  "z. B. Workshop": "e.g. Workshop",
-  "Vorschau mit Beispieldaten": "Preview with sample data",
-  "Eigene Abschnitte direkt bearbeiten. Beitragstexte und Produktdaten bearbeiten Sie im jeweiligen Bereich.":
-    "Edit custom sections in place. Edit post copy and product data in their own workspaces.",
   "Text in der Vorschau anklicken und direkt bearbeiten.": "Select text in the preview to edit it in place.",
-  "Inhalt und Gestaltung": "Content and design",
   "Abschnitt auswählen": "Select section",
   "Klicken Sie auf einen Abschnitt im Seitenaufbau oder fügen Sie einen neuen hinzu.":
     "Select a section in the page structure or add a new one.",
-  "Ungespeicherter Entwurf": "Unsaved draft",
-  "Gespeichert · noch nicht angewendet": "Saved · awaiting application",
-  "Lokale Beispielwebsite aktuell": "Local demo site is up to date",
-  "Entwurf lokal speichern": "Save draft locally",
-  "Gespeicherten Entwurf in der Demo anwenden": "Apply saved draft to demo",
-  "Mehr Editor-Aktionen": "More editor actions",
-  "In der Demo anwenden": "Apply to demo",
   "Neue Seite": "New page",
-  "Seiteneinstellungen & SEO": "Page settings & SEO",
   Smartphone: "Phone",
   Desktop: "Desktop",
   "Inhalte herunterladen": "Download content",
   "Abschnitt entfernen?": "Remove section?",
   Behalten: "Keep",
   "Abschnitt entfernen": "Remove section",
-  "“ wird aus dieser Seite entfernt. Sie können diese Änderung mit „Rückgängig“ zurücknehmen.":
-    "” will be removed from this page. Use “Undo” to reverse this change.",
-  "Seite aus dem Entwurf löschen?": "Delete page from draft?",
-  "“ wird beim nächsten Veröffentlichen entfernt. Prüfen Sie danach Navigation und Verlinkungen. Die Änderung lässt sich rückgängig machen.":
-    "” will be removed the next time you publish. Check navigation and links afterwards. You can undo this change.",
   "Gespeicherte Versionen": "Saved versions",
-  "Eine frühere Version als Entwurf wiederherstellen. Die öffentliche Website ändert sich erst nach dem Veröffentlichen.":
-    "Restore a previous version as a draft. The public site updates when you publish.",
-  "Noch keine älteren Versionen": "No previous versions yet",
-  "Beim Speichern und Veröffentlichen werden Versionen angelegt.": "Versions are created when you save and publish.",
   "Gespeicherte Version": "Saved version",
   Wiederherstellen: "Restore",
-  "Inhalte als Sicherung herunterladen": "Download content backup",
   "Version wiederherstellen?": "Restore version?",
   Abbrechen: "Cancel",
-  "Als Entwurf wiederherstellen": "Restore as draft",
-  "Der aktuelle Entwurf wird ersetzt.": "This replaces the current draft.",
-  " Ihre ungespeicherten Änderungen gehen dabei verloren.": " Your unsaved changes will be discarded.",
-  " Die aktuelle Fassung bleibt in den gespeicherten Versionen erhalten.":
-    " The current version is kept in your saved versions.",
-  "Bitte geben Sie einen Seitennamen und eine Seitenadresse an.": "Enter a page name and address.",
-  "Bitte wählen Sie eine andere Seitenadresse mit Buchstaben, Ziffern und Bindestrichen.":
-    "Choose a page address using letters, numbers and hyphens.",
-  "Diese Adresse wird bereits verwendet. Bitte wählen Sie eine andere.":
-    "This address is already in use. Choose a different one.",
-  "Die neue Seite wird als Entwurf angelegt.": "The new page will be created as a draft.",
   "Seite anlegen": "Create page",
-  Startlayout: "Starting layout",
-  "Seite mit Auftakt": "Page with a hero",
-  "Media Kit mit Kooperationsformular": "Media kit with partnership form",
   Seitenname: "Page name",
   "Zum Beispiel Aktuelles": "e.g. News",
   Seitenadresse: "Page address",
-  "Für Deutsch zum Beispiel /aktuelles, für Englisch /en/news. Die Navigation bearbeiten Sie unter Einstellungen.":
-    "For German use an address like /aktuelles, for English use /en/news. Edit navigation in Settings.",
-  "Desktop · 1440 px": "Desktop · 1440 px",
-  "Smartphone · 390 px": "Phone · 390 px",
-  "Die ganze Seitenbreite passend anzeigen": "Fit the full page width",
   Einpassen: "Fit",
-  "In Originalgröße bearbeiten; der Bereich lässt sich seitlich scrollen":
-    "Edit at actual size. The preview scrolls horizontally.",
-  "Originalgröße. Mit „Einpassen“ sehen Sie wieder die ganze Seitenbreite.":
-    "Actual size. Select “Fit” to see the full page width.",
-  "Die ganze Seitenbreite ist eingepasst. Mit „100 %“ bearbeiten Sie Details in Originalgröße.":
-    "The full page width is visible. Select “100%” to edit details at actual size.",
   "Abschnitt {p1} bearbeiten": "Edit section {p1}",
   Angaben: "Details",
-  "Inhalt danach": "Content below",
-  "Abschnitt davor hinzufügen": "Add section before",
   Davor: "Before",
-  "Abschnitt danach hinzufügen": "Add section after",
   Danach: "After",
-  "Abschnitt nach oben verschieben": "Move section up",
-  "Abschnitt nach unten verschieben": "Move section down",
-  "Abschnitt duplizieren": "Duplicate section",
   Eintrag: "Item",
   "Eintrag {p1} bearbeiten": "Edit item {p1}",
-  "Eintrag dahinter hinzufügen": "Add item after",
-  "Eintrag nach vorn verschieben": "Move item forward",
-  "Eintrag nach hinten verschieben": "Move item back",
-  "Eintrag duplizieren": "Duplicate item",
-  "Eintrag entfernen": "Remove item",
-  "Eintrag entfernen?": "Remove item?",
   Entfernen: "Remove",
-  "Dieser Eintrag wird aus dem Abschnitt entfernt.": "This item will be removed from the section.",
-  "Dieser Abschnitt wird aus der Seite entfernt.": "This section will be removed from the page.",
-  "Bis zum Veröffentlichen bleibt die öffentliche Website unverändert. Die Änderung können Sie über „Rückgängig“ zurücknehmen.":
-    "The public website updates when you publish. Use “Undo” to reverse this change.",
-  Vorlageneinstellungen: "Template settings",
   Seiteneinstellungen: "Page settings",
-  "Suche & Vorschau": "Search & preview",
-  "Leere SEO-Felder übernehmen die Angaben der jeweiligen Seite. Mit": "Blank SEO fields use each page's details. Use",
   und: "and",
   "setzen Sie deren Inhalte in Ihre eigene Formulierung ein.": "to insert those details in your own wording.",
   "Die Startseite behält die Adresse /.": "The home page keeps the address /.",
@@ -778,8 +577,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "Start with /, for example /about. Update existing links afterwards.",
   "Adressen unter /en sind englisch.": "Addresses under /en are English.",
   Übersetzungskennung: "Translation key",
-  "Verwenden Sie in beiden Sprachfassungen dieselbe Kennung, zum Beispiel training.":
-    "Use the same key for both languages, such as training.",
   Suchmaschinen: "Search engines",
   "{p1} Zeichen · Google zeigt etwa 580 Pixel, meist 55–65 Zeichen.":
     "{p1} characters · Google shows about 580 pixels, usually 55–65 characters.",
@@ -796,56 +593,41 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "{p1} characters · ideal length. Phones show about the first 120.",
   "{p1} Zeichen · zu lang: Google zeigt etwa 155 Zeichen, auf Smartphones etwa 120.":
     "{p1} characters · too long: Google shows about 155 characters, about 120 on phones.",
-  Seitenbeschreibung: "Page description",
   "Interne Suchergebnisse werden von der Indexierung ausgeschlossen.":
     "Internal search results are excluded from indexing.",
   "Von Suchmaschinen ausschließen": "Exclude from search engines",
-  "Bei aktivierter Einstellung erhält diese Seite noindex.": "This setting applies noindex to the page.",
-  "Eine Seitenbeschreibung hilft bei der Einordnung dieser Seite.":
-    "A description helps search engines understand this page.",
   "Vorschaubild beim Teilen": "Sharing image",
   "Vorschaubild dieser Seite": "Page sharing image",
   "Vorschaubild ändern": "Change sharing image",
   "Vorschaubild auswählen": "Choose sharing image",
-  "Beim Teilen": "When shared",
+  "Bild entfernen": "Remove image",
+  Teilen: "Sharing",
   "Eigene Texte fürs Teilen": "Own texts for sharing",
   "Geteilte Links (WhatsApp, LinkedIn, Facebook …) zeigen Titel und Beschreibung aus der Suche.":
     "Shared links (WhatsApp, LinkedIn, Facebook …) show the title and description from search.",
   "Titel beim Teilen": "Title when shared",
   "Beschreibung beim Teilen": "Description when shared",
-  "{p1} Zeichen · ideal sind etwa 60–70 Zeichen.": "{p1} characters · about 60–70 characters work best.",
+  "{p1} Zeichen · ideal sind bis etwa 60–70 Zeichen.": "{p1} characters · up to about 60–70 characters work best.",
+  "Leer: Der Titel aus der Suche wird verwendet.": "Empty: the search title is used.",
   "{p1} Zeichen · ideal sind etwa 100–200 Zeichen.": "{p1} characters · about 100–200 characters work best.",
-  "Leer: Es gilt der Titel aus der Suche.": "Empty: the title from search is used.",
-  "Leer: Es gilt die Beschreibung aus der Suche.": "Empty: the description from search is used.",
+  "Leer: Die Beschreibung aus der Suche wird verwendet.": "Empty: the search description is used.",
   "So erscheint ein geteilter Link": "How a shared link appears",
   "Eigenes Bild": "Own image",
-  "Standard-Vorschaubild": "Default sharing image",
-  "Bild der jeweiligen Seite": "Image of each page",
   "Standard verwenden": "Use default",
-  "Festgelegt unter Einstellungen › Allgemein.": "Set under Settings › General.",
-  "Automatisch das erste Bild der Seite. Ein Standard-Vorschaubild für die ganze Website legen Sie unter Einstellungen › Allgemein fest.":
-    "Automatically the first image on the page. Set a default sharing image for the whole website under Settings › General.",
-  "SEO-Titel der jeweiligen Seite": "SEO title of each page",
+  "Standard-Vorschaubild": "Default sharing image",
+  "Titel der jeweiligen Seite": "Title of each page",
   "Beschreibung der jeweiligen Seite": "Description of each page",
-  "Erscheint, wenn ein Link zu Ihrer Website geteilt wird und die Seite kein eigenes Vorschaubild hat.":
-    "Appears when a link to your website is shared and the page has no sharing image of its own.",
-  "Automatisch: Seiten ohne eigenes Vorschaubild zeigen ihr erstes Bild, Beiträge ihr Titelbild.":
-    "Automatic: pages without their own sharing image show their first image, posts their cover image.",
-  "Bild entfernen": "Remove image",
-  "Suchen Sie nach einem Baustein oder nach seinem Zweck.": "Search by section name or purpose.",
-  "Zum Beispiel FAQ, Kontakt oder Preise": "e.g. FAQ, contact or pricing",
+  "Bild der jeweiligen Seite": "Image of each page",
+  "Dieses Bild erscheint, wenn ein Link zu einer Seite oder einem Beitrag ohne eigenes Vorschaubild geteilt wird. Beiträge zeigen zuerst ihr Titelbild.":
+    "This image appears when someone shares a link to a page or post without its own sharing image. Posts show their cover image first.",
+  "Automatisch: Jede Seite zeigt ihr erstes Bild, sonst einen neutralen Platzhalter.":
+    "Automatic: each page shows its first image, otherwise a neutral placeholder.",
   Einfügeposition: "Insertion point",
-  "Vor „": "Before “",
   "Nach „": "After “",
-  "Am Seitenende": "End of page",
-  "Zuletzt verwendete Abschnitte": "Recently used sections",
-  "Zuletzt verwendet": "Recently used",
-  Abschnittskategorie: "Section category",
   Baustein: "building block",
   Bausteine: "building blocks",
   "Kein passender Abschnitt": "No matching sections",
   "Suche zurücksetzen": "Clear search",
-  "Probieren Sie einen kürzeren Begriff.": "Try a shorter search term.",
   Beitragsübersicht: "Post index",
   "Beitrag ohne Titel": "Untitled post",
   "Linkziel auswählen": "Choose link destination",
@@ -890,7 +672,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Gewähltes Ziel": "Selected destination",
   "Eintrag nach oben verschieben": "Move item up",
   "Eintrag nach unten verschieben": "Move item down",
-  "Text auf der Seite bearbeiten": "Edit text on the page",
   "Text dieser Szene": "Scene text",
   "Textfelder dieses Eintrags": "Text fields for this item",
   Überschrift: "Heading",
@@ -913,7 +694,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Zum Beispiel Berufsbezeichnung, Zeitraum oder Dateiformat.": "For example a job title, date range or file format.",
   Linkziel: "Link destination",
   "Linkziel für Eintrag {p1}": "Link destination for item {p1}",
-  "Beschriftung des Links": "Link label",
   "Schwerpunkte & Schlagwörter": "Focus areas & tags",
   "Ein einzelner Begriff": "A single term",
   "Liste mit weiteren Angaben": "Additional details",
@@ -942,7 +722,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Zeitraum oder Zusatzzeile": "Date range or additional line",
   "Zum Beispiel 12.–26. August": "e.g. 12–26 August",
   Ankündigungstext: "Announcement text",
-  "Optionaler Link": "Optional link",
   Beschriftung: "Label",
   "Ziel der Ankündigung": "Announcement destination",
   "Abschnitt sichtbar": "Show section",
@@ -950,11 +729,8 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "Each item represents a content path. The title names it, the description explains the offer, the additional line is the website heading and the link label describes the sample action. Edit the other details and preview text directly. The item's link opens a real contact enquiry.",
   "Die vier Bausteine bestimmen die Live-Vorschau. Weitere Einträge mit einer Beispielauswahl bilden die Start-Mixe. Vorschautexte und Bedienung bearbeiten Sie in den weiteren Angaben als Schlüssel|Text.":
     "The four building blocks determine the live preview. Additional items with sample selections make up the starting mixes. Edit preview text and controls under Additional details using key|text.",
-  "Überschriften und Texte bearbeiten Sie direkt auf der Seite. Klicken Sie ein Symbol oder Bild an, um es auszutauschen.":
-    "Edit headings and text directly on the page. Select an icon or image to replace it.",
   "Kooperationsformular anzeigen": "Show partnership form",
   "Anfragen erscheinen im Postfach unter Kooperation.": "Enquiries appear under Partnership in the inbox.",
-  Formulartexte: "Form text",
   "Ausgeblendete Abschnitte bleiben als Entwurf erhalten.": "Hidden sections stay in the draft.",
   "Standbild der 3D-Szene": "3D scene poster",
   "Freigestelltes Hauptmotiv": "Primary cutout",
@@ -975,8 +751,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Automatisch im Sichtbereich": "Automatically when visible",
   "Beim Scrollen": "On scroll",
   "Texte mit den Szenen wechseln": "Change copy with each scene",
-  "Kurze Titel und ein Satz je Szene. Die Schaltflächen des Heros bleiben an ihrem Platz.":
-    "Use a short title and one sentence per scene. Hero buttons stay in place.",
   Gerätebilder: "Device images",
   "Das erste Motiv ist die Laptopansicht, das zweite die iPhoneansicht. Verwenden Sie Bilder mit derselben Geräteposition, damit die Live-Inhalte im Bildschirm bleiben.":
     "The first image shows the laptop and the second shows the phone. Match their device positions so live content stays inside each screen.",
@@ -984,7 +758,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Bild: "Image",
   "Bild {p1} nach vorn verschieben": "Move image {p1} forward",
   "Bild {p1} nach hinten verschieben": "Move image {p1} back",
-  "Beiträge auswählen": "Select posts",
   "Die neuesten veröffentlichten Beiträge erscheinen zuerst.": "The most recent published posts appear first.",
   "Anzahl der Beiträge": "Number of posts",
   "Link zu allen Beiträgen anzeigen": "Show link to all posts",
@@ -993,65 +766,37 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Elemente und Texte": "Elements and copy",
   "Weitere Szenen": "Additional scenes",
   Einträge: "Items",
-  "Die Einträge des Auftakts erscheinen je nach Entwurf als Porträts, Ansprechpartner oder Fakten; die Reihenfolge bestimmt die Auswahl. Bilder und Namen lassen sich auch direkt in der Vorschau ändern.":
-    "Depending on the design, the opening shows its entries as portraits, contacts or facts; the order determines which appear. You can edit images and names directly in the preview.",
   "Die ersten zwei Einträge mit Bild bewegen sich mit dem Hauptmotiv. Weitere Einträge erscheinen darunter.":
     "The first two items with images move with the primary visual. Additional items appear below.",
   "Kurze Texte beschreiben die Verwandlung des Hauptmotivs. Zusätzliche Bilder stehen unter der Animation.":
     "Use short text to describe how the main image changes. Additional images sit below the animation.",
   "Die ersten zwei Einträge mit Bild gehören zur Animation. Die Reihenfolge bestimmt den Ablauf.":
     "The first two items with images are animated. Their order sets the sequence.",
-  "Jeder Eintrag hat eigene Felder. Sie können ihn auch direkt auf der Seite verschieben, kopieren oder entfernen.":
-    "Each item has its own fields. You can also move, copy or remove items directly on the page.",
   Produktverweis: "Product reference",
   "Szene hinzufügen": "Add scene",
   "Eintrag hinzufügen": "Add item",
   Anmeldung: "Signup",
-  "Beschriftung des Anmeldebuttons": "Signup button label",
-  "Öffentliche Gruppenkennung (optional)": "Public group ID (optional)",
   "Die Kennung steht im Newsletter-Bereich bei der Gruppe. Leer lassen für die allgemeine Anmeldung.":
     "Find the ID on the group in Newsletter. Leave blank for general signup.",
-  "Schaltflächen und Links": "Buttons and links",
-  "Erste Schaltfläche · Beschriftung": "First button · label",
-  "Erste Schaltfläche · Linkziel": "First button · destination",
-  "Ziel der ersten Schaltfläche": "First button destination",
-  "Zweite Schaltfläche · Beschriftung": "Second button · label",
-  "Zweite Schaltfläche · Linkziel": "Second button · destination",
-  "Ziel der zweiten Schaltfläche": "Second button destination",
-  "Textfelder bei Bedarf öffnen": "Open text fields",
-  "Diese einzelnen Felder bearbeiten dieselben Texte wie die Vorschau.":
-    "These fields edit the same text as the preview.",
-  Unterüberschrift: "Subheading",
   Abschnittstext: "Section text",
   Zitat: "Quote",
   "Quelle oder Name": "Source or name",
-  "Bild- oder Medienunterschrift": "Image or media caption",
   "Adresse auf der Karte": "Map address",
   "Leer lassen für die Unternehmensanschrift aus den allgemeinen Einstellungen. Eine andere Anschrift hier vollständig eingeben.":
     "Leave blank to use the address from General settings. Enter a full address here to use another location.",
   "Unternehmensanschrift verwenden": "Use organisation address",
-  "Google Maps wird erst nach Zustimmung geladen. Die Routen-Schaltfläche bearbeiten Sie unter „Schaltflächen und Links“.":
-    "Google Maps loads after consent. Edit the directions button under “Buttons and links”.",
-  "Andere Kartenquelle verwenden": "Use another map source",
   Einbettungslink: "Embed link",
   "Optional: Google Maps → Teilen → Karten einbetten. Nur die HTTPS-Adresse verwenden. Ein Link hier ersetzt die automatische Adresssuche. Auch OpenStreetMap-Einbettungslinks sind möglich.":
     "Optional: Google Maps → Share → Embed a map. Use the HTTPS address. A link here replaces automatic address lookup. OpenStreetMap embed links also work.",
   "Vollständige HTTPS-Adresse. Externe Medien werden erst nach Zustimmung geladen.":
     "Full HTTPS address. External media loads after consent.",
-  "Name im Seitenaufbau": "Name in page structure",
-  "Dieser Name erscheint nur in der Verwaltung.": "This name appears only in the administration area.",
   Sprungmarke: "Anchor",
-  "Ohne #, zum Beispiel beratung. Erreichbar über /seite#beratung.":
-    "Leave out the #, for example advice. The link is /page#advice.",
   Farbschema: "Colour scheme",
   Hell: "Light",
   Dunkel: "Dark",
   Sanft: "Soft",
   Akzent: "Accent",
   Aa: "Aa",
-  "Darstellung des Einstiegs": "Hero layout",
-  "Wählen Sie, wie Text und Bilder in diesem Einstieg angeordnet werden.":
-    "Choose how to arrange text and images in this hero.",
   Automatisch: "Automatic",
   Bildwand: "Image wall",
   Nebeneinander: "Side by side",
@@ -1063,26 +808,17 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Markenschrift: "Brand font",
   Textschrift: "Body font",
   "Schriftgröße · {p1} %": "Font size · {p1}%",
-  Textausrichtung: "Text alignment",
   Linksbündig: "Left aligned",
   Zentriert: "Centred",
   Abstände: "Spacing",
   Kompakt: "Compact",
   Normal: "Normal",
   Großzügig: "Spacious",
-  Inhaltsbreite: "Content width",
   Lesebreite: "Reading width",
   Breit: "Wide",
   "Volle Breite": "Full width",
-  "Bildposition im Layout": "Image position",
   "Bild links": "Image on left",
   "Bild rechts": "Image on right",
-  "Spalten auf großen Bildschirmen": "Columns on large screens",
-  "2 Spalten": "2 columns",
-  "3 Spalten": "3 columns",
-  "4 Spalten": "4 columns",
-  "Die Anordnung auf kleinen Bildschirmen passt sich automatisch an.":
-    "The layout adapts to smaller screens automatically.",
   Details: "Details",
   "Eckenradius · {p1} px": "Corner radius · {p1} px",
   "Rahmenstärke · {p1} px": "Border width · {p1} px",
@@ -1090,12 +826,7 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Keine Animation": "No animation",
   "Sanft einblenden": "Gentle entrance",
   "Veröffentlichung prüfen": "Review changes",
-  "Vergleichen Sie den gespeicherten Entwurf mit dem aktuellen Stand Ihrer Website.":
-    "Compare the saved draft with your live website.",
-  "Zurück zum Entwurf": "Back to draft",
   "Jetzt veröffentlichen": "Publish now",
-  "Der Entwurf enthält keine sichtbaren Änderungen.": "The draft contains no visible changes.",
-  "Der gespeicherte Entwurf wird erstmals veröffentlicht.": "This is the first publication of the saved draft.",
   "Website-Einstellungen": "Website settings",
   Unternehmensdaten: "Business information",
   Module: "Modules",
@@ -1115,9 +846,9 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Abschnitt ausgeblendet": "Section hidden",
   "Reihenfolge der Abschnitte geändert": "Section order changed",
   "Vorschaubild geändert": "Social preview image edited",
+  "Indexierung geändert": "Indexing changed",
   "Texte beim Teilen geändert": "Sharing texts edited",
   "Standard-Vorschaubild geändert": "Default sharing image edited",
-  "Indexierung geändert": "Indexing changed",
   Sprachfassungen: "Language versions",
   "Dezente Bildbewegung": "Subtle image movement",
   "Die Einstellung „Bewegung reduzieren“ des Geräts wird berücksichtigt.":
@@ -1126,13 +857,10 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Social-Studio": "Social Studio",
   "Post-Planer": "Post planner",
   "E-Mail-Versand": "Email delivery",
-  "Editor-Bereich": "Editor area",
   "Live-Vorschau": "Live preview",
   "Desktop-Vorschau": "Desktop preview",
   "Smartphone-Vorschau": "Phone preview",
-  "Editor-Aktionen": "Editor actions",
   "SEO-Titel": "SEO title",
-  "ihre-domain.de": "your-domain.com",
   "E-Mail-Adresse": "Email address",
   "Creator-Komposition": "Creator composition",
   "3D-Szene": "3D scene",
@@ -1142,16 +870,10 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "{count} neue Anfrage wartet auf Sie.": "{count} new enquiry waiting for you.",
   "{count} neue Anfragen warten auf Sie.": "{count} new enquiries waiting for you.",
   Seiten: "Pages",
-  Datei: "file",
-  "Alle {count} Bausteine sind im Seiteneditor unter „Abschnitt hinzufügen“ verfügbar.":
-    "Find all {count} building blocks under “Add section” in the page editor.",
+  Datei: "File",
   "Speichern und veröffentlichen": "Save and publish",
   "Globale Gestaltung": "Global design",
   "Navigation und Fußbereich": "Navigation and footer",
-  "Beitrag in der Vorschau": "Post in preview",
-  "Produkt in der Vorschau": "Product in preview",
-  "Kategorie in der Vorschau": "Category in preview",
-  "Vor „{section}“": "Before “{section}”",
   "Nach „{section}“": "After “{section}”",
   "Waagerechte Position": "Horizontal position",
   "Senkrechte Position": "Vertical position",
@@ -1177,6 +899,9 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Blog: "Blog",
   Noir: "Noir",
   Navy: "Navy",
+  Schaufenster: "Shop window",
+  Verzeichnis: "Directory",
+  Ausgabe: "Issue",
   "Shop · Produkte und Warenkorb": "Shop · Products and cart",
   "Ihr eingerichtetes Sortiment mit Kasse.": "Your configured products and checkout.",
   "Kontaktadresse fehlt oder ist ein Platzhalter.": "The contact address is missing or uses a placeholder.",
@@ -1195,23 +920,15 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Die endgültige HTTPS-Domain fehlt.": "The final HTTPS domain is missing.",
   "Text direkt bearbeiten": "Edit text in place",
   "Oben links": "Top left",
-  "Oben mittig": "Top centre",
   "Oben rechts": "Top right",
-  "Mitte links": "Centre left",
-  Bildmitte: "Centre",
-  "Mitte rechts": "Centre right",
   "Unten links": "Bottom left",
-  "Unten mittig": "Bottom centre",
   "Unten rechts": "Bottom right",
   "Bild bearbeiten": "Edit image",
-  "Die Mediathek konnte nicht geladen werden.": "The media library could not load.",
   "Bitte wählen Sie ein JPG-, PNG- oder WebP-Bild.": "Choose a JPG, PNG or WebP image.",
   "Bitte verwenden Sie ein Bild mit höchstens 4 MB.": "Choose an image up to 4 MB.",
   "Das Bild konnte nicht hochgeladen werden.": "The image could not be uploaded.",
   "Bitte versuchen Sie es erneut.": "Please try again.",
-  "Vorschau des gewählten Bildausschnitts": "Preview of the selected crop",
   Bildausschnitt: "Image crop",
-  "Wählen Sie, welcher Teil des Fotos sichtbar bleibt.": "Choose which part of the photo stays visible.",
   Bildbeschreibung: "Image description",
   "Was ist auf dem Bild zu sehen?": "What does this image show?",
   "Wird hochgeladen …": "Uploading…",
@@ -1221,35 +938,9 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "JPG, PNG, WebP, AVIF or HEIC · large photos are reduced automatically",
   "Große Fotos werden automatisch verkleinert": "Large photos are reduced automatically",
   "Aus der Mediathek auswählen": "Choose from media library",
-  "Mediathek wird geladen …": "Loading media library…",
-  "Laden Sie zuerst ein Bild in der Mediathek des CMS hoch.": "Upload an image to the CMS media library first.",
   Übernehmen: "Apply",
   "Diese Seite wurde nicht gefunden.": "This page could not be found.",
   "Zur Verwaltung": "Go to administration",
-  "Öffnen Sie „Seiten bearbeiten“ und wählen Sie in der Übersicht „Neue Seite“. „Unterseite anlegen“ im Menü einer Karte legt die Seite unterhalb dieser Adresse an. Geben Sie den Seitennamen und eine kurze, eindeutige Seitenadresse ein.":
-    "Open “Edit pages” and select “New page” in the overview. “Add subpage” in a card's menu creates the page below that address. Enter a page name and a short, unique address.",
-  "Fügen Sie Abschnitte aus der Bibliothek hinzu und bearbeiten Sie Texte direkt in der Vorschau. Unter „SEO & Seiteneinstellungen“ legen Sie Titel, Beschreibung und Vorschaubild fest.":
-    "Add sections from the library and edit copy in the preview. Set the title, description and sharing image under “SEO & page settings”.",
-  "Eine neue Seite erscheint nicht automatisch im Menü. Ergänzen Sie den Link unter „Einstellungen → Navigation & Fußbereich“, wenn sie dort erreichbar sein soll. Speichern und veröffentlichen Sie den Entwurf nach der Prüfung.":
-    "New pages can be linked from “Settings → Navigation & footer”. Review the draft, then save and publish.",
-  "Klicken Sie einen Abschnitt in der Vorschau an. Seine Werkzeugleiste bietet das Einfügen, Verschieben, Duplizieren und Entfernen von Abschnitten.":
-    "Select a section in the preview. Its toolbar lets you insert, move, duplicate or remove sections.",
-  "Wählen Sie eine Karte oder einen anderen wiederkehrenden Eintrag aus. Über die zugehörige Werkzeugleiste ergänzen Sie weitere Einträge und ändern deren Reihenfolge. Die Inhalte der einzelnen Karten bleiben unabhängig voneinander bearbeitbar.":
-    "Select a card or another repeatable item. Use its toolbar to add items and change their order. Each card's content can be edited separately.",
-  "Texte ändern Sie durch Anklicken direkt im gestalteten Abschnitt. Für Links, Kontaktdaten und weitere Angaben verwenden Sie die beschrifteten Felder rechts. Änderungen bleiben bis zur Veröffentlichung im Entwurf.":
-    "Select text in the preview to edit it. Use the labelled fields on the right for links, contact details and other settings. Changes stay in the draft until you publish.",
-  "Klicken Sie ein bearbeitbares Symbol in der Vorschau oder die Symbolauswahl eines Eintrags rechts an. Es öffnet sich eine Übersicht mit sichtbaren Symbolen.":
-    "Select an editable icon in the preview or open an item's icon picker on the right. This shows the icon library.",
-  "Suchen Sie zum Beispiel nach „Haus“, „Vertrag“, „Telefon“ oder „Familie“. Klicken Sie das gewünschte Symbol an. Die Vorschau übernimmt es sofort.":
-    "Try searching for “home”, “contract”, “phone” or “family”. Select an icon to update the preview.",
-  "Über „Kein Symbol“ entfernen Sie das Symbol aus dem jeweiligen Eintrag. Alle Änderungen werden erst mit dem Entwurf gespeichert.":
-    "Choose “No icon” to remove the icon from the item. Save the draft to keep your changes.",
-  "Unter „Einstellungen → Navigation & Fußbereich“ bearbeiten Sie Bezeichnungen, Linkziele und Reihenfolge des Hauptmenüs. Klicken Sie auf „Linkziel“, wählen Sie zuerst die Seite und bei Bedarf einen Abschnitt dieser Seite. Mit den Pfeilen verschieben Sie einen Menüpunkt.":
-    "Use “Settings → Navigation & footer” to edit navigation labels, link destinations and order. Choose a page and, optionally, a section under “Link destination”. Use the arrows to move a navigation item.",
-  "Im Fußbereich lassen sich Kontaktaufruf, Texte und Linkspalten bearbeiten. Ergänzen oder entfernen Sie einzelne Links und entscheiden Sie, ob Anschrift, Kontaktdaten und Bürozeiten angezeigt werden.":
-    "Edit the footer call to action, copy and link columns. Add or remove links and choose whether to show the address, contact details and office hours.",
-  "Änderungen an Menü und Fußbereich gelten für alle Seiten. Speichern Sie den Entwurf und veröffentlichen Sie ihn anschließend im Seiteneditor.":
-    "Navigation and footer changes apply across the website. Save the draft and publish it from the page editor.",
   "Öffnen Sie „Beiträge“ und legen Sie einen Beitrag an. Titel, Text, Bilder und Abschnitte bearbeiten Sie in der Vorschau. Autor, Datum, Adresse und SEO-Angaben haben eigene Felder.":
     "Open “Posts” to create a post. Edit its title, text, images and sections in the preview. Author, date, address and SEO have their own fields.",
   "„Entwurf speichern“ sichert Ihre Arbeit. „Beitrag veröffentlichen“ gibt ausschließlich diesen Beitrag frei. Andere Änderungen an Seiten werden dabei nicht veröffentlicht.":
@@ -1278,12 +969,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "Alt text briefly describes what the image shows and is read by screen readers. For example, “Club representative in a meeting room”. A caption is extra visible text.",
   "Der Fokus in der Medienbibliothek ist der Standard für neue Verwendungen. Ein schon eingefügtes Bild behält seinen eigenen Ausschnitt. Verwendete Dateien können erst gelöscht werden, wenn sie in allen Inhalten ersetzt oder entfernt wurden.":
     "Media library focus is the default for new uses. Existing image placements keep their own crop. Replace or remove a file wherever it is used before deleting it.",
-  "Wählen Sie im Seitenaufbau einen Abschnitt und wechseln Sie rechts zu „Gestaltung“. Die Farbschemata sorgen für zusammenpassende Vorder- und Hintergründe.":
-    "Select a section in the page structure and open “Design” on the right. Colour schemes pair foreground and background colours.",
-  "Eigene Farben, Schriftgröße, Abstände, Spalten, Bildseite und Ecken lassen sich je Abschnitt einstellen. Manche Einstellungen wirken sich nur auf passende Bausteine aus; eine Spaltenzahl betrifft zum Beispiel eine Liste mit mehreren Einträgen.":
-    "Set colours, type size, spacing, columns, image position and corners for each section. Some settings apply to specific layouts, such as columns in a list.",
-  "Die Grundeinstellungen für die ganze Website finden Sie unter „Einstellungen → Gestaltung“. Achten Sie bei eigenen Farben darauf, dass Text gut lesbar bleibt. Prüfen Sie Ihre Änderungen auch auf einem Smartphone.":
-    "Find website-wide defaults under “Settings → Design”. Keep text readable when choosing custom colours, and review your changes on a phone.",
   "Neue Nachrichten aus dem Kontaktformular erscheinen unter „Anfragen“. Über die Suche und den Statusfilter finden Sie einzelne Nachrichten.":
     "Contact form messages appear under “Enquiries”. Use search and the status filter to find a message.",
   "Öffnen Sie eine Anfrage, ändern Sie den Bearbeitungsstatus und halten Sie Absprachen in einer internen Notiz fest. Klicken Sie auf „Notiz speichern“, damit die Notiz erhalten bleibt.":
@@ -1292,34 +977,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "The email address and phone number open the matching app on your device. The CSV export contains the saved enquiries. Store exports according to your organisation's privacy rules.",
   "Die Aufbewahrungsfrist stellen Sie unter „Einstellungen → Allgemein“ ein. Das endgültige Löschen einer Anfrage kann nicht rückgängig gemacht werden.":
     "Set the retention period under “Settings → General”. Permanently deleting an enquiry is irreversible.",
-  "Öffnen Sie „Einstellungen → E-Mail-Versand“. Die benötigten Zugangsdaten erhalten Sie von Ihrem E-Mail-Anbieter. Häufig wird Port 587 mit STARTTLS oder Port 465 mit direktem TLS verwendet.":
-    "Open “Settings → Email delivery”. Get the credentials from your email provider. Common ports are 587 with STARTTLS and 465 with direct TLS.",
-  "Tragen Sie Server, Port, Benutzername und Passwort ein. Geben Sie eine freigegebene Absender-Adresse und die gewünschte Empfänger-Adresse für Anfragen an. Aktivieren und speichern Sie die Verbindung.":
-    "Enter the server, port, username and password. Add an authorised sender address and the recipient for enquiries. Enable and save the connection.",
-  "„Test-E-Mail senden“ schickt ausdrücklich eine Nachricht an die gespeicherte Empfänger-Adresse. Prüfen Sie bei Problemen auch den Spam-Ordner und die Anmeldedaten. Anfragen bleiben unabhängig vom E-Mail-Versand unter „Anfragen“ erhalten.":
-    "“Send test email” sends a message to the saved recipient. If delivery fails, check the spam folder and credentials. Enquiries remain available in the inbox.",
-  "Öffnen Sie im Editor die Seiteneinstellungen über das Zahnrad oder in der Seitenübersicht „SEO & Seiteneinstellungen“ im Menü einer Karte. Geben Sie jeder Seite einen passenden SEO-Titel und eine kurze Beschreibung, die ihren tatsächlichen Inhalt zusammenfasst. Die Karten der Übersicht zeigen, wo Titel oder Beschreibung fehlen oder zu kurz oder zu lang sind.":
-    "Open page settings in the editor using the gear, or choose “SEO & page settings” in a card's menu in the page overview. Give each page an SEO title and a short description of its actual content. The overview cards show where a title or description is missing, too short or too long.",
-  "Verwenden Sie verständliche Überschriften und Begriffe, nach denen Kundinnen und Kunden suchen. Ergänzen Sie Inhalte nur dann, wenn sie für die Unternehmen sachlich zutreffen. Keyword-Wiederholungen helfen Ihren Besuchern nicht.":
-    "Use clear headings and words people search for. Include accurate organisation details and write for readers.",
-  "Die Website erzeugt strukturierte Daten, eine Sitemap und maschinenlesbare Hinweise aus den gespeicherten Inhalten. Korrekte Kontaktdaten und eindeutige Seiteninhalte bilden dafür die Grundlage.":
-    "The website generates structured data, a sitemap and machine-readable information from saved content. Keep contact details accurate and page content distinct.",
-  "Mit „Von Suchmaschinen ausschließen“ wird eine Seite auf noindex gesetzt. Dies ersetzt keinen Passwortschutz. Das Vorschaubild wird beim Teilen der Seite verwendet, soweit der jeweilige Dienst es unterstützt.":
-    "“Exclude from search engines” applies noindex. Use password protection when a page requires restricted access. The sharing image appears on platforms that support it.",
-  "Geteilte Links zeigen Titel und Beschreibung aus der Suche; mit „Eigene Texte fürs Teilen“ legen Sie unter „Beim Teilen“ eigene fest. Seiten und Beiträge ohne eigenes Vorschaubild zeigen das Standard-Vorschaubild, das Sie unter Einstellungen › Allgemein wählen.":
-    "Shared links show the title and description from search; switch on “Own texts for sharing” under “When shared” to write your own. Pages and posts without their own sharing image show the default sharing image you choose under Settings › General.",
-  "Unter „Einstellungen → Cookies & Statistik“ bearbeiten Sie die Texte des Einwilligungsbanners und hinterlegen bei Bedarf eine Google-Analytics-Mess-ID oder Ihre Matomo-Verbindung.":
-    "Under “Settings → Cookies & analytics”, edit the consent banner and add a Google Analytics measurement ID or Matomo connection if needed.",
-  "Statistikdienste werden erst nach einer entsprechenden Einwilligung der Besucher geladen. Lassen Sie die Felder leer, wenn Sie keine Statistikdienste verwenden.":
-    "Analytics services load after visitors consent. Leave the fields blank if you do not use analytics.",
-  "Wenn Sie Dienste hinzufügen oder ändern, prüfen Sie auch die Angaben in Ihrer Datenschutzerklärung. Die Texte dieser Seite können Sie im Seiteneditor wie andere Seiten bearbeiten.":
-    "When changing services, review the details in your privacy policy. Edit that page in the page editor.",
-  "Unter „Versionen“ im Seiteneditor sehen Sie gespeicherte Fassungen. Wählen Sie „Wiederherstellen“, um eine Fassung als neuen Entwurf zu laden.":
-    "Open “Versions” in the page editor. Choose “Restore” to load a saved version as a new draft.",
-  "Dabei wird der aktuelle Entwurf ersetzt. Ungespeicherte Änderungen gehen verloren. Prüfen Sie die wiederhergestellte Fassung vor dem Veröffentlichen.":
-    "This replaces the current draft and discards unsaved changes. Review the restored version before publishing.",
-  "Eine Inhaltsdatei können Sie unter „Einstellungen → Allgemein“ herunterladen. Diese Sicherung enthält Entwurf und veröffentlichte Inhalte, aber keine Passwörter und keine Kontaktanfragen.":
-    "Download a content file under “Settings → General”. The backup contains draft and published content. Passwords and contact enquiries are stored separately.",
   "Newsletter-Anmeldung": "Newsletter signup",
   "Anmeldeformular mit Einwilligung und Bestätigungs-E-Mail. Optional für eine bestimmte Empfängergruppe.":
     "Consent form with confirmation email and an optional audience group.",
@@ -1535,6 +1192,24 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Bitte ergänzen Sie Titel, Seitenadresse und Verfasser des Beitrags.":
     "Enter a title, page address and author for the post.",
   "Bitte ergänzen Sie den Inhalt des Beitrags.": "Add content to the post.",
+  "Die Einstellungen wurden inzwischen geändert. Bitte laden Sie die Seite neu und übernehmen Sie Ihre Änderungen erneut.":
+    "The settings have changed in the meantime. Reload the page and apply your changes again.",
+  "Bitte geben Sie das SMTP-Passwort neu ein, wenn Sie den SMTP-Server oder den Benutzernamen ändern.":
+    "Enter the SMTP password again when you change the SMTP server or the username.",
+  "Der SMTP-Server wurde nicht gefunden. Bitte prüfen Sie den SMTP-Hostnamen.":
+    "The SMTP server was not found. Check the SMTP hostname.",
+  "Der Mailserver hat die Anmeldung abgelehnt. Bitte prüfen Sie Benutzername und SMTP-Passwort.":
+    "The mail server rejected the sign-in. Check the username and SMTP password.",
+  "Der Mailserver antwortet nicht. Bitte prüfen Sie Hostname und Port oder versuchen Sie es später erneut.":
+    "The mail server is not responding. Check the hostname and port, or try again later.",
+  "Es konnte keine sichere Verbindung zum Mailserver aufgebaut werden. Bitte prüfen Sie Port und Verschlüsselung.":
+    "A secure connection to the mail server could not be established. Check the port and encryption.",
+  "Der Mailserver hat die Nachricht abgewiesen. Bitte prüfen Sie Absender- und Empfängeradresse.":
+    "The mail server rejected the message. Check the sender and recipient addresses.",
+  "Der E-Mail-Versand ist für diese Installation abgeschaltet (SMTP_ENABLED=false).":
+    "Email delivery is switched off for this installation (SMTP_ENABLED=false).",
+  "Dieses Bild wird noch in einer Seite, einer gespeicherten Version, einem Social-Entwurf, einem Flyer oder einem Newsletter verwendet. Entfernen oder ersetzen Sie es dort zuerst.":
+    "This image is still used on a page, in a saved version, a social draft, a flyer or a newsletter. Remove or replace it there first.",
   "Diese Anfrage ist nicht zulässig.": "This request is not allowed.",
   "Diese Anfrage ist nicht zulässig. Bitte öffnen Sie die Seite erneut.":
     "This request is not allowed. Open the page again.",
@@ -1547,14 +1222,13 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
     "The draft has changed. Create a new suggestion.",
   "Der Entwurf wurde inzwischen geändert. Bitte erstellen Sie einen neuen Seitenvorschlag.":
     "The draft has changed. Create a new page suggestion.",
-  "Die Seite konnte nicht angelegt werden.": "The page could not be created.",
   "Die Seite konnte nicht als Entwurf angelegt werden.": "The page could not be created as a draft.",
   "Die Adresse der Beitragsübersicht ist bereits vergeben.": "The posts index address is already in use.",
   "Die Adresse /{slug} ist bereits vergeben.": "The address /{slug} is already in use.",
-  "Bitte wählen Sie eine andere Seitenadresse. /projektfreigabe wird für persönliche Freigabelinks verwendet.":
-    "Choose another page address. /projektfreigabe is reserved for personal approval links.",
-  "Bitte geben Sie der eigenen Seite eine andere Adresse. /shop/widerruf gehört zur Widerrufsfunktion.":
-    "Choose another address for your page. /shop/widerruf is reserved for the order cancellation form.",
+  "Bitte wählen Sie eine andere Seitenadresse. {0} wird für persönliche Freigabelinks verwendet.":
+    "Choose another page address. {0} is reserved for personal approval links.",
+  "Bitte geben Sie der eigenen Seite eine andere Adresse. {0} gehört zur Widerrufsfunktion.":
+    "Choose another address for your page. {0} is reserved for the order cancellation form.",
   "Der aktivierte Shop braucht mindestens ein aktives Produkt.": "The shop needs at least one active product.",
   "Bitte ergänzen Sie den Namen und das Linkziel aller Navigationspunkte.":
     "Enter a name and destination for every navigation item.",
@@ -1567,13 +1241,9 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "„{page}“, Abschnitt „{section}“: Bitte ergänzen Sie eine Überschrift.": "Add a heading to “{section}” on “{page}”.",
   "„{page}“, Abschnitt „{section}“: Bitte ergänzen Sie Text oder blenden Sie den Abschnitt aus.":
     "Add text to “{section}” on “{page}” or hide the section.",
-  "Nicht auf der Website · {p1}": "Not on the website · {p1}",
-  "Leer: Die Kurzbeschreibung des Beitrags wird verwendet.": "Empty: the post's short description is used.",
-  "Nicht auf der Website: {p1}.": "Not on the website: {p1}.",
-  "Beiträge sind ausgeschaltet": "posts are switched off",
-  "Noch kein veröffentlichter Beitrag": "no published post yet",
-  "Die Liste erscheint auf der Website, sobald Beiträge eingeschaltet sind und mindestens ein Beitrag veröffentlicht ist. Die Vorschau zeigt sie schon jetzt.":
-    "The list appears on the website once posts are switched on and at least one post is published. The preview already shows it.",
+  "Bitte wählen Sie für die Aufbewahrung der Anfragen 7 bis 3650 Tage.":
+    "Choose a retention period for inquiries of 7 to 3650 days.",
+  "Bitte geben Sie Ihr aktuelles Passwort ein.": "Enter your current password.",
   "„{page}“, Abschnitt „{section}“: Bitte ergänzen Sie den Zeitraum oder einen kurzen Hinweis.":
     "Add dates or a short note to “{section}” on “{page}”.",
   "„{page}“, Abschnitt „{section}“: Bitte ergänzen Sie das Linkziel der Schaltfläche.":
@@ -1594,6 +1264,9 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Dieser Abschnitt benötigt das passende aktivierte Modul.": "Enable the corresponding module to use this section.",
   "Der Post-Planer benoetigt das aktivierte Social-Studio.": "Enable Social Studio to use the post planner.",
   "Produkte benötigen eindeutige IDs und Adressen.": "Products need unique IDs and addresses.",
+  "Der Titel beim Teilen darf höchstens 140 Zeichen enthalten.": "The title when shared can have up to 140 characters.",
+  "Die Beschreibung beim Teilen darf höchstens 400 Zeichen enthalten.":
+    "The description when shared can have up to 400 characters.",
   "Seitenadressen dürfen nicht doppelt vorkommen.": "Page addresses must be unique.",
   "Diese Seitenadresse ist reserviert.": "This page address is reserved.",
   "Englische Seiten verwenden eine Adresse unter /en.": "English pages use an address under /en.",
@@ -1608,70 +1281,26 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Die Datenbank ist noch nicht eingerichtet.": "The database has not been set up yet.",
   "Diese Vorschau läuft ohne Datenbank und zeigt die Startinhalte. Anmelden und Speichern sind hier nicht möglich.":
     "This preview runs without a database and shows the starter content. Signing in and saving are not available here.",
-  "Alles erledigt. Gerade braucht nichts Ihre Aufmerksamkeit.": "All done. Nothing needs your attention right now.",
   "Als Datei sichern": "Save as file",
   "Als erledigt markieren": "Mark as done",
   "Anmelden und fortfahren": "Sign in and continue",
-  "Bereich, Seite oder Einstellung suchen": "Search areas, pages or settings",
   "Bild {p1} von {p2} wird hochgeladen …": "Uploading image {p1} of {p2} …",
   "Bild {p1} von {p2} wird vorbereitet …": "Preparing image {p1} of {p2} …",
   "Bitte erneut anmelden": "Please sign in again",
-  "Der gespeicherte Entwurf ist bereit für die erste Veröffentlichung.":
-    "The saved draft is ready for its first publication.",
-  "Diese Seite in der Vorschau ansehen": "View this page in the preview",
-  "E-Mail-Benachrichtigung einrichten": "Set up email notifications",
-  "Entwurf ansehen als": "View draft as",
-  "Entwurf in der Vorschau prüfen": "Check the draft in the preview",
-  "Ersetzen oder entfernen Sie das Bild zuerst auf den genannten Seiten.":
-    "First replace or remove the image on the pages listed.",
-  "Hochgeladen. Beschreiben Sie jetzt kurz, was auf dem Bild zu sehen ist.":
-    "Uploaded. Now briefly describe what the image shows.",
   "Ihre Anfrage": "Your enquiry",
   "Ihre Sitzung ist abgelaufen. Ihre Änderungen sind noch in diesem Fenster und werden nach der Anmeldung gespeichert.":
     "Your session has expired. Your changes are still in this window and will be saved after you sign in.",
   "Ihre Sitzung ist abgelaufen. Ihre Änderungen sind noch in diesem Fenster. Melden Sie sich erneut an und speichern Sie dann.":
     "Your session has expired. Your changes are still in this window. Sign in again, then save.",
-  "In diesem Browser liegen ungespeicherte Änderungen vom {p1}. Der Entwurf wurde seitdem an anderer Stelle gespeichert. Sichern Sie Ihre Änderungen als Datei, um nichts zu überschreiben.":
-    "This browser holds unsaved changes from {p1}. The draft has been saved elsewhere since then. Save your changes as a file so nothing is overwritten.",
-  "In diesem Browser liegen ungespeicherte Änderungen vom {p1}. Der Entwurf wurde seitdem an anderer Stelle gespeichert. Beim Wiederherstellen bleiben beide Stände erhalten; für Teile, die an beiden Stellen geändert wurden, wählen Sie danach eine Fassung.":
-    "This browser holds unsaved changes from {p1}. The draft has been saved elsewhere since then. Restoring keeps both; for parts changed in both places you then choose a version.",
-  "In diesem Browser liegen ungespeicherte Änderungen vom {p1}. Möchten Sie daran weiterarbeiten?":
-    "This browser holds unsaved changes from {p1}. Do you want to continue with them?",
-  "Kurz und konkret, zum Beispiel „Team beim Aufbau im Laden“. Hilft Menschen, die sich Seiten vorlesen lassen, und Suchmaschinen.":
-    "Short and specific, for example “Team setting up the shop”. Helps people using screen readers and search engines.",
-  "Nachrichten aus dem Kontaktformular Ihrer Website erscheinen hier, auch wenn der E-Mail-Versand noch nicht eingerichtet ist. Senden Sie zum Ausprobieren eine Testnachricht über Ihr Kontaktformular.":
-    "Messages from your website's contact form appear here, even before email delivery is set up. Send a test message through your contact form to try it.",
-  "Nichts gefunden. Versuchen Sie zum Beispiel „Startseite“, „Medien“ oder „SMTP“.":
-    "Nothing found. Try “Home”, “Media” or “SMTP”, for example.",
-  "Ohne Bildbeschreibung": "Without description",
-  "Per E-Mail antworten": "Reply by email",
-  "Prüfen Sie Inhalte und Kontaktangaben vor dem Start.": "Check content and contact details before launch.",
   "Prüfen und veröffentlichen": "Review and publish",
-  "Seiten, Medien, E-Mail-Versand …": "Pages, media, email delivery …",
-  "Speichern Sie Ihre Änderungen im Editor. Die Website zeigt weiter den veröffentlichten Stand.":
-    "Save your changes in the editor. The website keeps showing the published version.",
-  Später: "Later",
   Verwendung: "Used on",
   "Vor dem Veröffentlichen bitte ergänzen:": "Please complete before publishing:",
-  "Wird zurzeit auf keiner Seite verwendet.": "Not used on any page at the moment.",
   "Zu erledigen": "To do",
   "Beitrag schreiben": "Write a post",
   "Präsentation erstellen": "Create a presentation",
   Verbindungen: "Connections",
-  "Zuletzt veröffentlicht: {p1}": "Last published: {p1}",
-  "Zum Hochladen loslassen": "Release to upload",
-  "Zum Löschen ersetzen oder entfernen Sie das Bild zuerst an diesen Stellen.":
-    "To delete it, first replace or remove the image in these places.",
   "und {p1} weitere": "and {p1} more",
-  "{p1} öffnet die Suche · Enter öffnet den ersten Treffer · Esc schließt":
-    "{p1} opens search · Enter opens the first result · Esc closes",
   "Änderungen als Datei sichern": "Save changes as a file",
-  "“ wird endgültig aus der Medienbibliothek entfernt. Das lässt sich nicht rückgängig machen.":
-    "” will be permanently removed from the media library. This cannot be undone.",
-  "1 Änderung: {p1}": "1 change: {p1}",
-  "{p2} Änderungen: {p1}": "{p2} changes: {p1}",
-  "1 Änderung wird veröffentlicht.": "1 change will be published.",
-  "{count} Änderungen werden veröffentlicht.": "{count} changes will be published.",
   "Speichern Sie den Entwurf, damit Ihre Arbeit gesichert ist.": "Save the draft so your work is secured.",
   "Zum Editor": "Open editor",
   "1 Änderung wartet auf Veröffentlichung": "1 change is waiting to be published",
@@ -1695,8 +1324,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "E-Mail-Versand einrichten": "Set up email delivery",
   "Der Entwurf wurde in einem anderen Fenster gespeichert. Sie sehen jetzt den aktuellen Stand.":
     "The draft was saved in another window. You are now seeing the latest version.",
-  "Ihre Änderungen wurden wiederhergestellt. Speichern Sie den Entwurf, um sie zu sichern.":
-    "Your changes have been restored. Save the draft to secure them.",
   "Dieses Format wird nicht unterstützt. Bitte wählen Sie ein Foto als JPG, PNG, WebP, AVIF oder HEIC.":
     "This format is not supported. Please choose a photo as JPG, PNG, WebP, AVIF or HEIC.",
   "Diese Datei ist leer. Bitte wählen Sie ein anderes Bild.": "This file is empty. Please choose another image.",
@@ -1715,7 +1342,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut.": "Sign-in failed. Please try again.",
   Tablet: "Tablet",
   Einstellung: "Setting",
-  "Strg K": "Ctrl K",
   Gaming: "Gaming",
   Beauty: "Beauty",
   Fitness: "Fitness",
@@ -1726,112 +1352,31 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Technik: "Tech",
   Lifestyle: "Lifestyle",
   Kunst: "Art",
-  "Für einen anderen SMTP-Server oder ein anderes Konto geben Sie bitte das SMTP-Passwort erneut ein.":
-    "Enter the SMTP password again for a different SMTP server or account.",
   // 1.47 · Liquid Glass CMS and design area
-  "So lesen Besucher Ihre Texte.": "This is how visitors read your text.",
-  "In diesem Bild wurde keine deutliche Farbe gefunden. Wählen Sie die Farbe selbst.":
-    "No distinct colour was found in this image. Choose the colour yourself.",
-  "Die Farben dieses Bildes konnten nicht gelesen werden. Wählen Sie die Farbe selbst.":
-    "The colours of this image could not be read. Choose the colour yourself.",
-  "Design-Bereich": "Design area",
-  "Ihre Markenfarbe": "Your brand colour",
-  "Wählen Sie die Hauptfarbe Ihrer Marke. Daraus entstehen passende, gut lesbare Farben für die ganze Website.":
-    "Choose the main colour of your brand. It becomes a matching, readable palette for the whole website.",
-  "Markenfarbe auswählen": "Choose brand colour",
   Farbcode: "Colour code",
-  "Vom Bildschirm aufnehmen": "Pick from screen",
-  "Farbe aus dem Logo": "Colour from logo",
   "Farbe aus einem Bild": "Colour from an image",
   "Farben aus dem Bild": "Colours from the image",
-  "Farben werden gelesen …": "Reading colours …",
-  "{p1} als Markenfarbe übernehmen": "Use {p1} as brand colour",
-  "Diese Farbe ist sehr hell, sehr dunkel oder grau. Die Vorschläge bleiben neutral; die Verwaltung nutzt ein ruhiges Blau.":
-    "This colour is very light, very dark or grey. The suggestions stay neutral; the workspace uses a calm blue.",
-  Farbvorschläge: "Colour suggestions",
-  "Gut lesbar · Kontrast {p1}:1": "Easy to read · contrast {p1}:1",
-  "Die Verwaltung übernimmt Ihre Markenfarbe automatisch.": "The workspace adopts your brand colour automatically.",
-  "Für die Verwaltung wird ein ruhiges Blau verwendet, weil die Markenfarbe kaum Farbton hat.":
-    "The workspace uses a calm blue because the brand colour has almost no hue.",
-  "Farben einzeln anpassen": "Adjust colours individually",
-  "Alle Kombinationen sind gut lesbar (Text {p1}:1, Schaltflächen {p2}:1).":
-    "All combinations are easy to read (text {p1}:1, buttons {p2}:1).",
-  "Einige Farben sind schwer zu lesen (Text {p1}:1, Schaltflächen {p2}:1).":
-    "Some colours are hard to read (text {p1}:1, buttons {p2}:1).",
-  "Automatisch korrigieren": "Fix automatically",
-  "Originalfarben des Designs": "Original colours of the design",
-  Schriftkombination: "Font pairing",
-  "Jede Kombination ist auf gute Lesbarkeit geprüft und wird von Ihrer Website selbst ausgeliefert.":
-    "Every pairing is checked for legibility and served by your own website.",
   Schriftgröße: "Text size",
-  "Kleinere Überschriften, der Fließtext bleibt gut lesbar.": "Smaller headings; running text stays easy to read.",
-  "Größere Überschriften und Texte, angenehm auf großen Bildschirmen.":
-    "Larger headings and text, comfortable on large screens.",
-  "Die Größen, die Ihr Design vorsieht.": "The sizes your design intends.",
   Design: "Design",
-  "Der Grundaufbau Ihrer Website. Texte und Bilder bleiben erhalten.":
-    "The basic layout of your website. Text and images are kept.",
   Schaltflächen: "Buttons",
-  "Abstände wirken im Design „Panorama“. Andere Designs behalten ihren eigenen Rhythmus.":
-    "Spacing applies to the “Panorama” design. Other designs keep their own rhythm.",
   "Menü öffnen": "Open menu",
   Menü: "Menu",
-  "Seite in der Vorschau": "Page in the preview",
-  "Design anpassen": "Adjust design",
   "Bereich verkleinern": "Make panel smaller",
   "Bereich vergrößern": "Make panel larger",
   Fertig: "Done",
-  "Änderungen sehen Sie sofort in der Vorschau. Online gehen sie erst mit „Veröffentlichen“.":
-    "You see changes in the preview right away. They go online only with “Publish”.",
-  "Nur der Inhaber-Zugang kann das Favicon ändern.": "Only the owner account can change the favicon.",
-  "Das Favicon konnte nicht gespeichert werden. Das Bild muss aus Ihrer Mediathek stammen; versuchen Sie es erneut.":
-    "The favicon could not be saved. The image must come from your media library; please try again.",
   Logo: "Logo",
-  "Erscheint oben links auf jeder Seite im Design „Panorama“. Am besten eine PNG- oder WebP-Datei mit transparentem Hintergrund.":
-    "Appears top left on every page in the “Panorama” design. Ideally a PNG or WebP file with a transparent background.",
-  "Noch kein Logo": "No logo yet",
   "Anderes Logo wählen": "Choose another logo",
-  "Logo auswählen": "Choose logo",
-  "Beschreibung des Logos": "Logo description",
-  "Für Screenreader, zum Beispiel der Name Ihres Unternehmens.": "For screen readers, for example your company name.",
-  "Namen neben dem Logo zeigen": "Show name next to the logo",
   "Ausschalten, wenn der Name schon im Logo steht.": "Turn off if the logo already contains the name.",
-  "Favicon aus dem Logo": "Favicon from the logo",
-  "Das kleine Symbol im Browser-Tab. Es wird sofort übernommen und ist nicht Teil des Entwurfs.":
-    "The small icon in the browser tab. It applies immediately and is not part of the draft.",
-  "Vorschau des Favicons": "Favicon preview",
-  "Größe im Symbol · {p1} %": "Size in the icon · {p1} %",
   "Hintergrund des Symbols": "Icon background",
-  "Als Favicon übernehmen": "Use as favicon",
-  "Das Favicon wurde übernommen. Browser zeigen es nach dem nächsten Neuladen.":
-    "The favicon was applied. Browsers show it after the next reload.",
-  Seitenfarbe: "Page colour",
   Transparent: "Transparent",
   "Darstellung der Verwaltung": "Workspace appearance",
   "Gilt nur in diesem Browser. „Automatisch“ folgt der Einstellung Ihres Geräts. Die Farbe der Verwaltung richtet sich nach der Hauptfarbe Ihrer Website.":
     "Applies to this browser only. “Automatic” follows your device setting. The workspace colour follows your website's main colour.",
-  "Seitenaufbau ausblenden": "Hide page outline",
-  "Seitenaufbau einblenden": "Show page outline",
   "Rückgängig (⌘/Strg + Z)": "Undo (⌘/Ctrl + Z)",
   "Wiederholen (⌘/Strg + Umschalt + Z)": "Redo (⌘/Ctrl + Shift + Z)",
-  "Entwurf speichern (⌘/Strg + S)": "Save draft (⌘/Ctrl + S)",
-  "Speichert Ihre Änderungen und zeigt, was online geht.": "Saves your changes and shows what goes online.",
-  "Tippen Sie auf einen Text oder ein Bild, um es zu ändern.": "Tap a text or image to change it.",
-  "Tippen Sie auf einen Abschnitt der Seite oder fügen Sie einen neuen hinzu.":
-    "Tap a section of the page or add a new one.",
-  "Design geändert: {p1}": "Design changed: {p1}",
   "Bisher online": "Online now",
-  "Nach dem Veröffentlichen": "After publishing",
-  "Darstellung, Installation und Browser-Benachrichtigungen für dieses Gerät.":
-    "Appearance, installation and browser notifications for this device.",
   "Farben, Schriften und Stil": "Colours, fonts and style",
-  "Wählen Sie Ihre Markenfarbe, eine Schriftkombination und den Stil Ihrer Website mit Live-Vorschau. Die Verwaltung übernimmt Ihre Markenfarbe automatisch.":
-    "Choose your brand colour, a font pairing and the style of your website with a live preview. The workspace adopts your brand colour automatically.",
   "Design öffnen": "Open design",
-  "Erweiterte Einstellungen: Farben je Entwurf, Liquid Glass, Schrift und Ecken":
-    "Advanced: colours per design, Liquid Glass, font and corners",
-  "Abschnitt nach „{p1}“ einfügen": "Insert section after “{p1}”",
-  "Mehr Gestaltung: Farben, Schrift, Abstände, Bewegung": "More styling: colours, type, spacing, motion",
   "Wie im Design vorgesehen": "As the design intends",
   "Die Schriften des gewählten Designs.": "The fonts of the chosen design.",
   "Klar & modern": "Clear & modern",
@@ -1872,44 +1417,16 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Sanft getönte Flächen in Ihrer Farbe, ruhig und warm.": "Softly tinted surfaces in your colour, calm and warm.",
   "Ihre Farbe für Überschriften, ein leuchtender Gegenakzent.": "Your colour for headings, a bright counter accent.",
   "Dunkler Auftritt, Ihre Farbe hell als Akzent.": "A dark look with your colour as a light accent.",
-  "1 · Antippen": "1 · Tap",
   "Tippen Sie auf das, was Sie ändern möchten.": "Tap what you want to change.",
   "Hier sehen Sie Ihre Website so, wie Besucher sie sehen. Ein Tipp auf eine Überschrift, einen Text oder ein Bild wählt es aus.":
     "Here you see your website the way visitors do. Tapping a heading, text or image selects it.",
-  "Neue Inhalte ergänzen Sie mit „Abschnitt einfügen“ direkt zwischen zwei Abschnitten.":
-    "Add new content with “Insert section” right between two sections.",
-  "2 · Ändern": "2 · Change",
   "Ändern Sie es direkt.": "Change it right there.",
-  "Schreiben Sie direkt in den Text. Bilder, Links und Farben des Abschnitts finden Sie im Bereich daneben, auf dem Handy unten. „Fertig“ schließt ihn wieder.":
-    "Type straight into the text. Images, links and colours of the section are in the panel next to it, at the bottom on a phone. “Done” closes it.",
-  "Jede Änderung lässt sich mit „Rückgängig“ oder ⌘/Strg + Z zurücknehmen.":
-    "Every change can be undone with “Undo” or ⌘/Ctrl + Z.",
-  "3 · Veröffentlichen": "3 · Publish",
   "Veröffentlichen, wenn alles passt.": "Publish when everything looks right.",
-  "„Veröffentlichen“ speichert Ihre Änderungen und zeigt kurz, was online geht. Erst danach sehen Besucher die neue Fassung.":
-    "“Publish” saves your changes and shows briefly what goes online. Only then do visitors see the new version.",
-  "Frühere Fassungen finden Sie unter „Versionen“. Farben und Schriften ändern Sie im Bereich „Design“.":
-    "Earlier versions are under “Versions”. Change colours and fonts in “Design”.",
-  "3 · Speichern": "3 · Save",
   "Speichern, wenn alles passt.": "Save when everything looks right.",
-  "„Speichern“ sichert Ihre Arbeit als Entwurf. Die Veröffentlichung übernimmt der Inhaber des CMS.":
-    "“Save” keeps your work as a draft. The CMS owner publishes it.",
-  "Jede Änderung lässt sich mit „Rückgängig“ zurücknehmen.": "Every change can be undone with “Undo”.",
   Handy: "Phone",
   "Website-Inhalte": "Website content",
-  "Design geändert": "Design changed",
-  "Ihr aktuelles Design zeigt den Namen als Schriftzug und kein Logo in der Kopfzeile. Das Logo erscheint in „Panorama“ und „Liquid Glass“; als Favicon können Sie es in jedem Design verwenden.":
-    "Your current design shows the name as lettering and no logo in the header. The logo appears in “Panorama” and “Liquid Glass”; you can use it as a favicon in every design.",
-  "Ihr aktuelles Design zeigt den Namen als Schriftzug und kein Logo in der Kopfzeile. Das Logo erscheint in „Panorama“ und „Liquid Glass“.":
-    "Your current design shows the name as lettering and no logo in the header. The logo appears in “Panorama” and “Liquid Glass”.",
-  // co:mondi design area
-  "Kosmos zeigt die dunkle Weltraumszene, Atlas den hellen Kartenentwurf. Texte und Bilder bleiben erhalten.":
-    "Kosmos shows the dark space scene, Atlas the light map design. Text and images are kept.",
-  "Erscheint oben links und im Fußbereich jeder Seite, in Kosmos und Atlas. Ohne eigenes Logo zeigt die Website das co:mondi-Zeichen. Am besten eine PNG- oder WebP-Datei mit transparentem Hintergrund.":
-    "Appears top left and in the footer of every page, in Kosmos and Atlas. Without your own logo the website shows the co:mondi mark. Ideally a PNG or WebP file with a transparent background.",
   // Page overview (1.49.0)
   "Alle Seiten": "All pages",
-  "Alle Seiten im Überblick": "Overview of all pages",
   "1 Abschnitt": "1 section",
   "{p1} Abschnitte": "{p1} sections",
   "{p1} ausgeblendet": "{p1} hidden",
@@ -1917,101 +1434,58 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "{p1} Seiten": "{p1} pages",
   "1 Seite gefunden": "1 page found",
   "{p1} Seiten gefunden": "{p1} pages found",
-  "1 weiterer Hinweis": "1 more note",
-  "{p1} weitere Hinweise": "{p1} more notes",
   "Aktionen für „{p1}“": "Actions for “{p1}”",
   "Weitere Aktionen": "More actions",
-  "Alle Seiten entsprechen dem veröffentlichten Stand.": "Every page matches the published website.",
   "Alle Seiten sind auf der Website sichtbar.": "Every page is visible on the website.",
   "Alle Seiten zeigen": "Show all pages",
   "Auf der Website ansehen": "View on the website",
-  "Ausgeblendet · Shop offline": "Hidden · shop offline",
   "Zurzeit ausgeblendet": "Currently hidden",
-  "Bereich · 1 Seite": "Area · 1 page",
-  "Bereich · {p1} Seiten": "Area · {p1} pages",
-  "SEO-Titel und Beschreibung passen": "SEO title and description fit",
-  "SEO-Titel fehlt": "SEO title missing",
-  "SEO-Titel zu kurz ({p1} Zeichen)": "SEO title too short ({p1} characters)",
-  "SEO-Titel zu lang ({p1} Zeichen)": "SEO title too long ({p1} characters)",
-  "SEO-Titel auch auf {p1}": "SEO title also used on {p1}",
   "Beschreibung fehlt": "Description missing",
   "Beschreibung zu kurz ({p1} Zeichen)": "Description too short ({p1} characters)",
   "Beschreibung zu lang ({p1} Zeichen)": "Description too long ({p1} characters)",
-  "Beschreibung auch auf {p1}": "Description also used on {p1}",
-  "Von Suchmaschinen ausgeschlossen": "Excluded from search engines",
   "Deutsche Fassung bearbeiten": "Edit German version",
   "Englische Fassung bearbeiten": "Edit English version",
-  "Deutsche Startseite bearbeiten": "Edit German homepage",
-  "Englische Startseite bearbeiten": "Edit English homepage",
-  "Startseite bearbeiten": "Edit homepage",
   "Deutsche Seiten": "German pages",
   "Englische Seiten": "English pages",
   "Weitere Seiten": "More pages",
-  "{p1}-Fassung verknüpft": "{p1} version linked",
   "ohne {p1}-Fassung": "no {p1} version",
   "Entwurf gespeichert {p1}": "Draft saved {p1}",
   "Zuletzt veröffentlicht {p1}": "Last published {p1}",
-  "Gespeicherte Änderungen warten auf Veröffentlichung.": "Saved changes are waiting to be published.",
-  "Ungespeicherte Änderungen in diesem Browser.": "Unsaved changes in this browser.",
-  "In der Navigation": "In the navigation",
-  "Nicht in der Navigation": "Not in the navigation",
   "Keine passende Seite.": "No matching page.",
-  "Prüfen Sie die Schreibweise oder suchen Sie nach der Adresse.": "Check the spelling or search for the address.",
   "Mit Änderungen": "With changes",
   "Seiten filtern": "Filter pages",
   "Seiten nach Titel oder Adresse durchsuchen": "Search pages by title or address",
-  "Titel oder Adresse …": "Title or address …",
   "Unterseite anlegen": "Add subpage",
-  "Wählen Sie eine Seite, um sie zu bearbeiten.": "Choose a page to edit it.",
   "Änderungen nicht veröffentlicht": "Changes not published",
-  "Noch nie veröffentlicht": "Never published",
   "Diese Seite gibt es im Entwurf nicht mehr. Wählen Sie eine Seite aus der Übersicht.":
     "This page is no longer in the draft. Choose a page from the overview.",
   "„{p1}“ wurde aus dem Entwurf gelöscht.": "“{p1}” was deleted from the draft.",
   "Wählen Sie die Seite, die Sie ändern möchten.": "Choose the page you want to change.",
-  "„Seiten bearbeiten“ zeigt zuerst alle Seiten als Karten mit Stand, Abschnitten und SEO-Hinweis. Die Startseite steht oben; ein Klick auf eine Karte öffnet den Editor.":
-    "“Edit pages” first shows every page as a card with its status, sections and search note. The homepage is at the top; select a card to open the editor.",
-  "Im Editor führt „Alle Seiten“ hierher zurück. Ungespeicherte Änderungen bleiben dabei erhalten.":
-    "In the editor, “All pages” brings you back here. Unsaved changes are kept.",
   "Überschrift eingeben": "Enter a heading",
   "Beschriftung eingeben": "Enter a label",
   "Text eingeben": "Enter text",
-  "Abschnitt öffnen": "Open section",
-  "Kopfbereich bearbeiten": "Edit header",
-  "Fußbereich bearbeiten": "Edit footer",
-  "Kopfbereich · aus den Einstellungen": "Header · from the settings",
-  "Fußbereich · aus den Einstellungen": "Footer · from the settings",
   "Navigation bearbeiten": "Edit navigation",
-  "Link zur übergeordneten Seite: Er folgt dem Menüpunkt in den Einstellungen „Navigation & Fußbereich“.":
-    "Link to the parent page: it follows the menu item in the settings “Navigation & footer”.",
-  "E-Mail-Adresse und Anschrift kommen aus den Einstellungen „Kontakt & Öffnungszeiten“.":
-    "Email address and postal address come from the settings “Contact & opening hours”.",
-  "Kontaktformular: Die Beschriftungen ändern Sie in den Angaben dieses Abschnitts unter „Formulartexte“.":
-    "Contact form: change its labels in this section's details under “Form texts”.",
-  "Kartenpunkte: die verlinkten Einträge dieses Abschnitts.": "Map pins: the linked entries of this section.",
-  "Themenfilter: Die Themen entstehen aus der Zeile über dem Titel der Beiträge.":
-    "Topic filter: the topics come from the line above each article's title.",
-  "Kapitelübersicht: Sie entsteht aus den Kapitelüberschriften dieses Beitrags.":
-    "Chapter index: it is built from this article's chapter headings.",
-  "Karte: Orte und Namen kommen aus den Einträgen dieses Abschnitts, die Beschriftung der Verbindung steht darunter.":
-    "Map: places and names come from this section's entries; the label of the connection is below.",
-  "Ausgeblendet: Dieser Abschnitt erscheint nicht auf der Website. Die Vorschau zeigt ihn blass, damit Sie ihn weiter bearbeiten können.":
-    "Hidden: this section does not appear on the website. The preview shows it faded so you can keep editing it.",
-  "Google zeigt einen Titel vollständig, solange er in etwa 580 Pixel passt, meist 55–65 Zeichen. Ohne eigenen SEO-Titel wird der Name der Website nur angehängt, wenn dafür Platz ist. Beschreibungen sind mit 120–155 Zeichen ideal; auf dem Smartphone erscheinen etwa die ersten 120.":
-    "Google shows a title in full while it fits into about 580 pixels, usually 55–65 characters. Without an own SEO title the website name is only added when there is room. Descriptions are ideal at 120–155 characters; phones show about the first 120.",
-  "Hinweise zur Suche (blockieren die Veröffentlichung nicht):": "Search notes (they do not block publishing):",
-  "Weitere {p1} Hinweise zeigt die Seitenübersicht.": "The page overview shows {p1} more notes.",
-  "„{page}“: kein eigener SEO-Titel.": "“{page}”: no own SEO title.",
-  "„{page}“: SEO-Titel sehr kurz ({length} Zeichen).": "“{page}”: SEO title very short ({length} characters).",
-  "„{page}“: SEO-Titel zu lang ({length} Zeichen, etwa {width} von {max} Pixeln) – Google kürzt ihn.":
-    "“{page}”: SEO title too long ({length} characters, about {width} of {max} pixels) – Google cuts it.",
-  "„{page}“: derselbe SEO-Titel steht auch auf {other}.": "“{page}”: the same SEO title is also used on {other}.",
-  "„{page}“: keine Seitenbeschreibung.": "“{page}”: no page description.",
-  "„{page}“: Beschreibung zu kurz ({length} Zeichen, ideal {ideal}–{limit}).":
-    "“{page}”: description too short ({length} characters, ideal {ideal}–{limit}).",
-  "„{page}“: Beschreibung zu lang ({length} Zeichen, ideal {ideal}–{limit}) – Google kürzt sie.":
-    "“{page}”: description too long ({length} characters, ideal {ideal}–{limit}) – Google cuts it.",
-  "„{page}“: dieselbe Beschreibung steht auch auf {other}.": "“{page}”: the same description is also used on {other}.",
+  "Telefon, E-Mail, Anschrift und Öffnungszeiten kommen aus den Einstellungen.":
+    "Phone, email, address and opening hours come from the settings.",
+  "Die Anschrift kommt aus den Einstellungen.": "The address comes from the settings.",
+  "Die Öffnungszeiten kommen aus den Einstellungen.": "The opening hours come from the settings.",
+  "Der Status wird aus den Öffnungszeiten in den Einstellungen berechnet.":
+    "The status is calculated from the opening hours in the settings.",
+  "Dieser Abschnitt ist ausgeblendet: Die Website zeigt ihn nicht, die Vorschau zeigt ihn blass. Inhalte und Felder bleiben erhalten.":
+    "This section is hidden: the website does not show it, the preview shows it faded. Its content and fields are kept.",
+  "Hinweise für Suchergebnisse": "Search result notes",
+  "Sie blockieren die Veröffentlichung nicht.": "They do not block publishing.",
+  "Beitrag „{p1}“": "Post “{p1}”",
+  "Seite „{p1}“": "Page “{p1}”",
+  "… und {p1} weitere. Die Seitenübersicht zeigt alle.": "… and {p1} more. The page overview shows all of them.",
+  "Titel in Suchergebnissen zu breit ({width} von {max} Pixeln): Google kürzt ihn.":
+    "Title too wide for search results ({width} of {max} pixels): Google shortens it.",
+  "Keine Beschreibung für Suchergebnisse: Ideal sind 120–155 Zeichen.":
+    "No description for search results: 120–155 characters are ideal.",
+  "Beschreibung zu kurz ({length} Zeichen): Ideal sind 120–155 Zeichen.":
+    "Description too short ({length} characters): 120–155 characters are ideal.",
+  "Beschreibung zu lang ({length} Zeichen): Google zeigt etwa 155 Zeichen.":
+    "Description too long ({length} characters): Google shows about 155 characters.",
   "(an anderer Stelle gelöscht)": "(deleted elsewhere)",
   "(hier gelöscht, an anderer Stelle geändert)": "(deleted here, changed elsewhere)",
   "Nicht gespeichert, weil inzwischen auch an anderer Stelle geändert:":
@@ -2041,9 +1515,6 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   Navigation: "Navigation",
   Fußbereich: "Footer",
   "Datenschutz und Analyse": "Privacy and analytics",
-  // Names of the parts in the merge and conflict notices (src/lib/draft-merge.ts).
-  "Beitrag „{p1}“": "Post “{p1}”",
-  "Seite „{p1}“": "Page “{p1}”",
   "Der Entwurf wurde zwischenzeitlich geändert. Übernehmen Sie den aktuellen Stand, bevor Sie weiter speichern.":
     "The draft has changed. Load the latest version before saving again.",
   "Gespeichert. Inzwischen an anderer Stelle gespeicherte Änderungen wurden übernommen: {p1}":
@@ -2096,25 +1567,10 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Kategorien, Einträge und Preise benötigen eindeutige IDs.": "Categories, items and prices each need their own ID.",
   "Die Karte kann bis zu 500 Einträge enthalten.": "The menu can hold up to 500 items.",
   "Anmeldung in zwei Schritten": "Two-step sign-in",
-  "Zusätzlich zum Passwort fragt die Anmeldung nach einem Code aus einer Authenticator-App auf Ihrem Smartphone. Ein erratenes oder gestohlenes Passwort reicht dann nicht mehr aus.":
-    "In addition to the password, sign-in asks for a code from an authenticator app on your phone. A guessed or stolen password is then no longer enough.",
-  "Einrichtung beginnen": "Start setup",
-  "Scannen Sie den Code mit Ihrer Authenticator-App oder tragen Sie den Schlüssel von Hand ein. Bestätigen Sie danach mit dem Code, den die App anzeigt.":
-    "Scan the code with your authenticator app or enter the key by hand. Then confirm with the code the app shows.",
   "QR-Code für die Authenticator-App": "QR code for the authenticator app",
-  "Schlüssel für die Eingabe von Hand": "Key for manual entry",
   "Code aus der App": "Code from the app",
-  "Sechs Ziffern aus der Authenticator-App oder ein Notfallcode.":
-    "Six digits from the authenticator app, or a recovery code.",
-  "Sechs Ziffern, die die App nach dem Scannen anzeigt.": "Six digits the app shows after scanning.",
   Einschalten: "Switch on",
   Ausschalten: "Switch off",
-  "Ihre Notfallcodes. Jeder Code gilt einmal und ersetzt den Code aus der App, wenn das Smartphone fehlt. Sie werden nur jetzt angezeigt: Bewahren Sie sie getrennt vom Passwort auf.":
-    "Your recovery codes. Each code works once and replaces the app code when your phone is not at hand. They are shown only now: keep them apart from your password.",
-  "Eingeschaltet seit {date}. Unbenutzte Notfallcodes: {count}.":
-    "Switched on since {date}. Unused recovery codes: {count}.",
-  "Neue Notfallcodes oder das Ausschalten bestätigen Sie mit Passwort und Code. Beim Ausschalten enden die anderen Sitzungen dieses Zugangs.":
-    "Confirm new recovery codes or switching off with your password and a code. Switching off ends the other sessions of this account.",
   "Neue Notfallcodes erzeugen": "Create new recovery codes",
   "Die Anmeldung in zwei Schritten ist ausgeschaltet.": "Two-step sign-in is switched off.",
   "Bitte geben Sie den Code aus Ihrer Authenticator-App ein.": "Please enter the code from your authenticator app.",
@@ -2125,4 +1581,20 @@ export const adminCoreEnglish: Readonly<Record<string, string>> = {
   "Die Einrichtung ist abgelaufen. Bitte beginnen Sie erneut.": "The setup has expired. Please start again.",
   "Für die Anmeldung in zwei Schritten muss AUTH_SECRET auf dem Server gesetzt sein.":
     "Two-step sign-in needs AUTH_SECRET to be set on the server.",
+  "Große Bildkarten": "Large picture cards",
+  "Magazin mit Leitbeitrag": "Magazine with a lead post",
+  "Kompakte Beitragsliste": "Compact list of posts",
+  Partnerkennzeichnung: "Partner label",
+  "Redaktioneller Link": "Editorial link",
+  "Werbung · Affiliate-Link": "Advertising · affiliate link",
+  "Werbung · Rabattcode": "Advertising · discount code",
+  "Muster-Partnerlink": "Sample partner link",
+  Komposition: "Composition",
+  Wiedergabe: "Playback",
+  "Der Versand konnte noch nicht bestätigt werden. Prüfen Sie die SMTP-Einstellungen.":
+    "Delivery could not be confirmed yet. Check the SMTP settings.",
+  "Diese Datei wird im aktuellen Entwurf verwendet. Entfernen oder ersetzen Sie sie dort zuerst und speichern Sie den Entwurf.":
+    "This file is used in the current draft. Remove or replace it there first and save the draft.",
+  "Im Design Studio konnten die letzten Änderungen nicht gespeichert werden. Den Bereich trotzdem verlassen und diese Änderungen verwerfen?":
+    "The latest changes in the Design Studio could not be saved. Leave this area anyway and discard these changes?",
 };

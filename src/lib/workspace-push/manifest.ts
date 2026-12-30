@@ -6,11 +6,15 @@ export function workspaceManifest(
   brandName: string,
   language: "de" | "en" = "en",
   version?: string,
+  /** The CMS brings the colours of its frame (src/lib/server/cms-appearance.ts). */
+  colors: { theme: string; background: string } = {
+    theme: scope === "cms" ? "#1b1e24" : "#112d25",
+    background: scope === "cms" ? "#fdfdfd" : "#f3f4ef",
+  },
 ) {
   const path = workspaceAppPath(scope);
   const area = scope === "cms" ? "CMS" : language === "de" ? "Mitglieder" : "Members";
   const prefix = "/workspace-app/" + scope + "-";
-  const color = scope === "cms" ? "#172a43" : "#112d25";
   return {
     id: path,
     name: brandName + " · " + area,
@@ -20,8 +24,8 @@ export function workspaceManifest(
     display: "standalone",
     orientation: "any",
     lang: language,
-    theme_color: color,
-    background_color: "#f3f4ef",
+    theme_color: colors.theme,
+    background_color: colors.background,
     icons: [
       {
         src: version ? brandIconPath(scope, "192", version) : prefix + "192.png",
@@ -45,8 +49,14 @@ export function workspaceManifest(
   };
 }
 
-export async function manifestResponse(scope: WorkspaceAppScope, brandName: string, language: "de" | "en") {
-  return new Response(JSON.stringify(workspaceManifest(scope, brandName, language, await brandIconVersion(scope))), {
+export async function manifestResponse(
+  scope: WorkspaceAppScope,
+  brandName: string,
+  language: "de" | "en",
+  colors?: { theme: string; background: string },
+) {
+  const manifest = workspaceManifest(scope, brandName, language, await brandIconVersion(scope), colors);
+  return new Response(JSON.stringify(manifest), {
     headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-cache" },
   });
 }

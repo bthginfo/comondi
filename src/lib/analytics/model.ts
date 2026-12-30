@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { AnalyticsOutcome } from "./outcome";
 import { safeAnalyticsPath } from "./paths";
-export { safeAnalyticsPath, cleanDimension, sourceHostname } from "./paths";
+// Zod-free helpers live in paths.ts so the public analytics client can use them without zod.
+export { safeAnalyticsPath, sourceHostname } from "./paths";
 export const analyticsSettingsSchema = z
   .object({
     revision: z.number().int().positive(),
@@ -139,6 +140,14 @@ export function defaultAnalyticsFilters(now = new Date()): AnalyticsFilters {
     campaign: "",
     country: "",
   };
+}
+export function cleanDimension(value: string, max = 100) {
+  if (/@|\d{7,}|[a-f0-9]{24,}/i.test(value)) return "";
+  return value
+    .normalize("NFKC")
+    .replace(/[^a-zA-Z0-9 _.:/-]/g, "")
+    .trim()
+    .slice(0, max);
 }
 export function analyticsPrivacy(settings: AnalyticsPublic, language: "de" | "en" = "de") {
   if (!settings.everEnabled) return null;

@@ -12,25 +12,38 @@ import {
 } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Clock3, Footprints, X } from "lucide-react";
 import manifestData from "@/data/help-guides.json";
-import { guideSearchText, type GuideManifest, type GuideShot, type HelpGuide } from "@/lib/help-guides";
-import type { AdminTranslator } from "@/lib/admin-i18n/locale";
+import {
+  guideCapture,
+  guideSearchText,
+  type GuideManifest,
+  type GuideShot,
+  type GuideView,
+  type HelpGuide,
+} from "@/lib/help-guides";
 import { useAdminLanguage } from "./admin-language";
-import type { AdminView } from "./admin-app";
-import type { TourStepId } from "./guided-tour";
 import styles from "./help-guides.module.css";
 
 const manifest = manifestData as unknown as GuideManifest;
 
-/** "Im CMS zeigen": opens the area of a guide and, where the guide names one, starts the live tour at that step. */
-export type GuideTarget = { view: AdminView; tour?: TourStepId };
+/** "Im CMS zeigen": opens the area of a guide (and a settings tab) and, where the guide names one, starts the live tour at that step. */
+export type GuideTarget = HelpGuide["target"];
 
-const areaNames: Partial<Record<AdminView, string>> = {
-  dashboard: "Übersicht",
-  pages: "Seiten bearbeiten",
-  editor: "Seiten bearbeiten",
+const areaNames: Record<GuideView, string> = {
+  dashboard: "Heute",
+  pages: "Website",
+  editor: "Website",
+  blog: "Beiträge",
   media: "Medien",
   inquiries: "Anfragen",
+  settings: "Einstellungen",
   account: "Mein Zugang",
+  appointments: "Termine",
+  commerce: "Shop",
+  newsletter: "Newsletter",
+  "restaurant-menu": "Speisen & Getränke",
+  reservations: "Reservierungen",
+  club: "Vereinsverwaltung",
+  flyers: "Design Studio",
   presentations: "Präsentationen",
 };
 
@@ -51,10 +64,17 @@ function reducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Enlargement that lets the highlight fill most of a small picture (phones), at most 2.6 times. */
+export function focusZoom(shot: GuideShot): number {
+  const share = Math.max(shot.highlight.width / shot.width, shot.highlight.height / shot.height);
+  return Math.round(Math.min(2.6, Math.max(1, 0.8 / share)) * 100) / 100;
+}
+
 /**
  * A screenshot with the spotlight drawn over it: the picture twice, dimmed and desaturated below, the highlighted part
- * clear on top, a white frame with a soft ring in the accent colour, and the pointer. Everything scales with the picture,
- * because positions are fractions of the captured viewport.
+ * clear on top, a white frame with a soft ring in the CMS accent colour, and the pointer. Everything scales with the
+ * picture, because positions are fractions of the captured viewport. `zoom`: the enlargement of the manifest, `focus`
+ * an automatic one around the highlight (phones), `false` none.
  */
 export function GuideFrame({
   shot,
@@ -69,7 +89,7 @@ export function GuideFrame({
   src?: string;
   alt: string;
   cursor?: boolean;
-  zoom?: boolean;
+  zoom?: boolean | "focus";
   eager?: boolean;
   className?: string;
 }) {
@@ -78,18 +98,19 @@ export function GuideFrame({
     top = rect.y / h,
     right = (rect.x + rect.width) / w,
     bottom = (rect.y + rect.height) / h;
-  const scale = zoom && shot.zoom && shot.zoom > 1 ? shot.zoom : 1;
+  const scale =
+    zoom === "focus" ? Math.max(focusZoom(shot), shot.zoom ?? 1) : zoom && shot.zoom && shot.zoom > 1 ? shot.zoom : 1;
   // Enlarged pictures keep the highlight in the middle without showing anything outside the picture.
   const centre = (from: number, to: number) => Math.min(0, Math.max(1 - scale, 0.5 - (scale * (from + to)) / 2));
+  const radius = ((rect.radius ?? 12) / w) * 100;
   const style = {
     "--frame-ratio": `${w} / ${h}`,
-    "--frame-aspect": w / h,
     "--spot-left": `${left * 100}%`,
     "--spot-top": `${top * 100}%`,
     "--spot-width": `${(right - left) * 100}%`,
     "--spot-height": `${(bottom - top) * 100}%`,
-    "--spot-radius": `${((rect.radius ?? 12) / w) * 100}cqw`,
-    "--spot-clip": `inset(${top * 100}% ${(1 - right) * 100}% ${(1 - bottom) * 100}% ${left * 100}% round ${((rect.radius ?? 12) / w) * 100}cqw)`,
+    "--spot-radius": `${radius}cqw`,
+    "--spot-clip": `inset(${top * 100}% ${(1 - right) * 100}% ${(1 - bottom) * 100}% ${left * 100}% round ${radius}cqw)`,
     "--frame-zoom": scale,
     "--frame-shift": `translate(${centre(left, right) * 100}%, ${centre(top, bottom) * 100}%) scale(${scale})`,
     ...(shot.cursor
@@ -99,19 +120,29 @@ export function GuideFrame({
   const loading = eager ? "eager" : "lazy";
   // Spans, so the picture may also sit inside the button of a card.
   return (
-    <span className={`${styles.frame} ${className}`} style={style} data-portrait={h > w || undefined}>
+    <span className={`${styles.frame} ${className}`} style={style}>
       <span className={styles.frameLayer} data-zoomed={scale > 1 || undefined}>
-        {/* Plain images: prepared WebP screenshots, and the spotlight needs the same picture twice. */}
         <img
           className={styles.frameDim}
           src={src}
           alt=""
           aria-hidden="true"
+          width={w}
+          height={h}
           loading={loading}
           decoding="async"
           draggable={false}
         />
-        <img className={styles.frameLit} src={src} alt={alt} loading={loading} decoding="async" draggable={false} />
+        <img
+          className={styles.frameLit}
+          src={src}
+          alt={alt}
+          width={w}
+          height={h}
+          loading={loading}
+          decoding="async"
+          draggable={false}
+        />
         <span className={styles.ring} aria-hidden="true" />
         {cursor && shot.cursor && (
           <svg className={styles.cursor} viewBox="0 0 24 30" aria-hidden="true" focusable="false">
@@ -123,25 +154,21 @@ export function GuideFrame({
   );
 }
 
-function minutesLabel(minutes: number, t: AdminTranslator) {
-  return minutes === 1 ? t("ca. 1 Min.") : t("ca. {p1} Min.", { p1: minutes });
-}
-
-/** The picture of a step for this screen: the phone picture on small screens when there is one. */
-function shotFor(guide: HelpGuide, stepId: string, narrow: boolean): GuideShot | undefined {
-  const shots = manifest.guides[guide.id]?.steps[stepId];
-  return shots ? (narrow && shots.mobile) || shots.desktop : undefined;
-}
-
 /** Guides whose pictures exist; a guide without pictures stays off the Help page until the capture has run. */
-function captured(guide: HelpGuide) {
-  return guide.steps.every(step => manifest.guides[guide.id]?.steps[step.id]);
+export function capturedGuides(guides: readonly HelpGuide[], language: "de" | "en"): HelpGuide[] {
+  return guides.filter(guide => {
+    const capture = guideCapture(manifest, guide.id, language);
+    return Boolean(capture && guide.steps.every(step => capture.steps[step.id]));
+  });
 }
 
-/** How many visual guides match a search; the Help page uses it to word the heading of the text guides. */
-export function matchingGuides(guides: readonly HelpGuide[], query: string, t: AdminTranslator) {
-  const available = guides.filter(captured);
-  return query ? available.filter(guide => guideSearchText(guide, t).includes(query)) : available;
+/** Back to the card that opened the guide, after the dialog has gone (two frames: WebKit moves the focus itself first). */
+function returnFocus(target: HTMLElement | null) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (target?.isConnected) target.focus({ preventScroll: true });
+    }),
+  );
 }
 
 /** The cards of the visual guides on the Help page and the viewer they open. `guides` is already limited to what the person may do. */
@@ -150,40 +177,36 @@ export function HelpGuides({
   query,
   onShowInCms,
 }: {
-  guides: readonly HelpGuide[];
+  guides: HelpGuide[];
   query: string;
   onShowInCms: (target: GuideTarget) => void;
 }) {
   const { t, language } = useAdminLanguage();
-  const available = useMemo(() => guides.filter(captured), [guides]);
-  const shown = matchingGuides(available, query, t);
+  const available = useMemo(() => capturedGuides(guides, language), [guides, language]);
+  const shown = query ? available.filter(guide => guideSearchText(guide, t, language).includes(query)) : available;
   const [open, setOpen] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const headingId = useId();
   const guide = available.find(candidate => candidate.id === open);
-  if (!available.length || !shown.length) return null;
-  // The screenshots show the interface in the language it was captured in (German for this website).
-  const pictureNote =
-    language !== manifest.language ? " " + t("Die Bildschirmfotos zeigen die deutsche Oberfläche.") : "";
+  if (!shown.length) return null;
   return (
-    <section className={`cms-help-visual ${styles.guides}`} aria-labelledby={headingId}>
+    <section className={`cms-help-visual ${styles.guides}`} aria-labelledby={headingId} data-help="help-guides">
       <div className={styles.sectionHead}>
         <h2 id={headingId}>{t("Schritt für Schritt")}</h2>
         <p>
           {t("Bildschirmfotos aus Ihrer Verwaltung zeigen, wo Sie klicken.")}{" "}
-          {shown.length === 1 ? t("1 Anleitung") : t("{p1} Anleitungen", { p1: shown.length })}.{pictureNote}
+          {shown.length === 1 ? t("1 Anleitung") : t("{count} Anleitungen", { count: shown.length })}
         </p>
       </div>
       <ul className={styles.cards}>
         {shown.map(item => {
-          const capture = manifest.guides[item.id];
-          const coverStep = capture.cover.step;
-          const step = item.steps.find(candidate => candidate.id === coverStep) ?? item.steps[0];
+          const capture = guideCapture(manifest, item.id, language)!;
+          const step = item.steps.find(candidate => candidate.id === capture.cover.step) ?? item.steps[0];
           // The title is the button; its ::after covers the whole card, so the card stays one click target with a short name.
           return (
             <li key={item.id} className={styles.card}>
               <GuideFrame
-                shot={capture.steps[step.id].desktop}
+                shot={capture.steps[step.id]}
                 src={capture.cover.src}
                 alt=""
                 cursor={false}
@@ -211,11 +234,11 @@ export function HelpGuides({
                 <span className={styles.cardMeta}>
                   <span>
                     <Clock3 size={14} aria-hidden="true" />
-                    {minutesLabel(item.minutes, t)}
+                    {t("ca. {count} Min.", { count: item.minutes })}
                   </span>
                   <span>
                     <Footprints size={14} aria-hidden="true" />
-                    {t("{p1} Schritte", { p1: item.steps.length })}
+                    {t("{count} Schritte", { count: item.steps.length })}
                   </span>
                 </span>
               </div>
@@ -229,7 +252,7 @@ export function HelpGuides({
           guide={guide}
           onClose={() => {
             setOpen(null);
-            requestAnimationFrame(() => opener.current?.isConnected && opener.current.focus({ preventScroll: true }));
+            returnFocus(opener.current);
           }}
           onShowInCms={target => {
             setOpen(null);
@@ -241,7 +264,7 @@ export function HelpGuides({
   );
 }
 
-/** One guide as a dialog: large picture with the spotlight, the step beside it (below on phones), arrows and dots. */
+/** One guide as a dialog: large picture with the spotlight, the step beside it (below on smaller screens), arrows and dots. */
 export function GuideViewer({
   guide,
   onClose,
@@ -253,7 +276,7 @@ export function GuideViewer({
   onShowInCms: (target: GuideTarget) => void;
   initialStep?: number;
 }) {
-  const { t } = useAdminLanguage();
+  const { t, language } = useAdminLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(Math.min(Math.max(0, initialStep), guide.steps.length - 1));
@@ -261,6 +284,7 @@ export function GuideViewer({
   const [leaving, setLeaving] = useState<number | null>(null);
   const narrow = useNarrow();
   const id = useId();
+  const capture = guideCapture(manifest, guide.id, language);
   const step = guide.steps[index];
   const last = index === guide.steps.length - 1;
 
@@ -276,13 +300,21 @@ export function GuideViewer({
   // The following picture is loaded ahead, so the next step appears without waiting.
   useEffect(() => {
     const upcoming = guide.steps[index + 1];
-    const shot = upcoming && shotFor(guide, upcoming.id, narrow);
+    const shot = upcoming && capture?.steps[upcoming.id];
     if (shot) {
       const image = new Image();
       image.decoding = "async";
       image.src = shot.src;
     }
-  }, [guide, index, narrow]);
+  }, [guide, index, capture]);
+
+  // The dialog closes before React removes it, so the browser returns the focus to the card (WebKit on touch devices
+  // ignores a later focus() outside a user gesture).
+  const close = useCallback(() => {
+    const element = dialog.current;
+    if (element?.open) element.close();
+    onClose();
+  }, [onClose]);
 
   const go = useCallback(
     (target: number) => {
@@ -292,14 +324,6 @@ export function GuideViewer({
     },
     [guide.steps.length, index],
   );
-
-  // The dialog closes before React removes it, so the browser returns the focus to the card (WebKit on touch devices
-  // ignores a later focus() outside a user gesture).
-  const close = useCallback(() => {
-    const element = dialog.current;
-    if (element?.open) element.close();
-    onClose();
-  }, [onClose]);
 
   function keydown(event: ReactKeyboardEvent<HTMLDialogElement>) {
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
@@ -323,11 +347,17 @@ export function GuideViewer({
     (value, position, list): value is number => value !== null && list.indexOf(value) === position,
   );
   const target = guide.target;
-  const area = t(areaNames[target.view] ?? "den Bereich");
+  const area = t(
+    target.settings === "security"
+      ? "Zugang"
+      : target.settings === "app"
+        ? "App & Benachrichtigungen"
+        : areaNames[target.view],
+  );
   const targetText = target.tour
-    ? t("Öffnet „{p1}“ und zeigt dort die Schritte live.", { p1: area })
-    : t("Öffnet „{p1}“.", { p1: area });
-  const count = (position: number) => t("Schritt {p1} von {p2}", { p1: position + 1, p2: guide.steps.length });
+    ? t("Öffnet „{area}“ und zeigt dort die Schritte live.", { area })
+    : t("Öffnet „{area}“.", { area });
+  const count = { step: index + 1, total: guide.steps.length };
 
   return (
     <dialog
@@ -335,6 +365,8 @@ export function GuideViewer({
       className={styles.viewer}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
+      data-help="guide-viewer"
+      data-guide-viewer={guide.id}
       onCancel={event => {
         event.preventDefault();
         close();
@@ -347,10 +379,10 @@ export function GuideViewer({
       <div className={styles.viewerInner}>
         <header className={styles.viewerHead}>
           <div>
-            <p className={styles.eyebrow}>
-              {t("Anleitung")} · {minutesLabel(guide.minutes, t)} · {t("{p1} Schritte", { p1: guide.steps.length })}
-            </p>
             <h2 id={`${id}-title`}>{t(guide.title)}</h2>
+            <p className={styles.extent}>
+              {t("{count} Schritte", { count: guide.steps.length })}, {t("ca. {count} Min.", { count: guide.minutes })}
+            </p>
           </div>
           <button
             type="button"
@@ -366,7 +398,7 @@ export function GuideViewer({
           <div className={styles.stage}>
             {frames.map(position => {
               const item = guide.steps[position];
-              const shot = shotFor(guide, item.id, narrow);
+              const shot = capture?.steps[item.id];
               if (!shot) return null;
               const current = position === index;
               return (
@@ -380,7 +412,7 @@ export function GuideViewer({
                     if (current && event.target === event.currentTarget) setLeaving(null);
                   }}
                 >
-                  <GuideFrame shot={shot} alt={current ? t(item.alt) : ""} eager />
+                  <GuideFrame shot={shot} alt={current ? t(item.alt) : ""} zoom={narrow ? "focus" : true} eager />
                 </figure>
               );
             })}
@@ -390,14 +422,14 @@ export function GuideViewer({
               <span className={styles.badge} aria-hidden="true">
                 {index + 1}
               </span>
-              {count(index)}
+              {t("Schritt {step} von {total}", count)}
             </p>
             <div className={styles.stepCopy} key={step.id}>
               <h3>{t(step.title)}</h3>
               <p id={`${id}-text`}>{t(step.text)}</p>
             </div>
             <p className="cms-visually-hidden" aria-live="polite" aria-atomic="true">
-              {count(index)}: {t(step.title)}. {t(step.text)}
+              {t("Schritt {step} von {total}", count)}: {t(step.title)}. {t(step.text)}
             </p>
             <div className={styles.dots} role="group" aria-label={t("Schritte")}>
               {guide.steps.map((item, position) => (
@@ -405,7 +437,7 @@ export function GuideViewer({
                   key={item.id}
                   type="button"
                   className={styles.dot}
-                  aria-label={t("Schritt {p1}: {p2}", { p1: position + 1, p2: t(item.title) })}
+                  aria-label={t("Schritt {step}: {title}", { step: position + 1, title: t(item.title) })}
                   aria-current={position === index ? "step" : undefined}
                   data-done={position < index || undefined}
                   onClick={() => go(position)}

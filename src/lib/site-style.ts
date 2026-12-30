@@ -1,14 +1,11 @@
-import { cmsTypeface, type CmsTypeface } from "./cms-typefaces";
-import type { ColorPalette, DesignVariant, SiteConfig, SiteStyleSettings } from "./types";
-import { normalizeHex } from "./cms-accent";
-import { equal } from "./publication-changes";
-import { paletteFor } from "./theme";
+import { cmsTypeface, TYPEFACE_BREADTH, type CmsTypeface } from "./cms-typefaces";
+import type { SiteStyleSettings } from "./types";
 
-/**
- * Site-wide style presets of the CMS design area. Every option is optional and absent by default,
- * so existing websites keep their look until somebody chooses something in “Design”.
- * Their validation is in site-style-schema.ts; this module stays free of it because the public website imports it.
- */
+// Site-wide style presets of the CMS design area. Every option is optional and absent by default,
+// so existing websites keep their look until somebody chooses something in “Design”.
+// The public renderer imports this file; the validation schema lives in site-style-schema.ts so
+// that zod stays out of the public JavaScript.
+
 export type FontPairing = { id: string; name: string; description: string; heading?: CmsTypeface; body?: CmsTypeface };
 /** Curated, legible pairs of locally hosted families (no external font requests). */
 export const FONT_PAIRINGS: readonly FontPairing[] = [
@@ -80,7 +77,7 @@ export function currentPairing(theme: SiteStyleSettings): string {
 
 export const TYPE_SCALES = [
   { id: "compact", name: "Kompakt" },
-  { id: "balanced", name: "Ausgewogen" },
+  { id: "balanced", name: "Normal" },
   { id: "generous", name: "Großzügig" },
 ] as const;
 export const RADIUS_PRESETS = [
@@ -95,7 +92,7 @@ export const BUTTON_SHAPES = [
 ] as const;
 export const DENSITIES = [
   { id: "compact", name: "Kompakt" },
-  { id: "balanced", name: "Ausgewogen" },
+  { id: "balanced", name: "Normal" },
   { id: "airy", name: "Luftig" },
 ] as const;
 export const IMAGE_STYLES = [
@@ -125,6 +122,7 @@ export function siteStyleAttributes(theme: SiteStyleSettings): {
     vars["--ws-heading-font"] = heading;
     vars["--ws-display"] = heading;
     vars["--font-display"] = heading;
+    vars["--ws-heading-breadth"] = String(TYPEFACE_BREADTH[theme.headingFont!]);
   }
   if (body) {
     data["data-ws-body-font"] = theme.bodyFont!;
@@ -133,62 +131,8 @@ export function siteStyleAttributes(theme: SiteStyleSettings): {
   }
   if (theme.typeScale && theme.typeScale !== "balanced") data["data-ws-type-scale"] = theme.typeScale;
   if (theme.buttonShape && theme.buttonShape !== "rounded") data["data-ws-buttons"] = theme.buttonShape;
+  if (theme.corners) data["data-ws-corners"] = theme.corners;
   if (theme.density && theme.density !== "balanced") data["data-ws-density"] = theme.density;
   if (theme.imageStyle && theme.imageStyle !== "natural") data["data-ws-images"] = theme.imageStyle;
   return { data, vars };
-}
-
-type DesignChange = { key: string; label: string };
-/**
- * Same stored value, whatever the order of its keys. The saved draft comes back from the schema in its field order,
- * the published version from the database (JSONB sorts keys), so comparing JSON text named unchanged parts.
- */
-const same = (a: unknown, b: unknown) => equal(a ?? null, b ?? null);
-/** One colour, however it is written: "#CBD5BB" and "#cbd5bb", "#ABC" and "#aabbcc". */
-const sameColor = (a: string | undefined, b: string | undefined) =>
-  (a ? normalizeHex(a) : "") === (b ? normalizeHex(b) : "");
-/**
- * Do the colours the website uses differ? Per design the stored palette, or the design's default palette while none is
- * stored, so writing out the defaults is no change.
- */
-function sameColors(before: SiteConfig, after: SiteConfig): boolean {
-  const a = before.theme,
-    b = after.theme;
-  if (!sameColor(a.primary, b.primary) || !sameColor(a.accent, b.accent) || !sameColor(a.background, b.background))
-    return false;
-  const variants = new Set(
-    [...Object.keys(a.palettes ?? {}), ...Object.keys(b.palettes ?? {})].map(Number) as DesignVariant[],
-  );
-  return [...variants].every(variant => {
-    const first = paletteFor(before, variant),
-      second = paletteFor(after, variant);
-    return [...new Set([...Object.keys(first), ...Object.keys(second)])].every(key =>
-      sameColor(first[key as keyof ColorPalette], second[key as keyof ColorPalette]),
-    );
-  });
-}
-
-/** Human summary of what changed in the look of the site, for the publication review. Only real changes count. */
-export function designChanges(before: SiteConfig, after: SiteConfig): DesignChange[] {
-  const a = before.theme,
-    b = after.theme;
-  const changes: DesignChange[] = [];
-  if (!sameColors(before, after)) changes.push({ key: "colors", label: "Farben" });
-  if (a.headingFont !== b.headingFont || a.bodyFont !== b.bodyFont || a.font !== b.font)
-    changes.push({ key: "fonts", label: "Schrift" });
-  if ((a.typeScale ?? "balanced") !== (b.typeScale ?? "balanced"))
-    changes.push({ key: "scale", label: "Schriftgröße" });
-  if (a.radius !== b.radius || (a.buttonShape ?? "rounded") !== (b.buttonShape ?? "rounded"))
-    changes.push({ key: "shape", label: "Ecken und Schaltflächen" });
-  if ((a.density ?? "balanced") !== (b.density ?? "balanced")) changes.push({ key: "density", label: "Abstände" });
-  if ((a.imageStyle ?? "natural") !== (b.imageStyle ?? "natural")) changes.push({ key: "images", label: "Bilder" });
-  if (!same(a.logo, b.logo)) changes.push({ key: "logo", label: "Logo" });
-  if (
-    (before.designVariant ?? 1) !== (after.designVariant ?? 1) ||
-    (a.aesthetic ?? "standard") !== (b.aesthetic ?? "standard") ||
-    !same(a.glass, b.glass) ||
-    (before.comondiMotion?.design ?? "kosmos") !== (after.comondiMotion?.design ?? "kosmos")
-  )
-    changes.push({ key: "design", label: "Design" });
-  return changes;
 }

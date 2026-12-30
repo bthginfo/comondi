@@ -13,8 +13,9 @@ import {
   type ModuleGuard,
 } from "@/lib/db";
 import { digest } from "@/lib/security";
-import { requireCoachStudioEnabled } from "./enabled";
+import { configuredCoachSport, requireCoachStudioEnabled } from "./enabled";
 import type { CoachLink, CoachPlay, CoachRecord } from "./model";
+import { coachSport, type CoachSport } from "./sports";
 
 const collection = "coach-plays";
 const idPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -59,8 +60,12 @@ function requireGrant(stored: StoredPlay, actor: Actor, edit: boolean) {
 
 async function readPlay(id: string) {
   if (!idPattern.test(id)) return null;
-  const stored = await getRecord<Stored>(collection, id);
-  return stored && "record" in stored ? stored : null;
+  const [stored, sport] = await Promise.all([getRecord<Stored>(collection, id), configuredCoachSport()]);
+  return stored && "record" in stored && coachSport(stored.record.play) === sport ? stored : null;
+}
+
+function requirePlaySport(play: CoachPlay, sport: CoachSport) {
+  if (coachSport(play) !== sport) throw new AppError("Diese Taktik gehört zu einer anderen Sportart.", 422);
 }
 
 async function guestSecret(id: string) {
@@ -74,21 +79,27 @@ async function currentActor(id: string): Promise<Actor> {
 }
 
 export async function listCoachPlays(): Promise<CoachRecord[]> {
-  const values = await listRecords<Stored>(collection);
+  const [values, sport] = await Promise.all([listRecords<Stored>(collection), configuredCoachSport()]);
   return values
-    .flatMap(value => ("record" in value ? [value.record] : []))
+    .flatMap(value => ("record" in value && coachSport(value.record.play) === sport ? [value.record] : []))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function createCoachPlay(play: CoachPlay, ownerId?: string): Promise<CoachRecord> {
+  requirePlaySport(play, await configuredCoachSport());
   const record = { id: randomUUID(), revision: 1, updatedAt: new Date().toISOString(), play };
   await setRecord(collection, record.id, { record, links: [], ...(ownerId ? { ownerId } : {}) } satisfies StoredPlay);
   return record;
 }
 
 export async function listClubCoachEntries() {
-  return (await listRecords<Stored>(collection))
-    .flatMap(value => ("record" in value ? [{ record: value.record, ownerId: value.ownerId }] : []))
+  const [values, sport] = await Promise.all([listRecords<Stored>(collection), configuredCoachSport()]);
+  return values
+    .flatMap(value =>
+      "record" in value && coachSport(value.record.play) === sport
+        ? [{ record: value.record, ownerId: value.ownerId }]
+        : [],
+    )
     .sort((a, b) => b.record.updatedAt.localeCompare(a.record.updatedAt));
 }
 
@@ -98,8 +109,11 @@ export async function getClubCoachEntry(id: string) {
 }
 
 export async function saveClubCoachRecord(id: string, play: CoachPlay, revision: number, guard?: ModuleGuard) {
+  const sport = await configuredCoachSport();
+  requirePlaySport(play, sport);
   function save(stored: Stored): StoredPlay {
     if (!("record" in stored)) notFound();
+    if (coachSport(stored.record.play) !== sport) notFound();
     if (stored.record.revision !== revision) throw new CoachConflict(stored.record);
     return { ...stored, record: { id, play, revision: revision + 1, updatedAt: new Date().toISOString() } };
   }
@@ -132,10 +146,11 @@ export async function getAuthorizedCoachPlay(id: string) {
 }
 
 export async function saveCoachPlay(id: string, play: CoachPlay, revision: number) {
-  const actor = await currentActor(id);
+  const [actor, sport] = await Promise.all([currentActor(id), configuredCoachSport()]);
   if (!idPattern.test(id) || (actor.kind === "guest" && !actor.secret)) notFound();
+  requirePlaySport(play, sport);
   const result = await updateExistingRecord<Stored>(collection, id, stored => {
-    if (!("record" in stored)) notFound();
+    if (!("record" in stored) || coachSport(stored.record.play) !== sport) notFound();
     // Checking both in the same CAS prevents a concurrent revocation or save from being overwritten.
     requireGrant(stored, actor, true);
     if (stored.record.revision !== revision) throw new CoachConflict(stored.record);
@@ -150,8 +165,10 @@ export async function saveCoachPlay(id: string, play: CoachPlay, revision: numbe
 
 export async function removeCoachPlay(id: string, revision: number) {
   if (!idPattern.test(id)) notFound();
+  const sport = await configuredCoachSport();
   const removed = await updateExistingRecord<Stored>(collection, id, stored => {
     if (!("record" in stored)) return stored;
+    if (coachSport(stored.record.play) !== sport) notFound();
     if (stored.record.revision !== revision) throw new CoachConflict(stored.record);
     // Strip the board and permissions atomically before clearing the key.
     return { deletedAt: new Date().toISOString() };
@@ -167,6 +184,7 @@ export async function listCoachLinks(id: string) {
 
 export async function createCoachLink(id: string, role: CoachLink["role"], name: string, days: number) {
   if (!idPattern.test(id)) notFound();
+  const sport = await configuredCoachSport();
   const secret = randomBytes(32).toString("base64url");
   const now = Date.now();
   const link: PrivateLink = {
@@ -178,7 +196,7 @@ export async function createCoachLink(id: string, role: CoachLink["role"], name:
     expiresAt: new Date(now + days * millisecondsPerDay).toISOString(),
   };
   const result = await updateExistingRecord<Stored>(collection, id, stored => {
-    if (!("record" in stored)) notFound();
+    if (!("record" in stored) || coachSport(stored.record.play) !== sport) notFound();
     const active = stored.links.filter(value => !value.revokedAt && Date.parse(value.expiresAt) > now);
     if (active.length >= 30)
       throw new AppError("Es sind 30 Links aktiv. Widerrufe zuerst einen vorhandenen Link.", 409);
@@ -191,8 +209,14 @@ export async function createCoachLink(id: string, role: CoachLink["role"], name:
 
 export async function revokeCoachLink(id: string, linkId: string) {
   if (!idPattern.test(id)) notFound();
+  const sport = await configuredCoachSport();
   const result = await updateExistingRecord<Stored>(collection, id, stored => {
-    if (!("record" in stored) || !stored.links.some(link => link.id === linkId)) notFound();
+    if (
+      !("record" in stored) ||
+      coachSport(stored.record.play) !== sport ||
+      !stored.links.some(link => link.id === linkId)
+    )
+      notFound();
     return {
       ...stored,
       links: stored.links.map(link =>

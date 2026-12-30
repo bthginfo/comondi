@@ -27,6 +27,7 @@ notes: |
 ```
 
 - **Kopfblock** zwischen zwei `---`: `title` (erscheint oben links auf jeder Folie), `subtitle` (darunter, solange kein Kapitel aktiv ist), `lang` (`de` oder `en`). Optional `mode: light` (helle Bühne für alle Folien; Standard ist dunkel, siehe 01 Abschnitt 1a), `css: |` (eigene Komponenten für alle Folien) und `js: |` (gemeinsame Helfer, siehe 05). Automatisches Abspielen: `autopace: slow | normal | fast` (Tempo für Folien ohne `duration`), `autoloop: yes` (nach der letzten Folie von vorne), `autoplay: yes` (startet beim Öffnen von selbst – für Bildschirme ohne Bedienung).
+- **Gestaltung:** `design: canvas` im Kopfblock schaltet die Gestaltung **Leinwand** ein: große Schrift, ruhige flache Gründe, Fotos bis an den Rand, auf heller und dunkler Bühne. Für neue Präsentationen setzen; bestehende ohne diese Zeile behalten ihr Aussehen. Eine Folie kann mit `imagelight:` ein zweites Bild für die helle Bühne nennen.
 - **Jede Folie** beginnt mit `layout:` und endet vor der nächsten Zeile `---`. Auf jeder Folie möglich: `mode: dark` / `mode: light` (weicht vom Modus der Präsentation ab), `hidden: yes` (beim Präsentieren übersprungen, bleibt in der Datei), `chrome: off` (Kopfzeile aus), `id:` (vom Studio vergeben, nicht ändern).
 - **Felder**: `feld: Wert` – immer am Zeilenanfang, Kleinbuchstaben.
 - **Listen**: `items:` und darunter Einträge mit `  - `. Ein Eintrag mit mehreren Feldern:

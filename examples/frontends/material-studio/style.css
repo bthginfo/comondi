@@ -1,0 +1,907 @@
+/* The generated site's own art direction. Section and entry appearance still come from its CMS. */
+.ws-site.ws-design-1 {
+  --tw-rule: color-mix(in srgb, currentColor 24%, transparent);
+  --tw-gutter: clamp(22px, 5cqi, 78px);
+  --tw-width: min(1510px, calc(100% - 2 * var(--tw-gutter)));
+}
+
+.ws-site.ws-design-1 ::selection {
+  color: var(--ws-paper);
+  background: var(--ws-accent);
+}
+.ws-site.ws-design-1 .ws-skip-link:focus {
+  color: var(--ws-paper);
+}
+/* The ring takes the text colour of the band it lies on. A filled button would otherwise draw it in its own
+   text colour, which is the colour of the band. */
+.ws-site.ws-design-1 :focus-visible {
+  outline: 2px solid var(--section-fg, currentColor);
+  outline-offset: 4px;
+}
+.ws-site.ws-design-1 .ws-skip-link:focus-visible {
+  outline-color: var(--ws-accent);
+}
+.ws-site.ws-design-1 .ws-header-inner {
+  width: var(--tw-width);
+  min-height: 78px;
+  gap: clamp(16px, 2.2cqi, 36px);
+  border-bottom: 1px solid var(--tw-rule);
+}
+.ws-site.ws-design-1 .ws-brand {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 44px;
+}
+.ws-site.ws-design-1 .ws-brand::before {
+  content: "";
+  width: 30px;
+  aspect-ratio: 1;
+  border: 1.6px solid currentColor;
+  border-radius: 47% 50% 45% 50%;
+  transform: rotate(-15deg);
+  background: repeating-radial-gradient(
+    ellipse at 49% 49%,
+    transparent 0 2.5px,
+    currentColor 2.9px 3.9px,
+    transparent 4.3px 5.4px
+  );
+}
+.ws-site.ws-design-1 .ws-brand-name {
+  font-family: var(--font-body), sans-serif;
+  font-weight: 725;
+  font-size: 23px;
+  letter-spacing: -0.065em;
+  text-transform: uppercase;
+}
+.ws-site.ws-design-1 .ws-desktop-nav {
+  gap: clamp(22px, 3.3cqi, 52px);
+}
+.ws-site.ws-design-1 .ws-desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.ws-site.ws-design-1 .ws-header-actions:has(.ws-menu-toggle:only-child) {
+  margin-inline-start: 0;
+}
+.ws-site.ws-design-1 .ws-menu-toggle {
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+.ws-site.ws-design-1 .ws-mobile-phone[href="tel:"] {
+  display: none;
+}
+.ws-site.ws-design-1 .ws-section-inner {
+  width: var(--tw-width);
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-hero {
+  gap: clamp(28px, 4.9cqi, 80px);
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-copy {
+  min-width: 0;
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-visual-label,
+.ws-site.ws-design-1 .ws-project-copy .ws-visual-label {
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  line-height: 1.5;
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-visual-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(24px, 2.6cqi, 40px);
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-visual-label::before {
+  content: "";
+  display: block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--section-accent);
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-title {
+  max-width: 13ch;
+  font-family: var(--section-heading-font);
+  font-size: calc(clamp(3.5rem, 7.75cqi, 8.4rem) * var(--section-scale));
+  font-weight: 500;
+  line-height: 0.84;
+  letter-spacing: -0.055em;
+  text-wrap: initial;
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-lead {
+  max-width: 40ch;
+  margin-top: clamp(22px, 2.4cqi, 38px);
+  font-size: calc(clamp(0.97rem, 1.15cqi, 1.17rem) * var(--section-scale));
+  line-height: 1.57;
+}
+.ws-site.ws-design-1 .ws-section-showcase-hero .ws-actions {
+  margin-top: clamp(23px, 2.7cqi, 42px);
+}
+.ws-site.ws-design-1 .ws-section .ws-button-primary {
+  min-height: 48px;
+  padding: 9px 11px 9px 20px;
+  gap: 18px;
+  border-radius: var(--section-radius);
+  background: var(--section-fg);
+  color: var(--section-bg);
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 550;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.ws-site.ws-design-1 .ws-section .ws-button-primary svg {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  transition:
+    transform 0.22s ease-out,
+    background-color 0.22s;
+}
+.ws-site.ws-design-1 .ws-section .ws-button-primary:active svg {
+  transform: scale(0.88);
+}
+.ws-site.ws-design-1 .ws-showcase-image {
+  border-radius: var(--section-radius);
+}
+/* The legend is a line of the catalogue below the plate, not the label the start designs lay over a photograph. */
+.ws-site.ws-design-1 .ws-showcase-art > .ws-visual-caption {
+  position: static;
+  max-width: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-top: 12px;
+  padding: 0;
+  border-radius: 0;
+  color: inherit;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0.025em;
+}
+.ws-site.ws-design-1 .ws-showcase-art > .ws-visual-caption::before {
+  content: "";
+  flex-shrink: 0;
+  display: inline-block;
+  width: 19px;
+  border-top: 1px solid currentColor;
+  align-self: center;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-section-inner,
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-section-inner {
+  padding-block: clamp(24px, 3.1cqi, 50px) clamp(36px, 4.3cqi, 67px);
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image,
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-image {
+  aspect-ratio: 1.07;
+  max-height: 67svh;
+}
+.ws-site.ws-design-1 [data-section-id="atelier"] .ws-showcase-title {
+  font-size: calc(clamp(3.2rem, 6cqi, 6.5rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 [data-section-id="atelier"] .ws-showcase-image {
+  aspect-ratio: 1.4;
+}
+.ws-site.ws-design-1 .ws-section-project-stage .ws-section-inner,
+.ws-site.ws-design-1 .ws-section-gallery .ws-section-inner {
+  padding-block: clamp(48px, 6.2cqi, 96px);
+}
+.ws-site.ws-design-1 .ws-section-project-stage .ws-section-intro {
+  margin-bottom: clamp(18px, 2.5cqi, 38px);
+}
+.ws-site.ws-design-1 .ws-section-heading,
+.ws-site.ws-design-1 .ws-visual-title {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 0.99;
+}
+.ws-site.ws-design-1 .ws-section-heading {
+  font-size: calc(clamp(3.15rem, 5.5cqi, 6.1rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 .ws-section-intro .ws-section-text {
+  max-width: 37ch;
+  line-height: 1.6;
+}
+.ws-site.ws-design-1 .ws-project-controls {
+  padding-block: 0.45rem;
+  margin-bottom: clamp(18px, 2.2cqi, 34px);
+  border-block: 1px solid var(--tw-rule);
+}
+.ws-site.ws-design-1 .ws-project-choices {
+  gap: clamp(18px, 2.7cqi, 42px);
+}
+.ws-site.ws-design-1 .ws-project-choices button {
+  position: relative;
+  padding: 6px 1px 6px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.ws-site.ws-design-1 .ws-project-choices button::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 3.5px);
+  width: 7px;
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  transition: background-color 0.14s;
+}
+.ws-site.ws-design-1 .ws-project-choices button[aria-pressed="true"]::before {
+  background: currentColor;
+}
+.ws-site.ws-design-1 .ws-project-picker,
+.ws-site.ws-design-1 .ws-project-nav button {
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+}
+.ws-site.ws-design-1 .ws-project-nav button {
+  border-radius: 50%;
+}
+.ws-site.ws-design-1 .ws-project-nav > span {
+  min-width: 5ch;
+}
+.ws-site.ws-design-1 .ws-project-panel:not([hidden]) .ws-project-media {
+  overflow: clip;
+}
+.ws-site.ws-design-1 .ws-visual-image {
+  aspect-ratio: 1.66;
+}
+.ws-site.ws-design-1 [data-item-id="eisenrand-form"] .ws-visual-image {
+  aspect-ratio: 1.14;
+}
+.ws-site.ws-design-1 .ws-project-copy {
+  padding: clamp(16px, 3.4cqi, 60px);
+}
+.ws-site.ws-design-1 .ws-project-copy .ws-visual-title {
+  font-size: calc(clamp(2.7rem, 4.6cqi, 5rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 .ws-project-copy .ws-inline-link {
+  min-height: 44px;
+  margin-top: 15px;
+  border-bottom: 1px solid var(--tw-rule);
+}
+.ws-site.ws-design-1 .ws-section-gallery .ws-gallery {
+  gap: clamp(14px, 2.5cqi, 38px);
+}
+.ws-site.ws-design-1 .ws-section-gallery .ws-gallery-image {
+  aspect-ratio: 1.36;
+}
+/* Both details hang side by side at the same size; the first one does not span the row. */
+.ws-site.ws-design-1 .ws-section-gallery .ws-gallery-image:first-child {
+  grid-column: auto;
+}
+.ws-site.ws-design-1 .ws-gallery-open-cue {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ws-site.ws-design-1 .ws-footer {
+  padding-inline: var(--tw-gutter);
+}
+.ws-site.ws-design-1 .ws-footer-brand {
+  text-transform: uppercase;
+  font-family: var(--font-body), sans-serif;
+  font-size: clamp(3rem, 7cqi, 8rem);
+  line-height: 0.9;
+  letter-spacing: -0.075em;
+  font-weight: 710;
+}
+.ws-site.ws-design-1 .ws-consent {
+  border-radius: 3px;
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+  box-shadow: 0 6px 30px #332a241c;
+}
+.ws-site.ws-design-1 .ws-consent .ws-button {
+  border-radius: 2px;
+}
+@container ws-site (width > 860px) {
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-hero {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-hero {
+    grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+  }
+  .ws-site.ws-design-1 .ws-project-panel:has(.ws-project-media) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  }
+}
+@container ws-site (width <= 860px) {
+  .ws-site.ws-design-1 .ws-header-inner {
+    min-height: 64px;
+    padding-block: 6px;
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-title {
+    font-size: calc(clamp(3.65rem, 11cqi, 6.2rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 .ws-showcase-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-visual-label {
+    margin-bottom: 21px;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image,
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-image {
+    aspect-ratio: 1.14;
+    max-height: none;
+  }
+  .ws-site.ws-design-1 .ws-section-project-stage .ws-section-intro {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .ws-site.ws-design-1 .ws-project-copy {
+    padding: 22px 0 0;
+  }
+}
+@container ws-site (width <= 560px) {
+  .ws-site.ws-design-1 .ws-brand-name {
+    font-size: 20px;
+  }
+  .ws-site.ws-design-1 .ws-brand::before {
+    width: 25px;
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-hero {
+    gap: 24px;
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-showcase-lead {
+    margin-top: 18px;
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-actions {
+    margin-top: 16px;
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-button {
+    min-height: 46px;
+    padding: 8px 11px 8px 15px;
+  }
+  .ws-site.ws-design-1 .ws-section-showcase-hero .ws-visual-label {
+    margin-bottom: 16px;
+  }
+  .ws-site.ws-design-1 .ws-project-nav {
+    gap: 5px;
+  }
+  .ws-site.ws-design-1 .ws-section-gallery .ws-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-site.ws-design-1 .ws-project-picker {
+    flex: 1;
+    font-size: 16px;
+  }
+  .ws-site.ws-design-1 .ws-consent {
+    padding: 16px;
+  }
+  .ws-site.ws-design-1 .ws-consent > p {
+    margin-top: 6px;
+  }
+  .ws-site.ws-design-1 .ws-consent-actions {
+    margin-top: 10px;
+  }
+  .ws-site.ws-design-1 .ws-consent-links {
+    margin-top: 4px;
+  }
+  .ws-site.ws-design-1 .ws-consent-actions .ws-text-button,
+  .ws-site.ws-design-1 .ws-footer-bottom button {
+    min-height: 44px;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ws-site.ws-design-1 .ws-section .ws-button-primary:hover svg {
+    transform: translate(2px, -2px);
+    background: color-mix(in srgb, currentColor 24%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-site.ws-design-1:not(.ws-site-editable) .ws-project-panel:not([hidden]) .ws-project-media img {
+    animation: tonwerk-study 0.42s ease-out both;
+  }
+  @keyframes tonwerk-study {
+    from {
+      opacity: 0.78;
+      transform: scale(1.014);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-site.ws-design-1
+    :is(
+      .ws-section .ws-button-primary,
+      .ws-button-primary svg,
+      .ws-inline-link svg,
+      .ws-project-controls button,
+      .ws-project-choices button::before
+    ) {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
+
+/* An exhibition plate. The clay object, title and notes share one field of ink. */
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] {
+  background-image: radial-gradient(
+    ellipse at 72% 44%,
+    color-mix(in srgb, var(--section-fg) 8%, transparent),
+    transparent 58%
+  );
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-section-inner {
+  padding-block: clamp(26px, 2.6cqi, 45px) clamp(27px, 3cqi, 46px);
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  grid-template-rows: auto auto minmax(2rem, 1fr) auto auto;
+  column-gap: clamp(20px, 3.4cqi, 56px);
+  row-gap: 0;
+  align-items: start;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-copy {
+  display: contents;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-visual-label {
+  grid-area: 1 / 1;
+  margin: clamp(13px, 2.2cqi, 34px) 0 0;
+  font-family: "CMS Fira Code", monospace;
+  font-size: 0.75rem;
+  font-weight: 450;
+  letter-spacing: 0.1em;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-visual-label::before {
+  width: 24px;
+  height: 1px;
+  border-radius: 0;
+  background: currentColor;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-title {
+  grid-area: 2 / 1 / 3 / -1;
+  z-index: 1;
+  justify-self: start;
+  max-width: 8ch;
+  margin-top: clamp(32px, 3.5cqi, 57px);
+  font-size: calc(clamp(5.5rem, 10.8cqi, 10.95rem) * var(--section-scale));
+  line-height: 0.84;
+  font-weight: 430;
+  letter-spacing: -0.067em;
+  overflow-wrap: anywhere;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-lead {
+  grid-area: 4 / 1;
+  max-width: 30ch;
+  margin: 0;
+  font-size: calc(clamp(1.06rem, 1.48cqi, 1.48rem) * var(--section-scale));
+  line-height: 1.48;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-actions {
+  grid-area: 5 / 1;
+  margin: 16px 0 0;
+  padding-bottom: 0.3rem;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-button-primary {
+  min-height: 46px;
+  padding: 4px 0;
+  gap: 0.85rem;
+  color: var(--section-fg) !important;
+  background: transparent;
+  border: 0;
+  line-height: 1.3;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-button-primary svg {
+  width: 17px;
+  height: 17px;
+  padding: 7px;
+  border: 1px solid currentColor;
+  background: transparent;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-button-primary:hover,
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-button-primary:focus-visible {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-art {
+  grid-area: 1 / 2 / -1;
+  align-self: stretch;
+  margin: 0;
+}
+.ws-site.ws-design-1
+  :is([data-section-id="tonwerk-auftakt"], [data-section-id="eisenrand-werkblatt"])
+  .ws-showcase-art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "plate" "tools" "legend";
+  align-content: start;
+  position: relative;
+}
+.ws-site.ws-design-1
+  :is([data-section-id="tonwerk-auftakt"], [data-section-id="eisenrand-werkblatt"])
+  .ws-showcase-image {
+  grid-area: plate;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image {
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: auto;
+  height: clamp(325px, 34cqi, 525px);
+  max-height: none;
+  background: transparent;
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image > img {
+  position: relative;
+  z-index: 1;
+  object-fit: contain;
+  padding: clamp(6px, 1cqi, 15px) clamp(14px, 2.4cqi, 38px);
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image:has(> img)::before {
+  content: "";
+  position: absolute;
+  width: min(70%, 400px);
+  aspect-ratio: 9 / 1;
+  border-radius: 50%;
+  left: 50%;
+  bottom: 2%;
+  transform: translateX(-48%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--ws-ink) 41%, transparent), transparent 69%);
+}
+.ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-visual-caption,
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-visual-caption {
+  grid-area: legend;
+  margin: 0;
+  padding-block: 12px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  font-family: "CMS Fira Code", monospace;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+}
+.ws-site.ws-design-1
+  :is([data-section-id="tonwerk-auftakt"], [data-section-id="eisenrand-werkblatt"])
+  .ws-visual-caption::before {
+  display: none;
+}
+.ws-site.ws-design-1 .tw-optical-field {
+  grid-area: plate;
+  contain: size;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--section-fg);
+}
+.ws-site.ws-design-1 .tw-optical-window {
+  width: min(80%, 370px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 85%, transparent);
+  padding: 4px;
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--section-bg) 75%, transparent),
+    0 16px 35px #1c17122e;
+  background: var(--section-bg);
+}
+.ws-site.ws-design-1 .tw-optical-sample {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.ws-site.ws-design-1 .tw-optical-sample img {
+  object-fit: cover;
+}
+.ws-site.ws-design-1 .ws-showcase-art:has(.tw-optical-field[data-detail]) > .ws-showcase-image > img {
+  opacity: 0.23;
+}
+.ws-site.ws-design-1 .tw-sight-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  opacity: 0.65;
+}
+.ws-site.ws-design-1 .tw-sight-start {
+  top: 5%;
+  left: 3%;
+  border-top: 1px solid;
+  border-left: 1px solid;
+}
+.ws-site.ws-design-1 .tw-sight-end {
+  bottom: 5%;
+  right: 3%;
+  border-bottom: 1px solid;
+  border-right: 1px solid;
+}
+.ws-site.ws-design-1 .tw-optics {
+  grid-area: tools;
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px 10px;
+}
+.ws-site.ws-design-1 .tw-optics-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+  min-width: 0;
+}
+.ws-site.ws-design-1 .tw-optics-options button {
+  min-height: 44px;
+  padding: 7px clamp(8px, 1cqi, 16px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 1px;
+  background: transparent;
+  color: var(--section-fg);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.ws-site.ws-design-1 .tw-optics-options button[aria-pressed="true"] {
+  color: var(--section-bg);
+  background: var(--section-fg);
+}
+.ws-site.ws-design-1 .tw-optics[data-editing] {
+  pointer-events: none;
+}
+.ws-site.ws-design-1 .tw-optics-options button:disabled {
+  opacity: 1;
+}
+.ws-site.ws-design-1 .tw-optics-options button:hover,
+.ws-site.ws-design-1 .tw-optics-options button:focus-visible {
+  border-color: currentColor;
+}
+.ws-site.ws-design-1 .tw-plate-count {
+  flex: none;
+  font:
+    0.75rem/1.4 "CMS Fira Code",
+    monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+/* The material record reads left to right, from description into a large sample. */
+.ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-section-inner {
+  padding-block: clamp(54px, 6.8cqi, 106px);
+}
+.ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-section-intro {
+  align-items: end;
+}
+.ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-section-intro > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-section-subheading {
+  margin: 0 0 14px !important;
+  color: inherit;
+  font:
+    0.75rem/1.45 "CMS Fira Code",
+    monospace;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+}
+.ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-project-copy {
+  padding-inline-start: 0;
+}
+.ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-visual-image {
+  aspect-ratio: 1.74;
+}
+.ws-site.ws-design-1 [data-item-id="eisenrand-form"] .ws-project-media {
+  background: color-mix(in srgb, var(--section-fg) 7%, var(--section-bg));
+}
+.ws-site.ws-design-1 [data-item-id="eisenrand-form"] .ws-visual-image img {
+  object-fit: contain;
+}
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-title {
+  font-size: calc(clamp(4rem, 8.3cqi, 8rem) * var(--section-scale));
+}
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-image {
+  aspect-ratio: 1.24;
+}
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkdaten"] .ws-section-inner {
+  padding-block: 0;
+}
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkdaten"] .ws-section-intro {
+  display: block;
+  margin: 0;
+}
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkdaten"] .ws-section-heading {
+  font-size: calc(clamp(1.7rem, 3cqi, 3rem) * var(--section-scale));
+  letter-spacing: -0.035em;
+}
+.ws-site.ws-design-1 [data-section-id="eisenrand-werkdaten"] .ws-section-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.42fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 20px;
+  border-block: 1px solid var(--tw-rule);
+  padding-block: clamp(22px, 2.8cqi, 42px);
+}
+/* The work data stay three ruled columns of the sheet. Naming the section's anchor inside :is() lifts these rules
+   above the tiles that the start designs draw for numbers. */
+.ws-site.ws-design-1 :is(#eisenrand-werkdaten, [data-section-id="eisenrand-werkdaten"]) .ws-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ws-site.ws-design-1 :is(#eisenrand-werkdaten, [data-section-id="eisenrand-werkdaten"]) .ws-stats > div {
+  grid-area: auto;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0 0 0 clamp(10px, 2.2cqi, 34px);
+  border: 0;
+  border-left: 1px solid var(--tw-rule);
+  border-radius: 0;
+  color: inherit;
+  background: none;
+}
+.ws-site.ws-design-1 :is(#eisenrand-werkdaten, [data-section-id="eisenrand-werkdaten"]) .ws-stats dt {
+  font:
+    0.75rem/1.5 "CMS Fira Code",
+    monospace;
+}
+.ws-site.ws-design-1 :is(#eisenrand-werkdaten, [data-section-id="eisenrand-werkdaten"]) .ws-stats dd {
+  font-size: clamp(1.26rem, 2.8cqi, 3rem);
+  line-height: 1.14;
+  font-weight: 500;
+}
+@container ws-site (width > 860px) {
+  .ws-site.ws-design-1 [data-section-id="werkansichten"] .ws-project-panel:has(.ws-project-media) {
+    grid-template-columns: minmax(0, 0.74fr) minmax(0, 1.26fr);
+  }
+  .ws-site.ws-design-1 [data-section-id="atelier"] .ws-showcase-hero {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  }
+}
+@container ws-site (width <= 860px) {
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto auto;
+    column-gap: 10px;
+    row-gap: 0;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-section-inner {
+    padding-block: 10px 26px;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-visual-label {
+    grid-area: 1 / 1;
+    align-self: center;
+    margin: 0;
+    font-size: 0.6875rem;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-actions {
+    grid-area: 1 / 2;
+    margin: 0;
+    padding: 0;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-button-primary {
+    padding: 4px 0;
+    gap: 8px;
+    font-size: 0.875rem;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-button-primary svg {
+    width: 14px;
+    height: 14px;
+    padding: 4px;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-title {
+    grid-area: 2 / 1 / 3 / -1;
+    max-width: none;
+    margin: 7px 0 10px;
+    font-size: calc(clamp(4.2rem, 16cqi, 8.6rem) * var(--section-scale));
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-art {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image {
+    height: clamp(228px, 65cqi, 350px);
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-image > img {
+    padding: 4px 14px;
+  }
+  .ws-site.ws-design-1 [data-section-id="tonwerk-auftakt"] .ws-showcase-lead {
+    grid-area: 4 / 1 / 5 / -1;
+    margin: 20px 0 0;
+    max-width: 43ch;
+    font-size: calc(1rem * var(--section-scale));
+  }
+  .ws-site.ws-design-1 .tw-optical-window {
+    width: auto;
+    height: 88%;
+    max-width: 90%;
+  }
+  .ws-site.ws-design-1 .tw-optics {
+    padding-block: 4px 8px;
+    gap: 4px;
+  }
+  .ws-site.ws-design-1 .tw-optics-options button {
+    padding-inline: 8px;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-copy {
+    display: contents;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-visual-label {
+    grid-row: 1;
+    margin: 0;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-title {
+    grid-row: 2;
+    margin: 14px 0 22px;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-art {
+    grid-row: 3;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-actions {
+    grid-row: 4;
+    margin-top: 16px;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkblatt"] .ws-showcase-lead {
+    grid-row: 5;
+    margin-top: 16px;
+  }
+  .ws-site.ws-design-1 [data-section-id="eisenrand-werkdaten"] .ws-section-inner {
+    grid-template-columns: 1fr;
+  }
+  .ws-site.ws-design-1 :is(#eisenrand-werkdaten, [data-section-id="eisenrand-werkdaten"]) .ws-stats > div:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@container ws-site (width <= 360px) {
+  .ws-site.ws-design-1 .tw-optics-options button {
+    padding-inline: 6px;
+    font-size: 0.76rem;
+  }
+  .ws-site.ws-design-1 .tw-optics-options button svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-site.ws-design-1 .tw-optical-window {
+    animation: tw-lens-open 0.27s ease-out both;
+  }
+  .ws-site.ws-design-1 .tw-optics-options button svg {
+    transition: transform 0.18s ease-out;
+  }
+  .ws-site.ws-design-1 .tw-optics-options button:active svg {
+    transform: scale(0.82);
+  }
+  @keyframes tw-lens-open {
+    from {
+      opacity: 0.4;
+      transform: scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

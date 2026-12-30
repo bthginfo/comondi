@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COACH_SPORTS, coachSport, coachSports, sportPieces } from "./sports";
 import {
   COACH_BALL_FLIGHTS,
   COACH_CATEGORIES,
@@ -59,6 +60,7 @@ const plan = z.object({
 
 export const coachPlaySchema = z
   .object({
+    sport: z.enum(COACH_SPORTS).optional(),
     title: z.string().trim().min(1, "Gib der Taktik einen Namen.").max(100),
     description: z.string().max(600),
     category: z.enum(COACH_CATEGORIES),
@@ -67,6 +69,17 @@ export const coachPlaySchema = z
     frames: z.array(frame).min(1).max(24),
     plan: plan.optional(),
   })
+  .refine(value => coachSports[coachSport(value)].pitches.some(pitch => pitch === value.pitch), {
+    message: "Dieser Ausschnitt gehört zu einer anderen Sportart.",
+    path: ["pitch"],
+  })
+  .refine(
+    value => {
+      const available = new Set(sportPieces(coachSport(value)));
+      return value.frames.every(frame => frame.items.every(item => available.has(item.kind)));
+    },
+    { message: "Diese Taktik enthält ein Element für eine andere Sportart.", path: ["frames"] },
+  )
   .refine(value => new Set(value.frames.map(item => item.id)).size === value.frames.length, {
     message: "Die Taktik enthält doppelte Phasenkennungen.",
   });

@@ -66,11 +66,21 @@ async function verifyMetadata(predicate, message) {
 async function expectWebsiteHome(path) {
   const response = await fetch(new URL('/', base), { redirect: 'manual', signal: AbortSignal.timeout(60000) });
   assert.equal(response.status, 307);
-  assert.equal(new URL(response.headers.get('location'), base).pathname, path);
+  // "/" is prerendered. Next.js 16.4 repeats the Location field once on the first response after a revalidation
+  // (fetch joins it to "/en, /en"); browsers accept identical copies, so only conflicting targets fail here.
+  const targets = new Set(response.headers.get('location').split(', '));
+  assert.equal(targets.size, 1, 'Die Startseite leitet auf unterschiedliche Ziele weiter.');
+  assert.equal(new URL([...targets][0], base).pathname, path);
 }
 try {
   const initialMetadata = await metadata();
   assert(!initialMetadata['/sitemap.xml'].includes(metadataSlug));
+  // During the design review (robots.txt without "Allow") every page is noindex and the sitemap stays empty (1.53);
+  // llms.txt and robots.txt then show that publishing and address changes refresh the metadata routes.
+  const review = !/^Allow:/m.test(initialMetadata['/robots.txt']);
+  if (review)
+    assert(!/<url>/.test(initialMetadata['/sitemap.xml']), 'Während der Entwurfsphase bleibt die Sitemap leer.');
+  const inSitemap = (data, text) => review || data['/sitemap.xml'].includes(text);
   const draft = structuredClone(original.draft);
   const publishedDefault = original.published.config.defaultWebsiteLanguage === 'de' ? 'de' : 'en';
   const nextDefault = publishedDefault === 'en' ? 'de' : 'en';
@@ -138,7 +148,7 @@ try {
   }
   assert(visible, 'Eine Veröffentlichung muss im öffentlichen Ergebnis erscheinen.');
   await verifyMetadata(
-    data => data['/sitemap.xml'].includes(metadataSlug) && data['/llms.txt'].includes(metadataSlug),
+    data => inSitemap(data, metadataSlug) && data['/llms.txt'].includes(metadataSlug),
     'Published additions must invalidate sitemap and llms caches.',
   );
   const removed = structuredClone(current.draft);
@@ -164,7 +174,7 @@ try {
   );
   await verifyMetadata(
     data =>
-      data['/sitemap.xml'].includes(temporarySiteUrl + '/') &&
+      inSitemap(data, temporarySiteUrl + '/') &&
       data['/llms.txt'].includes(temporarySiteUrl + '/') &&
       data['/robots.txt'].includes(temporarySiteUrl + '/sitemap.xml'),
     'Canonical URL changes must refresh all public metadata routes.',
@@ -202,7 +212,9 @@ try {
       await api('content', 'PUT', { content: original.draft, revision: current.revision });
   }
   if (settingsChanged) {
-    const restoredSettings = await api('settings', 'PUT', { settings: originalSettings });
+    // Each save raises the revision, so the restore names the current one.
+    const { revision } = (await api('bootstrap')).data.settings;
+    const restoredSettings = await api('settings', 'PUT', { settings: { ...originalSettings, revision } });
     assert.equal(restoredSettings.response.status, 200);
     assert.deepEqual(restoredSettings.data.settings.smtp, originalSettings.smtp);
   }

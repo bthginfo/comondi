@@ -2,21 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import type { DesignVariant } from "@/lib/types";
+import { DESIGN_VARIANTS, type DesignVariant } from "@/lib/types";
 export type { DesignVariant } from "@/lib/types";
 const storageKey = "ws-design-review-v1";
 const readVariant = (value: unknown): DesignVariant | null =>
-  value === "1" || value === 1
-    ? 1
-    : value === "2" || value === 2
-      ? 2
-      : value === "3" || value === 3
-        ? 3
-        : value === "4" || value === 4
-          ? 4
-          : value === "5" || value === 5
-            ? 5
-            : null;
+  DESIGN_VARIANTS.find(variant => value === variant || value === String(variant)) ?? null;
 
 export function useDesignVariant(
   variant?: DesignVariant,

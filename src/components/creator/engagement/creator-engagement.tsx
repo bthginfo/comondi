@@ -8,6 +8,7 @@ import { engagementPhotoValue } from "@/lib/creator/engagement";
 import { advanceMotionProgress } from "@/lib/motion-progress";
 import { ContentLink, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { CreatorPhoto } from "../marketing/creator-photo";
 import styles from "./engagement.module.css";
 
@@ -76,6 +77,7 @@ const screenTransforms = {
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 export function CreatorEngagement({ section, editable = false, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const root = useRef<HTMLDivElement>(null),
     stage = useRef<HTMLDivElement>(null);
   const [liked, setLiked] = useState(false),
@@ -302,7 +304,7 @@ export function CreatorEngagement({ section, editable = false, onChange }: Creat
                             aria-hidden="true"
                           />
                         </span>
-                        <span>{liked ? "Gefällt dir" : "Gefällt mir"}</span>
+                        <span>{liked ? say("Gefällt dir", "Liked") : say("Gefällt mir", "Like")}</span>
                         {pulse > 0 && (
                           <MousePointer2
                             key={`pointer-${pulse}`}

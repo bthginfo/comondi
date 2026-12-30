@@ -1,0 +1,476 @@
+/* The card as paper (menu-paper.tsx): the colours and faces come from post-paper.module.css. */
+.card {
+  container: card / inline-size;
+  min-width: 0;
+  padding: 44px 48px 40px;
+  border-radius: var(--cms-r-md);
+  box-shadow: var(--cms-shadow-page);
+  font-size: 16px;
+}
+.category + .category {
+  margin-top: 48px;
+}
+.category > header {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--w-line);
+}
+.heading {
+  font-size: 32px;
+  line-height: 38px;
+}
+.intro {
+  grid-column: 1 / -1;
+  color: var(--w-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+/* Hidden or off today: one step lighter, but never too light to read. */
+.category[data-off] > :is(header, ul),
+.dish[data-off] > .text {
+  --w-ink-2: color-mix(in srgb, var(--w-ink) 66%, var(--w-paper));
+  color: var(--w-ink-3);
+}
+.category > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Writing on the paper ---------- */
+.line {
+  display: grid;
+  min-width: 0;
+}
+.line::after {
+  visibility: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  content: attr(data-value) " ";
+}
+.line > textarea,
+.line::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  margin: 0 -7px;
+  padding: 1.5px 7px;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.line > textarea {
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  outline: 0;
+  background: none;
+  color: inherit;
+}
+.line > textarea::placeholder {
+  color: var(--w-ink-3);
+  opacity: 0;
+}
+.dish:is(:hover, :focus-within, [data-open]) .line > textarea::placeholder,
+.category > header:is(:hover, :focus-within) .line > textarea::placeholder,
+.name .line > textarea::placeholder,
+.heading .line > textarea::placeholder {
+  opacity: 1;
+}
+/* An empty line under an entry takes no room until somebody comes near it. data-held: hold-open.ts */
+.about:has(> textarea:placeholder-shown),
+.intro:has(> textarea:placeholder-shown) {
+  height: 0;
+}
+.dish:is(:focus-within, [data-open], [data-held]) .about,
+.category > header:is(:focus-within, [data-held]) .intro {
+  height: auto;
+}
+@media (hover: hover) {
+  .line > textarea:hover {
+    background: var(--w-fill);
+  }
+}
+.line > textarea:focus {
+  background: var(--w-fill);
+  box-shadow: 0 0 0 1.5px var(--w-ink-3);
+}
+
+/* ---------- One entry ---------- */
+.dish {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px minmax(132px, auto);
+  gap: 0 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--w-line);
+}
+.grip {
+  position: absolute;
+  top: 9px;
+  left: -34px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--w-ink-3);
+  cursor: grab;
+  opacity: 0;
+}
+.dish:is(:hover, :focus-within) > .grip {
+  opacity: 1;
+}
+.grip:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--w-ink);
+}
+.text {
+  display: grid;
+  grid-column: 1;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+}
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-weight: 650;
+  line-height: 24px;
+}
+.name > .line {
+  flex: 1;
+}
+.name > svg {
+  flex: none;
+  translate: 0 1px;
+}
+.about {
+  color: var(--w-ink-2);
+  font-size: 14px;
+  line-height: 21px;
+}
+.signs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-self: start;
+  gap: 4px 5px;
+  min-height: 24px;
+  margin-left: -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--w-ink-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+.signs > b {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--w-ink-3);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 550;
+}
+.signs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.signs > b + span {
+  margin-left: 4px;
+}
+@media (hover: hover) {
+  .signs:hover {
+    background: var(--w-fill);
+  }
+}
+.wrong {
+  margin: 2px 0 0;
+  color: var(--cms-danger);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 550;
+}
+
+/* The price at the edge, as on a printed card. The buttons that come with the pointer stand before it. */
+.prices {
+  display: grid;
+  grid-column: 3;
+  grid-row: 1;
+  align-content: start;
+  justify-items: end;
+}
+.prices > label {
+  display: flex;
+  align-items: baseline;
+  line-height: 24px;
+}
+.prices > label > span {
+  margin-right: 6px;
+  color: var(--w-ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.prices > label > em {
+  font-style: normal;
+  font-weight: 650;
+}
+/* Written on the paper, not in a box: the shared look of a field must not win here. */
+.card.card .prices > label > input:not(:disabled) {
+  width: 74px;
+  min-height: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (hover: hover) {
+  .card.card .prices > label > input:not(:disabled):hover {
+    background: var(--w-fill);
+  }
+}
+.card.card .prices > label > input:not(:disabled):focus {
+  background: var(--w-fill);
+  box-shadow: 0 0 0 1.5px var(--w-ink-3);
+}
+.card.card .prices > label > input:not(:disabled)[aria-invalid="true"] {
+  box-shadow: 0 0 0 1.5px var(--cms-danger);
+}
+
+/* ---------- What can be done ---------- */
+.actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  color: var(--w-ink-2);
+}
+.dish > .actions {
+  grid-column: 2;
+  grid-row: 1;
+  margin-block: -8px;
+}
+.actions :global(.cms-icon-button) {
+  color: inherit;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--w-ink);
+  color: var(--w-paper);
+  font: inherit;
+  font-family: var(--cms-font);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* What is off today has no price to show: its mark stands there. */
+.dish[data-off] > .prices {
+  display: none;
+}
+.dish[data-off] > .actions {
+  grid-column: 2 / -1;
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+.dish > .actions > .back {
+  margin-top: 7px;
+}
+@media (hover: hover) {
+  .dish > .actions > :global(.cms-icon-button),
+  .category > header > .actions > :global(.cms-icon-button) {
+    opacity: 0;
+  }
+  .dish:is(:hover, :focus-within, [data-open]) > .actions > :global(.cms-icon-button),
+  .category > header:is(:hover, :focus-within) > .actions > :global(.cms-icon-button) {
+    opacity: 1;
+  }
+}
+.dish[data-open]::before {
+  position: absolute;
+  inset: 0 -20px;
+  border-radius: 10px;
+  background: var(--w-fill);
+  content: "";
+}
+.dish > * {
+  position: relative;
+}
+.dish > .grip {
+  position: absolute;
+}
+.add,
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--w-ink-2);
+  font: inherit;
+  font-family: var(--cms-font);
+  font-size: 15px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.add {
+  margin: 6px 0 0 -10px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--cms-r-sm);
+}
+.more {
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 40px;
+  border-radius: var(--cms-r-sm);
+  box-shadow: inset 0 0 0 1px var(--w-line);
+}
+.add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) {
+  .add:not(:disabled):hover,
+  .more:hover {
+    background: var(--w-fill);
+    color: var(--w-ink);
+  }
+}
+.add:focus-visible,
+.more:focus-visible,
+.signs:focus-visible,
+.back:focus-visible {
+  outline: 2px solid var(--w-ink);
+  outline-offset: 1px;
+}
+/* Large enough for a thumb, without making the lines of the card taller. */
+@media (max-width: 760px), (pointer: coarse) {
+  .add {
+    min-height: 48px;
+  }
+  .signs {
+    min-height: 44px;
+    margin-block: -6px -8px;
+  }
+  .back {
+    min-height: 44px;
+    border-block: 6px solid transparent;
+    border-radius: 13px;
+    background-clip: padding-box;
+  }
+  .prices {
+    margin-block: -10px;
+  }
+  .card.card .prices > label > input:not(:disabled) {
+    min-height: 44px;
+    height: 44px;
+  }
+  /* The fields reach into the space around them. */
+  .heading .line > textarea {
+    margin-block: -6px -3px;
+    padding-block: 7px 4px;
+  }
+  .name .line > textarea {
+    margin-block: -14px -4px;
+    padding-block: 15px 5px;
+  }
+  .about > textarea,
+  .intro > textarea {
+    margin-bottom: -20px;
+    padding-bottom: 21px;
+  }
+  .about:has(> textarea:placeholder-shown),
+  .intro:has(> textarea:placeholder-shown) {
+    display: none;
+  }
+  .dish:is(:focus-within, [data-open], [data-held]) .about,
+  .category > header:is(:focus-within, [data-held]) .intro {
+    display: grid;
+  }
+}
+
+/* A narrow card (phone, or with the panel beside it): the price stays at the name, what can be done stands below it. */
+@container card (max-width: 520px) {
+  .dish {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+  .dish > .text {
+    grid-row: 1 / span 2;
+  }
+  .dish > .prices {
+    grid-column: 2;
+  }
+  .dish > .actions {
+    grid-row: 2;
+    align-self: end;
+    margin: 4px -11px -8px 0;
+  }
+  .dish[data-off] > .actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: flex-end;
+    align-self: start;
+    margin-top: -2px;
+  }
+  .dish > .actions > .back {
+    margin: 0 11px 0 0;
+  }
+  .heading {
+    font-size: 27px;
+    line-height: 33px;
+  }
+}
+@media (max-width: 760px) {
+  .card {
+    margin-inline: calc(var(--a-pad, 0px) * -1);
+    padding: 28px var(--a-pad, 20px) 32px;
+    border-radius: 0;
+    box-shadow: none;
+    border-block: 1px solid var(--a-line, var(--w-line));
+    font-size: 17px;
+  }
+  .grip {
+    display: none;
+  }
+  .card.card .prices > label > input:not(:disabled) {
+    width: 70px;
+    font-size: 17px;
+  }
+  .about {
+    font-size: 15px;
+    line-height: 22px;
+  }
+}

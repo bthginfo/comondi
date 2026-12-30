@@ -1,31 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { BookOpen, Copy, Eye, EyeOff, Plus, Search, Star, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GripVertical, Plus } from "lucide-react";
+import type { MenuCategory, MenuItem, MenuSelection, RestaurantMenu } from "@/lib/restaurant-menu/model";
 import { useAdminLanguage } from "./admin-language";
-import {
-  ArrowDown,
-  ArrowUp,
-  Button,
-  EmptyState,
-  Field,
-  IconButton,
-  Input,
-  Modal,
-  Select,
-  Textarea,
-  Toggle,
-  newId,
-} from "./admin-ui";
+import { Button, Modal, newId, Notice } from "./admin-ui";
+import { Area, AreaEmpty, AreaHead, AreaTools, UndoHint, useUndo } from "./area/area";
+import { siteFace } from "./area/post-face";
+import { SidePanel } from "./area/side-panel";
+import { useSiteContent } from "./area/site-context";
+import { countWord } from "./area/words";
+import { AboveBar } from "./day/draft-bar";
+import { MenuItemPanel } from "./day/menu-item-panel";
+import { insertedItem, LIMIT } from "./day/menu-order";
+import { MenuPaper, type WriteCard } from "./day/menu-paper";
+import type { Signs } from "./day/menu-signs";
+import { useUnpublished } from "./day/use-unpublished";
 import { HospitalityDraftActions, type DraftActions } from "./hospitality-draft-actions";
-import { BusinessNumberInput } from "./business-number-input";
-import {
-  formatMenuPrice,
-  type MenuCategory,
-  type MenuItem,
-  type MenuSelection,
-  type RestaurantMenu,
-} from "@/lib/restaurant-menu/model";
+import { useSortable } from "./sortable";
+import styles from "./restaurant-menu-manager.module.css";
 
 export function moveMenuEntry<T>(items: readonly T[], index: number, offset: number) {
   const next = [...items];
@@ -34,7 +27,6 @@ export function moveMenuEntry<T>(items: readonly T[], index: number, offset: num
   return next;
 }
 
-const makePrice = () => ({ id: newId(), label: "", cents: null });
 const makeItem = (): MenuItem => ({
   id: newId(),
   name: "",
@@ -42,9 +34,70 @@ const makeItem = (): MenuItem => ({
   details: "",
   visible: true,
   featured: false,
-  prices: [makePrice()],
+  prices: [{ id: newId(), label: "", cents: null }],
 });
 
+/** The headings of the card, to go to them and to put them into another order. */
+function Register({
+  categories,
+  write,
+  onGo,
+  onAdd,
+}: {
+  categories: readonly MenuCategory[];
+  write: WriteCard;
+  onGo: (id: string) => void;
+  onAdd: () => void;
+}) {
+  const { t } = useAdminLanguage();
+  const list = useRef<HTMLUListElement>(null);
+  const nameOf = (id: string) => categories.find(entry => entry.id === id)?.name.trim() || t("Unbenannte Kategorie");
+  useSortable(list, {
+    ids: categories.map(category => category.id),
+    name: nameOf,
+    onMove: (id, index) =>
+      write(now => {
+        const moved = now.find(entry => entry.id === id);
+        if (!moved) return now;
+        const next = now.filter(entry => entry.id !== id);
+        next.splice(index, 0, moved);
+        return next;
+      }),
+    t,
+  });
+  return (
+    <nav className={styles.register} data-help="menu-categories" aria-label={t("Rubriken")}>
+      <h2>{t("Rubriken")}</h2>
+      <ul ref={list}>
+        {categories.map(entry => (
+          <li key={entry.id} data-sort-id={entry.id} data-off={!entry.visible || undefined}>
+            <button type="button" data-sort-body="" onClick={() => onGo(entry.id)}>
+              <span>{entry.name || t("Unbenannte Kategorie")}</span>
+              <small>{entry.items.length}</small>
+            </button>
+            <span className={styles.grip} data-sort-grip="" aria-hidden="true">
+              <GripVertical size={16} strokeWidth={1.8} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Button
+        variant="quiet"
+        data-help="menu-add-category"
+        disabled={categories.length >= LIMIT.categories}
+        onClick={onAdd}
+      >
+        <Plus size={17} strokeWidth={1.8} aria-hidden="true" />
+        {t("Neue Rubrik")}
+      </Button>
+    </nav>
+  );
+}
+
+/**
+ * The card of the house. It is written where it is read: on paper in the faces and colours of the website. In the
+ * page editor the same card stands in a dialog, there without a heading and without the bar to save.
+ */
 export function RestaurantMenuManager({
   menu,
   onChange,
@@ -57,417 +110,301 @@ export function RestaurantMenuManager({
   initialSelection?: MenuSelection;
 }) {
   const { t, language } = useAdminLanguage();
-  const [selected, select] = useState(initialSelection?.categoryId ?? menu.categories[0]?.id);
-  const [open, setOpen] = useState(initialSelection?.itemId);
-  const [query, setQuery] = useState("");
-  const [deleting, setDeleting] = useState<{ kind: "category" | "item"; id: string; name: string }>();
-  const category = menu.categories.find(entry => entry.id === selected) ?? menu.categories[0];
-  const categoryIndex = category ? menu.categories.indexOf(category) : -1;
-  const matches =
-    category?.items.filter(item =>
-      [item.name, item.description, item.details]
-        .join(" ")
-        .toLocaleLowerCase(language)
-        .includes(query.trim().toLocaleLowerCase(language)),
-    ) ?? [];
-  const total = menu.categories.reduce((count, entry) => count + entry.items.length, 0);
-  const updateCategories = (categories: MenuCategory[]) => onChange({ ...menu, categories });
-  const updateCategory = (value: MenuCategory) =>
-    updateCategories(menu.categories.map(entry => (entry.id === value.id ? value : entry)));
-  function addCategory() {
-    const next: MenuCategory = { id: newId(), name: t("Neue Kategorie"), description: "", visible: true, items: [] };
-    updateCategories([...menu.categories, next]);
-    select(next.id);
+  const site = useSiteContent();
+  const { categories } = menu;
+  const [open, setOpen] = useState<string>(),
+    [noting, setNoting] = useState<Signs>();
+  const [query, setQuery] = useState(""),
+    [searching, setSearching] = useState(false);
+  const undo = useUndo();
+  const place = useRef<HTMLDivElement>(null);
+  // Only somebody who may publish is reminded of it.
+  const unpublished = useUnpublished("restaurantMenu", menu) && Boolean(actions?.onPublish);
+  const look = useMemo(() => (site ? siteFace(site.content.config) : {}), [site]);
+
+  // Several changes can follow each other before the next picture; each builds on the one before.
+  const latest = useRef({ menu, onChange });
+  useEffect(() => {
+    latest.current = { menu, onChange };
+  });
+  const write: WriteCard = useCallback(change => {
+    const { menu, onChange } = latest.current;
+    const next = { ...menu, categories: change(menu.categories) };
+    latest.current = { menu: next, onChange };
+    onChange(next);
+  }, []);
+
+  /* ---------- Where the cursor goes ---------- */
+  const goal = useRef<string | undefined>(initialSelection?.itemId ?? initialSelection?.categoryId);
+  useEffect(() => {
+    if (!goal.current) return;
+    const id = CSS.escape(goal.current);
+    const target = place.current?.querySelector<HTMLElement>(
+      `li[data-sort-id="${id}"] textarea, [data-category="${id}"] > header textarea`,
+    );
+    if (!target) return;
+    goal.current = undefined;
+    target.closest("li, section")?.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+  });
+  const go = (id: string) =>
+    place.current
+      ?.querySelector(`[data-category="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "start", behavior: "smooth" });
+
+  /* ---------- Changes ---------- */
+  const all = categories.flatMap(category => category.items);
+  const full = all.length >= LIMIT.total;
+  function addCategory(name = "") {
+    const next: MenuCategory = { id: newId(), name, description: "", visible: true, items: name ? [makeItem()] : [] };
+    goal.current = name ? next.items[0].id : next.id;
     setQuery("");
+    write(now => [...now, next]);
   }
-  function addItem() {
-    if (!category) return;
-    const item = makeItem();
-    updateCategory({ ...category, items: [...category.items, item] });
-    setQuery("");
-    setOpen(item.id);
+  const addItem = useCallback(
+    (categoryId: string) => {
+      const item = makeItem();
+      goal.current = item.id;
+      write(now => insertedItem(now, categoryId, Infinity, item));
+    },
+    [write],
+  );
+  function removeItem(category: MenuCategory, item: MenuItem) {
+    const index = category.items.findIndex(entry => entry.id === item.id);
+    setOpen(undefined);
+    write(now => now.map(entry => ({ ...entry, items: entry.items.filter(other => other.id !== item.id) })));
+    undo.show(t("„{p1}“ ist entfernt.", { p1: item.name.trim() || t("Eintrag ohne Namen") }), () =>
+      write(now => insertedItem(now, category.id, index, item)),
+    );
   }
-  function updateItem(item: MenuItem) {
-    if (category)
-      updateCategory({ ...category, items: category.items.map(entry => (entry.id === item.id ? item : entry)) });
+  function removeCategory(category: MenuCategory) {
+    const index = categories.findIndex(entry => entry.id === category.id);
+    setOpen(undefined);
+    write(now => now.filter(entry => entry.id !== category.id));
+    undo.show(
+      category.items.length
+        ? t("„{p1}“ ist mit allen Einträgen entfernt.", { p1: category.name.trim() || t("Rubrik ohne Namen") })
+        : t("„{p1}“ ist entfernt.", { p1: category.name.trim() || t("Rubrik ohne Namen") }),
+      () =>
+        write(now => {
+          const next = [...now];
+          next.splice(Math.min(index, next.length), 0, category);
+          return next;
+        }),
+    );
   }
-  function remove() {
-    if (!deleting || !category) return;
-    if (deleting.kind === "category") updateCategories(menu.categories.filter(entry => entry.id !== deleting.id));
-    else updateCategory({ ...category, items: category.items.filter(entry => entry.id !== deleting.id) });
-    setDeleting(undefined);
-  }
-  return (
-    <div className={actions ? "cms-page cms-hospitality" : "cms-hospitality"}>
-      {actions && (
-        <header className="cms-hospitality-head">
-          <div>
-            <h1>{t("Speisen & Getränke")}</h1>
-            <p>{t("Kategorien, Preise und Verfügbarkeit für alle Kartenabschnitte bearbeiten.")}</p>
-          </div>
-          <HospitalityDraftActions {...actions} />
-        </header>
+
+  /* ---------- What is shown ---------- */
+  const words = query.toLocaleLowerCase(language).split(/\s+/).filter(Boolean);
+  const shown = words.length
+    ? new Set(
+        all
+          .filter(item =>
+            words.every(word =>
+              `${item.name} ${item.description} ${item.details}`.toLocaleLowerCase(language).includes(word),
+            ),
+          )
+          .map(item => item.id),
+      )
+    : undefined;
+  const chosenIn = open ? categories.find(category => category.items.some(item => item.id === open)) : undefined;
+  const chosen = chosenIn?.items.find(item => item.id === open);
+  const closePanel = useCallback(() => setOpen(undefined), []);
+  const toggle = useCallback((id: string) => setOpen(now => (now === id ? undefined : id)), []);
+  const panel = chosen && chosenIn && (
+    <MenuItemPanel
+      key={chosen.id}
+      item={chosen}
+      category={chosenIn}
+      categories={categories}
+      full={full}
+      noting={noting}
+      write={write}
+      onNoting={setNoting}
+      onDuplicate={() => {
+        const copy = { ...chosen, id: newId(), prices: chosen.prices.map(price => ({ ...price, id: newId() })) };
+        const index = chosenIn.items.indexOf(chosen) + 1;
+        goal.current = copy.id;
+        setOpen(undefined);
+        write(now => insertedItem(now, chosenIn.id, index, copy));
+      }}
+      onRemove={() => removeItem(chosenIn, chosen)}
+    />
+  );
+  const card = (
+    <div
+      ref={place}
+      className={styles.layout}
+      data-beside={actions ? "" : undefined}
+      data-panel={panel && actions ? "" : undefined}
+    >
+      {categories.length > 0 && (
+        <Register categories={categories} write={write} onGo={go} onAdd={() => addCategory()} />
       )}
-      <div className="cms-menu-workspace">
-        <aside className="cms-hospitality-panel cms-menu-categories" aria-label={t("Kategorien")}>
-          <div className="cms-hospitality-panel-title">
-            <h2>{t("Kategorien")}</h2>
-            <span>{menu.categories.length}</span>
-          </div>
-          {menu.categories.map(entry => (
-            <button
-              type="button"
-              key={entry.id}
-              aria-pressed={category?.id === entry.id}
-              onClick={() => {
-                select(entry.id);
-                setOpen(undefined);
-                setQuery("");
-              }}
-            >
-              <span>{entry.name || t("Unbenannte Kategorie")}</span>
-              {!entry.visible && <EyeOff size={15} aria-label={t("Ausgeblendet")} />}
-              <small>{entry.items.length}</small>
-            </button>
-          ))}
-          <Button onClick={addCategory} disabled={menu.categories.length >= 24}>
-            <Plus size={17} />
-            {t("Kategorie hinzufügen")}
-          </Button>
-        </aside>
-        <div className="cms-hospitality-panel">
-          {category ? (
-            <>
-              <div className="cms-hospitality-panel-title">
-                <h2>{category.name || t("Unbenannte Kategorie")}</h2>
-                <div className="cms-hospitality-row-actions">
-                  <IconButton
-                    label={t("Kategorie nach oben verschieben")}
-                    disabled={categoryIndex <= 0}
-                    onClick={() => updateCategories(moveMenuEntry(menu.categories, categoryIndex, -1))}
-                  >
-                    <ArrowUp size={17} />
-                  </IconButton>
-                  <IconButton
-                    label={t("Kategorie nach unten verschieben")}
-                    disabled={categoryIndex >= menu.categories.length - 1}
-                    onClick={() => updateCategories(moveMenuEntry(menu.categories, categoryIndex, 1))}
-                  >
-                    <ArrowDown size={17} />
-                  </IconButton>
-                  <IconButton
-                    label={t("Kategorie entfernen")}
-                    onClick={() => setDeleting({ kind: "category", id: category.id, name: category.name })}
-                  >
-                    <Trash2 size={17} />
-                  </IconButton>
-                </div>
-              </div>
-              <details
-                className="cms-details"
-                key={category.id}
-                open={
-                  !category.items.length ||
-                  (category.id === initialSelection?.categoryId && !initialSelection?.itemId) ||
-                  undefined
-                }
-              >
-                <summary>{t("Kategorie bearbeiten")}</summary>
-                <div className="cms-hospitality-fields">
-                  <Field label={t("Name der Kategorie")}>
-                    <Input
-                      value={category.name}
-                      maxLength={120}
-                      onChange={event => updateCategory({ ...category, name: event.target.value })}
-                    />
-                  </Field>
-                  <Field label={t("Beschreibung")}>
-                    <Input
-                      value={category.description}
-                      maxLength={500}
-                      onChange={event => updateCategory({ ...category, description: event.target.value })}
-                    />
-                  </Field>
-                  <Toggle
-                    label={t("Kategorie anzeigen")}
-                    checked={category.visible}
-                    onChange={visible => updateCategory({ ...category, visible })}
-                  />
-                </div>
-              </details>
-              <div className="cms-hospitality-list-tools">
-                <label className="cms-search">
-                  <Search size={17} />
-                  <input
-                    type="search"
-                    placeholder={t("Einträge suchen")}
-                    aria-label={t("Einträge suchen")}
-                    value={query}
-                    onChange={event => setQuery(event.target.value)}
-                  />
-                </label>
-                <Button variant="primary" onClick={addItem} disabled={total >= 500 || category.items.length >= 120}>
-                  <Plus size={17} />
-                  {t("Eintrag hinzufügen")}
-                </Button>
-              </div>
-              {matches.length === 0 && (
-                <EmptyState
-                  icon={BookOpen}
-                  title={t(query ? "Keine passenden Einträge" : "Hier ist noch Platz auf der Karte")}
-                >
-                  {t(
-                    query
-                      ? "Versuchen Sie einen anderen Suchbegriff."
-                      : "Fügen Sie Speisen oder Getränke mit ihren Preisen hinzu.",
-                  )}
-                </EmptyState>
-              )}
-              <div className="cms-hospitality-entries">
-                {matches.map(item => {
-                  const index = category.items.indexOf(item);
-                  const expanded = open === item.id;
-                  const price = item.prices.find(entry => entry.cents !== null && entry.cents >= 0);
-                  return (
-                    <article className="cms-hospitality-entry" key={item.id}>
-                      <div className="cms-hospitality-entry-row">
-                        <button
-                          type="button"
-                          className="cms-hospitality-entry-title"
-                          aria-expanded={expanded}
-                          onClick={() => setOpen(expanded ? undefined : item.id)}
-                        >
-                          <strong>{item.name || t("Neuer Eintrag")}</strong>
-                          <small>{item.description || item.details}</small>
-                        </button>
-                        {price?.cents != null && (
-                          <span className="cms-menu-price">{formatMenuPrice(price.cents, language)}</span>
-                        )}
-                        <IconButton
-                          label={t(item.visible ? "Eintrag ausblenden" : "Eintrag anzeigen")}
-                          aria-pressed={item.visible}
-                          onClick={() => updateItem({ ...item, visible: !item.visible })}
-                        >
-                          {item.visible ? <Eye size={17} /> : <EyeOff size={17} />}
-                        </IconButton>
-                        <IconButton
-                          label={t("Eintrag hervorheben")}
-                          aria-pressed={item.featured}
-                          onClick={() => updateItem({ ...item, featured: !item.featured })}
-                        >
-                          <Star size={17} fill={item.featured ? "currentColor" : "none"} />
-                        </IconButton>
-                      </div>
-                      {expanded && (
-                        <div className="cms-hospitality-fields cms-hospitality-edit">
-                          <Field label={t("Name des Eintrags")}>
-                            <Input
-                              value={item.name}
-                              autoFocus
-                              maxLength={120}
-                              onChange={event => updateItem({ ...item, name: event.target.value })}
-                            />
-                          </Field>
-                          <Field label={t("Beschreibung")}>
-                            <Textarea
-                              rows={2}
-                              value={item.description}
-                              maxLength={500}
-                              onChange={event => updateItem({ ...item, description: event.target.value })}
-                            />
-                          </Field>
-                          <Field label={t("Herkunft, Jahrgang oder Hinweise")}>
-                            <Input
-                              value={item.details}
-                              maxLength={240}
-                              onChange={event => updateItem({ ...item, details: event.target.value })}
-                            />
-                          </Field>
-                          <div className="cms-menu-prices">
-                            <strong>{t("Preise")}</strong>
-                            {item.prices.map(price => (
-                              <div className="cms-menu-price-row" key={price.id}>
-                                <Field label={t("Größe oder Portion")}>
-                                  <Input
-                                    value={price.label}
-                                    maxLength={60}
-                                    placeholder={t("z. B. 0,1 l")}
-                                    onChange={event =>
-                                      updateItem({
-                                        ...item,
-                                        prices: item.prices.map(entry =>
-                                          entry.id === price.id ? { ...price, label: event.target.value } : entry,
-                                        ),
-                                      })
-                                    }
-                                  />
-                                </Field>
-                                <Field
-                                  label={t("Preis in Euro")}
-                                  hint={
-                                    price.cents === -1
-                                      ? t("Bitte einen Eurobetrag mit bis zu zwei Nachkommastellen eingeben.")
-                                      : undefined
-                                  }
-                                >
-                                  <BusinessNumberInput
-                                    optional
-                                    money
-                                    min={0}
-                                    max={1000000}
-                                    value={price.cents ?? undefined}
-                                    onChange={cents =>
-                                      updateItem({
-                                        ...item,
-                                        prices: item.prices.map(entry =>
-                                          entry.id === price.id
-                                            ? {
-                                                ...price,
-                                                cents: cents === undefined ? null : Number.isNaN(cents) ? -1 : cents,
-                                              }
-                                            : entry,
-                                        ),
-                                      })
-                                    }
-                                  />
-                                </Field>
-                                <IconButton
-                                  label={t("Preis entfernen")}
-                                  onClick={() =>
-                                    updateItem({ ...item, prices: item.prices.filter(entry => entry.id !== price.id) })
-                                  }
-                                >
-                                  <Trash2 size={17} />
-                                </IconButton>
-                              </div>
-                            ))}
-                            <Button
-                              disabled={item.prices.length >= 8}
-                              onClick={() => updateItem({ ...item, prices: [...item.prices, makePrice()] })}
-                            >
-                              <Plus size={16} />
-                              {t("Preis hinzufügen")}
-                            </Button>
-                          </div>
-                          {menu.categories.length > 1 && (
-                            <Field label={t("In Kategorie verschieben")}>
-                              <Select
-                                value={category.id}
-                                onChange={event => {
-                                  const destination = event.target.value;
-                                  updateCategories(
-                                    menu.categories.map(entry =>
-                                      entry.id === category.id
-                                        ? { ...entry, items: entry.items.filter(other => other.id !== item.id) }
-                                        : entry.id === destination
-                                          ? { ...entry, items: [...entry.items, item] }
-                                          : entry,
-                                    ),
-                                  );
-                                  select(destination);
-                                  setQuery("");
-                                }}
-                              >
-                                {menu.categories.map(entry => (
-                                  <option
-                                    key={entry.id}
-                                    value={entry.id}
-                                    disabled={entry.id !== category.id && entry.items.length >= 120}
-                                  >
-                                    {entry.name || t("Unbenannte Kategorie")}
-                                  </option>
-                                ))}
-                              </Select>
-                            </Field>
-                          )}
-                          <div className="cms-hospitality-row-actions">
-                            <IconButton
-                              label={t("Eintrag nach oben verschieben")}
-                              disabled={index <= 0}
-                              onClick={() =>
-                                updateCategory({ ...category, items: moveMenuEntry(category.items, index, -1) })
-                              }
-                            >
-                              <ArrowUp size={16} />
-                            </IconButton>
-                            <IconButton
-                              label={t("Eintrag nach unten verschieben")}
-                              disabled={index >= category.items.length - 1}
-                              onClick={() =>
-                                updateCategory({ ...category, items: moveMenuEntry(category.items, index, 1) })
-                              }
-                            >
-                              <ArrowDown size={16} />
-                            </IconButton>
-                            <Button
-                              disabled={total >= 500 || category.items.length >= 120}
-                              onClick={() => {
-                                const duplicate = {
-                                  ...item,
-                                  id: newId(),
-                                  prices: item.prices.map(price => ({ ...price, id: newId() })),
-                                };
-                                updateCategory({
-                                  ...category,
-                                  items: [
-                                    ...category.items.slice(0, index + 1),
-                                    duplicate,
-                                    ...category.items.slice(index + 1),
-                                  ],
-                                });
-                                setOpen(duplicate.id);
-                              }}
-                            >
-                              <Copy size={16} />
-                              {t("Duplizieren")}
-                            </Button>
-                            <Button
-                              variant="danger"
-                              onClick={() => setDeleting({ kind: "item", id: item.id, name: item.name })}
-                            >
-                              <Trash2 size={16} />
-                              {t("Entfernen")}
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <EmptyState
-              icon={BookOpen}
-              title={t("Karte anlegen")}
-              action={
-                <Button variant="primary" onClick={addCategory}>
-                  {t("Erste Kategorie anlegen")}
-                </Button>
-              }
-            >
-              {t("Gliedern Sie Ihre Karte beispielsweise in offene Weine, kleine Speisen und alkoholfreie Getränke.")}
-            </EmptyState>
-          )}
-        </div>
+      <div className={styles.paper}>
+        {shown && !shown.size && <p className={styles.none}>{t("Dazu steht nichts auf der Karte.")}</p>}
+        <MenuPaper
+          categories={categories}
+          shown={shown}
+          look={look}
+          open={open}
+          noting={noting}
+          full={full}
+          sorting={!shown}
+          write={write}
+          onOpen={toggle}
+          onAdd={addItem}
+          onAddCategory={() => addCategory()}
+          onRemoveCategory={removeCategory}
+        />
       </div>
-      {deleting && (
-        <Modal
-          title={t(deleting.kind === "category" ? "Kategorie entfernen?" : "Eintrag entfernen?")}
-          description={deleting.name}
-          onClose={() => setDeleting(undefined)}
-          footer={
-            <>
-              <Button data-dialog-close>{t("Abbrechen")}</Button>
-              <Button variant="danger" onClick={remove}>
-                {t("Entfernen")}
+    </div>
+  );
+  if (!actions)
+    return (
+      <div className={styles.dialog}>
+        {card}
+        {panel && chosen && (
+          <Modal title={chosen.name || t("Neuer Eintrag")} onClose={closePanel} drawer>
+            {panel}
+          </Modal>
+        )}
+        <UndoHint entry={undo.entry} onClose={undo.close} />
+      </div>
+    );
+
+  // The server would refuse a price it cannot read and could only say so in general terms, so saving leads there.
+  const wrong = all.some(item => item.prices.some(price => price.cents === -1));
+  const guarded: DraftActions = {
+    ...actions,
+    onSave: async () => {
+      if (!wrong) return actions.onSave();
+      place.current?.querySelector<HTMLElement>('input[aria-invalid="true"]')?.focus();
+    },
+  };
+  const bar = <HospitalityDraftActions {...guarded} waiting={unpublished} />;
+  const hint = (
+    <AboveBar lifted={actions.dirty || unpublished}>
+      <UndoHint entry={undo.entry} onClose={undo.close} />
+    </AboveBar>
+  );
+  if (!categories.length)
+    return (
+      <Area>
+        <AreaEmpty
+          level="h1"
+          title={t("Ihre Karte ist noch leer.")}
+          action={
+            <div className={styles.first} data-help="menu-categories">
+              {[t("Speisen"), t("Getränke"), t("Wein")].map(name => (
+                <Button key={name} onClick={() => addCategory(name)}>
+                  {name}
+                </Button>
+              ))}
+              <Button variant="primary" data-help="menu-add-category" onClick={() => addCategory()}>
+                {t("Eigene Rubrik")}
               </Button>
-            </>
+            </div>
           }
         >
-          {null}
-        </Modal>
+          <p>{t("Womit fängt sie an? Danach schreiben Sie Gerichte und Preise direkt auf die Karte.")}</p>
+        </AreaEmpty>
+        {bar}
+        {hint}
+      </Area>
+    );
+
+  const off = all.filter(item => !item.visible);
+  const unpriced = all.filter(item => item.visible && !item.prices.some(price => price.cents !== null)).length;
+  const onCard = categories
+    .filter(category => category.visible)
+    .flatMap(category => category.items.filter(item => item.visible)).length;
+  const page = site?.content.pages.find(entry => entry.sections.some(section => section.type === "restaurant-menu"));
+  const names = new Intl.ListFormat(language === "en" ? "en-GB" : "de-DE", { type: "conjunction" }).format(
+    off.slice(0, 4).map(item => item.name.trim() || t("ein Eintrag ohne Namen")),
+  );
+  return (
+    <Area>
+      <AreaHead
+        title={
+          !onCard
+            ? t("Auf der Karte steht gerade nichts.")
+            : onCard === 1
+              ? t("Ein Eintrag steht auf der Karte.")
+              : t("{p1} Einträge stehen auf der Karte.", { p1: countWord(onCard, language, false) })
+        }
+      >
+        {off.length > 0 && (
+          <p>
+            {off.length > 4
+              ? t("Heute aus: {p1} und {p2} weitere.", { p1: names, p2: off.length - 4 })
+              : t("Heute aus: {p1}.", { p1: names })}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                const ids = new Set(off.map(item => item.id));
+                const set = (visible: boolean) =>
+                  write(now =>
+                    now.map(category => ({
+                      ...category,
+                      items: category.items.map(item => (ids.has(item.id) ? { ...item, visible } : item)),
+                    })),
+                  );
+                set(true);
+                undo.show(t("Alles ist wieder auf der Karte."), () => set(false));
+              }}
+            >
+              {off.length === 1 ? t("Wieder da") : t("Alle wieder da")}
+            </button>
+          </p>
+        )}
+        {unpriced > 0 && (
+          <p>
+            {unpriced === 1
+              ? t("Ein Eintrag hat noch keinen Preis.")
+              : t("{p1} Einträge haben noch keinen Preis.", { p1: countWord(unpriced, language, false) })}
+          </p>
+        )}
+        {!menu.enabled ? (
+          <p>{t("Die Karte ist auf der Website gerade ausgeblendet.")}</p>
+        ) : page ? (
+          site?.openPage && (
+            <p>
+              {t("Gäste lesen sie auf der Seite „{p1}“.", { p1: page.title })}{" "}
+              <button type="button" onClick={() => site.openPage?.(page.id)}>
+                {t("Seite öffnen")}
+              </button>
+            </p>
+          )
+        ) : (
+          site && (
+            <p>{t("Noch zeigt keine Seite die Karte. Fügen Sie einer Seite den Abschnitt „Speisekarte“ hinzu.")}</p>
+          )
+        )}
+      </AreaHead>
+      {wrong && (
+        <Notice tone="error">{t("Ein Preis lässt sich nicht lesen. Er ist auf der Karte rot umrandet.")}</Notice>
       )}
-    </div>
+      {(all.length > 12 || searching) && (
+        <AreaTools
+          search={{
+            value: query,
+            onChange: setQuery,
+            label: t("Karte durchsuchen"),
+            placeholder: t("Name, Beschreibung oder Kennzeichen"),
+            open: searching,
+            onOpen: setSearching,
+          }}
+        />
+      )}
+      {card}
+      {panel && chosen && (
+        <SidePanel title={chosen.name || t("Neuer Eintrag")} onClose={closePanel}>
+          {panel}
+        </SidePanel>
+      )}
+      {bar}
+      {hint}
+    </Area>
   );
 }

@@ -1,8 +1,9 @@
 import { brandedEmail, type DocumentDesign } from "../business/design";
-import { defaultEmailTemplates, renderEmailTemplate } from "../email-templates";
+import { defaultEmailTemplates, pickupText, renderEmailTemplate, withPickup } from "../email-templates";
 import type { EmailTemplates, SiteLanguage } from "../types";
+import type { PickupPoint } from "./pricing";
 
-export type CommerceMailKind = "order" | "refund" | "partialRefund";
+export type CommerceMailKind = "order" | "refund" | "partialRefund" | "pickup";
 export type CommerceMailDetails = {
   orderId: string;
   lines: string[];
@@ -12,11 +13,18 @@ export type CommerceMailDetails = {
   shipping?: string;
   refundedCents?: number;
   receiptUrl: string;
+  language?: SiteLanguage;
+  pickup?: PickupPoint;
+  /** The order is ready for collection; the note is what the shop wrote about it. */
+  ready?: { at: string; note?: string };
 };
 const englishDefaults = {
   orderSubject: "{brand} · Your order is confirmed",
   orderBody:
     "Thanks for your order. Your payment has been confirmed.\n\nOrder {orderId}\n{items}\nTotal {total}\n\nYou’ll find the order details and any available files in your order.",
+  pickupSubject: "{brand} · Your order is ready for collection",
+  pickupBody:
+    "Your order {orderId} is ready for collection.\n\n{pickup}\n\n{items}\n\nYou can find the details in your order.",
   refundSubject: "{brand} · Your refund",
   refundBody:
     "Your refund has been confirmed for order {orderId}.\n\n{items}\nOriginal total {total}\nRefunded amount {refundAmount}\n\nYou can find the details in your order.",
@@ -33,7 +41,7 @@ export function commerceEmail({
   fallbackTemplates,
   logoSrc,
   footer,
-  language = "de",
+  language = details.language ?? "de",
 }: {
   kind: CommerceMailKind;
   details: CommerceMailDetails;
@@ -58,15 +66,20 @@ export function commerceEmail({
       currency: "EUR",
     }),
     receiptUrl: details.receiptUrl,
+    pickup: details.pickup
+      ? pickupText(details.pickup, english) + (details.ready?.note ? "\n" + details.ready.note : "")
+      : "",
   };
   const subjectKey = `${kind}Subject` as const;
   const bodyKey = `${kind}Body` as const;
   const defaults = english ? englishDefaults : defaultEmailTemplates;
-  const subject = renderEmailTemplate(
-    templates[subjectKey] || fallbackTemplates?.[subjectKey] || defaults[subjectKey],
-    values,
-  ).replace(/[\r\n]+/g, " ");
-  const body = renderEmailTemplate(templates[bodyKey] || fallbackTemplates?.[bodyKey] || defaults[bodyKey], values);
+  // The templates in the CMS are written in German. An order placed in English gets the English wording.
+  const own = (key: typeof subjectKey | typeof bodyKey) =>
+    details.language === "en" ? undefined : templates[key] || fallbackTemplates?.[key];
+  const subject = renderEmailTemplate(own(subjectKey) || defaults[subjectKey], values).replace(/[\r\n]+/g, " ");
+  const template = own(bodyKey) || defaults[bodyKey];
+  const named = details.pickup && (kind === "order" || kind === "pickup") ? withPickup(template) : template;
+  const body = renderEmailTemplate(named, values);
   const text = body.includes(details.receiptUrl) ? body : body + "\n\n" + details.receiptUrl;
   const html = brandedEmail({
     subject,
@@ -75,9 +88,13 @@ export function commerceEmail({
         ? english
           ? "Thanks for your order."
           : "Danke für deine Bestellung."
-        : english
-          ? "Your refund is confirmed."
-          : "Deine Rückerstattung ist bestätigt.",
+        : kind === "pickup"
+          ? english
+            ? "Your order is ready."
+            : "Deine Bestellung liegt bereit."
+          : english
+            ? "Your refund is confirmed."
+            : "Deine Rückerstattung ist bestätigt.",
     body: body.replace(details.receiptUrl, "").trim(),
     actionLabel: english ? "View your order" : "Bestellung ansehen",
     actionUrl: details.receiptUrl,

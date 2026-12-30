@@ -11,6 +11,7 @@ import { ContentLink, EditableImage, EditableText } from "../editable";
 import { ContentIcon } from "../content-icon";
 import { ExternalMedia } from "../consent";
 import { useSectionHeadingLevel } from "../heading-level";
+import { useSiteLanguage } from "../site-language";
 import type { VariantSectionProps } from "./types";
 
 export const editorialInnerTypes = new Set<SectionType>([
@@ -33,6 +34,7 @@ export const editorialInnerTypes = new Set<SectionType>([
 
 /** The magazine's reading pages have their own typesetting and chapter rhythm. */
 export function EditorialInnerSection({ section, site, editable, selected, onSelect, onChange }: VariantSectionProps) {
+  const { say } = useSiteLanguage();
   const { t: adminText } = useAdminLanguage();
   const { content: c, design: d } = section;
   const level = useSectionHeadingLevel(section.id);
@@ -110,7 +112,11 @@ export function EditorialInnerSection({ section, site, editable, selected, onSel
         className={download ? "ei-download-link" : "ei-link"}
         download={download}
       >
-        {item.label ? itemText(item, index, "label", "span") : download ? "Herunterladen" : "Mehr erfahren"}
+        {item.label
+          ? itemText(item, index, "label", "span")
+          : download
+            ? say("Herunterladen", "Download")
+            : say("Mehr erfahren", "Learn more")}
         {download ? <ArrowDownToLine size={20} /> : <ArrowUpRight size={19} />}
       </ContentLink>
     ) : null;

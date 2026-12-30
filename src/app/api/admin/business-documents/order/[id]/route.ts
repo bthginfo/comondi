@@ -8,11 +8,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   return handler(async () => {
     await requireAdmin(["owner", "shop"]);
     const { id } = await params;
-    const bytes = await commerceDocumentPdf(id);
+    const cancellation = new URL(request.url).searchParams.get("cancellation") ?? undefined;
+    const bytes = await commerceDocumentPdf(id, undefined, cancellation);
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="bestellbeleg.pdf"',
+        "Content-Disposition": `attachment; filename="${cancellation ? "rechnungskorrektur" : "bestellbeleg"}.pdf"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",

@@ -1,1947 +1,1806 @@
+/*
+ * Administration of the club. Colours come from ../club-tokens.css, buttons, segments, rail and dock from
+ * ../member/member.css; here stands what lists, forms and the frame need beyond that. Shared classes are overridden
+ * below .workspace, so the order of the stylesheets never matters.
+ */
 .workspace {
-  --ink: #17293d;
-  --navy: #172e45;
-  --navy-hover: #284760;
-  --muted: #566776;
-  --shell: #f2f4ef;
-  --paper: #fff;
-  --quiet: #f4f7f5;
-  --line: #dce4e2;
-  --lime: #d7f47a;
-  --green: #1e604a;
-  --focus: #2565ad;
-  --radius: 16px;
-  min-height: 100dvh;
-  background: var(--shell);
-  color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, var(--font-body, "DM Sans"), sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
+  --club-title-family: inherit;
+  --club-title-weight: 760;
+  --club-title-tracking: -0.012em;
+  --club-title-scale: 1;
+  --club-title-case: none;
+  --club-control: 40px;
+}
+/* Inside the CMS: its interface face, and the heading face of the website for the title of a view. */
+.workspace[data-owner] {
+  --club-title-family: var(--cms-title-family, inherit);
+  --club-title-weight: var(--cms-title-weight, 620);
+  --club-title-tracking: var(--cms-title-tracking, -0.028em);
+  --club-title-scale: var(--cms-title-scale, 1);
+  --club-title-case: var(--cms-title-case, none);
+  font-family: "CMS UI", "CMS Inter", "Inter Variable", system-ui, sans-serif;
+  font-weight: 400;
+}
+.workspace[data-owner] :is(.sectionHead h2, .section > h2, .teamCopy h2, .newsCopy h2) {
+  font-weight: 640;
+  letter-spacing: -0.018em;
 }
 
-.workspace :where(h1, h2, h3, p, ol, ul, fieldset, figure) {
-  margin: 0;
+/* ---------- Frame ---------- */
+.workspace .page {
+  min-width: 0;
 }
-.workspace :where(ol, ul) {
-  padding: 0;
-  list-style: none;
+.workspace[data-room] .main {
+  grid-template-rows: minmax(0, 1fr);
 }
-.workspace :where(button, input, textarea, select) {
-  font: inherit;
-  color: inherit;
+.workspace[data-room] .page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
 }
-.workspace :where(button, a, input, textarea, select):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
+.bar {
+  --stage: var(--club-ground);
+  --stage-ink: var(--club-on-ground);
+  --stage-ink-2: var(--club-on-ground-2);
+  position: relative;
+  padding: env(safe-area-inset-top) max(var(--club-gutter), env(safe-area-inset-right)) calc(var(--club-corner) + 8px)
+    max(var(--club-gutter), env(safe-area-inset-left));
+  background: var(--stage);
+  color: var(--stage-ink);
 }
-.workspace :where(button, a) {
-  touch-action: manipulation;
+.bar::after {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: calc(var(--club-corner) + 1px);
+  border-radius: var(--club-corner) var(--club-corner) 0 0;
+  background: var(--club-paper);
+  content: "";
 }
-.workspace svg {
+.bar :focus-visible {
+  outline-color: var(--stage-ink);
+}
+.exit {
+  display: inline-flex;
+  align-items: center;
   flex: none;
+  min-height: 48px;
+  padding-inline: 12px;
+  margin-right: -12px;
+  border-radius: 12px;
+  color: var(--stage-ink-2);
+  font-size: 15px;
+  font-weight: 580;
+  text-decoration: none;
 }
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  background: #fbfcfa;
-  border-bottom: 1px solid var(--line);
+.railHead {
+  display: grid;
+  gap: 8px;
 }
-.topbarInner {
+.leave {
   display: flex;
   align-items: center;
-  gap: 17px;
-  min-height: 64px;
-  max-width: 1510px;
-  margin-inline: auto;
-  padding: 8px clamp(14px, 3.7vw, 50px);
+  gap: 8px;
+  justify-self: start;
+  min-height: 34px;
+  padding: 0 12px 0 6px;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 540;
+  text-decoration: none;
+}
+.leave svg {
+  width: 17px;
+  height: 17px;
+}
+.workspace .actor {
+  min-height: 52px;
+  margin-top: 6px;
+  padding-left: 8px;
+  color: var(--club-on-ground);
+}
+.actor > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.actor strong {
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actor small {
+  color: var(--club-on-ground-2);
+  font-size: 13px;
+  line-height: 17px;
+}
+.menu {
+  position: fixed;
+  inset: auto auto 74px 14px;
+  width: 292px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--club-rule);
+  border-radius: 18px;
+  background: var(--club-card);
+  color: var(--club-ink);
+  box-shadow: var(--club-shadow);
+}
+.menu:popover-open {
+  display: grid;
+  gap: 8px;
+}
+.workspace :is(.menu, .moreChoices) :global(.club-member-segments) {
+  width: 100%;
+}
+.workspace :is(.menu, .moreChoices) :global(.club-member-segments) button {
+  padding-inline: 6px;
+}
+.moreChoices {
+  gap: 10px;
+  padding: 14px 12px 6px;
+}
+
+/* ---------- A page: how things stand is the title, what can be done stands next to it ---------- */
+.workspace .sheet {
+  gap: 30px;
+  padding-top: 6px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
 }
 .back {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 42px;
-  padding-inline: 6px 15px;
-  border-inline-end: 1px solid var(--line);
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-.back:hover {
-  color: var(--ink);
-}
-.brand,
-.topbarActions,
-.actor {
-  display: flex;
-  align-items: center;
-}
-.brand {
-  gap: 10px;
-  min-width: 0;
-}
-.brandMark {
-  display: grid;
+  gap: 6px;
   flex: none;
-  place-items: center;
-  width: 35px;
-  height: 35px;
-  border-radius: 10px;
-  background: var(--navy);
-  color: var(--lime);
-}
-.brand > strong {
-  font-size: 15px;
-  font-weight: 745;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.topbarActions {
-  flex: none;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-.actor {
-  gap: 8px;
-  margin-inline-start: 3px;
-  padding-inline-start: 10px;
-  border-inline-start: 1px solid var(--line);
-}
-.actor > div {
-  display: grid;
-  line-height: 1.25;
-  min-width: 0;
-}
-.actor > div > strong {
-  max-width: 132px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-}
-.actor > div > span {
-  font-size: 11px;
-  color: var(--muted);
-}
-.actor .avatar {
-  width: 34px;
-  height: 34px;
-}
-.languageSwitch {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 1px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #eef2ef;
-}
-.languageSwitch > button {
-  min-width: 29px;
-  min-height: 30px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 710;
-  cursor: pointer;
-}
-.languageSwitch > button[aria-pressed="true"] {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 1px 3px #1b2d4122;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: 188px minmax(0, 1fr);
-  gap: clamp(19px, 3.5vw, 50px);
-  max-width: 1510px;
-  margin: 0 auto;
-  padding: 32px clamp(14px, 3.7vw, 50px) 70px;
-}
-.navigation {
-  position: sticky;
-  top: 96px;
-  align-self: start;
-  min-width: 0;
-}
-.navigation ul {
-  display: grid;
-  gap: 5px;
-}
-.navigation a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   min-height: 44px;
-  padding: 6px 11px;
-  border: 1px solid transparent;
+  margin: -8px 100% -6px -10px;
+  padding: 0 12px 0 8px;
   border-radius: 10px;
-  color: #4b5e6f;
+  color: var(--club-ink-2);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 560;
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 665;
-  line-height: 1.2;
+  white-space: nowrap;
 }
-.navigation a:hover {
-  background: #e8eeea;
-  color: var(--ink);
-}
-.navigation a[aria-current] {
-  border-color: #cbd9d3;
-  background: #e2ebe5;
-  color: #173e34;
-  font-weight: 750;
-}
-.navigation a[aria-current] svg {
-  color: #286950;
-}
-.navigation .navOverflow {
-  display: none;
-}
-.main {
+.headText {
+  flex: 1 1 200px;
   min-width: 0;
 }
-.viewHeading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 49px;
-  margin-bottom: 20px;
-}
-.viewHeading > div {
-  min-width: 0;
-}
-.viewHeading h1 {
-  font-size: clamp(2.05rem, 3.7vw, 3rem);
-  font-weight: 770;
-  letter-spacing: -0.045em;
-  line-height: 1.05;
+.title {
+  font-family: var(--club-title-family);
+  font-size: calc(31px * var(--club-title-scale));
+  line-height: 1.08;
+  font-weight: var(--club-title-weight);
+  font-stretch: 88%;
+  letter-spacing: var(--club-title-tracking);
+  text-transform: var(--club-title-case);
+  text-wrap: balance;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
-.viewHeading p {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-.headingActions {
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.viewStack,
-.overview {
-  display: grid;
-  gap: 16px;
-}
-.panel,
-.summaryPanel,
-.teamCard,
-.empty {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  min-width: 0;
-  box-shadow: 0 2px 6px #152f3010;
-}
-.panel[id="club-invitations"] {
-  scroll-margin-top: 122px;
-}
-.panelHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  padding: 11px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.panelHead h2 {
+.intro {
+  margin-top: 6px;
+  max-width: 64ch;
+  color: var(--club-ink-2);
   font-size: 16px;
-  font-weight: 740;
-  letter-spacing: -0.016em;
+  line-height: 24px;
 }
-.panelHead h2 > span {
-  margin-inline-start: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 625;
+.intro em {
+  color: var(--club-warning);
+  font-style: normal;
+  font-weight: 620;
+}
+.headActions {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters {
+  display: grid;
+  gap: 12px;
 }
 
-.button,
-.iconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 6px 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 690;
-  line-height: 1.16;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
+/* ---------- Controls ---------- */
+.workspace .button {
+  min-height: var(--club-control);
 }
-.button:hover:not(:disabled),
-.iconButton:hover:not(:disabled) {
-  border-color: #c7d4d1;
-  background: #edf3ef;
+.workspace .button:disabled {
+  opacity: 0.5;
 }
-.button:active:not(:disabled),
-.iconButton:active:not(:disabled) {
-  transform: translateY(1px);
-}
-.button[data-tone="primary"] {
-  border-color: var(--navy);
-  background: var(--navy);
-  color: #fff;
-}
-.button[data-tone="primary"]:hover:not(:disabled) {
-  border-color: var(--navy-hover);
-  background: var(--navy-hover);
-}
-.button[data-tone="quiet"],
-.iconButton {
+.workspace .quiet {
   border-color: transparent;
-  background: transparent;
+  background: none;
+  color: var(--club-ink-2);
 }
-.button[data-tone="danger"] {
-  border-color: #9c3439;
-  background: #9c3439;
-  color: #fff;
+.workspace .danger {
+  border-color: transparent;
+  background: var(--club-danger);
+  color: var(--club-paper);
 }
-.button[data-tone="danger"]:hover:not(:disabled) {
-  border-color: #7f2228;
-  background: #7f2228;
+.workspace .button.stageButton {
+  min-height: 50px;
+  padding-inline: 22px;
+  background: var(--club-on-stage);
+  color: var(--club-stage);
+  font-size: 16px;
+  font-weight: 680;
 }
-.button:disabled,
-.iconButton:disabled {
-  opacity: 0.57;
-  cursor: default;
+.workspace .iconButton {
+  width: var(--club-control);
+  min-height: var(--club-control);
+  color: var(--club-muted);
 }
-.iconButton {
-  width: 38px;
-  min-height: 38px;
-  padding: 0;
-  flex: none;
-}
-.removeButton {
-  color: #a43237;
-}
-.button[aria-busy="true"] > svg,
-.spin > svg {
-  animation: spin 950ms linear infinite;
+.spin {
+  animation: spin 900ms linear infinite;
 }
 @keyframes spin {
   to {
-    transform: rotate(360deg);
+    rotate: 1turn;
   }
 }
-
-.filters {
+.notice {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 13px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 14px;
+  background: var(--club-accent-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.notice > p {
+  flex: 1 1 220px;
+}
+.notice[data-error] {
+  background: var(--club-danger-tint);
 }
 .search {
-  display: flex;
+  position: relative;
+  display: grid;
   align-items: center;
-  gap: 7px;
-  width: min(100%, 300px);
-  min-height: 42px;
-  padding-inline: 11px 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--muted);
 }
-.search:focus-within {
-  border-color: #6d9ec9;
-  box-shadow: 0 0 0 2px #2866af22;
+.search > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--club-muted);
+  pointer-events: none;
 }
 .search > input {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
-  padding: 3px 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 14px;
-}
-.search > input:focus-visible {
-  outline: none;
-}
-.search > input::-webkit-search-cancel-button {
-  display: none;
-}
-.search .iconButton {
-  width: 31px;
-  min-height: 32px;
-}
-.filters select,
-.field :where(input:not([type="color"]), select, textarea) {
-  width: 100%;
-  min-width: 0;
-  min-height: 42px;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 14px;
-}
-.filters select {
-  width: auto;
-  max-width: min(100%, 245px);
-  padding-inline-end: 9px;
-}
-.field textarea {
-  resize: vertical;
-}
-.field :where(input, select, textarea):focus {
-  border-color: #7b9fc0;
-}
-.notice {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 14px;
-  padding: 9px 11px;
-  border: 1px solid #c6dfd0;
-  border-radius: 10px;
-  background: #eaf5ee;
-  color: #23533e;
-  font-size: 13px;
-}
-.notice[data-error] {
-  border-color: #ebcdce;
-  background: #fcf0f0;
-  color: #812b34;
-}
-.notice > p {
-  flex: 1;
-  min-width: 0;
-}
-.notice .button {
-  min-height: 33px;
-}
-.muted {
-  color: var(--muted);
-  font-size: 13px;
-}
-.recordLink {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.17em;
-}
-.recordLink:hover,
-.recordLink:focus-visible {
-  text-decoration-color: currentColor;
-}
-.teamLink {
-  display: inline-flex;
-  max-width: 100%;
-  color: inherit;
-  text-decoration: none;
-}
-.teamLink:hover .teamTag {
-  background: #dee9e3;
-}
-
-.avatar {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  flex: none;
-  overflow: hidden;
-  border-radius: 50%;
-  background: #e0eee5;
-  color: #225541;
-  font-size: 12px;
-  font-weight: 750;
-}
-.avatar[data-colour="1"] {
-  background: #e5edf7;
-  color: #32516f;
-}
-.avatar[data-colour="2"] {
-  background: #f4e9df;
-  color: #7c492b;
-}
-.avatar[data-colour="3"] {
-  background: #ede8f3;
-  color: #5f467a;
-}
-.avatar > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.chip,
-.teamTag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 23px;
-  padding: 1px 7px;
-  border-radius: 6px;
-  width: max-content;
-  max-width: 100%;
-  color: #455b6a;
-  background: #edf1f3;
-  font-size: 11px;
-  font-weight: 720;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.chip[data-tone="success"] {
-  color: #225b42;
-  background: #e4f2e9;
-}
-.chip[data-tone="warning"] {
-  color: #744e14;
-  background: #faf0db;
-}
-.chip[data-tone="danger"] {
-  color: #8c3039;
-  background: #f9e7e9;
-}
-.chip[data-tone="info"] {
-  color: #285779;
-  background: #e5eef8;
-}
-.teamTag {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.teamTag::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--team-colour);
-  box-shadow: 0 0 0 1px #0002;
-}
-.dateBadge {
-  display: inline-grid;
-  justify-items: center;
-  align-content: center;
-  min-width: 50px;
-  min-height: 52px;
-  border-radius: 10px;
-  background: #edf2f0;
-  color: #284550;
-  line-height: 1.1;
-}
-.dateBadge strong {
-  font-variant-numeric: tabular-nums;
-  font-weight: 775;
-  font-size: 21px;
-  letter-spacing: -0.04em;
-}
-.dateBadge span {
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: 720;
-}
-.clamp {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.overviewTop {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 1fr);
-  gap: 15px;
-}
-.nextTraining {
-  display: grid;
-  align-content: space-between;
-  gap: 18px;
-  position: relative;
-  min-width: 0;
-  min-height: 242px;
-  overflow: hidden;
-  border-radius: 19px;
-  padding: clamp(17px, 2.2vw, 27px);
-  background: linear-gradient(122deg, #1b3e40 0%, #172e45 78%);
-  color: #f6fbf7;
-  box-shadow: 0 10px 26px #142e4426;
-}
-.nextTraining::before {
-  content: "";
-  position: absolute;
-  inset: -45px -55px -28px 54%;
-  border: 1px solid #daf5dc21;
-  border-radius: 20px;
-  background:
-    linear-gradient(90deg, transparent 49.7%, #daf5dc26 50%, transparent 50.4%),
-    repeating-linear-gradient(0deg, transparent 0 46px, #daf5dc1a 46px 47px);
-  transform: rotate(-18deg);
-  pointer-events: none;
-}
-.nextTraining > * {
-  position: relative;
-}
-.nextLead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #e0f3b5;
-  font-size: 13px;
-  font-weight: 715;
-}
-.nextLead svg {
-  color: var(--lime);
-}
-.nextTraining h2 {
-  font-size: clamp(1.6rem, 3.1vw, 2.5rem);
-  font-weight: 760;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.nextHeading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-.nextHeading > div {
-  min-width: 0;
-}
-.nextHeading .dateBadge {
-  min-width: 61px;
-  min-height: 64px;
-  flex: none;
-  border: 1px solid #fff4;
-  background: #ffffff15;
-  color: #f7f9ef;
-}
-.nextHeading .dateBadge strong {
-  font-size: 27px;
-}
-.nextMeta,
-.nextActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px 12px;
-}
-.nextMeta {
-  margin-top: 9px;
-  color: #e2efea;
-  font-size: 13px;
-}
-.nextMeta > span {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-}
-.nextMeta .teamTag {
-  background: #ffffff21;
-  color: #f2f8f4;
-}
-.nextMeta .teamLink:hover .teamTag {
-  background: #ffffff32;
-}
-.nextActions {
-  justify-content: space-between;
-  gap: 12px;
-}
-.nextActions > .button {
-  border-color: transparent;
-  background: #eaf3e5;
-  color: #163648;
-}
-.nextActions > .button:hover {
-  background: #fff;
-}
-.metrics {
-  display: grid;
-  gap: 9px;
-  align-content: stretch;
-}
-.metric {
-  display: grid;
-  grid-template-columns: 36px auto minmax(0, 1fr) 17px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 13px;
-  min-height: 66px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 2px 6px #152f300a;
-  text-align: left;
-  cursor: pointer;
-}
-.metric:hover {
-  border-color: #b9cdc2;
-  background: #f6faf7;
-}
-.metric > svg:first-child {
-  box-sizing: content-box;
-  padding: 9px;
-  border-radius: 9px;
-  color: #285744;
-  background: #e8f0e9;
-}
-.metric > strong {
-  font-size: 23px;
-  font-weight: 780;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
-}
-.metric > span {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
-}
-.metric > svg:last-child {
-  color: #456574;
-}
-.attentionPanel {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  box-shadow: 0 2px 6px #152f3010;
-}
-.attentionPanel > h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 15px;
-  border-bottom: 1px solid var(--line);
-  font-size: 17px;
-  font-weight: 745;
-  letter-spacing: -0.018em;
-}
-.attentionPanel > h2 svg {
-  color: #3c6558;
-}
-.attentionList {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  padding: 8px;
-}
-.attentionItem {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 61px;
-  padding: 7px;
-  border: 1px solid #e3eae6;
-  border-radius: 10px;
-  background: #f6f8f6;
-}
-.attentionItem:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-.attentionItem > div {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  line-height: 1.2;
-}
-.attentionItem > div > strong {
-  font-size: 13px;
-  font-weight: 730;
-}
-.attentionItem small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.attentionItem > .button {
-  min-height: 36px;
-  font-size: 12px;
-}
-.attentionIcon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: #e7eff7;
-  color: #355d7b;
-}
-.attentionIcon[data-tone="amber"] {
-  background: #faefdc;
-  color: #7d5017;
-}
-.overviewLower {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
-}
-.summaryPanel > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 50px;
-  padding: 5px 12px 5px 15px;
-  border-bottom: 1px solid var(--line);
-}
-.summaryPanel h2 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  min-height: calc(var(--club-control) + 2px);
+  padding: 0 44px 0 42px;
+  border: 1px solid var(--club-edge);
+  border-radius: 12px;
+  background: var(--club-card);
+  color: var(--club-ink);
   font-size: 16px;
-  font-weight: 735;
 }
-.summaryPanel h2 svg {
-  color: #3c6558;
-}
-.summaryEmpty {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  padding: 15px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.previewList > li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 61px;
-  padding: 7px 15px;
-}
-.previewList > li + li {
-  border-top: 1px solid var(--line);
-}
-.previewList > li > div {
-  display: grid;
-}
-.previewList > li > div > span,
-.previewList > li > time:last-child {
-  color: var(--muted);
-  font-size: 12px;
-}
-.previewList .dateBadge {
-  min-width: 40px;
-  min-height: 43px;
-}
-.previewList .dateBadge strong {
-  font-size: 17px;
-}
-.previewList strong {
-  overflow-wrap: anywhere;
-}
-.previewScore {
-  color: #234d43;
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-.recordList > li + li {
-  border-top: 1px solid var(--line);
-}
-.peopleTableHead,
-.personRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) 92px 40px;
-  gap: 12px;
-  align-items: center;
-}
-.peopleTableHead {
-  min-height: 39px;
-  padding: 5px 15px;
-  color: var(--muted);
-  border-bottom: 1px solid var(--line);
-  font-weight: 690;
-  font-size: 12px;
-}
-.personRow {
-  min-height: 66px;
-  padding: 8px 15px;
-}
-.personIdentity {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-.rowTitle {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.rowTitle > strong {
-  font-weight: 720;
-  line-height: 1.25;
-}
-.rowTitle > span,
-.rowMeta {
-  color: var(--muted);
-  font-size: 12px;
-}
-.rowTags,
-.rowActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-width: 0;
-}
-.rowActions {
-  justify-content: end;
-  flex-wrap: nowrap;
-}
-.inviteRow {
-  display: grid;
-  grid-template-columns: 39px minmax(0, 1fr) minmax(72px, 0.45fr) minmax(118px, 0.53fr) auto;
-  gap: 10px;
-  align-items: center;
-  min-height: 64px;
-  padding: 8px 14px;
-}
-.inviteStatus {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.inviteStatus time {
-  color: var(--muted);
-  font-size: 12px;
-}
-.inviteActions {
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  gap: 4px;
-}
-
-.teamGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.teamCard {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  min-height: 174px;
-  gap: 7px;
-  padding: 13px 15px 11px;
-}
-.teamCardHead,
-.teamFooter {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.teamCardHead {
-  min-height: 33px;
-}
-.teamCard h2 {
-  font-size: 21px;
-  font-weight: 760;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.teamCard p,
-.teamFooter > span {
-  color: var(--muted);
-  font-size: 13px;
-}
-.teamCard .teamCompetition {
-  color: var(--green);
-  font-size: 12px;
-  font-weight: 680;
-  overflow-wrap: anywhere;
-}
-.teamFooter {
-  margin-top: auto;
-  min-height: 36px;
-}
-.teamFooter .button {
-  padding-inline: 0 6px;
-}
-.teamFooter > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.eventRow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 14px;
-  min-height: 76px;
-}
-.eventBody {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.eventBody > strong {
-  font-size: 16px;
-  line-height: 1.25;
-  font-weight: 745;
-}
-.eventMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.eventMeta > span:not(.chip) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.participation {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px 8px;
-}
-.participation > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border-radius: 6px;
-  background: #eef3f0;
-  color: #36584e;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 625;
-}
-.participation i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #38835d;
-}
-.participation [data-response="maybe"] i {
-  background: #b47822;
-}
-.participation [data-response="no"] i {
-  background: #a94b58;
-}
-.participation [data-response="awaiting"] i {
-  background: #61758b;
-}
-.nextTraining .participation > span {
-  background: #ffffff19;
-  color: #f1f7f3;
-}
-.nextTraining .participation i {
-  background: #9bd49a;
-}
-.nextTraining .participation [data-response="maybe"] i {
-  background: #f2c16d;
-}
-.nextTraining .participation [data-response="no"] i {
-  background: #f0a5a9;
-}
-.nextTraining .participation [data-response="awaiting"] i {
-  background: #acbfcf;
-}
-.resultBlock {
-  display: grid;
-  justify-items: end;
-  gap: 3px;
-  font-variant-numeric: tabular-nums;
-}
-.resultBlock > time {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
-}
-.score {
-  font-size: 23px;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  font-weight: 775;
-}
-.articleRow {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 11px;
-  padding: 11px 14px;
-  min-height: 72px;
-}
-.articleIcon {
+.search > button {
+  position: absolute;
+  right: 2px;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #eaf1ec;
-  color: #39614e;
+  color: var(--club-muted);
 }
-.articleRow h2 {
+.teamSelect,
+.field :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--club-edge);
+  border-radius: 12px;
+  background: var(--club-paper);
+  color: var(--club-ink);
+  caret-color: var(--club-link);
   font-size: 16px;
-  font-weight: 740;
+  line-height: 24px;
+}
+.teamSelect {
+  width: auto;
+  max-width: 100%;
+  min-height: calc(var(--club-control) + 2px);
+  background: var(--club-card);
+}
+.field textarea {
+  field-sizing: content;
+  min-height: 92px;
+  max-height: 340px;
+  resize: vertical;
+}
+.field input[type="number"] {
+  appearance: textfield;
+}
+.field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.field input:is([type="date"], [type="time"]) {
+  appearance: none;
+  text-align: start;
+}
+.field input[readonly] {
+  border-color: transparent;
+  background: var(--club-sunken);
+}
+.workspace :is(.teamSelect, .field input, .field select, .field textarea, .search > input):focus-visible {
+  border-color: var(--club-link);
+  outline-offset: 0;
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.field > span {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+}
+.field > small {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.toggle > span {
+  display: grid;
+}
+.toggle strong {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.toggle small {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.workspace input[role="switch"] {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  border-radius: 14px;
+  background: var(--club-edge);
+  cursor: inherit;
+  transition: background-color 160ms linear;
+}
+.workspace input[role="switch"]::before {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--club-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  content: "";
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.workspace input[role="switch"]:checked {
+  background: var(--club-primary);
+}
+.workspace input[role="switch"]:checked::before {
+  transform: translateX(18px);
+}
+.workspace .segments button {
+  min-height: calc(var(--club-control) - 2px);
+  white-space: nowrap;
+}
+
+/* ---------- Small signs ---------- */
+.teamTag {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  color: var(--club-muted);
+  font-size: 15px;
+  line-height: 21px;
+}
+.workspace .teamTag :global(.club-member-shirt) {
+  width: 17px;
+  margin-top: 1.5px;
+}
+.teamTag > span {
+  min-width: 0;
   overflow-wrap: anywhere;
-  line-height: 1.2;
 }
-.articleRow h2 a {
-  color: inherit;
-  text-decoration: none;
+.workspace .date {
+  width: 52px;
 }
-.articleRow h2 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.workspace .date[data-today] {
+  background: var(--club-stage);
+  color: var(--club-on-stage-2);
 }
-.articleRow p {
-  margin-block: 3px;
-  color: var(--muted);
-  font-size: 13px;
+.workspace .date[data-today] strong {
+  color: var(--club-on-stage);
 }
 .empty {
   display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: clamp(24px, 5vw, 50px) 16px;
-  text-align: center;
+  justify-items: start;
+  gap: 4px;
+  max-width: 54ch;
 }
-.emptyIcon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 13px;
-  background: #eaf2eb;
-  color: #315e4d;
+.empty > strong {
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 700;
 }
-.empty h2 {
-  margin-top: 2px;
-  font-size: 21px;
-  font-weight: 740;
-  letter-spacing: -0.024em;
+.empty > p {
+  color: var(--club-ink-2);
+  font-size: 16px;
+  line-height: 24px;
 }
-.empty p {
-  color: var(--muted);
-  max-width: 40ch;
-}
-.empty .button {
-  margin-top: 3px;
+.workspace .empty > .button {
+  margin-top: 14px;
 }
 
-.sheet {
-  width: min(585px, calc(100% - 24px));
-  max-width: none;
-  max-height: min(90dvh, 800px);
-  margin: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 18px;
-  color: var(--ink);
-  background: #fcfdfa;
-  box-shadow: 0 26px 90px #10253855;
-  overflow: hidden;
+/* A button without a frame lines up with the edge of the text above and below it. */
+.workspace :is(.sectionHead, .answerGroup li) > .quiet,
+.sectionHead > :last-child:has(> .quiet) {
+  margin-right: -17px;
 }
-.sheet[data-wide] {
-  width: min(750px, calc(100% - 24px));
-}
-.sheet[open] {
-  animation: sheetIn 160ms ease-out both;
-}
-.sheet::backdrop {
-  background: #11223770;
-  backdrop-filter: blur(2px);
-}
-@keyframes sheetIn {
-  from {
-    opacity: 0;
-    transform: translateY(7px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.sheetInner,
-.sheetForm {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: inherit;
-}
-.sheetHeader,
-.sheetFooter {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  flex: none;
-  gap: 8px;
-  padding: 13px 16px;
-}
-.sheetHeader {
-  border-bottom: 1px solid var(--line);
-}
-.sheetHeader h2 {
-  margin-top: 3px;
-  font-size: 21px;
-  line-height: 1.17;
-  font-weight: 760;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
-.sheetHeader p {
-  color: var(--muted);
-  margin-top: 4px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.sheetFooter {
-  align-items: center;
-  border-top: 1px solid var(--line);
-}
-.sheetFooter > div {
-  display: flex;
-  justify-content: end;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-inline-start: auto;
-}
-.sheetBody {
+
+/* ---------- Lists ---------- */
+.section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 40px;
+}
+.section > h2,
+.sectionHead h2 {
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 740;
+  font-stretch: 92%;
+  letter-spacing: -0.008em;
+}
+.count {
+  margin-left: 4px;
+  color: var(--club-muted);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.workspace [data-saved] {
+  scroll-margin-block: 24px;
+  border-radius: 10px;
+  background: var(--club-accent-muted);
+  box-shadow: 0 0 0 8px var(--club-accent-muted);
+}
+.match,
+.training,
+.person,
+.invitations li,
+.news > li {
+  transition:
+    background-color 500ms linear,
+    box-shadow 500ms linear;
+}
+
+/* Matches: on a narrow page the two sides stand under each other, on a wide one facing each other. */
+.matches {
+  container-type: inline-size;
+}
+.match {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 5px 14px;
+  padding-block: 13px;
+  border-top: 1px solid var(--club-rule);
+}
+.match:first-child {
+  border-top: 0;
+}
+.match > time {
+  align-self: start;
+  padding-top: 2px;
+  color: var(--team-text);
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 24px;
+  line-height: 20px;
+  font-weight: 800;
+  font-stretch: 70%;
+  font-variant-numeric: tabular-nums;
+}
+.match > time[data-quiet] {
+  padding-top: 2px;
+  color: var(--club-muted);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  font-stretch: 92%;
+}
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  border-radius: 8px;
+  color: var(--club-ink-2);
+  font-size: 17px;
+  line-height: 24px;
+  text-decoration: none;
+}
+.sides > span:not(.goals) {
+  display: flex;
+  align-items: center;
+  grid-column: 1;
+  gap: 9px;
+  min-width: 0;
+}
+.sides > span > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sides > span[data-own] {
+  color: var(--club-ink);
+  font-weight: 700;
+}
+.workspace .sides :global(.club-member-shirt) {
+  width: 22px;
+}
+.goals {
+  display: contents;
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  font-stretch: 70%;
+  font-variant-numeric: tabular-nums;
+}
+.goals b {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--club-ink);
+  font-weight: inherit;
+  text-align: end;
+}
+.goals b:last-of-type {
+  grid-row: 2;
+}
+.goals i {
+  display: none;
+  font-style: normal;
+}
+.goals[data-none] {
+  font: inherit;
+}
+.match[data-cancelled] .sides {
+  color: var(--club-muted);
+  text-decoration: line-through;
+}
+.match[data-cancelled] > time {
+  color: var(--club-muted);
+}
+.matchMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  grid-column: 2;
+  gap: 2px 14px;
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.matchMeta:empty {
+  display: none;
+}
+.matchMeta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.matchMeta em {
+  color: var(--club-danger);
+  font-style: normal;
+  font-weight: 620;
+}
+.workspace .matchMeta .button {
+  margin-top: 6px;
+}
+@container (min-width: 700px) {
+  .match {
+    grid-template-columns: 74px minmax(0, 1fr) 224px;
+    align-items: center;
+    padding-block: 11px;
+  }
+  .match > time {
+    align-self: center;
+    padding-top: 0;
+  }
+  .match > time[data-quiet] {
+    padding-top: 0;
+  }
+  .sides {
+    grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+  .sides > span:not(.goals) {
+    grid-column: auto;
+  }
+  .sides > span:not(.goals):first-child {
+    flex-direction: row-reverse;
+    text-align: end;
+  }
+  .goals {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    font-size: 31px;
+    line-height: 32px;
+  }
+  .goals[data-none] {
+    color: var(--club-muted);
+  }
+  .goals i {
+    display: block;
+    color: var(--club-muted);
+  }
+  .matchMeta {
+    grid-column: auto;
+    justify-content: flex-end;
+    text-align: end;
+  }
+  .workspace .matchMeta .button {
+    margin-top: 0;
+  }
+}
+.fixtures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.workspace .further {
+  justify-self: start;
+}
+
+/* Trainings by day. */
+.days,
+.day > ul {
+  min-width: 0;
+}
+.day {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px 8px;
+  border-top: 1px solid var(--club-rule-strong);
+}
+.day > ul {
+  container-type: inline-size;
+}
+.day[data-past] {
+  color: var(--club-muted);
+}
+.training {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 6px;
+  padding-block: 9px 13px;
+}
+.training + .training {
+  border-top: 1px solid var(--club-rule);
+}
+.training > a {
+  display: grid;
+  gap: 5px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.trainingTime {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.trainingTime time {
+  color: var(--team-text);
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 25px;
+  line-height: 21px;
+  font-weight: 800;
+  font-stretch: 70%;
+  font-variant-numeric: tabular-nums;
+}
+.trainingTime small {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.trainingCopy {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-width: 0;
+}
+.trainingCopy strong {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 660;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.turnout {
+  --stage-ink: var(--club-link);
+  --stage: var(--club-paper);
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  border-radius: 8px;
+  color: var(--club-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.training > .turnout {
+  grid-column: 1 / -1;
+}
+.training > .iconButton {
+  grid-area: 1 / 2;
+  margin: -8px -14px 0 0;
+}
+.turnout[data-none] {
+  color: var(--club-muted);
+}
+.workspace .turnout :global(.club-member-shirts) {
+  max-width: calc(var(--columns) * 17px);
+  gap: 3px 2px;
+  padding-top: 0;
+}
+.workspace .turnout :global(.club-member-share) {
+  max-width: 260px;
+  height: 11px;
+}
+@container (min-width: 620px) {
+  .training {
+    grid-template-columns: minmax(0, 1fr) 260px 40px;
+    align-items: center;
+    gap: 20px;
+    padding-block: 9px;
+  }
+  .training > a {
+    grid-template-columns: 116px minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+  }
+  .trainingTime {
+    display: grid;
+    gap: 3px;
+    padding-top: 1px;
+  }
+  .training > .turnout {
+    grid-column: auto;
+  }
+  .training > .iconButton {
+    grid-area: auto;
+    margin: 0 -10px 0 0;
+  }
+}
+
+/* Teams as pages of the match programme. */
+.teams {
+  display: grid;
+}
+.team {
+  display: grid;
+  gap: 20px;
+  padding-block: 28px;
+  border-top: 1px solid var(--club-rule-strong);
+}
+.team:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.teamHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+}
+.workspace .teamHead :global(.club-member-shirt) {
+  width: 84px;
+}
+.teamCopy {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  color: var(--club-ink-2);
+  font-size: 16px;
+  line-height: 23px;
+}
+.teamCopy h2 {
+  color: var(--club-ink);
+  font-size: 25px;
+  line-height: 29px;
+  font-weight: 750;
+  font-stretch: 90%;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.teamCopy a {
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.teamCopy p a {
+  text-decoration: underline;
+  text-decoration-color: var(--club-rule-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.workspace .teamCopy .button {
+  margin-top: 8px;
+}
+.teamSquad {
+  display: grid;
+  align-content: start;
   gap: 12px;
-  min-height: 0;
-  padding: 16px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  min-width: 0;
 }
-.sheetBody .notice {
-  margin-bottom: 0;
+.squad {
+  columns: 160px;
+  column-gap: 24px;
 }
+.squad li {
+  break-inside: avoid;
+}
+.squad :is(a, .squadRest) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 16px;
+  line-height: 20px;
+  text-decoration: none;
+}
+.squadRest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  color: var(--club-muted);
+}
+.squad b {
+  flex: none;
+  width: 27px;
+  color: var(--team-text);
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 23px;
+  line-height: 20px;
+  font-weight: 800;
+  font-stretch: 66%;
+  text-align: end;
+}
+.squad a > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* People like in a phone book: the letter in the margin, the last name carries the weight. */
+.book {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.book > section {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--club-rule);
+  content-visibility: auto;
+  contain-intrinsic-height: auto 130px;
+}
+.book > section:first-child {
+  border-top: 0;
+}
+.book h2 {
+  padding-top: 18px;
+  color: var(--club-link);
+  font-family: "Club Poster", Club, sans-serif;
+  font-size: 30px;
+  line-height: 0.72;
+  font-weight: 800;
+  font-stretch: 72%;
+}
+.book ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+  gap: 2px 32px;
+  min-width: 0;
+}
+.book li {
+  min-width: 0;
+}
+/* A short list reads down the columns, like the squad of a team. */
+.book > ul {
+  display: block;
+  columns: 3 264px;
+  column-gap: 32px;
+}
+.book > ul > li {
+  break-inside: avoid;
+  padding-bottom: 6px;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.personCopy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 21px;
+}
+.personCopy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.personCopy strong {
+  font-weight: 700;
+}
+.personCopy small {
+  overflow: hidden;
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.personTeams {
+  display: flex;
+  flex: none;
+}
+.personTeams > span + span {
+  margin-left: -8px;
+}
+.workspace .personTeams :global(.club-member-shirt) {
+  width: 33px;
+}
+/* On a phone the state stands next to the name, on a wide page in a column of its own. */
+.invitations li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding-block: 12px;
+  border-top: 1px solid var(--club-rule);
+}
+.invitations li:first-child {
+  border-top: 0;
+}
+.inviteCopy {
+  display: contents;
+  color: var(--club-muted);
+  font-size: 15px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+.inviteCopy strong {
+  color: var(--club-ink);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 680;
+}
+.inviteCopy > span {
+  grid-area: 2 / 1 / auto / -1;
+}
+.inviteState {
+  grid-area: 1 / 2;
+  color: var(--club-ink-2);
+  font-size: 15px;
+  line-height: 21px;
+}
+.invitations li[data-expired] .inviteState {
+  color: var(--club-danger);
+  font-weight: 600;
+}
+.inviteActions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 4px;
+  margin-top: 4px;
+}
+.workspace .rest {
+  justify-self: start;
+  margin-top: 10px;
+}
+
+/* News, and plays to practise. */
+.news {
+  display: grid;
+}
+.news > li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding-block: 20px;
+  border-top: 1px solid var(--club-rule);
+}
+.news > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.news .iconButton {
+  position: absolute;
+  inset: 8px -14px auto auto;
+}
+.news > li:first-child .iconButton {
+  top: -12px;
+}
+.newsMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: start;
+  gap: 2px 14px;
+  padding-right: 48px;
+  color: var(--club-muted);
+  font-size: 15px;
+  line-height: 21px;
+}
+.newsMeta em {
+  color: var(--club-warning);
+  font-style: normal;
+  font-weight: 640;
+}
+.pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.newsCopy {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+.newsCopy h2 {
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 720;
+  font-stretch: 92%;
+  letter-spacing: -0.008em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.newsCopy p {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 68ch;
+  color: var(--club-ink-2);
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.plays li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 12px;
+  border-top: 1px solid var(--club-rule);
+}
+.plays li:first-child {
+  border-top: 0;
+}
+.plays li > div {
+  min-width: 0;
+  color: var(--club-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.plays li > button {
+  flex: none;
+}
+.plays h3 {
+  color: var(--club-ink);
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 680;
+}
+.plays h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.playFor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+
+/* ---------- Forms ---------- */
 .formGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  align-items: start;
+  gap: 16px 12px;
   min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 .formGrid > [data-wide] {
   grid-column: 1 / -1;
 }
-.field {
+/* Below the switch between a training and a match. */
+.segments + .formGrid {
+  margin-top: 16px;
+}
+.workspace .formGrid .segments {
+  width: 100%;
+}
+.choices {
   display: grid;
-  align-content: start;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
-  color: #364f60;
-  font-size: 13px;
-  font-weight: 680;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.field > span:first-child {
-  overflow-wrap: anywhere;
+.choices > legend {
+  padding: 0 0 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 620;
 }
-.field > small,
-.toggle small,
-.languageFields small {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 520;
-}
-.field :where(input, textarea, select) {
-  font-weight: 500;
-}
-.field .colour {
+.choices > div:not(.roles) {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 41px;
-  padding: 4px 7px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
-}
-.colour input {
-  width: 33px;
-  height: 29px;
-  padding: 1px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: transparent;
-}
-.checkGroup,
-.languageFields {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  padding: 5px 8px 8px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-}
-.checkGroup {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.checkGroup > legend,
-.languageFields > legend {
-  padding-inline: 4px;
-  color: #364f60;
-  font-size: 13px;
-  font-weight: 700;
-}
-.checkGroup > legend small {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-}
-.checkGroup .muted {
-  grid-column: 1 / -1;
-}
-.choice {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
-  min-height: 32px;
-  font-size: 12px;
-}
-.choice input {
-  accent-color: #316851;
-  width: 16px;
-  height: 16px;
-}
-.choice > span:last-child {
-  overflow-wrap: anywhere;
-}
-.languageFields {
   gap: 8px;
 }
-.toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--quiet);
-  font-size: 13px;
-  cursor: pointer;
+.choices > p {
+  min-height: 42px;
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 21px;
 }
-.toggle > span {
-  display: grid;
-}
-.toggle input {
-  appearance: none;
+.teamChoice {
   position: relative;
-  width: 38px;
-  height: 23px;
-  margin: 0;
-  flex: none;
-  border-radius: 14px;
-  background: #8c9ba3;
-  cursor: pointer;
-}
-.toggle input::after {
-  content: "";
-  position: absolute;
-  inset: 3px auto auto 3px;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 150ms ease;
-}
-.toggle input:checked {
-  background: #34785c;
-}
-.toggle input:checked::after {
-  transform: translateX(15px);
-}
-.formNote {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.copyRow,
-.rosterAdd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 7px;
-  align-items: end;
-}
-.copyRow input {
-  font-size: 12px;
-}
-.attendanceMeta,
-.attendanceTotals,
-.rsvpControl > div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 9px;
-}
-.attendanceMeta {
-  color: var(--muted);
-  font-size: 13px;
-}
-.attendanceMeta > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--club-edge);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 560;
+  cursor: pointer;
 }
-.trainingDetail {
-  color: #40586b;
-  font-size: 13px;
-  white-space: pre-wrap;
+.workspace .teamChoice :global(.club-member-shirt) {
+  width: 20px;
+}
+.teamChoice > span {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.rsvpControl {
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #f1f6f2;
+.teamChoice[data-chosen] {
+  border-color: transparent;
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+  font-weight: 640;
 }
-.rsvpControl h3 {
-  margin-bottom: 5px;
-  font-size: 14px;
+.workspace .teamChoice[data-chosen] :global(.club-member-shirt) {
+  --shirt-edge: color-mix(in srgb, var(--club-on-primary) 45%, transparent);
 }
-.rsvpControl [aria-pressed="true"] {
-  color: #174b38;
-  border-color: #9ac5ae;
-  background: #dfeee5;
+.teamChoice:has(input:focus-visible) {
+  outline: 3px solid var(--club-link);
+  outline-offset: 2px;
 }
-.rsvpControl [aria-pressed="true"][data-response="maybe"] {
-  color: #754d17;
-  border-color: #e1c692;
-  background: #f8eed8;
+.teamChoice:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
 }
-.rsvpControl [aria-pressed="true"][data-response="no"] {
-  color: #7a2833;
-  border-color: #e4b5b9;
-  background: #f9e8e9;
+.workspace .roles {
+  width: 100%;
 }
-.detailList {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
+.workspace .roles button {
+  padding-inline: 6px;
 }
-.detailList > li {
-  display: grid;
-  grid-template-columns: 35px minmax(0, 1fr) auto;
-  gap: 7px;
+.moreFields {
+  border-top: 1px solid var(--club-rule);
+  border-bottom: 1px solid var(--club-rule);
+}
+.moreFields > summary {
+  display: flex;
   align-items: center;
-  min-height: 54px;
-  padding: 5px 9px;
+  justify-content: space-between;
+  min-height: 48px;
+  color: var(--club-ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
 }
-.detailList > li + li {
-  border-top: 1px solid var(--line);
-}
-.detailList > li > strong {
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.detailList .avatar {
-  width: 35px;
-  height: 35px;
-}
-
-@media (max-width: 1100px) {
-  .layout {
-    grid-template-columns: 156px minmax(0, 1fr);
-    gap: 20px;
-  }
-  .participation {
-    gap: 4px;
-  }
-  .participation > span {
-    padding-inline: 4px;
-  }
-}
-@media (max-width: 800px) {
-  .layout {
-    display: block;
-    padding-top: 0;
-  }
-  .navigation {
-    top: 63px;
-    z-index: 10;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 5px;
-    margin-inline: -14px;
-    padding: 5px 9px 5px 14px;
-    background: var(--shell);
-    border-bottom: 1px solid var(--line);
-  }
-  .navigation ul {
-    display: flex;
-    gap: 5px;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .navigation ul::-webkit-scrollbar {
-    display: none;
-  }
-  .navigation li {
-    flex: none;
-  }
-  .navigation a {
-    min-height: 43px;
-    padding-inline: 9px;
-    white-space: nowrap;
-  }
-  .navigation .navOverflow {
-    display: inline-flex;
-    width: 34px;
-    min-height: 36px;
-    border-color: #cbd9d3;
-    border-radius: 8px;
-    background: #e6eee7;
-    color: #234d43;
-  }
-  .main {
-    padding-top: 19px;
-  }
-  .overviewTop {
-    grid-template-columns: minmax(0, 1.7fr) minmax(195px, 1fr);
-    gap: 10px;
-  }
-  .overviewLower {
-    gap: 10px;
-  }
-  .attentionList {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 570px) {
-  .topbarInner {
-    min-height: 57px;
-    gap: 7px;
-    padding: 7px 10px;
-  }
-  .back {
-    min-height: 35px;
-    padding-inline: 2px 7px;
-  }
-  .back span,
-  .actor > div {
-    display: none;
-  }
-  .brand {
-    gap: 5px;
-  }
-  .brandMark {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-  }
-  .brandMark svg {
-    width: 17px;
-  }
-  .brand > strong {
-    font-size: 13px;
-    white-space: normal;
-  }
-  .topbarActions {
-    gap: 3px;
-  }
-  .topbarActions > .iconButton {
-    width: 32px;
-    min-height: 37px;
-  }
-  .actor {
-    margin: 0;
-    padding-inline-start: 4px;
-  }
-  .actor .avatar {
-    width: 28px;
-    height: 28px;
-    font-size: 10px;
-  }
-  .navigation {
-    top: 56px;
-  }
-  .navigation a {
-    font-size: 12px;
-    min-height: 40px;
-    gap: 5px;
-  }
-  .navigation a svg {
-    width: 16px;
-  }
-  .layout {
-    padding-bottom: 45px;
-  }
-  .viewHeading {
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    margin-bottom: 13px;
-  }
-  .viewHeading h1 {
-    font-size: clamp(1.53rem, 7.1vw, 2.03rem);
-  }
-  .viewHeading .button {
-    padding-inline: 7px;
-    font-size: 12px;
-  }
-  .viewHeading .button > svg {
-    width: 15px;
-  }
-  .viewHeading[data-export] {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .viewHeading[data-export] .headingActions {
-    justify-content: start;
-  }
-  .overviewTop,
-  .overviewLower,
-  .teamGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .overview {
-    gap: 10px;
-  }
-  .nextTraining {
-    min-height: 205px;
-    gap: 12px;
-    border-radius: 15px;
-  }
-  .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .metric {
-    grid-template-columns: auto 1fr;
-    gap: 3px 4px;
-    align-content: center;
-    min-height: 74px;
-    padding: 6px;
-  }
-  .metric > svg:first-child {
-    padding: 5px;
-    width: 15px;
-    height: 15px;
-  }
-  .metric > strong {
-    font-size: 20px;
-  }
-  .metric > span {
-    grid-column: 1 / -1;
-    font-size: 11px;
-    line-height: 1.14;
-  }
-  .metric > svg:last-child {
-    display: none;
-  }
-  .search {
-    flex: 1 0 143px;
-  }
-  .filters select {
-    max-width: 48%;
-  }
-  .peopleTableHead {
-    display: none;
-  }
-  .personRow {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 4px 7px;
-    min-height: 63px;
-    padding: 8px;
-  }
-  .personRow > .rowTags {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    padding-inline-start: 43px;
-  }
-  .personRow > .rowTags:empty {
-    display: none;
-  }
-  .personRow > .chip {
-    grid-row: 1;
-    grid-column: 2;
-  }
-  .personRow > .iconButton {
-    grid-row: 1;
-    grid-column: 3;
-  }
-  .personIdentity {
-    gap: 7px;
-  }
-  .personIdentity .avatar {
-    width: 35px;
-    height: 35px;
-  }
-  .inviteRow {
-    grid-template-columns: 35px minmax(0, 1fr) auto;
-    gap: 4px 7px;
-    padding: 8px;
-  }
-  .inviteRow > .rowMeta {
-    grid-column: 2;
-  }
-  .inviteRow > .inviteStatus {
-    grid-column: 2 / -1;
-    grid-row: 3;
-  }
-  .inviteRow > .inviteActions {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .inviteActions .button {
-    padding-inline: 5px;
-  }
-  .attentionList {
-    padding: 6px;
-  }
-  .attentionItem {
-    gap: 6px;
-    padding: 6px;
-  }
-  .attentionItem > .button {
-    padding-inline: 6px;
-    white-space: normal;
-    text-align: center;
-    max-width: 115px;
-  }
-  .eventRow {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 5px 7px;
-    padding: 8px;
-  }
-  .eventRow > .rowActions {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .eventRow > :is(.participation, .resultBlock) {
-    grid-column: 2 / -1;
-    grid-row: 2;
-    justify-items: start;
-  }
-  .eventRow .dateBadge {
-    min-width: 43px;
-    min-height: 48px;
-  }
-  .eventBody > strong {
-    font-size: 15px;
-  }
-  .eventMeta {
-    font-size: 11px;
-  }
-  .articleRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 9px;
-    gap: 5px;
-  }
-  .articleRow > .articleIcon {
-    display: none;
-  }
-  .articleRow > .button {
-    padding-inline: 6px;
-  }
-  .panelHead {
-    padding-inline: 9px;
-  }
-  .button,
-  .iconButton {
-    min-height: 42px;
-  }
-  .iconButton {
-    width: 36px;
-  }
-  .notice {
-    flex-wrap: wrap;
-  }
-  .notice .button {
-    margin-inline-start: 23px;
-  }
-  .sheet,
-  .sheet[data-wide] {
-    inset: auto 0 0;
-    width: 100%;
-    max-height: 92dvh;
-    margin: 0;
-    border-radius: 19px 19px 0 0;
-  }
-  .sheetBody {
-    padding: 12px;
-  }
-  .sheetHeader,
-  .sheetFooter {
-    padding-inline: 12px;
-  }
-  .sheetFooter {
-    padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
-  }
-  .formGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-  }
-  .field :where(input:not([type="color"]), select, textarea),
-  .filters select,
-  .search > input {
-    font-size: 16px;
-  }
-}
-@media (max-width: 350px) {
-  .actor,
-  .brandMark {
-    display: none;
-  }
-  .formGrid .checkGroup {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .workspace :where(button, input) {
-    transition: none;
-  }
-  .sheet[open],
-  .button[aria-busy="true"] > svg,
-  .spin > svg {
-    animation: none;
-  }
-}
-
-.mobileSection {
+.moreFields > summary::-webkit-details-marker {
   display: none;
 }
-@media (max-width: 800px) {
-  .navigation .mobileSection {
+.moreFields > summary svg {
+  transition: rotate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.moreFields[open] > summary svg {
+  rotate: 180deg;
+}
+.moreFields > .formGrid {
+  padding: 2px 0 18px;
+}
+.workspace .remove {
+  margin-right: auto;
+  padding-inline: 10px;
+  color: var(--club-danger);
+}
+.shirtHead {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.workspace .shirtHead :global(.club-member-shirt) {
+  width: 112px;
+}
+.shirtHead > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  flex: 1;
+  gap: 2px;
+}
+/* Colours to pick are small shirts; the chosen one stands on its own ground. */
+.shirtHead :is(button, label) {
+  position: relative;
+  /* A white shirt needs an edge on white paper. */
+  filter: drop-shadow(0 0 0.75px color-mix(in srgb, var(--club-ink) 60%, transparent));
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.shirtHead button::before {
+  width: 27px;
+  height: 28px;
+  clip-path: var(--shirt);
+  background: var(--swatch);
+  content: "";
+}
+.shirtHead :is(button[aria-checked="true"], label[data-own]) {
+  background: var(--club-sunken);
+  box-shadow: inset 0 0 0 2px var(--club-ink);
+}
+.shirtHead label::before {
+  width: 27px;
+  height: 28px;
+  clip-path: var(--shirt);
+  background: conic-gradient(from 40deg, #e2572b, #f2c230, #2f8f4e, #3d8fd1, #5a3286, #b3203a, #e2572b);
+  content: "";
+}
+.shirtHead input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.shirtHead label:has(input:focus-visible) {
+  outline: 3px solid var(--club-link);
+  outline-offset: 2px;
+}
+.ideas {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ideas > span {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 620;
+}
+.ideas > div {
+  display: flex;
+  gap: 8px;
+  margin-inline: -24px;
+  padding-inline: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ideas button {
+  display: grid;
+  flex: 1 0 auto;
+  min-height: 52px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--club-accent-muted);
+  font-size: 14px;
+  line-height: 19px;
+}
+.ideas button strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 680;
+}
+
+/* The finished invitation. The code always stands on white, dark cameras of old phones need it. */
+.invite {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.invite > :is(.notice, .inviteWays, .inviteLink) {
+  width: 100%;
+}
+.qr {
+  width: min(100%, 268px, 38dvh);
+  border-radius: 22px;
+  background: #fff;
+}
+.qr path {
+  fill: #101312;
+}
+.inviteWays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.workspace .inviteWays .button {
+  flex: 1 1 180px;
+}
+.inviteLink {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--club-sunken);
+  color: var(--club-ink-2);
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Who is coming, and lists to tick ---------- */
+.answers {
+  display: grid;
+  gap: 26px;
+}
+.turnoutLarge {
+  --stage-ink: var(--club-link);
+  --stage: var(--club-paper);
+  display: grid;
+  gap: 10px;
+}
+.turnoutLarge > p {
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 700;
+  font-stretch: 94%;
+}
+.workspace .turnoutLarge :global(.club-member-shirts) {
+  padding-top: 0;
+}
+.ownAnswer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.answers h3 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.answers h3 > span {
+  margin-left: 4px;
+  color: var(--club-muted);
+  font-weight: 500;
+}
+.answerGroup {
+  display: grid;
+  gap: 2px;
+}
+.answerGroup li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+/* Whoever has replied needs no button next to the name, so the names move together. */
+.answerGroup:not([data-answer="open"]) ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  column-gap: 20px;
+}
+.answerGroup li > a {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 10px;
+  color: inherit;
+  font-size: 16px;
+  line-height: 21px;
+  text-decoration: none;
+}
+.answerGroup li > a > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.picks {
+  margin-block: 10px;
+}
+.picks label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.picks label > span:not(:first-child) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.picks strong {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.picks small {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 19px;
+}
+.picks input {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  border: 1.5px solid var(--club-edge);
+  border-radius: 9px;
+}
+.picks input:checked {
+  border-color: transparent;
+  background: var(--club-primary);
+}
+.picks input:checked::before {
+  position: absolute;
+  inset: 5px 9px 8px;
+  border: solid var(--club-on-primary);
+  border-width: 0 2.5px 2.5px 0;
+  rotate: 42deg;
+  content: "";
+}
+
+/* ---------- Pointer ---------- */
+@media (hover: hover) {
+  .workspace :is(.leave, .exit):hover {
+    color: var(--club-on-ground);
+  }
+  .back:hover {
+    color: var(--club-ink);
+    background: var(--club-sunken);
+  }
+  .workspace .button:not(:global(.club-member-button-primary), .danger, .stageButton):hover:not(:disabled) {
+    background: var(--club-sunken);
+  }
+  .workspace :is(.button:global(.club-member-button-primary), .danger, .button.stageButton):hover:not(:disabled) {
+    background-image: linear-gradient(rgb(255 255 255 / 0.09) 0 0);
+  }
+  .workspace .button.stageButton:hover:not(:disabled) {
+    background-image: linear-gradient(rgb(0 0 0 / 0.06) 0 0);
+  }
+  .sides:hover > span[data-own],
+  .training > a:hover strong,
+  .teamCopy a:hover,
+  .squad a:hover > span:last-child,
+  .plays h3 a:hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+  .person:hover .personCopy > span,
+  .answerGroup li > a:hover > span:last-child {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+  .ideas button:hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--club-ink) 6%, transparent) 0 0);
+  }
+  button.turnout:hover > span:last-child {
+    color: var(--club-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .teamChoice:hover:not([data-chosen]) {
+    background: var(--club-sunken);
+  }
+}
+
+/* ---------- Upright tablets and wider ---------- */
+@media (min-width: 700px) {
+  .title {
+    font-size: calc(37px * var(--club-title-scale));
+    line-height: 1.06;
+  }
+  .headActions {
+    flex: none;
+  }
+  .filters {
     display: flex;
-    width: 100%;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+  }
+  .filters > .search {
+    flex: 0 1 300px;
+  }
+  .teamHead {
+    gap: 24px;
+  }
+  .workspace .teamHead :global(.club-member-shirt) {
+    width: 104px;
+  }
+  .squad {
+    columns: 190px;
+  }
+  .invitations {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  }
+  .invitations li {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: center;
   }
-  .mobileSection > span {
-    color: var(--muted);
-    font-size: 0.825rem;
-    font-weight: 650;
-  }
-  .mobileSection select {
-    flex: 1;
+  .inviteCopy {
+    display: grid;
     min-width: 0;
-    min-height: 44px;
-    padding: 6px 9px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: white;
-    color: var(--ink);
-    font-weight: 650;
   }
-  .navigation {
-    display: block;
+  :is(.inviteCopy > span, .inviteState, .inviteActions) {
+    grid-area: auto;
   }
-  .navigation ul {
+  .inviteActions {
+    justify-content: flex-end;
+    margin: 0 -17px 0 0;
+  }
+  .news > li {
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 24px;
+  }
+  .news .iconButton,
+  .news > li:first-child .iconButton {
+    position: static;
+    margin: -7px -10px 0 0;
+  }
+  .newsMeta {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 2px 0 0;
+  }
+}
+@media (min-width: 900px) {
+  .workspace .main {
+    grid-template-rows: auto;
+  }
+  .workspace .page {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 16px);
+  }
+  .workspace .page > :last-child {
+    flex: 1 0 auto;
+  }
+  .bar {
     display: none;
   }
+  .workspace .sheet {
+    gap: 32px;
+    padding-top: 34px;
+  }
+  .title {
+    font-size: calc(clamp(34px, 1.6vw + 16px, 42px) * var(--club-title-scale));
+    line-height: 1.04;
+  }
+  .head {
+    gap: 18px 24px;
+  }
+  .team {
+    grid-template-columns: minmax(320px, 0.72fr) minmax(0, 1fr);
+    gap: 24px 56px;
+    padding-block: 34px;
+  }
+  .book > section {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  /* The list and the conversation scroll on their own; the title stays. */
+  .workspace .main[data-view="messages"] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .workspace .main[data-view="messages"] .page {
+    height: calc(100dvh - 16px);
+    min-height: 0;
+  }
+  .workspace .main[data-view="messages"] .sheet {
+    flex: 1 1 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .workspace .main[data-view="messages"] .head {
+    padding: 30px 40px 20px;
+    border-bottom: 1px solid var(--club-rule);
+  }
 }
 
-/* Phones: the way back, the language switch and the header icons are a finger wide; small labels and hints 12 px. */
-@media (max-width: 570px) {
-  .back {
-    min-width: 44px;
-    min-height: 44px;
-    justify-content: center;
+@media (min-width: 1180px) {
+  .workspace .teamHead :global(.club-member-shirt) {
+    width: 148px;
   }
-  .languageSwitch > button {
-    min-width: 34px;
-    min-height: 36px;
-    font-size: 12px;
+  .teamCopy {
+    padding-top: 6px;
   }
-  .topbarActions > .iconButton {
-    width: 40px;
-    min-height: 40px;
-  }
-  .metric > span,
-  .eventMeta,
-  .field > small,
-  .toggle small,
-  .languageFields small,
-  .checkGroup > legend small,
-  .actor .avatar {
-    font-size: 12px;
+  .teamCopy h2 {
+    font-size: 29px;
+    line-height: 33px;
   }
 }
 
-/* Touch: buttons, fields and the search are a finger high; the section menu keeps 16 px so iOS does not zoom in. */
-@media (max-width: 570px), (pointer: coarse) {
-  .button,
-  .filters select,
-  .search > input,
-  .field :where(input:not([type="color"]), select, textarea) {
-    min-height: 44px;
+/* ---------- Preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 2400ms;
   }
-  .iconButton,
-  .topbarActions > .iconButton,
-  .search .iconButton {
-    width: 44px;
-    min-height: 44px;
-  }
-  .search {
-    padding-inline-end: 0;
-  }
-  .mobileSection select {
-    font-size: 16px;
-  }
-  /* The header keeps its height: the touch area of the language buttons reaches past the visible control. */
-  .languageSwitch > button {
-    position: relative;
-  }
-  .languageSwitch > button::after {
-    content: "";
-    position: absolute;
-    inset: -5px 0;
+  .workspace input[role="switch"],
+  .workspace input[role="switch"]::before,
+  .moreFields > summary svg {
+    transition: none;
   }
 }
-@media (min-width: 351px) and (max-width: 570px) {
-  .languageSwitch > button {
-    min-width: 40px;
+@media (forced-colors: active) {
+  .bar::after,
+  .menu {
+    border: 1px solid CanvasText;
+  }
+  .workspace :is(input[role="switch"], .picks input) {
+    border: 1px solid ButtonText;
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+  .workspace input[role="switch"]::before {
+    background: ButtonText;
+  }
+  .workspace :is(input[role="switch"], .picks input):checked {
+    background: Highlight;
+  }
+  .workspace [data-saved] {
+    outline: 2px solid Highlight;
+  }
+  .teamChoice[data-chosen] {
+    border: 2px solid Highlight;
+  }
+  .shirtHead :is(button::before, label::before) {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- Fingers: every control is a thumb high, and a field in 16 px does not make the iPhone zoom ---------- */
+@media (max-width: 899px), (pointer: coarse) {
+  .workspace {
+    --club-control: 48px;
+  }
+  .search > button {
+    width: 46px;
+    height: 48px;
+  }
+  .field :is(input, select, textarea) {
+    min-height: 50px;
+  }
+  .teamCopy p a {
+    display: inline-block;
+    padding-block: 6px;
+    margin-block: -6px;
+  }
+  .teamCopy h2 a,
+  .plays h3 a {
+    display: inline-block;
+    padding-block: 9px;
+    margin-block: -9px;
+  }
+  .squad :is(a, .squadRest) {
+    min-height: 44px;
+  }
+  .turnout {
+    align-content: center;
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  /* Short fields may stand next to each other, a name or an address gets the whole line. */
+  .formGrid > .field:not(:has(input:is([type="time"], [type="date"], [type="number"]))) {
+    grid-column: 1 / -1;
+  }
+  .workspace .roles {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shirtHead {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .workspace .shirtHead :global(.club-member-shirt) {
+    width: 88px;
+  }
+  .ownAnswer > div {
+    width: 100%;
+  }
+}
+@media (max-width: 359px) {
+  .formGrid > .field:has(input[type="date"]) {
+    grid-column: 1 / -1;
+  }
+  .workspace .teamHead :global(.club-member-shirt) {
+    width: 64px;
   }
 }

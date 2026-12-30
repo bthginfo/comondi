@@ -1,20 +1,20 @@
 {
   "id": "portfolio",
   "title": "Portfolio",
-  "heroHeading": "Arbeiten mit einer\neigenen Handschrift.",
+  "heroHeading": "Ich gestalte Räume, Objekte und Bücher.",
   "blog": false,
   "navigation": [
+    {
+      "label": "Arbeiten",
+      "href": "/projekte"
+    },
     {
       "label": "Leistungen",
       "href": "/leistungen"
     },
     {
-      "label": "Über uns",
+      "label": "Über mich",
       "href": "/ueber-uns"
-    },
-    {
-      "label": "Projekte",
-      "href": "/projekte"
     },
     {
       "label": "Kontakt",

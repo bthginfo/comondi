@@ -1,12 +1,29 @@
 "use client";
 
-import { ArrowLeft, Download, History, LoaderCircle, Maximize2, MessageSquare, Share2, Sparkles } from "lucide-react";
+import {
+  Download,
+  FileDown,
+  FileText,
+  History,
+  ImageDown,
+  LoaderCircle,
+  MessageSquare,
+  Pencil,
+  Play,
+  Printer,
+  Share2,
+  WandSparkles,
+  WifiOff,
+  type LucideIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Menu, MenuItem, MenuLine } from "../admin-kit";
 import { Button, Notice, api, errorMessage } from "../admin-ui";
+import { useQuestion } from "../studio/question";
+import { DockItem, DockRow, PHONE_ROOM, RoomAction, Workroom, groundButtonClass, useMedia } from "../studio/workroom";
 import type { MediaAsset } from "@/lib/types";
 import type { Person, PresentationView } from "@/lib/presentations/model";
 import { useStudioBridge, type SaveAnswer, type StudioApi } from "@/components/presentations/studio-bridge";
-import { menuKeys } from "./menu-keys";
 import { CommentsPanel, ConflictDialog, MediaDialog, SharePanel, VersionsPanel, personHue, initials } from "./panels";
 import { usePresentationText } from "./i18n";
 import styles from "./presentations.module.css";
@@ -91,24 +108,25 @@ export default function PresentationEditor({
       .then(setData)
       .catch(problem => setError(errorMessage(problem, t)));
   }, [id, studioKey, t]);
-  if (error)
+  // The room stands at once; the presentation follows into it.
+  if (error || !data)
     return (
-      <div className={styles.page}>
-        <Notice tone="error">{error}</Notice>
-        <div>
-          <Button onClick={onClose}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            {t("Alle Präsentationen")}
-          </Button>
-        </div>
-      </div>
-    );
-  if (!data)
-    return (
-      <p className={styles.loading} role="status" style={{ padding: 24 }}>
-        <LoaderCircle className="cms-spin" size={20} aria-hidden="true" />
-        {t("Präsentation wird geladen …")}
-      </p>
+      <Workroom
+        label={t("Präsentation")}
+        back={{ label: t("Alle Präsentationen"), onClick: onClose }}
+        name=""
+        state="saved"
+        stateText={error ? "" : t("Präsentation wird geladen …")}
+      >
+        {error && (
+          <div className={styles.page}>
+            <Notice tone="error">{error}</Notice>
+            <div>
+              <Button onClick={onClose}>{t("Alle Präsentationen")}</Button>
+            </div>
+          </div>
+        )}
+      </Workroom>
     );
   return (
     <Editor
@@ -153,9 +171,10 @@ function Editor({
   const tabId = useRef(tab());
   const [picker, setPicker] = useState<((value: { data: string; alt: string } | null) => void) | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
-  const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState("");
-  const [title, setTitle] = useState(presentation.title);
+  const [ask, question] = useQuestion();
+  const phone = useMedia(PHONE_ROOM);
+  const title = presentation.title;
   const [comments, setComments] = useState(presentation.comments);
   const done = useRef(false);
   const base = "/api/admin/presentations";
@@ -208,7 +227,6 @@ function Editor({
 
   const runExport = useCallback(
     async (format: string) => {
-      setMenu(false);
       if (format === "md" || format === "txt") {
         await bridge.flush();
         window.location.assign(`${base}/export?id=${presentation.id}&format=${format}`);
@@ -266,7 +284,16 @@ function Editor({
       setBusy("leave");
       const saved = await bridge.flush();
       setBusy("");
-      if (!saved && !window.confirm(t("Die letzten Änderungen konnten nicht gespeichert werden. Trotzdem schließen?")))
+      if (
+        !saved &&
+        !(await ask({
+          title: t("Ohne Speichern schließen?"),
+          description: t("Die letzten Änderungen konnten nicht gespeichert werden und gehen dabei verloren."),
+          action: t("Trotzdem schließen"),
+          stay: t("Weiter bearbeiten"),
+          danger: true,
+        }))
+      )
         return;
     }
     then();
@@ -290,14 +317,18 @@ function Editor({
     element?.focus();
   }
 
+  // Leaving the full screen returns to where one was: to editing, not to a presentation in a small window.
+  const { ready, setEdit } = bridge;
   useEffect(() => {
-    if (!menu) return;
-    const close = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement).closest("[data-card-menu]")) setMenu(false);
+    if (readonly || !ready) return;
+    let full = Boolean(document.fullscreenElement);
+    const change = () => {
+      if (full && !document.fullscreenElement) void setEdit(true).catch(() => undefined);
+      full = Boolean(document.fullscreenElement);
     };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [menu]);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, [readonly, ready, setEdit]);
   const others = bridge.presence.filter(person => person.person !== me.id);
   const status =
     bridge.state === "saving"
@@ -309,40 +340,86 @@ function Editor({
             ? t(bridge.error)
             : t("Speichern fehlgeschlagen")
           : bridge.state === "conflict"
-            ? t("Gleichzeitige Änderung – bitte entscheiden")
+            ? t("Gleichzeitig geändert, bitte entscheiden")
             : readonly
               ? t("Nur ansehen")
               : t("Gespeichert {when}", { when: when(bridge.savedAt) });
   const editParam = readonly || options.present ? "" : "&edit=1";
+  const show = (next: Exclude<Panel, null>) => setPanel(panel === next ? null : next);
+  // The same tools in the head on a computer and in the dock on a phone.
+  const tools: (ToolProps & { id: string })[] = [
+    ...(readonly
+      ? []
+      : [
+          {
+            id: "ai",
+            icon: WandSparkles,
+            label: t("KI"),
+            title: t("Mit KI erstellen oder überarbeiten"),
+            disabled: !bridge.ready,
+            onClick: bridge.openAi,
+          },
+        ]),
+    {
+      id: "comments",
+      icon: MessageSquare,
+      label: t("Kommentare"),
+      count: comments,
+      expanded: panel === "comments",
+      help: "presentation-comments",
+      onClick: () => show("comments"),
+    },
+    {
+      id: "versions",
+      icon: History,
+      label: t("Versionen"),
+      expanded: panel === "versions",
+      onClick: () => show("versions"),
+    },
+    ...(presentation.role === "owner"
+      ? [
+          {
+            id: "share",
+            icon: Share2,
+            label: t("Teilen"),
+            expanded: panel === "share",
+            help: "presentation-share",
+            onClick: () => show("share"),
+          },
+        ]
+      : []),
+  ];
+  const downloading = Boolean(busy) && busy !== "leave";
+  const downloads = (
+    <Downloads
+      phone={phone}
+      busy={downloading}
+      disabled={!bridge.ready || Boolean(busy)}
+      onPick={format => void runExport(format)}
+    />
+  );
   return (
-    <div className={styles.editor}>
-      <div className={styles.bar}>
-        <button
-          type="button"
-          className={styles.barButton}
-          onClick={() => void leave()}
-          disabled={busy === "leave"}
-          aria-label={t("Alle Präsentationen")}
-          title={t("Alle Präsentationen")}
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-        </button>
-        <div className={styles.titleBox}>
-          <strong title={title}>{title}</strong>
-          <span className={styles.status} data-state={bridge.state} role="status" aria-live="polite">
-            {status}
-          </span>
-        </div>
-        <div className={styles.barTools}>
+    <Workroom
+      label={t("Präsentation: {name}", { name: title })}
+      back={{ label: t("Alle Präsentationen"), onClick: () => void leave(), disabled: busy === "leave" }}
+      name={title}
+      state={bridge.state === "pending" ? "dirty" : bridge.state}
+      stateText={status}
+      end={
+        <>
           {others.length > 0 && (
-            <div className={styles.people} aria-label={t("Gerade dabei")}>
+            <span className={styles.people} role="group" aria-label={t("Gerade dabei")}>
               {others.slice(0, 5).map(person => (
                 <span
                   key={person.person + person.at}
                   className={styles.avatar}
                   style={{ ["--hue" as string]: personHue(person.person) }}
                   data-editing={person.editing ? "" : undefined}
-                  title={`${person.name}${person.slide ? ` · ${t("Folie {n}", { n: person.index + 1 })}` : ""} · ${when(person.at)}`}
+                  role="img"
+                  aria-label={person.name}
+                  title={[person.name, person.slide && t("Folie {n}", { n: person.index + 1 }), when(person.at)]
+                    .filter(Boolean)
+                    .join(", ")}
                 >
                   {initials(person.name)}
                 </span>
@@ -352,176 +429,108 @@ function Editor({
                   +{others.length - 5}
                 </span>
               )}
-            </div>
+            </span>
           )}
-          <button
-            type="button"
-            className={styles.barButton}
-            onClick={() => void present()}
+          {!phone && tools.map(({ id, ...tool }) => <HeadTool key={id} {...tool} />)}
+          {!phone && downloads}
+          {!readonly && bridge.ready && !bridge.slide.edit && (
+            <HeadTool icon={Pencil} label={t("Bearbeiten")} onClick={() => void bridge.setEdit(true)} />
+          )}
+          <RoomAction
+            icon={Play}
             disabled={!bridge.ready}
+            onClick={() => void present()}
             data-help="presentation-present"
           >
-            <Maximize2 size={17} aria-hidden="true" />
-            <span className={styles.barLabel}>{t("Präsentieren")}</span>
-          </button>
-          {!readonly && (
-            <button
-              type="button"
-              className={styles.barButton}
-              onClick={bridge.openAi}
-              disabled={!bridge.ready}
-              title={t("Mit KI erstellen oder überarbeiten")}
-            >
-              <Sparkles size={17} aria-hidden="true" />
-              <span className={styles.barLabel}>{t("KI")}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            className={styles.barButton}
-            aria-pressed={panel === "comments"}
-            onClick={() => setPanel(panel === "comments" ? null : "comments")}
-            data-help="presentation-comments"
-          >
-            <MessageSquare size={17} aria-hidden="true" />
-            <span className={styles.barLabel}>{t("Kommentare")}</span>
-            {comments > 0 && <span className={styles.dot}>{comments}</span>}
-          </button>
-          <button
-            type="button"
-            className={styles.barButton}
-            aria-pressed={panel === "versions"}
-            onClick={() => setPanel(panel === "versions" ? null : "versions")}
-          >
-            <History size={17} aria-hidden="true" />
-            <span className={styles.barLabel}>{t("Versionen")}</span>
-          </button>
-          {presentation.role === "owner" && (
-            <button
-              type="button"
-              className={styles.barButton}
-              aria-pressed={panel === "share"}
-              onClick={() => setPanel(panel === "share" ? null : "share")}
-              data-help="presentation-share"
-            >
-              <Share2 size={17} aria-hidden="true" />
-              <span className={styles.barLabel}>{t("Teilen")}</span>
-            </button>
-          )}
-        </div>
-        <div style={{ position: "relative" }} data-card-menu>
-          <button
-            type="button"
-            className={styles.barButton}
-            data-primary=""
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-            disabled={!bridge.ready || Boolean(busy)}
-            data-help="presentation-download"
-          >
-            {busy && busy !== "leave" ? (
-              <LoaderCircle className="cms-spin" size={17} aria-hidden="true" />
-            ) : (
-              <Download size={17} aria-hidden="true" />
-            )}
-            <span className={styles.barLabel}>{t("Herunterladen")}</span>
-          </button>
-          {menu && (
-            <div
-              className={styles.menu}
-              role="menu"
-              data-help="presentation-download-menu"
-              style={{ right: 0, top: "calc(100% + 6px)" }}
-              onKeyDown={event => menuKeys(event, () => setMenu(false))}
-            >
-              <button type="button" role="menuitem" autoFocus onClick={() => void runExport("pdf")}>
-                {t("PDF (Drucken → Als PDF speichern)")}
-              </button>
-              <button type="button" role="menuitem" onClick={() => void runExport("pptx")}>
-                {t("PowerPoint (.pptx)")}
-              </button>
-              <button type="button" role="menuitem" onClick={() => void runExport("html")}>
-                {t("Offline-Datei (.html, mit Studio)")}
-              </button>
-              <button type="button" role="menuitem" onClick={() => void runExport("png")}>
-                {t("Diese Folie als Bild (.png)")}
-              </button>
-              <hr />
-              <button type="button" role="menuitem" onClick={() => void runExport("md")}>
-                {t("Folienskript (.md)")}
-              </button>
-              <button type="button" role="menuitem" onClick={() => void runExport("txt")}>
-                {t("Folienskript (.txt)")}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-      <div className={styles.workspace}>
-        <div
-          className={styles.frameWrap}
-          data-help="presentation-studio-frame"
-          data-ready={bridge.ready && bridge.assetsLoaded ? "" : undefined}
-        >
-          {bridge.key && (
-            <iframe
-              ref={bridge.frame}
-              className={styles.frame}
-              title={t("Präsentations-Studio: {name}", { name: title })}
-              src={`/api/presentations/studio/${presentation.id}?k=${bridge.key}${editParam}`}
-              sandbox="allow-scripts allow-popups allow-modals allow-downloads"
-              allow="fullscreen; clipboard-write"
-              allowFullScreen
-              data-presentation-frame=""
-            />
-          )}
-          {!bridge.ready && (
-            <div className={styles.frameLoading} role="status">
-              <span>
-                <LoaderCircle className="cms-spin" size={20} aria-hidden="true" /> {t("Studio wird geöffnet …")}
-              </span>
-            </div>
-          )}
-        </div>
-        {panel === "comments" && (
-          <CommentsPanel
-            presentation={presentation}
-            people={people}
-            me={me}
-            slide={bridge.slide}
-            onGoTo={slideId => void bridge.goTo(slideId)}
-            onCount={setComments}
-            onClose={() => setPanel(null)}
+            {t("Vorführen")}
+          </RoomAction>
+        </>
+      }
+      dock={
+        phone ? (
+          <DockRow label={t("Werkzeuge")}>
+            {tools.map(({ id, icon: Icon, label, count, help, expanded, disabled, onClick }) => (
+              <DockItem
+                key={id}
+                icon={
+                  <span className={styles.dockIcon}>
+                    <Icon size={21} strokeWidth={1.75} />
+                    {Boolean(count) && <i>{count}</i>}
+                  </span>
+                }
+                label={label}
+                expanded={expanded}
+                disabled={disabled}
+                data-help={help}
+                onClick={onClick}
+              />
+            ))}
+            {downloads}
+          </DockRow>
+        ) : undefined
+      }
+    >
+      <div
+        className={styles.frameWrap}
+        data-beside={panel && !phone ? "" : undefined}
+        data-help="presentation-studio-frame"
+        data-ready={bridge.ready && bridge.assetsLoaded ? "" : undefined}
+      >
+        {bridge.key && (
+          <iframe
+            ref={bridge.frame}
+            className={styles.frame}
+            title={t("Präsentations-Studio: {name}", { name: title })}
+            src={`/api/presentations/studio/${presentation.id}?k=${bridge.key}${editParam}`}
+            sandbox="allow-scripts allow-popups allow-modals allow-downloads"
+            allow="fullscreen; clipboard-write"
+            allowFullScreen
+            data-presentation-frame=""
           />
         )}
-        {panel === "versions" && (
-          <VersionsPanel
-            presentation={presentation}
-            readonly={readonly}
-            revision={bridge.revision}
-            flush={bridge.flush}
-            onRestored={() => {
-              toast(t("Die Version wurde wiederhergestellt. Der vorige Stand liegt ebenfalls in den Versionen."));
-              onReload();
-            }}
-            onClose={() => setPanel(null)}
-          />
-        )}
-        {panel === "share" && (
-          <SharePanel
-            presentation={presentation}
-            people={people}
-            me={me}
-            onBrandChanged={() => {
-              toast(t("Der Markenlook wurde geändert."));
-              onReload();
-            }}
-            onTitle={setTitle}
-            onClose={() => setPanel(null)}
-          />
+        {!bridge.ready && (
+          <div className={styles.frameLoading} role="status">
+            <LoaderCircle className="cms-spin" size={20} aria-hidden="true" />
+            {t("Studio wird geöffnet …")}
+          </div>
         )}
       </div>
+      {panel === "comments" && (
+        <CommentsPanel
+          presentation={presentation}
+          people={people}
+          me={me}
+          slide={bridge.slide}
+          onGoTo={slideId => void bridge.goTo(slideId)}
+          onCount={setComments}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === "versions" && (
+        <VersionsPanel
+          presentation={presentation}
+          readonly={readonly}
+          revision={bridge.revision}
+          flush={bridge.flush}
+          onRestored={() => {
+            toast(t("Die Version wurde wiederhergestellt. Der vorige Stand liegt ebenfalls in den Versionen."));
+            onReload();
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === "share" && (
+        <SharePanel
+          presentation={presentation}
+          people={people}
+          me={me}
+          onBrandChanged={() => {
+            toast(t("Das Aussehen wurde geändert."));
+            onReload();
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
       {bridge.conflict && (
         <ConflictDialog
           conflict={bridge.conflict}
@@ -542,10 +551,114 @@ function Editor({
         />
       )}
       {bridge.error && bridge.state === "error" && (
-        <div style={{ position: "absolute", left: 16, bottom: 16, maxWidth: 420, zIndex: 5 }}>
+        <div className={styles.problem}>
           <Notice tone="error">{t(bridge.error)}</Notice>
         </div>
       )}
-    </div>
+      {question}
+    </Workroom>
+  );
+}
+
+type ToolProps = {
+  icon: LucideIcon;
+  label: string;
+  title?: string;
+  count?: number;
+  expanded?: boolean;
+  disabled?: boolean;
+  help?: string;
+  onClick: () => void;
+};
+
+/** A tool in the head: its word where there is room, its icon on smaller screens. */
+function HeadTool({ icon: Icon, label, title, count, expanded, disabled, help, onClick }: ToolProps) {
+  return (
+    <button
+      type="button"
+      className={`${groundButtonClass} ${styles.headTool}`}
+      aria-label={count ? `${label}, ${count}` : label}
+      aria-expanded={expanded}
+      title={title ?? label}
+      disabled={disabled}
+      data-help={help}
+      onClick={onClick}
+    >
+      <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
+      <span aria-hidden="true">{label}</span>
+      {Boolean(count) && <i aria-hidden="true">{count}</i>}
+    </button>
+  );
+}
+
+/** Everything the presentation can be taken along as, from the head and from the dock of a phone. */
+function Downloads({
+  phone,
+  busy,
+  disabled,
+  onPick,
+}: {
+  phone: boolean;
+  busy: boolean;
+  disabled: boolean;
+  onPick: (format: string) => void;
+}) {
+  const { t } = usePresentationText();
+  const icon = busy ? (
+    <LoaderCircle className="cms-spin" size={phone ? 21 : 19} aria-hidden="true" />
+  ) : (
+    <Download size={phone ? 21 : 19} strokeWidth={1.75} aria-hidden="true" />
+  );
+  if (phone && disabled) return <DockItem icon={icon} label={t("Laden")} disabled data-help="presentation-download" />;
+  if (disabled)
+    return (
+      <button
+        type="button"
+        className={`${groundButtonClass} ${styles.headTool}`}
+        aria-label={t("Herunterladen")}
+        aria-busy={busy || undefined}
+        data-help="presentation-download"
+        disabled
+      >
+        {icon}
+        <span aria-hidden="true">{t("Herunterladen")}</span>
+      </button>
+    );
+  return (
+    <Menu
+      label={t("Herunterladen")}
+      help="presentation-download"
+      className={phone ? styles.dockMenu : `${groundButtonClass} ${styles.headTool}`}
+      align="end"
+      side={phone ? "top" : "bottom"}
+      trigger={
+        <>
+          {icon}
+          <span>{phone ? t("Laden") : t("Herunterladen")}</span>
+        </>
+      }
+    >
+      <div className={styles.downloads} data-help="presentation-download-menu">
+        <MenuItem icon={Printer} hint={t("zum Drucken und Verschicken")} onSelect={() => onPick("pdf")}>
+          {t("PDF")}
+        </MenuItem>
+        <MenuItem icon={FileDown} hint={t("zum Weiterarbeiten in PowerPoint")} onSelect={() => onPick("pptx")}>
+          {t("PowerPoint")}
+        </MenuItem>
+        <MenuItem icon={WifiOff} hint={t("zum Vorführen und Bearbeiten ohne Internet")} onSelect={() => onPick("html")}>
+          {t("Datei für unterwegs")}
+        </MenuItem>
+        <MenuItem icon={ImageDown} hint={t("nur die Folie, die Sie gerade sehen")} onSelect={() => onPick("png")}>
+          {t("Bild dieser Folie")}
+        </MenuItem>
+        <MenuLine />
+        <MenuItem icon={FileText} onSelect={() => onPick("md")}>
+          {t("Text der Folien (.md)")}
+        </MenuItem>
+        <MenuItem icon={FileText} onSelect={() => onPick("txt")}>
+          {t("Text der Folien (.txt)")}
+        </MenuItem>
+      </div>
+    </Menu>
   );
 }

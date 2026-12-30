@@ -1,0 +1,38 @@
+/* The booking window of the website beside the calendar (visitor-window.tsx). */
+.window {
+  margin: 0;
+}
+.page {
+  container-type: inline-size;
+  overflow: clip;
+  max-height: 520px;
+  padding: 16px;
+  border-radius: var(--cms-r-lg);
+  box-shadow: var(--cms-shadow-page);
+  font-family: var(--site-body, var(--cms-font));
+  font-size: 15px;
+}
+.page > section {
+  margin: 0 auto;
+}
+/* The website speaks here: without this the heading takes the ink of the CMS and vanishes on the website's paper. */
+.window > .page section h3 {
+  font-family: var(--cms-title-font);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--cms-title-weight, 600);
+  color: inherit;
+}
+.page p {
+  font-size: 14px;
+}
+.page button {
+  min-height: 40px;
+}
+.window > figcaption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-3);
+  text-wrap: pretty;
+}

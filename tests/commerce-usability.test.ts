@@ -9,19 +9,15 @@ import { commerceStatusLabel } from "../src/lib/commerce/contracts";
 import { proposalChange, proposalStatusLabels } from "../src/lib/proposals/model";
 import { businessSettingsInput, businessSettingsMessage, initialBusinessSettings } from "../src/lib/business/settings";
 import { activityLabels } from "../src/lib/team/model";
-import { adminCoreEnglish } from "../src/lib/admin-i18n/core.en";
-import { adminModuleEnglish } from "../src/lib/admin-i18n/modules.en";
+import { adminWorkspaceEnglish } from "../src/lib/admin-i18n/workspace.en";
 import { interpolateAdminMessage, type AdminTranslator } from "../src/lib/admin-i18n/locale";
 import type { CommerceProduct, SiteModules, WebsiteContent } from "../src/lib/types";
 import seed from "./fixtures/starter-content.json";
 
 const read = (path: string) => readFileSync(path, "utf8");
+/** As the workspace looks a text up: the first dictionary that knows it. */
 const english = (message: string) =>
-  Object.hasOwn(adminCoreEnglish, message)
-    ? adminCoreEnglish[message]
-    : Object.hasOwn(adminModuleEnglish, message)
-      ? adminModuleEnglish[message]
-      : undefined;
+  adminWorkspaceEnglish.find(dictionary => Object.hasOwn(dictionary, message))?.[message];
 /** Translates like the English workspace and fails on a sentence that would silently stay German. */
 const strict: AdminTranslator = (message, values) => {
   const text = english(message);
@@ -88,12 +84,25 @@ test("amount fields read German grouping, keep cents exact and never clamp", () 
   assert.equal(formatBusinessNumber(Number.NaN, true), "");
   for (const cents of [0, 1, 50, 199, 1999, 425050, 99999999])
     assert.equal(parseBusinessNumber(formatBusinessNumber(cents, true), money), cents, "round trip " + cents);
+  const english = { ...money, language: "en" as const };
+  assert.equal(
+    formatBusinessNumber(9000, true, "en"),
+    "90.00",
+    "the English CMS writes a point, like the price beside it",
+  );
+  assert.equal(parseBusinessNumber("4,250.50", english), 425050);
+  assert.equal(parseBusinessNumber("4,250", english), 425000);
+  assert.equal(parseBusinessNumber("€39", english), 3900);
+  assert(Number.isNaN(parseBusinessNumber("4.250", english)), "German grouping is not guessed in the English CMS");
+  for (const cents of [0, 1, 50, 199, 1999, 425050, 99999999])
+    assert.equal(parseBusinessNumber(formatBusinessNumber(cents, true, "en"), english), cents, "round trip " + cents);
   const input = read("src/components/admin/business-number-input.tsx");
   assert.match(input, /aria-invalid=\{invalid \|\| undefined\}/);
 });
 
 test("an English workspace has words for every shop state, setup check and catalogue message", () => {
-  const manager = read("src/components/admin/commerce-manager.tsx"),
+  const detail = read("src/components/admin/shop/order-detail.tsx"),
+    way = read("src/components/admin/shop/way.tsx"),
     engine = read("src/lib/commerce/engine.ts");
   const checks = engine.slice(engine.indexOf("const checks:"), engine.indexOf("const checkout = checks"));
   const sentences = [...checks.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)]
@@ -102,15 +111,18 @@ test("an English workspace has words for every shop state, setup check and catal
   assert(sentences.length >= 35, "setup check labels and hints were found");
   for (const sentence of sentences) assert(english(sentence), `English text for "${sentence}"`);
   assert.equal(commerceMessage(strict, "3 aktive Produkte veröffentlicht."), "3 active products published.");
-  for (const block of ["const mailLabels", "const checkLabels"]) {
-    const start = manager.indexOf(block),
-      labels = [...manager.slice(start, manager.indexOf("};", start)).matchAll(/: "([^"]+)"/g)].map(m => m[1]);
+  for (const [source, block] of [
+    [detail, "const mailLabels"],
+    [way, "const checkLabels"],
+  ]) {
+    const start = source.indexOf(block),
+      labels = [...source.slice(start, source.indexOf("}", start)).matchAll(/: "([^"]+)"/g)].map(m => m[1]);
     assert(labels.length >= 4, block);
     for (const label of labels) assert(english(label), `English text for "${label}"`);
   }
-  assert.match(manager, /\{t\(checkLabels\[check\.state\]\)\}/);
-  assert.match(manager, /t\(mailLabels\[order\.mail\.status\] \?\? "Versandstatus prüfen"\)/);
-  assert.match(manager, /t\(commerceStatusLabel\(order\)\)/);
+  assert.match(way, /\{t\(checkLabels\[check\.state\]\)\}/);
+  assert.match(detail, /t\(mailLabels\[mail\.status\] \?\? "Versandstatus prüfen"\)/);
+  assert.match(detail, /t\(commerceStatusLabel\(order\)\)/);
   for (const order of [
     { status: "pending" },
     { status: "processing" },
@@ -174,29 +186,36 @@ test("an English workspace has words for every shop state, setup check and catal
   for (const issue of noShipping) commerceMessage(strict, issue);
 
   const rules = read("src/components/admin/commerce-rules.tsx");
-  assert.doesNotMatch(rules, /window\.confirm\(\s*"/, "confirmations go through the dictionary");
-  assert.doesNotMatch(rules, /\.rate\} %/, "a half-typed rate must not render as NaN %");
-  assert.doesNotMatch(manager, /rule\.rate\} %/);
-  for (const text of [...rules.matchAll(/window\.confirm\(\s*t\(\s*"([^"]+)"/g)].map(m => m[1])) strict(text);
+  assert.doesNotMatch(rules, /window\.confirm/, "a removed rule comes back through the hint, nothing asks first");
+  for (const part of [rules, read("src/components/admin/shop/example.tsx"), detail])
+    assert.doesNotMatch(part, /\.rate\} %/, "a half-typed rate must not render as NaN %");
 });
 
 test("order details explain the total, and removing or shipping by mistake can be taken back", () => {
   const manager = read("src/components/admin/commerce-manager.tsx"),
+    detail = read("src/components/admin/shop/order-detail.tsx"),
     route = read("src/app/api/admin/commerce/route.ts");
   for (const part of ["order.subtotalCents", "order.shippingCents", "order.taxGroups", "order.documentNumber"])
-    assert(manager.includes(part), part + " is shown with the order");
-  assert.match(manager, /<code>\{order\.id\}<\/code>/, "the full order number can be read and copied");
-  assert.match(manager, /action\(order, "reopen"\)/);
-  assert.match(manager, /setRemovedProduct\(\{ product: p, index: config\.products\.indexOf\(p\) \}\)/);
-  assert.match(route, /action: z\.enum\(\["fulfill", "reopen", "retry-mail"\]\)/);
+    assert(detail.includes(part), part + " is shown with the order");
+  assert.match(detail, /<code>\{order\.id\}<\/code>/, "the full order number can be read and copied");
+  assert.match(detail, /onAction\(order, "reopen"\)/);
+  assert.match(manager, /\(\) => void act\(next, "reopen"\)/, "shipping by mistake is one tap away from undone");
+  // A removed product returns to its place in what is there now, not to an older state of the shop.
+  assert.match(
+    manager,
+    /function removeProduct[\s\S]{0,420}const now = latest\.current\.config;[\s\S]{0,200}now\.products\.slice\(0, place\), product, \.\.\.now\.products\.slice\(place\)/,
+  );
+  assert.match(route, /action: z\.enum\(\["fulfill", "reopen", "retry-mail", "release"\]\)/);
   const post = route.slice(route.indexOf("export const POST"), route.indexOf("export const PUT"));
   assert(post.indexOf("sameOrigin(request)") < post.indexOf("reopenOrder("), "origin is checked first");
   assert(post.indexOf('requireAdmin(["owner", "shop"])') < post.indexOf("reopenOrder("), "session is checked first");
-  assert.equal(
-    manager.match(/shippingInvalid \|\| ruleIssues\.length > 0\}/g)?.length,
-    2,
-    "both save buttons wait for valid tax and shipping rules",
+  assert.match(
+    manager,
+    /const blocked = invalidProducts\.length > 0 \|\| shippingInvalid \|\| ruleIssues\.length > 0;/,
+    "saving waits for valid products, tax and shipping rules",
   );
+  assert.match(manager, /data-step="save"\s*disabled=\{!dirty \|\| busy \|\| blocked\}/);
+  assert.match(manager, /\{dirty && blocked && <Button onClick=\{toFault\}>/, "and the bar leads to what is missing");
 });
 
 test("a proposal with an unusable price is refused with a sentence about the price", () => {

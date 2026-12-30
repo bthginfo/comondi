@@ -89,10 +89,14 @@ export function createMediaOperations(io: MediaOperations) {
       if (!asset) throw new MediaOperationError("Das Bild wurde nicht gefunden.", 404);
       if (await io.referenced(asset))
         throw new MediaOperationError(
-          "Dieses Bild wird noch in einer Seite, einer gespeicherten Version oder einem Social-Entwurf verwendet. Entfernen oder ersetzen Sie es dort zuerst.",
+          "Dieses Bild wird noch in einer Seite, einer gespeicherten Version, einem Social-Entwurf, einem Flyer oder einem Newsletter verwendet. Entfernen oder ersetzen Sie es dort zuerst.",
           409,
         );
-      if (asset.url.startsWith("https://") && new URL(asset.url).hostname.endsWith(".public.blob.vercel-storage.com"))
+      // Own uploads only: the website's Blob store or .data/media. Images shipped with the project stay in public/.
+      if (
+        asset.url.startsWith("/api/media/local/") ||
+        (asset.url.startsWith("https://") && new URL(asset.url).hostname.endsWith(".public.blob.vercel-storage.com"))
+      )
         await io.removeBlob(asset.url);
       await io.removeRecord(id);
     },

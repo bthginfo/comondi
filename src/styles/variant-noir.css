@@ -1,36 +1,13 @@
-.ws-site.ws-design-4 {
-  --ws-ink: var(--ws-palette-background, #080b0d) !important;
-  --ws-paper: var(--ws-palette-text, #eef0e8) !important;
-  --ws-accent: var(--ws-palette-accent, #d7a877) !important;
-  --ws-display: var(--font-display), sans-serif !important;
-  background: var(--ws-palette-background, #080b0d);
-  color: var(--ws-palette-text, #eef0e8);
-  color-scheme: dark;
-}
-.ws-design-4 ::selection,
 .nr-section ::selection {
   color: var(--ws-palette-background, #080b0d);
   background: var(--ws-palette-accent, #d7a877);
 }
-.ws-design-4 :focus-visible,
 .nr-section :focus-visible {
   outline-color: var(--ws-palette-accent, #d7a877);
 }
-.nr-website {
-  --nr-black: var(--ws-palette-background, #080b0d);
-  --nr-paper: var(--ws-palette-text, #eef0e8);
-  --nr-copper: var(--ws-palette-accent, #d7a877);
-  --nr-rule: var(--ws-palette-border, #303536);
-  position: relative;
-  padding-left: 76px;
-  background: var(--nr-black);
-  color: var(--nr-paper);
-}
-.nr-website :is(button, :where([data-editable-choice])),
 .nr-section :is(button, :where([data-editable-choice])) {
   color: inherit;
 }
-.nr-website address,
 .nr-section address {
   font-style: normal;
 }
@@ -1520,59 +1497,59 @@
   }
 }
 
-/* An open measured surface, with no stack of cards. */
-.nr-process-columns {
+/* Steps: one line of display type per step. A word is drawn as an outline and fills once the page reaches it. */
+.nr-process-way {
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(var(--nr-columns), minmax(0, 1fr));
   padding: 0;
   margin: 0;
-  border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent);
 }
-.nr-process-columns > li {
-  padding: 30px 30px 20px 0;
-  border-right: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  margin: 0 0 0 30px;
+.nr-process-way > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px clamp(28px, 5cqi, 90px);
+  align-items: end;
+  padding-block: clamp(26px, 3cqi, 46px);
+  border-top: 1px solid color-mix(in srgb, currentColor 32%, transparent);
 }
-.nr-process-columns > li:first-child {
-  margin-left: 0;
-}
-.nr-process-columns > li:last-child {
-  border-right: 0;
-  padding-right: 0;
-}
-.nr-process-measure {
-  display: flex;
-  align-items: start;
-  justify-content: space-between;
-  padding-right: 8px;
-  margin-bottom: 65px;
-}
-.nr-process-measure > span {
-  font-family: var(--font-display), sans-serif;
-  font-size: clamp(88px, 12cqi, 172px);
-  font-weight: 600;
-  line-height: 0.9;
-  letter-spacing: -0.09em;
-  -webkit-text-stroke: 1px currentColor;
-  color: transparent;
-}
-.nr-process-columns > li h3 {
+.nr-process-way > li h3 {
   font-family: var(--nr-heading-font), sans-serif;
-  font-size: calc(clamp(25px, 2.7cqi, 39px) * var(--nr-scale));
+  font-size: calc(clamp(44px, 7.4cqi, 112px) * var(--nr-scale));
   font-weight: 650;
-  line-height: 1.16;
-  letter-spacing: -0.045em;
-  margin-bottom: 24px;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
-.nr-process-columns > li .nr-copy {
-  font-size: 13px;
+.nr-process-way > li .nr-copy {
+  font-size: 16px;
 }
-.nr-process-columns .nr-details {
+.nr-process-way .nr-details {
   margin-top: 20px;
 }
-.nr-process-columns .nr-details > li {
-  font-size: 12px;
+.nr-process-way .nr-details > li {
+  font-size: 14px;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: entry) and (-webkit-text-stroke: 1px red) {
+    .ws-site:not(.ws-site-editable) .nr-process-way > li h3 {
+      -webkit-text-stroke: max(2px, 0.032em) currentColor;
+      /* The filling covers the inner half of the outline, so overlapping parts of a letter stay invisible. */
+      paint-order: stroke fill;
+      animation: nr-process-fill linear both;
+      animation-timeline: view(block 40% 50%);
+      animation-range: cover 0% cover 30%;
+    }
+  }
+}
+@keyframes nr-process-fill {
+  from {
+    -webkit-text-fill-color: var(--nr-section-bg);
+  }
+  to {
+    -webkit-text-fill-color: currentColor;
+    -webkit-text-stroke-width: 0;
+  }
 }
 
 .nr-poster {
@@ -2280,17 +2257,6 @@
 .nr-topic-index--comparison h3 {
   font-size: calc(clamp(23px, 2.8cqi, 40px) * var(--nr-scale));
 }
-.nr-fallback {
-  --ws-ink: var(--ws-palette-background, #080b0d);
-  --ws-paper: var(--ws-palette-text, #eef0e8);
-  --ws-accent: var(--ws-palette-accent, #d7a877);
-  background: var(--ws-palette-background, #080b0d);
-}
-.nr-fallback .ws-blog-heading {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.06em;
-}
 
 .nr-footer {
   background: var(--ws-palette-background, #080b0d);
@@ -2545,9 +2511,6 @@
   .nr-header-navigation {
     display: none;
   }
-  .nr-website {
-    padding-left: 60px;
-  }
   .nr-spine {
     width: 60px;
   }
@@ -2687,9 +2650,6 @@
   }
 }
 @container ws-site (max-width: 760px) {
-  .nr-website {
-    padding-left: 0;
-  }
   .nr-spine {
     display: none;
   }
@@ -3037,46 +2997,8 @@
   .nr-curtain-edit-images {
     grid-template-columns: 1fr;
   }
-  .nr-process-columns {
-    grid-template-columns: 1fr;
-  }
-  .nr-process-columns > li,
-  .nr-process-columns > li:first-child {
-    display: grid;
-    grid-template-columns: 80px 1fr;
-    gap: 18px 25px;
-    padding: 30px 0 35px;
-    margin: 0;
-    border-right: 0;
-    border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  }
-  .nr-process-measure {
-    grid-column: 1;
-    grid-row: 1 / span 4;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 23px;
-    margin-bottom: 0;
-  }
-  .nr-process-measure > span {
-    font-size: 77px;
-  }
-  .nr-process-measure > svg {
-    width: 22px;
-    height: 22px;
-  }
-  .nr-process-columns > li h3 {
-    margin-bottom: 0;
-    font-size: 28px;
-  }
-  .nr-process-columns > li > .nr-copy,
-  .nr-process-columns > li > .nr-details,
-  .nr-process-columns > li > .nr-link {
-    grid-column: 2;
-    font-size: 13px;
-  }
-  .nr-process-columns .nr-details {
-    margin: 0;
+  .nr-process-way > li {
+    grid-template-columns: minmax(0, 1fr);
   }
   .nr-poster {
     padding-top: 75px;
@@ -3508,17 +3430,6 @@
   .nr-case-track,
   .nr-people-directory {
     margin-right: -20px;
-  }
-  .nr-process-columns > li,
-  .nr-process-columns > li:first-child {
-    grid-template-columns: 61px 1fr;
-    gap: 16px 20px;
-  }
-  .nr-process-measure > span {
-    font-size: 63px;
-  }
-  .nr-process-columns > li h3 {
-    font-size: 25px;
   }
   .nr-contact-phone {
     font-size: 30px;

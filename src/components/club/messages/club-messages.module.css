@@ -1,861 +1,698 @@
+/* Messages in the member area and in the club administration. Colours: ../club-tokens.css. */
 .messages {
-  --mail-ink: #192d41;
-  --mail-muted: #536677;
-  --mail-navy: #172e45;
-  --mail-paper: #fff;
-  --mail-line: #dce6e1;
-  --mail-surface: #f7f9f7;
-  --mail-mint: #e6f2e9;
-  --mail-green: #215a45;
-  --mail-focus: #2669ab;
-  --mail-pane-height: clamp(31rem, 68dvh, 45rem);
-  container: club-mailbox / inline-size;
-  display: grid;
-  gap: 11px;
   min-width: 0;
-  color: var(--mail-ink);
-  font-family: -apple-system, BlinkMacSystemFont, var(--font-body, "DM Sans"), sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
+  min-height: 0;
+  color: var(--club-ink);
+  font-size: 16px;
+  line-height: 24px;
 }
-
-.messages :where(h2, h3, p, ul, fieldset) {
+.messages[data-talk] {
+  display: grid;
+  height: 100%;
+}
+.messages :where(h2, h3, h4, p, ol, ul),
+.notice :where(h4, p) {
   margin: 0;
 }
-.messages :where(button, input, textarea) {
-  font: inherit;
-}
-.messages button {
-  touch-action: manipulation;
-}
-.messages svg {
-  flex: none;
-}
-.messages :where(button, input, textarea):focus-visible {
-  outline: 2px solid var(--mail-focus);
-  outline-offset: 3px;
-}
-.messages :where(button):disabled {
-  opacity: 0.57;
-  cursor: default;
+.messages :where(ol, ul),
+.choices ul {
+  padding: 0;
+  list-style: none;
 }
 .sr {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-.toolbar,
-.toolbarActions,
-.folders {
-  display: flex;
-  align-items: center;
-}
-.toolbar {
-  justify-content: space-between;
-  gap: 9px;
-}
-.toolbarActions {
-  gap: 6px;
-}
-.folders {
-  gap: 2px;
-  min-width: 0;
-  padding: 3px;
-  border: 1px solid #dce5e0;
-  border-radius: 12px;
-  background: #edf2ef;
-}
-.folders button,
-.messages :is(.button, .primary, .danger, .iconButton, .refresh, .mobileBack) {
+.button,
+.primary,
+.quiet {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-width: 0;
-  min-height: 43px;
-  padding: 6px 13px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--mail-ink);
-  font-size: 13px;
-  font-weight: 710;
-  line-height: 1.2;
-  cursor: pointer;
-  transition:
-    background 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-.folders button {
-  gap: 6px;
-  min-height: 36px;
-  padding-inline: 10px;
-  border-radius: 8px;
-  color: var(--mail-muted);
-  white-space: nowrap;
-}
-.folders button[aria-pressed="true"] {
-  border-color: #e3eae6;
-  background: var(--mail-paper);
-  color: var(--mail-ink);
-  box-shadow: 0 1px 3px #1b342713;
-}
-.folders button:hover:not([aria-pressed="true"]) {
-  color: var(--mail-ink);
-  background: #e4ebe6;
-}
-.unreadBadge {
-  display: grid;
-  place-items: center;
-  min-width: 19px;
-  min-height: 19px;
-  padding: 1px 4px;
-  border-radius: 6px;
-  background: #dcefe2;
-  color: #19573e;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.messages :is(.button, .refresh) {
-  border-color: var(--mail-line);
-  background: var(--mail-paper);
-}
-.button:hover:not(:disabled),
-.iconButton:hover:not(:disabled),
-.refresh:hover:not(:disabled),
-.mobileBack:hover {
-  background: #eaf2ed;
-}
-.messages .primary {
-  border-color: var(--mail-navy);
-  background: var(--mail-navy);
-  color: #fff;
-}
-.messages .primary:hover:not(:disabled) {
-  background: #264862;
-}
-.primary svg {
-  color: #d5f29d;
-}
-.messages .danger {
-  border-color: #902c38;
-  background: #902c38;
-  color: #fff;
-}
-.messages .danger:hover {
-  background: #762330;
-}
-.messages :is(.iconButton, .refresh) {
-  width: 43px;
-  flex: none;
-  padding: 0;
-  color: var(--mail-muted);
-}
-.spin {
-  animation: mail-spin 920ms linear infinite;
-}
-@keyframes mail-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.error,
-.success {
-  display: flex;
-  align-items: flex-start;
   gap: 8px;
-  padding: 9px 11px;
-  border: 1px solid;
-  border-radius: 10px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--club-edge);
+  border-radius: 12px;
+  background: var(--club-card);
+  color: var(--club-ink);
+  font-size: 15px;
+  line-height: 20px;
   font-weight: 620;
 }
-.error {
-  border-color: #edd0d1;
-  background: #fff3f2;
-  color: #842e3b;
+.primary {
+  min-height: 48px;
+  padding: 0 20px;
+  border-color: transparent;
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+  font-size: 16px;
 }
-.success {
-  border-color: #c8e1d1;
-  background: #edf7f0;
-  color: #236148;
+.quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--club-ink-2);
+  font-weight: 540;
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  max-width: 46ch;
+  padding: 8px 0;
+}
+.empty[data-center] {
+  max-width: none;
+  place-content: center;
+  color: var(--club-muted);
+}
+.empty strong {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.empty p {
+  color: var(--club-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.empty button {
+  margin-top: 14px;
 }
 
-.split {
-  display: grid;
-  grid-template-columns: minmax(255px, 33%) minmax(0, 1fr);
-  min-height: 462px;
-  overflow: hidden;
-  border: 1px solid var(--mail-line);
-  border-radius: 17px;
-  background: var(--mail-paper);
-  box-shadow: 0 3px 14px #1531270a;
-}
-.split[data-empty] {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 370px;
-}
-.listPane,
-.readPane {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  max-height: var(--mail-pane-height);
-  overflow: auto;
-}
-.listPane {
-  border-inline-end: 1px solid var(--mail-line);
-  background: #fbfcfb;
-}
-.split[data-empty] .listPane {
-  align-content: stretch;
-  border-inline-end: 0;
-  background: var(--mail-paper);
-}
+/* ---------- Conversations ---------- */
 .list {
   display: grid;
-  gap: 2px;
-  padding: 7px;
-  list-style: none;
+}
+.list li + li {
+  border-top: 1px solid var(--club-rule);
 }
 .row {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 9px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
   width: 100%;
-  padding: 11px 9px 11px 8px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--mail-ink);
-  text-align: start;
-  cursor: pointer;
+  min-height: 78px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
 }
-.row:hover {
-  background: #f0f5f1;
-}
-.row[aria-current="true"] {
-  border-color: #cddfd4;
-  background: #eaf3ee;
-}
-.row:focus-visible {
-  outline-offset: -2px;
-}
-.avatar {
-  display: inline-grid;
-  place-items: center;
+.row > :first-child {
   flex: none;
-  width: 35px;
-  height: 35px;
-  border-radius: 11px;
-  background: #e3eee7;
-  color: #2a5c4b;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
 }
 .rowText {
   display: grid;
+  flex: 1;
   gap: 2px;
   min-width: 0;
 }
-.rowMeta {
+.rowText > span {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 5px;
+  gap: 7px;
+  min-width: 0;
 }
-.rowMeta > strong,
-.rowSubject,
-.preview {
-  display: block;
+.rowText strong,
+.rowText > :last-child > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rowMeta > strong {
-  font-size: 13px;
-  font-weight: 750;
-}
-.rowMeta > time {
-  color: var(--mail-muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.rowSubject {
-  font-size: 13px;
-  font-weight: 610;
-}
-.row[data-unread] .rowSubject {
-  padding-inline-end: 11px;
-  font-weight: 780;
-}
-.preview {
-  color: var(--mail-muted);
-  font-size: 12px;
-}
-.unreadDot {
-  position: absolute;
-  inset-block-start: 37px;
-  inset-inline-end: 10px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #277b56;
-}
-.listFooter {
-  padding: 5px 9px 12px;
-  text-align: center;
-}
-
-.empty {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 12px;
-  min-height: 100%;
-  padding: 30px 20px;
-  color: var(--mail-muted);
-  text-align: center;
-}
-.empty strong {
-  color: var(--mail-ink);
-  font-size: 15px;
-  font-weight: 740;
-}
-.empty p {
-  margin-top: 3px;
-  font-size: 13px;
-}
-.emptyIcon {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 1px solid #d5e8dc;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #f1f7f0, #e3efe7);
-  color: #316b53;
-}
-.readPane:has(> .empty) {
-  align-content: stretch;
-}
-.reader {
-  min-width: 0;
-}
-.readerTools {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  padding: 4px clamp(13px, 3cqi, 30px);
-  border-bottom: 1px solid #edf2ee;
-}
-.readerFolder {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--mail-muted);
-  font-size: 13px;
-  font-weight: 670;
-}
-.messages .mobileBack {
-  display: none;
-}
-.readerContent {
-  padding: clamp(18px, 3.25cqi, 37px);
-}
-.readerContent h2 {
-  margin-bottom: 20px;
-  font-size: clamp(1.43rem, 3.1cqi, 2.35rem);
-  font-weight: 770;
-  line-height: 1.12;
-  letter-spacing: -0.038em;
-  overflow-wrap: anywhere;
-}
-.readerContent h2:focus {
-  outline: none;
-}
-.from {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-.from .avatar {
-  width: 39px;
-  height: 39px;
-}
-.from > div {
-  display: grid;
-  gap: 1px;
-  flex: 1 1 120px;
-  min-width: 0;
-}
-.from strong {
-  font-size: 13px;
-  font-weight: 750;
-  overflow-wrap: anywhere;
-}
-.readerMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 11px;
-  color: var(--mail-muted);
-  font-size: 12px;
-}
-.readerMeta > span {
-  overflow-wrap: anywhere;
-}
-.recipientCount {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border: 1px solid var(--mail-line);
-  border-radius: 7px;
-  background: var(--mail-surface);
-  color: var(--mail-muted);
-  font-size: 11px;
-  font-weight: 660;
-}
-.messages .messageBody {
-  margin-block: 21px 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--mail-line);
-  color: #273a4b;
-  font-size: 15px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.composer {
-  width: min(570px, calc(100% - 30px));
-  max-width: none;
-  max-height: min(780px, calc(100dvh - 32px));
-  margin: auto;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #d5e0da;
-  border-radius: 20px;
-  background: var(--mail-paper);
-  color: var(--mail-ink);
-  box-shadow: 0 28px 90px #11253660;
-}
-.composer::backdrop {
-  background: #10273a69;
-  backdrop-filter: blur(4px);
-}
-.composer form {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  max-height: inherit;
-}
-.composeHeader,
-.composeFooter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 13px 19px;
-}
-.composeHeader {
-  justify-content: space-between;
-  border-bottom: 1px solid var(--mail-line);
-}
-.composeHeader > div {
-  min-width: 0;
-}
-.composeHeader h2 {
-  color: var(--mail-ink);
-  font-size: clamp(1.28rem, 4.7vw, 1.55rem);
-  font-weight: 770;
-  line-height: 1.13;
-  letter-spacing: -0.028em;
-}
-.composeHeader h2:focus,
-.audienceControls:focus {
-  outline: none;
-}
-.composeHeader p {
-  margin-top: 4px;
-  color: var(--mail-muted);
-  font-size: 13px;
-}
-.composeBody {
-  display: grid;
-  gap: 14px;
-  min-height: 0;
-  padding: 16px 19px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.composeFooter {
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--mail-line);
-  background: #fafcf9;
-}
-.audience,
-.field {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.audience {
-  padding: 0;
-  border: 0;
-}
-.audience legend,
-.field > span {
-  margin-bottom: 3px;
-  padding: 0;
-  color: var(--mail-ink);
-  font-size: 13px;
-  font-weight: 750;
-}
-.audienceControls {
-  display: grid;
-  gap: 7px;
-}
-.audienceKinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.audienceKind {
-  position: relative;
-  flex: 1 0 auto;
-  cursor: pointer;
-}
-.audienceKind > input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.audienceKind > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 5px 8px;
-  border: 1px solid var(--mail-line);
-  border-radius: 8px;
-  background: var(--mail-paper);
-  color: var(--mail-muted);
-  font-size: 13px;
-  font-weight: 700;
-}
-.audienceKind:hover > span {
-  background: var(--mail-surface);
-}
-.audienceKind input:checked + span {
-  border-color: #b9d9c5;
-  background: var(--mail-mint);
-  color: var(--mail-green);
-}
-.audienceKind input:focus-visible + span {
-  outline: 2px solid var(--mail-focus);
-  outline-offset: 2px;
-}
-.recipientSearch {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 42px;
-  padding-inline: 9px 4px;
-  border: 1px solid var(--mail-line);
-  border-radius: 8px;
-  color: var(--mail-muted);
-}
-.recipientSearch:focus-within {
-  border-color: var(--mail-focus);
-}
-.recipientSearch > input {
-  width: 100%;
-  min-width: 0;
-  min-height: 39px;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  color: var(--mail-ink);
-}
-.recipientSearch > input:focus-visible {
-  outline: none;
-}
-.recipientList {
-  display: grid;
-  gap: 1px;
-  max-height: 128px;
-  padding: 3px;
-  overflow: auto;
-  border: 1px solid var(--mail-line);
-  border-radius: 8px;
-  background: var(--mail-surface);
-  scrollbar-width: thin;
-  scrollbar-color: #9db9a9 transparent;
-}
-.recipientList:focus-visible {
-  outline: 2px solid var(--mail-focus);
-  outline-offset: 2px;
-}
-.recipientScrollHint {
-  display: flex;
-  justify-self: end;
-  align-items: center;
-  gap: 4px;
-  color: var(--mail-muted);
-  font-size: 11px;
-}
-.recipient {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 37px;
-  padding: 4px 7px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--mail-ink);
-  font-size: 13px;
-  font-weight: 635;
-  cursor: pointer;
-}
-.recipient:hover {
-  background: #edf4ef;
-}
-.recipient:has(input:checked) {
-  border-color: #cce2d5;
-  background: #e8f2eb;
-}
-.recipient > input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex: none;
-  accent-color: #2d7154;
-}
-.recipient > span {
-  overflow-wrap: anywhere;
-}
-.recipientList > p,
-.currentRecipient,
-.composeHint {
-  padding: 6px 8px;
-  color: var(--mail-muted);
-  font-size: 13px;
-}
-.currentRecipient {
-  background: var(--mail-mint);
-  border-radius: 7px;
-  color: var(--mail-green);
-}
-.fixedRecipient {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 43px;
-  padding: 5px 9px;
-  border: 1px solid #cce1d4;
-  border-radius: 8px;
-  background: var(--mail-mint);
-  color: var(--mail-green);
-  overflow-wrap: anywhere;
-}
-.fixedRecipient .avatar {
-  width: 29px;
-  height: 29px;
-  border-radius: 8px;
-  background: #d5e9dc;
-}
-.field :where(input, textarea) {
-  width: 100%;
-  min-width: 0;
-  min-height: 43px;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border: 1px solid #d6e3db;
-  border-radius: 8px;
-  background: var(--mail-paper);
-  color: var(--mail-ink);
-}
-.field textarea {
-  min-height: 102px;
-  resize: vertical;
-  line-height: 1.55;
-}
-.field :where(input, textarea)::placeholder,
-.recipientSearch input::placeholder {
-  color: #697b89;
-}
-.field small {
-  justify-self: end;
-  color: var(--mail-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.review {
-  display: grid;
-  gap: 14px;
-}
-.reviewAudience {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid #cde2d5;
-  border-radius: 11px;
-  background: #edf5ef;
-  color: var(--mail-green);
-}
-.reviewIcon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 11px;
-  background: #dceee2;
-}
-.reviewAudience > div {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.reviewAudience > div > span {
-  font-size: 12px;
+.rowText strong {
+  font-size: 17px;
+  line-height: 23px;
   font-weight: 640;
 }
-.reviewAudience strong {
+.rowText svg {
+  flex: none;
+  color: var(--club-muted);
+}
+.rowText time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 6px;
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.rowText > :last-child {
+  gap: 12px;
+  color: var(--club-muted);
   font-size: 15px;
+  line-height: 22px;
+}
+.rowText > :last-child > span {
+  flex: 1;
+}
+.rowText > [data-problem] {
+  color: var(--club-danger);
+}
+.rowText b {
+  flex: none;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+  font-size: 13px;
+  line-height: 22px;
+  font-weight: 720;
+  font-stretch: 88%;
+  text-align: center;
+}
+.row[data-unread] strong {
   font-weight: 760;
 }
-.reviewContent {
+.row[data-unread] .rowText > :last-child {
+  color: var(--club-ink);
+  font-weight: 540;
+}
+.older {
+  justify-self: center;
+  margin: 18px auto;
+}
+.waiting {
   display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--mail-line);
-  border-radius: 11px;
+  gap: 30px;
+  padding-block: 18px;
+}
+/* A quick answer shows nothing but the answer. */
+.waiting i {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 14px;
+  height: 48px;
+  opacity: 0;
+  animation: appear 200ms 400ms linear forwards;
+}
+.waiting i::before,
+.waiting i::after {
+  border-radius: 24px;
+  background: var(--club-sunken);
+  content: "";
+}
+.waiting i::after {
+  align-self: center;
+  width: 62%;
+  height: 16px;
+  border-radius: 8px;
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- One conversation ---------- */
+.conversation {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+.scroller {
+  position: relative;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.scroller:focus-visible {
+  outline-offset: -3px;
+}
+/* The last word stands next to the line for the next one. */
+.thread {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  padding: 8px 16px 14px;
+}
+.thread[data-board] {
+  justify-content: flex-start;
+}
+.day,
+.new {
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 560;
+  text-align: center;
+}
+.day {
+  padding: 18px 0 10px;
+}
+.new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 6px;
+  color: var(--club-link);
+  font-weight: 700;
+}
+.new::before,
+.new::after {
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  content: "";
+}
+.bubble {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  padding-top: 3px;
+}
+.bubble[data-first] {
+  padding-top: 12px;
+}
+.bubble > :first-child {
+  max-width: min(84%, 58ch);
+  padding: 10px 15px 11px;
+  border-radius: 20px;
+  background: var(--club-card);
+  box-shadow: 0 0 0 1px var(--club-rule);
+}
+.bubble[data-own] {
+  justify-items: end;
+}
+.bubble[data-own] > :first-child {
+  background: var(--club-stage);
+  color: var(--club-on-stage);
+  box-shadow: none;
+}
+.bubble p {
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.reviewContent h3 {
+.bubble :is(small, strong) {
+  display: block;
+  font-size: 15px;
+  line-height: 21px;
+}
+.bubble small {
+  color: var(--club-muted);
+}
+.bubble[data-own] small {
+  color: var(--club-on-stage-2);
+}
+.bubble time,
+.sending {
+  padding: 0 4px;
+  color: var(--club-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.bubble[data-failed] > :first-child {
+  opacity: 0.75;
+}
+.bubble .failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 16px;
+  max-width: 100%;
+  color: var(--club-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.failed button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--club-link);
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* An announcement hangs on the board: a headline for everybody, not a line of a private talk. */
+.notice {
+  display: grid;
+  gap: 8px;
+  max-width: 68ch;
+  padding: 18px 20px 14px;
+  border-radius: 6px;
+  background: var(--club-card);
+  box-shadow: var(--club-shadow);
+}
+.thread[data-board] li + li {
+  margin-top: 14px;
+}
+.notice h4 {
+  font-size: 23px;
+  line-height: 27px;
+  font-weight: 760;
+  font-stretch: 86%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.notice p {
+  color: var(--club-ink-2);
   font-size: 16px;
-  font-weight: 750;
+  line-height: 24px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
-.reviewContent p {
-  max-height: 135px;
-  overflow: auto;
-  white-space: pre-wrap;
+.notice footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 44px;
+  color: var(--club-muted);
+  font-size: 14px;
+  line-height: 20px;
 }
-.discardText {
-  color: var(--mail-muted);
+.notice b {
+  margin-right: 8px;
+  color: var(--club-link);
 }
-
-@container club-mailbox (max-width: 640px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 330px;
-    border-radius: 14px;
-  }
-  .split[data-empty] {
-    min-height: 305px;
-  }
-  .listPane,
-  .readPane {
-    max-height: none;
-    overflow: visible;
-  }
-  .listPane {
-    border-inline-end: 0;
-  }
-  .split:not([data-reading]) .readPane,
-  .split[data-reading] .listPane {
-    display: none;
-  }
-  .readerFolder {
-    display: none;
-  }
-  .messages .mobileBack {
-    display: inline-flex;
-    padding-inline: 7px 10px;
-    color: var(--mail-green);
-  }
+.toEnd {
+  position: absolute;
+  right: 16px;
+  bottom: 84px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--club-card);
+  color: var(--club-ink);
+  box-shadow: var(--club-shadow);
 }
 
-@container club-mailbox (max-width: 350px) {
-  .toolbar {
-    gap: 4px;
+/* ---------- The line at the bottom ---------- */
+.foot,
+.writer {
+  /* The home bar of a phone needs room only while no keyboard covers it. */
+  padding: 8px 16px calc(10px + max(0px, env(safe-area-inset-bottom) - var(--club-keys, 0px)));
+}
+.foot p {
+  padding-block: 10px;
+  color: var(--club-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.foot button {
+  width: 100%;
+}
+.writer > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.writer textarea {
+  flex: 1;
+  field-sizing: content;
+  min-width: 0;
+  min-height: 48px;
+  max-height: min(190px, 34dvh);
+  padding: 11px 16px;
+  border: 1px solid var(--club-edge);
+  border-radius: 20px;
+  background: var(--club-card);
+  color: var(--club-ink);
+  caret-color: var(--club-link);
+  font-size: 16px;
+  line-height: 24px;
+  resize: none;
+  overflow-y: auto;
+}
+.writer textarea::placeholder,
+.search input::placeholder,
+.fields :is(input, textarea)::placeholder {
+  color: var(--club-muted);
+  opacity: 1;
+}
+.writer textarea:focus-visible {
+  border-color: var(--club-link);
+  outline-offset: -1px;
+}
+.writer > div > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--club-primary);
+  color: var(--club-on-primary);
+}
+.writer > div > button:disabled {
+  background: var(--club-sunken);
+  color: var(--club-muted);
+  opacity: 1;
+}
+.writer small {
+  display: block;
+  padding: 6px 4px 0;
+  color: var(--club-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.answering {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+  color: var(--club-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.answering span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.answering button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--club-ink-2);
+}
+
+/* ---------- A new message ---------- */
+.search {
+  position: relative;
+  flex: none;
+  padding: 4px 24px 10px;
+}
+.search svg {
+  position: absolute;
+  top: 19px;
+  left: 40px;
+  color: var(--club-muted);
+}
+.search input,
+.fields :is(input, textarea) {
+  width: 100%;
+  min-height: 50px;
+  padding: 11px 15px;
+  border: 1px solid var(--club-edge);
+  border-radius: 12px;
+  background: var(--club-paper);
+  color: var(--club-ink);
+  caret-color: var(--club-link);
+  font-size: 17px;
+  line-height: 24px;
+}
+.search input {
+  padding-left: 44px;
+}
+.choices + .choices {
+  margin-top: 22px;
+}
+.choices h3 {
+  margin: 0;
+  color: var(--club-muted);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 560;
+}
+.choices ul {
+  margin: 4px 0 0;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 20px);
+  min-height: 56px;
+  margin-inline: -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--club-ink);
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 560;
+  text-align: left;
+}
+.choices button > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.choices button > svg {
+  flex: none;
+  color: var(--club-muted);
+}
+.fields {
+  display: grid;
+  gap: 18px;
+}
+.fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 620;
+}
+.fields :is(input, textarea) {
+  font-weight: 460;
+}
+.fields textarea {
+  field-sizing: content;
+  min-height: 150px;
+  resize: vertical;
+}
+.hint {
+  margin: 0;
+  color: var(--club-muted);
+}
+.problem {
+  margin: 14px 0 0;
+  color: var(--club-danger);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 560;
+}
+
+/* ---------- Side by side ---------- */
+.messages[data-wide] {
+  display: grid;
+  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+  height: 100%;
+}
+.messages[data-wide] .listPane {
+  padding: 2px 14px 24px 26px;
+  border-right: 1px solid var(--club-rule);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.messages[data-wide] .list {
+  gap: 2px;
+}
+.messages[data-wide] .list li + li {
+  border: 0;
+}
+.messages[data-wide] .row {
+  min-height: 72px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+.messages[data-wide] .row[aria-current] {
+  background: var(--club-sunken);
+}
+.messages[data-wide] .listPane > .empty {
+  padding: 10px 14px;
+}
+.pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.pane > :only-child {
+  grid-row: 1 / -1;
+}
+.pane > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 4px 24px 12px 32px;
+  border-bottom: 1px solid var(--club-rule);
+}
+.pane h2 {
+  flex: 1;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 720;
+  font-stretch: 92%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane .thread {
+  max-width: 900px;
+  padding: 12px 32px 18px;
+}
+.pane :is(.foot, .writer) {
+  max-width: 900px;
+  padding: 8px 32px 24px;
+}
+.pane .foot button {
+  width: auto;
+}
+.pane .toEnd {
+  bottom: 96px;
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled),
+  .quiet:hover,
+  .choices button:hover,
+  .messages[data-wide] .row:hover,
+  .answering button:hover {
+    background: var(--club-sunken);
   }
-  .toolbarActions {
-    gap: 4px;
+}
+@media (forced-colors: active) {
+  .bubble > :first-child,
+  .notice {
+    border: 1px solid CanvasText;
   }
-  .folders button {
-    gap: 4px;
-    padding-inline: 7px;
-  }
-  .toolbar .primary {
-    gap: 5px;
-    padding-inline: 8px;
-  }
-  .messages .refresh {
-    width: 38px;
+  .row[aria-current] {
+    outline: 2px solid Highlight;
   }
 }
 
-@container club-mailbox (max-width: 310px) {
-  .folders button > svg {
-    display: none;
+/* ---------- Fingers ---------- */
+@media (max-width: 760px), (pointer: coarse) {
+  .button,
+  .quiet {
+    min-height: 48px;
   }
-}
-
-@media (max-width: 600px) {
-  .composer {
-    inset: auto 0 0;
-    width: 100%;
-    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
-    margin: 0;
-    border-radius: 20px 20px 0 0;
-  }
-  .composeHeader,
-  .composeFooter,
-  .composeBody {
-    padding-inline: 13px;
-  }
-  .composeFooter {
-    padding-bottom: max(13px, env(safe-area-inset-bottom));
-  }
-  .messages .field :where(input, textarea),
-  .messages .recipientSearch > input {
-    font-size: 16px;
-  }
-}
-/* Touch: the folders and every button of the mailbox are a finger high. */
-@media (max-width: 600px), (pointer: coarse) {
-  .folders button,
-  .messages :is(.button, .primary, .danger, .iconButton, .refresh, .mobileBack) {
+  .failed button {
     min-height: 44px;
   }
-  .messages :is(.iconButton, .refresh) {
-    width: 44px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .messages *,
-  .messages *::before,
-  .messages *::after {
-    animation: none !important;
-    transition: none !important;
+  .writer textarea,
+  .search input,
+  .fields :is(input, textarea) {
+    font-size: 17px;
   }
 }

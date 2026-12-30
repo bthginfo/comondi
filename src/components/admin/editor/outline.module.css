@@ -1,0 +1,385 @@
+/* The outline stands on the frame of the workspace, the page on its sheet beside it. */
+.outline {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  color: var(--cms-on-ground);
+}
+.outline .head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 4px 8px 0 16px;
+}
+/* The button that folds it away waits until somebody is here. */
+@media (hover: hover) {
+  .outline:not([data-phone], :hover, :focus-within) .head > .icon {
+    opacity: 0;
+  }
+}
+.outline .head > h2 {
+  margin: 0;
+  font: 620 14px/20px var(--cms-font);
+  letter-spacing: 0;
+  color: inherit;
+}
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 8px 12px;
+  scrollbar-width: none;
+}
+.list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 11px;
+  background: transparent;
+  transition: background-color var(--cms-fast) linear;
+}
+.list > li:hover,
+.list > li:focus-within {
+  background: color-mix(in srgb, var(--cms-ground-active) 55%, transparent);
+}
+.list > li[data-current] {
+  background: var(--cms-ground-active);
+}
+.list > li.trial {
+  background: var(--cms-ground-active);
+  box-shadow: inset 0 0 0 2px var(--cms-on-ground);
+}
+.trial > .select {
+  cursor: default;
+}
+.trial .name {
+  color: var(--cms-on-ground);
+}
+.select {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 5px 4px 5px 6px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: 500 14px/18px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.select:focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+.picture {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 34px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cms-on-ground) 12%, transparent);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.picture > div {
+  width: 100%;
+}
+.name {
+  min-width: 0;
+  display: grid;
+  color: var(--cms-on-ground-2);
+}
+/* Never cut off, however long the heading is that the name comes from. */
+.name > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+}
+.list > li:hover .name,
+.list > li[data-current] .name {
+  color: var(--cms-on-ground);
+}
+.name > small {
+  font: 400 13px/17px var(--cms-font);
+  color: var(--cms-on-ground-2);
+}
+.list > li[data-off] .picture {
+  opacity: 0.42;
+}
+/* Grip and menu wait until somebody points at the row. */
+.actions {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+  border-radius: 0 11px 11px 0;
+  background: linear-gradient(to right, transparent, var(--row, var(--cms-ground-active)) 12px);
+  opacity: 0;
+}
+.list > li:hover .actions,
+.list > li:focus-within .actions,
+.actions:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+.list > li:hover:has(.actions),
+.list > li:focus-within {
+  background: var(--cms-ground-active);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cms-on-ground-2);
+  cursor: pointer;
+}
+.icon:hover,
+.icon[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--cms-on-ground);
+}
+.icon:focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+.grip {
+  cursor: grab;
+}
+.none {
+  margin: 12px 8px;
+  font: 400 14px/20px var(--cms-font);
+  color: var(--cms-on-ground-2);
+}
+.foot[hidden] {
+  display: none;
+}
+.foot {
+  flex: 0 0 auto;
+  padding: 4px 8px 12px;
+}
+.add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--cms-on-ground);
+  font: 550 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+}
+.add:hover {
+  background: var(--cms-ground-active);
+}
+.add:focus-visible {
+  outline: 2px solid var(--cms-on-ground);
+  outline-offset: -2px;
+}
+
+/* ---------- Phone: a view of its own on the sheet ---------- */
+.outline[data-phone] {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  height: auto;
+  background: var(--cms-ground);
+}
+.outline[data-phone] .head {
+  height: 60px;
+  margin-top: env(safe-area-inset-top);
+  padding: 0 12px 0 20px;
+}
+.outline[data-phone] .head > h2 {
+  font-size: 17px;
+  line-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.done {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cms-on-ground);
+  color: var(--cms-ground);
+  font: 550 15px/20px var(--cms-font);
+}
+.outline[data-phone] .scroll {
+  padding: 14px 14px 120px;
+  border-radius: 28px 28px 0 0;
+  background: var(--cms-sheet);
+  color: var(--cms-ink);
+}
+.outline[data-phone] .list {
+  gap: 4px;
+}
+.outline[data-phone] .list > li {
+  border-radius: 16px;
+  background: transparent;
+}
+.outline[data-phone] .list > li[data-current] {
+  background: var(--cms-fill);
+}
+.outline[data-phone] .select {
+  gap: 14px;
+  min-height: 100px;
+  padding: 6px 90px 6px 6px;
+  font-size: 16px;
+  line-height: 21px;
+}
+.outline[data-phone] .picture {
+  width: 132px;
+  height: 88px;
+  border-radius: 12px;
+  background: var(--cms-sunken);
+  color: var(--cms-muted);
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+/* On a narrow phone the name needs the room more than the picture. */
+@media (max-width: 380px) {
+  .outline[data-phone] .select {
+    gap: 10px;
+    min-height: 72px;
+    padding-right: 88px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .outline[data-phone] .picture {
+    width: 88px;
+    height: 59px;
+    border-radius: 10px;
+  }
+}
+.outline[data-phone] .name,
+.outline[data-phone] .list > li[data-current] .name {
+  color: var(--cms-ink);
+}
+.outline[data-phone] .name > small {
+  color: var(--cms-muted);
+}
+.outline[data-phone] .actions {
+  opacity: 1;
+  padding: 0;
+  background: none;
+}
+.outline[data-phone] .icon {
+  width: 42px;
+  height: 48px;
+  border-radius: 13px;
+  color: var(--cms-muted);
+}
+.outline[data-phone] .foot {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 24px 14px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--cms-sheet) 24px);
+}
+.outline[data-phone] .add {
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 16px;
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  font-size: 16px;
+}
+
+/* ---------- Verschieben nach … ---------- */
+.places {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.neighbour {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+  font: 500 15px/21px var(--cms-font);
+}
+.neighbour .picture {
+  background: var(--cms-sunken);
+  color: var(--cms-muted);
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+.place {
+  min-height: 8px;
+}
+.place > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--cms-ink);
+  font: 550 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.place > button::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--cms-line-strong);
+}
+.place > button > span {
+  position: relative;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--cms-surface);
+  box-shadow: 0 0 0 1px var(--cms-line-strong);
+}
+.place > button:hover::before,
+.place > button:focus-visible::before {
+  height: 2px;
+  background: var(--cms-accent);
+}
+.place > button:hover > span,
+.place > button:focus-visible > span {
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+  box-shadow: none;
+}
+.place > button:focus-visible {
+  outline: none;
+}
+.place > button:focus-visible > span {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .list > li[data-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

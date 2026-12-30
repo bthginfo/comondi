@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { FixedParts } from "./fixed-parts";
 import type { SiteViewProps } from "./site-view";
 
 // Both renderers load on demand. Pages built with a dedicated design such as co:mondi share this route,
@@ -11,11 +12,19 @@ const CreatorPublicSiteView = dynamic(() =>
 );
 
 export function PublicSiteClient(
-  props: Pick<SiteViewProps, "page" | "site" | "cartHref" | "translations" | "consent" | "icons">,
+  props: Pick<
+    SiteViewProps,
+    "page" | "site" | "cartHref" | "translations" | "home" | "year" | "consent" | "people" | "icons"
+  >,
 ) {
-  return props.site.modules?.creator?.enabled ? (
-    <CreatorPublicSiteView {...props} View={SiteView} />
-  ) : (
-    <SiteView {...props} />
+  return (
+    <>
+      {props.site.modules?.creator?.enabled ? (
+        <CreatorPublicSiteView {...props} View={SiteView} />
+      ) : (
+        <SiteView {...props} />
+      )}
+      <FixedParts />
+    </>
   );
 }

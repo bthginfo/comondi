@@ -1,3 +1,7 @@
+import { coachFieldLayout, RUGBY_BOARD } from "./field-layout";
+import type { CoachSport } from "./sports";
+import { coachDrills } from "./drills";
+import { sportCoachPresets } from "./sport-presets";
 import type { CoachFrame, CoachLocale, CoachPiece, CoachPlay, CoachRecord } from "./model";
 
 function piece(
@@ -466,11 +470,41 @@ function buildCoachPresets(locale: CoachLocale, includeLegacy = false): CoachPla
   return templates;
 }
 
-export function coachTemplates(locale: CoachLocale = "de"): CoachPlay[] {
-  return buildCoachPresets(locale);
+/** The rugby templates were drawn on the first board; a board to scale gets them converted (RUGBY_BOARD). */
+function fitRugbyPreset(play: CoachPlay): CoachPlay {
+  if (RUGBY_BOARD === "classic") return play;
+  const { project, scale } = coachFieldLayout("rugby", play.pitch);
+  // These authored templates used the original board's fixed margins and independent axes.
+  const start = play.pitch === "half" ? 60 : play.pitch === "22" ? 88 : 0;
+  const metreX = (120 - start) / 928;
+  const metreY = 70 / 544;
+  const locate = (x: number, y: number) => project([start + (x - 36) * metreX, (y - 38) * metreY]);
+  const frames = play.frames.map(frame => ({
+    ...frame,
+    items: frame.items.map(item => {
+      const [x, y] = locate(item.x, item.y);
+      const [x2, y2] = locate(item.x2 ?? item.x, item.y2 ?? item.y);
+      return {
+        ...item,
+        x,
+        y,
+        ...(item.x2 !== undefined && { x2 }),
+        ...(item.y2 !== undefined && { y2 }),
+        ...(item.width !== undefined && { width: item.width * metreX * scale }),
+        ...(item.height !== undefined && { height: item.height * metreY * scale }),
+      };
+    }),
+  }));
+  return { ...play, frames };
 }
 
-function presetSignature(play: CoachPlay) {
+export function coachTemplates(locale: CoachLocale = "de", sport: CoachSport = "rugby"): CoachPlay[] {
+  if (sport === "rugby") return buildCoachPresets(locale).map(fitRugbyPreset);
+  return [...sportCoachPresets(sport, locale), ...coachDrills(sport, locale)];
+}
+
+/** The same text for the same play, however the fields are ordered. */
+export function playSignature(play: CoachPlay) {
   // PostgreSQL JSONB can reorder object keys. Array order still identifies the stored tactic.
   return JSON.stringify(play, (_, value: unknown) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return value;
@@ -483,8 +517,8 @@ function presetSignature(play: CoachPlay) {
 const englishPresets = buildCoachPresets("en", true);
 const localizablePresets = buildCoachPresets("de", true).flatMap((de, index) => {
   const en = englishPresets[index];
-  const pair = { de, en };
-  return [de, en].map(play => ({ title: play.title, signature: presetSignature(play), pair }));
+  const pair = { de: fitRugbyPreset(de), en: fitRugbyPreset(en) };
+  return [de, en, pair.de, pair.en].map(play => ({ title: play.title, signature: playSignature(play), pair }));
 });
 
 /** Project untouched presets into the workspace language without editing a stored record or an open draft. */
@@ -492,7 +526,7 @@ export function localizeCoachPreset(record: CoachRecord, locale: CoachLocale, dr
   if (draft !== record.play || draft.locale === locale) return draft;
   const candidates = localizablePresets.filter(candidate => candidate.title === draft.title);
   if (!candidates.length) return draft;
-  const signature = presetSignature(draft);
+  const signature = playSignature(draft);
   const match = candidates.find(candidate => candidate.signature === signature);
   return match ? structuredClone(match.pair[locale]) : draft;
 }

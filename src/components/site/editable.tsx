@@ -17,7 +17,8 @@ import {
   type ReactNode,
 } from "react";
 import { ImagePlus, Maximize2 } from "lucide-react";
-import type { ContentItem, ImagePosition, ImageValue, MediaAsset } from "@/lib/types";
+import type { ContentItem, ImagePosition, ImageValue, MediaAsset, SiteLanguage } from "@/lib/types";
+import { useSiteLanguage } from "./site-language";
 import { textWithBreaks } from "./text-wrap";
 import { isolatedImage } from "@/lib/isolated-media";
 import { useAdminLanguage } from "@/components/admin/admin-language";
@@ -25,6 +26,7 @@ import { useAdminLanguage } from "@/components/admin/admin-language";
 export const SiteInteractionContext = createContext<{
   isolated: boolean;
   localMediaOnly?: boolean;
+  /** co:mondi: links within the page (#…) move through the router, so motion and history know about them. */
   clientAnchors?: boolean;
 }>({ isolated: false });
 export const SiteMediaContext = createContext<MediaAsset[] | undefined>(undefined);
@@ -33,9 +35,12 @@ export const SiteMediaAdapterContext = createContext<
 >(undefined);
 export const siteMediaUploadedEvent = "hp:media-uploaded";
 
-export function teamEmailLabel(item: Pick<ContentItem, "title" | "label" | "email">) {
-  const visible = `${item.label === "Sekretariat" ? "Sekretariat: " : ""}${item.email || ""}`;
-  return `${visible} – ${item.label === "Sekretariat" ? `E-Mail an das Sekretariat von ${item.title}` : `E-Mail an ${item.title}`}`;
+export function teamEmailLabel(item: Pick<ContentItem, "title" | "label" | "email">, language: SiteLanguage = "de") {
+  const office = item.label === "Sekretariat";
+  if (language === "en")
+    return `${office ? "Office: " : ""}${item.email || ""} – ${office ? `Email the office of ${item.title}` : `Email ${item.title}`}`;
+  const visible = `${office ? "Sekretariat: " : ""}${item.email || ""}`;
+  return `${visible} – ${office ? `E-Mail an das Sekretariat von ${item.title}` : `E-Mail an ${item.title}`}`;
 }
 
 type TextTag = "h1" | "h2" | "h3" | "h4" | "p" | "span" | "div" | "figcaption" | "blockquote";
@@ -64,7 +69,7 @@ export type EditableImageProps = {
    * that show interface screenshots or fine line art). One picture is exempted in the CMS (ImageValue.original). */
   responsive?: boolean;
   /** Canvas only: what the website shows without a picture (a planet, initials). It stands in for the empty picture
-   * field, so the canvas looks like the website, and the chip offers to add a picture. */
+   * field, so the canvas looks like the website; a click on it still adds a picture. */
   fallback?: ReactNode;
 };
 export type ContentLinkProps = {
@@ -81,6 +86,8 @@ export type ContentLinkProps = {
   editItemId?: string;
   /** Canvas only: where a link that is not edited here comes from (derivedFrom in derived.ts). Not on the website. */
   source?: Record<`data-${string}`, string>;
+  /** Names the page change for the designs that animate it (variants/kit/morph.tsx): forward or back. */
+  transitionTypes?: string[];
 };
 
 // The editor versions of text, picture and link live in ./editing.tsx and register here. The CMS imports that module
@@ -202,7 +209,19 @@ export function safeHref(href?: string) {
 }
 
 export function ContentLink(props: ContentLinkProps) {
-  const { href, editable, children, className = "", label, download, target, sponsored, current, source } = props;
+  const {
+    href,
+    editable,
+    children,
+    className = "",
+    label,
+    download,
+    target,
+    sponsored,
+    current,
+    transitionTypes,
+    source,
+  } = props;
   const editing = useSiteEditing(editable);
   const { clientAnchors } = useContext(SiteInteractionContext);
   if (editing) return <editing.Link {...props} />;
@@ -230,6 +249,7 @@ export function ContentLink(props: ContentLinkProps) {
         className={className}
         aria-label={label}
         aria-current={current}
+        transitionTypes={transitionTypes}
       >
         {children}
       </Link>
@@ -253,6 +273,7 @@ export function EditableImage(props: EditableImageProps) {
   const { t } = useAdminLanguage();
   const editing = useSiteEditing(useSectionContentEditable(props.editable));
   const { localMediaOnly } = useContext(SiteInteractionContext);
+  const { say } = useSiteLanguage();
   if (editing) return <editing.Image {...props} />;
   const {
     image,
@@ -295,7 +316,7 @@ export function EditableImage(props: EditableImageProps) {
           aria-label={
             openLabel
               ? `${openLabel} – ${current.alt || current.caption || "Photo"}`
-              : `${current.alt || current.caption || "Bild"} – Großansicht öffnen`
+              : `${current.alt || current.caption || say("Bild", "Photo")} – ${say("Großansicht öffnen", "Open full size")}`
           }
           aria-haspopup="dialog"
           onClick={event => {

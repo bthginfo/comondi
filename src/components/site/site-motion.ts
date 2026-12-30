@@ -14,6 +14,7 @@ const dedicatedMotion = new Set<SectionType>([
   "project-stage",
   "project-index",
   "editorial-index",
+  "topic-search",
   "motion-story",
   "scroll-3d",
   "stacked-panels",

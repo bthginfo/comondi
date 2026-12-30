@@ -1,47 +1,82 @@
-/* Keep the fixed design chooser clear of legal links and cookie controls. The last element of the
-   page receives the room: the footer, or the privacy-settings link when it follows the footer. */
-.ws-site:has(.ws-review-fab):not(:has(.ws-native-consent-entry))
-  :is(.ws-footer, .ed-footer, .iv-footer, .nr-footer, .nv-footer) {
-  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+/*
+ * The design chooser of the review phase (preview-switcher.tsx): a tab on the right edge of the window, half way down.
+ * It stands in the margin of the page there and covers neither the first screen nor contact and legal links below.
+ */
+.ws-review-switcher {
+  position: fixed;
+  z-index: 75;
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+  color: #142b27;
+  font-family: var(--font-body), sans-serif;
 }
-.ws-site:has(.ws-review-fab) .ws-native-consent-entry {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+.ws-site .ws-review-fab {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 44px;
+  min-height: 132px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-
-/* Phones get a compact chooser that stays out of the reading area. */
-@media (max-width: 600px) {
-  .ws-site .ws-review-switcher {
-    right: max(12px, env(safe-area-inset-right, 0px));
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  }
-  .ws-site .ws-review-fab {
-    min-height: 44px;
-    padding: 8px 12px;
-    gap: 7px;
-    border-radius: 22px;
-    font-size: 12px !important;
-    box-shadow: 0 4px 16px #0b241f24;
-  }
-  .ws-site .ws-review-fab svg {
-    width: 18px;
-    height: 18px;
-  }
-  .ws-site .ws-review-fab-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .ws-site .ws-review-fab-dot {
-    display: none;
-  }
-  .ws-site:has(.ws-review-fab):not(:has(.ws-native-consent-entry))
-    :is(.ws-footer, .ed-footer, .iv-footer, .nr-footer, .nv-footer) {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  }
-  .ws-site:has(.ws-review-fab) .ws-native-consent-entry {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-  }
+/* The tab is narrower than its target, so it stays inside the 20 px margin of phones as far as possible. */
+.ws-review-fab-label {
+  display: flex;
+  align-items: center;
+  height: 132px;
+  padding: 26px 5px 8px;
+  border: 1px solid #8e9d89;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: #fcfcfa;
+  color: #142b27;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  writing-mode: vertical-rl;
+}
+.ws-review-fab > svg {
+  position: absolute;
+  top: 9px;
+  right: 5px;
+}
+.ws-review-panel {
+  position: absolute;
+  top: 50%;
+  right: 52px;
+  width: min(340px, calc(100vw - 72px));
+  max-height: calc(100svh - 32px);
+  translate: 0 -50%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  border: 1px solid #acb6a7;
+  border-radius: 12px;
+  background: #fcfcfa;
+  box-shadow: 0 12px 45px #102b2730;
+  color: #142b27;
+}
+.ws-review-option-4 .ws-review-swatch {
+  background: #080b0d;
+  color: #d7a877;
+}
+.ws-review-option-5 .ws-review-swatch {
+  background: #081728;
+  color: #95ceef;
+}
+.ws-review-option-6 .ws-review-swatch {
+  background: #17265c;
+  color: #ffc43d;
+}
+.ws-review-option-7 .ws-review-swatch {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #c9c9cc;
+  color: #3a3dff;
+}
+.ws-review-option-8 .ws-review-swatch {
+  background: #ffc7d6;
+  color: #191414;
 }

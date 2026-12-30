@@ -1,0 +1,415 @@
+/* The start of a creative tool: formats on a shelf, works on their line. Measures and colours come from the frame
+   (cms-glass.css) and the common area (area.module.css). */
+.page {
+  /* Its margins are "auto": in a flex column it would otherwise become as wide as the whole shelf, also on a phone. */
+  width: 100%;
+  min-width: 0;
+  max-width: 1680px;
+  padding-bottom: calc(var(--a-pad) + var(--cms-dock-space, 72px) + env(safe-area-inset-bottom));
+}
+.page .head {
+  margin-bottom: 24px;
+}
+
+/* ---------- Shelf ---------- */
+.shelf {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min-content, max-content);
+  justify-content: space-between;
+  column-gap: 26px;
+  margin: 0 0 48px;
+  padding: 44px 48px 22px;
+  border-radius: var(--cms-r-xl, 22px);
+  background: var(--cms-stage);
+  list-style: none;
+  /* Where the formats do not fit beside each other (a tablet, a narrow window), the shelf is pushed along. */
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 48px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--cms-ink) 26%, transparent) transparent;
+}
+/* Pictures, names and measures share three lines, also when a name needs a second one. */
+.shelf > li {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+.format {
+  position: relative;
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  align-items: start;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--cms-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.format > strong {
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+.more > strong {
+  white-space: nowrap;
+}
+.format > small {
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.format:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 8px;
+}
+.stack {
+  position: relative;
+  display: block;
+  align-self: end;
+  transition: translate var(--cms-slow) var(--cms-ease-out);
+}
+.stack > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--cms-shadow-page);
+  transform-origin: 50% 0;
+  transition:
+    transform var(--cms-slow) var(--cms-ease-out),
+    box-shadow var(--cms-slow) var(--cms-ease-out);
+}
+.stack > [data-layer="1"] {
+  transform: translateY(-7px) scale(0.93);
+}
+.stack > [data-layer="2"] {
+  transform: translateY(-13px) scale(0.86);
+}
+.format:active .stack {
+  translate: 0 1px;
+  scale: 0.985;
+  transition-duration: var(--cms-fast);
+}
+@media (hover: hover) {
+  .format:hover .stack {
+    translate: 0 -4px;
+  }
+  .format:hover .stack > [data-layer="1"] {
+    transform: translate(-15%, 1%) rotate(-7deg) scale(0.95);
+  }
+  .format:hover .stack > [data-layer="2"] {
+    transform: translate(15%, 1%) rotate(7deg) scale(0.95);
+  }
+}
+.format:focus-visible .stack > [data-layer="1"] {
+  transform: translate(-15%, 1%) rotate(-7deg) scale(0.95);
+}
+.format:focus-visible .stack > [data-layer="2"] {
+  transform: translate(15%, 1%) rotate(7deg) scale(0.95);
+}
+/* Everything else: the shapes without a picture. */
+.outlines {
+  align-self: end;
+  display: grid;
+  grid-template: "a b" auto "c d" auto / auto auto;
+  place-content: end center;
+  place-items: end;
+  gap: 8px;
+  width: 104px;
+  height: calc(112px * var(--u));
+}
+.outlines > i {
+  display: block;
+  border: 1.5px solid var(--cms-faint);
+  border-radius: 3px;
+  transition: border-color var(--cms-medium) linear;
+}
+.outlines > i:nth-child(1) {
+  width: 26px;
+  height: 38px;
+}
+.outlines > i:nth-child(2) {
+  place-self: end start;
+  width: 46px;
+  height: 27px;
+}
+.outlines > i:nth-child(3) {
+  width: 32px;
+  height: 32px;
+}
+.outlines > i:nth-child(4) {
+  place-self: end start;
+  width: 21px;
+  height: 44px;
+}
+@media (hover: hover) {
+  .more:hover .outlines > i {
+    border-color: var(--cms-ink);
+  }
+}
+
+/* ---------- Works ---------- */
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  min-width: 0;
+}
+.section + .section {
+  margin-top: 48px;
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 40px;
+}
+/* Filters and search never push the page wider: the choices scroll, the search keeps its place. */
+.sectionHead > :not(h2) {
+  min-width: 0;
+  max-width: 100%;
+}
+.sectionHead > h2 {
+  margin: 0 auto 0 0;
+  color: var(--cms-ink);
+  font-size: 21px;
+  font-weight: 620;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+}
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 34px var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.works > li {
+  position: relative;
+  flex: none;
+}
+/* The line the works of a row stand on, all the way across; the last one knows how far it is to the edge. */
+.works > li::before {
+  content: "";
+  position: absolute;
+  inset: var(--place) calc(-1 * var(--gap)) auto 0;
+  height: 1px;
+  background: var(--cms-line-strong);
+}
+.works > li[data-last]::before {
+  right: calc(-1 * var(--rest));
+}
+.work {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+.open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.place {
+  display: flex;
+  align-items: flex-end;
+  height: var(--place);
+}
+.paper {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  /* Hundreds of templates: only what is near the view gets drawn. */
+  content-visibility: auto;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: var(--cms-shadow-page);
+  transition:
+    translate var(--cms-medium) var(--cms-ease-out),
+    scale var(--cms-fast) var(--cms-ease-press),
+    box-shadow var(--cms-medium) linear;
+}
+@media (hover: hover) {
+  .open:hover .paper {
+    translate: 0 -4px;
+    box-shadow:
+      var(--cms-shadow-page),
+      0 18px 30px -14px rgb(0 0 0 / 0.28);
+  }
+}
+.open:active .paper {
+  scale: 0.985;
+}
+.open:focus-visible {
+  outline: none;
+}
+.open:focus-visible .paper {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 4px;
+}
+.caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.caption > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+.caption strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--cms-ink);
+  font-size: 15px;
+  font-weight: 580;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  hyphens: auto;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.caption small {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.caption > button {
+  flex: none;
+  margin: -6px -8px 0 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .caption > button {
+    opacity: 0;
+    transition: opacity var(--cms-fast) linear;
+  }
+  .work:hover .caption > button,
+  .caption > button:is(:focus-visible, [aria-expanded="true"]) {
+    opacity: 1;
+  }
+}
+.badge {
+  position: absolute;
+  inset: auto 6px 6px auto;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+/* One line per page, the current one is full. Seen only below the pointer. */
+.leaves {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity var(--cms-fast) linear;
+}
+.leaves > i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.62);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.28);
+}
+.leaves > [data-on] {
+  background: rgb(0 0 0 / 0.78);
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.5);
+}
+@media (hover: hover) {
+  .open:hover .leaves {
+    opacity: 1;
+  }
+}
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 0.62);
+  color: #16181a;
+  animation: fade 160ms linear;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 760px) {
+  .shelf {
+    grid-auto-columns: max-content;
+    justify-content: start;
+    column-gap: 24px;
+    margin: 0 calc(-1 * var(--a-pad)) 36px;
+    padding: 34px var(--a-pad) 18px;
+    border-radius: 0;
+    scroll-padding-inline: var(--a-pad);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .shelf > li {
+    scroll-snap-align: start;
+  }
+  .shelf > li:last-child {
+    padding-right: var(--a-pad);
+  }
+  .section {
+    gap: 18px;
+  }
+  .works {
+    row-gap: 28px;
+  }
+  .caption strong {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack,
+  .stack > span,
+  .paper {
+    transition: none;
+  }
+  .format:hover .stack,
+  .open:hover .paper {
+    translate: none;
+  }
+}
+@media (forced-colors: active) {
+  .paper,
+  .stack > span {
+    outline: 1px solid CanvasText;
+  }
+}

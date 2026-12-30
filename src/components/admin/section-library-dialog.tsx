@@ -1,23 +1,11 @@
 "use client";
 
-import { useAdminLanguage } from "./admin-language";
-import { useContext, useState } from "react";
-import { sectionLibraryForModules } from "@/lib/section-library";
-import {
-  recentLibraryItems,
-  rememberSectionType,
-  searchSectionLibrary,
-  type SectionPlacement,
-} from "@/lib/assistant/section-search";
-import type { SectionType } from "@/lib/types";
-import { Button, EmptyState, Modal, Plus, SearchField, Select } from "./admin-ui";
-import {
-  CommerceLibraryContext,
-  CreatorLibraryContext,
-  HospitalityLibraryContext,
-  Scroll3dLibraryContext,
-} from "./section-library-context";
-import { SectionPreview } from "./section-preview";
+import { useState } from "react";
+import type { Section, SectionType, WebsiteContent } from "@/lib/types";
+import { useSiteContent } from "./area/site-context";
+import { SectionLibrary } from "./editor/library";
+import { StageDialog } from "./editor/stage-dialog";
+import dialogStyles from "./editor/stage-dialog.module.css";
 
 export {
   CreatorLibraryContext,
@@ -27,142 +15,48 @@ export {
 } from "./section-library-context";
 export { SectionPreview } from "./section-preview";
 
+/**
+ * The section library in a window of its own, for places without a page beside it (blocks of a post). The page editor
+ * shows the same library in the place of the page (editor/library.tsx).
+ *
+ * `onSelect` gets the section exactly as the library has shown it: with sentences that say what belongs there and with
+ * photos of the website. Taking only its type creates an empty one.
+ */
 export function SectionLibraryDialog({
   onSelect,
   onClose,
-  title = "Abschnitt hinzufügen",
-  selectionName,
+  title,
   blog = false,
+  content,
 }: {
-  onSelect: (type: SectionType, position: SectionPlacement) => void;
+  onSelect: (type: SectionType, section: Section) => void;
   onClose: () => void;
   title?: string;
-  selectionName?: string;
   blog?: boolean;
+  /** Without it the website comes from the frame of the workspace. */
+  content?: WebsiteContent;
 }) {
-  const { t: adminText } = useAdminLanguage();
-  const creatorEnabled = useContext(CreatorLibraryContext);
-  const commerceConfigured = useContext(CommerceLibraryContext);
-  const scroll3dEnabled = useContext(Scroll3dLibraryContext);
-  const library = sectionLibraryForModules(
-    creatorEnabled,
-    commerceConfigured && !blog,
-    scroll3dEnabled,
-    useContext(HospitalityLibraryContext),
-  );
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("Alle");
-  const [placement, setPlacement] = useState<SectionPlacement>(selectionName ? "after" : "end");
-  const matches = searchSectionLibrary(
-    library.map(item => ({
-      ...item,
-      name: adminText(item.name),
-      description: adminText(item.description),
-      category: adminText(item.category),
-      categoryKey: item.category,
-    })),
-    search,
-  );
-  const categories = ["Alle", ...new Set(matches.map(item => item.categoryKey))];
-  const active = categories.includes(category) ? category : "Alle";
-  const filtered = active === "Alle" ? matches : matches.filter(item => item.categoryKey === active);
-  const recent = !search.trim() && active === "Alle" ? recentLibraryItems(library) : [];
-
-  function insert(type: SectionType) {
-    rememberSectionType(type);
-    onSelect(type, placement);
-  }
-
+  const site = useSiteContent();
+  const website = content ?? site?.content;
+  const [phone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
+  if (!website) return null;
   return (
-    <Modal
-      title={adminText(title)}
-      description={adminText("Suchen Sie nach einem Baustein oder nach seinem Zweck.")}
+    <StageDialog
+      labelledBy="section-library-title"
+      help="section-library"
+      className={dialogStyles.library}
       onClose={onClose}
-      wide
-      drawer
     >
-      <div className="cms-library-search">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder={adminText("Zum Beispiel FAQ, Kontakt oder Preise")}
+      <div>
+        <SectionLibrary
+          content={website}
+          blog={blog}
+          phone={phone}
+          title={title}
+          onClose={onClose}
+          onInsert={section => onSelect(section.type, section)}
         />
-        {selectionName && (
-          <Select
-            aria-label={adminText("Einfügeposition")}
-            value={placement}
-            onChange={event => setPlacement(event.target.value as SectionPlacement)}
-          >
-            <option value="before">{adminText("Vor „{section}“", { section: selectionName })}</option>
-            <option value="after">{adminText("Nach „{section}“", { section: selectionName })}</option>
-            <option value="end">{adminText("Am Seitenende")}</option>
-          </Select>
-        )}
       </div>
-      {recent.length > 0 && (
-        <div className="cms-library-filters" role="group" aria-label={adminText("Zuletzt verwendete Abschnitte")}>
-          <span>{adminText("Zuletzt verwendet")}</span>
-          {recent.map(item => (
-            <button type="button" key={item.type} onClick={() => insert(item.type)}>
-              {adminText(item.name)}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="cms-library-filters" role="group" aria-label={adminText("Abschnittskategorie")}>
-        {categories.map(item => (
-          <button type="button" key={item} aria-pressed={active === item} onClick={() => setCategory(item)}>
-            {adminText(item)}
-          </button>
-        ))}
-      </div>
-      <p className="cms-hint" aria-live="polite">
-        {filtered.length} {filtered.length === 1 ? adminText("Baustein") : adminText("Bausteine")}
-      </p>
-      {!filtered.length ? (
-        <EmptyState
-          title={adminText("Kein passender Abschnitt")}
-          action={
-            <Button
-              onClick={() => {
-                setSearch("");
-                setCategory("Alle");
-              }}
-            >
-              {adminText("Suche zurücksetzen")}
-            </Button>
-          }
-        >
-          {adminText("Probieren Sie einen kürzeren Begriff.")}
-        </EmptyState>
-      ) : (
-        <div className="cms-library-groups">
-          {[...new Set(filtered.map(item => item.category))].map(group => (
-            <section className="cms-library-group" key={group} aria-label={group}>
-              <h3>{group}</h3>
-              <div className="cms-library-grid">
-                {filtered
-                  .filter(item => item.category === group)
-                  .map(item => (
-                    <button
-                      type="button"
-                      className="cms-library-item"
-                      key={item.type}
-                      onClick={() => insert(item.type)}
-                    >
-                      <SectionPreview type={item.type} />
-                      <span className="cms-library-item-heading">
-                        <strong>{item.name}</strong>
-                        <Plus size={17} />
-                      </span>
-                      <span>{item.description}</span>
-                    </button>
-                  ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-    </Modal>
+    </StageDialog>
   );
 }

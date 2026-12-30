@@ -1,270 +1,333 @@
 "use client";
 
-import { Monitor, Smartphone, Tablet } from "lucide-react";
-import type { CmsState, PageContent, Section, SiteConfig, WebsiteContent } from "@/lib/types";
-import { designChanges } from "@/lib/site-style";
-import { paletteFor } from "@/lib/theme";
-import { cmsTypeface } from "@/lib/cms-typefaces";
-import { buttonTextFor } from "@/lib/brand-palette";
-import { SectionPreview } from "./section-preview";
-import type { CSSProperties } from "react";
-import { equal, publicationChanges } from "@/lib/publication-changes";
-import { publishIssueMessages } from "@/lib/publish-check";
-import { postSearchPages, searchHints } from "@/lib/search-hints";
-import type { AdminMessageValues } from "@/lib/admin-i18n/locale";
-import { ArrowRight, Button, Modal, Notice } from "./admin-ui";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowLeft, Monitor, Smartphone } from "lucide-react";
+import type { AdminTranslator } from "@/lib/admin-i18n/locale";
+import { searchHints } from "@/lib/publish-hints";
+import type { CmsState, PageContent, WebsiteContent } from "@/lib/types";
+import { useAdminLanguage } from "./admin-language";
+import { useMedia } from "./admin-kit";
+import { Button } from "./admin-ui";
+import { countWord } from "./area/words";
+import { StageDialog } from "./editor/stage-dialog";
+import type { PreviewScreen as PreviewDevice } from "./preview-viewport";
 import type { PublicationFailure } from "./publication-failure";
-import type { PreviewDevice } from "./preview-frame";
+import {
+  publicationBlocks,
+  publicationPlaceholders,
+  publicationReview,
+  type ReviewArea,
+  type ReviewEntry,
+  type ReviewNote,
+} from "./publication/publication-model";
+import { PublicationStage, type StageDevice, type StageMoment, type StageSide } from "./publication/publication-stage";
+import { PublishedWords, ReviewWords } from "./publication/publication-words";
+import { useHold } from "./use-hold";
+import styles from "./publication/publication-review.module.css";
 
 export { publicationFailure, type PublicationFailure } from "./publication-failure";
 
-const statusLabel = { added: "Neu", removed: "Entfernt", changed: "Geändert" };
-const devices: { id: PreviewDevice; label: string; icon: typeof Monitor }[] = [
-  { id: "desktop", label: "Desktop", icon: Monitor },
-  { id: "tablet", label: "Tablet", icon: Tablet },
-  { id: "mobile", label: "Smartphone", icon: Smartphone },
-];
+/** The whole moment is for the first time in a session; after that the line closes and the work goes on. */
+let publishedBefore = false;
 
-/** Miniature of the site's look (colours, fonts, shapes) for the before/after comparison. */
-function DesignThumb({ config }: { config: SiteConfig }) {
-  const palette = paletteFor(config, config.designVariant ?? 1);
-  const theme = config.theme;
-  const radius =
-    theme.buttonShape === "pill" ? 999 : theme.buttonShape === "square" ? 2 : Math.max(3, theme.radius / 2);
-  return (
-    <span
-      className="cms-review-thumb"
-      aria-hidden="true"
-      style={
-        {
-          background: palette.background,
-          color: palette.text,
-          borderColor: palette.border,
-          "--thumb-heading": cmsTypeface(theme.headingFont) ?? "inherit",
-          "--thumb-body": cmsTypeface(theme.bodyFont) ?? "inherit",
-        } as CSSProperties
-      }
-    >
-      <span className="cms-review-thumb-bar">
-        {theme.logo?.url ? <img src={theme.logo.url} alt="" /> : <b>{config.name}</b>}
-        <i style={{ background: palette.accent }} />
-      </span>
-      <strong>Aa</strong>
-      <span className="cms-review-thumb-text">{config.tagline || config.name}</span>
-      <span
-        className="cms-review-thumb-button"
-        style={{ background: palette.accent, color: buttonTextFor(palette.accent), borderRadius: radius }}
-      >
-        Kontakt
-      </span>
-      <span
-        className={"cms-review-thumb-image cms-review-thumb-image--" + (theme.imageStyle ?? "natural")}
-        style={{ background: palette.surface }}
-      />
-    </span>
-  );
-}
-
-/** Schematic page thumbnail: one tile per visible section, new or changed sections highlighted. */
-function PageThumb({ sections, before }: { sections: Section[]; before?: Section[] }) {
-  // Compared by value: the saved draft and the published version may list the same keys in a different order.
-  const previous = new Map((before ?? []).map(section => [section.id, section]));
-  return (
-    <span className="cms-review-page-thumb" aria-hidden="true">
-      {sections
-        .filter(section => section.visible)
-        .slice(0, 7)
-        .map(section => (
-          <span
-            key={section.id}
-            data-state={
-              !previous.has(section.id) ? "new" : !equal(previous.get(section.id), section) ? "changed" : undefined
-            }
-          >
-            <SectionPreview type={section.type} mini />
-          </span>
-        ))}
-    </span>
-  );
-}
-
+/**
+ * The last look before something goes online, and the moment it does: the changes as sentences, the real page with
+ * what is new, and a line around it that runs until the server has answered.
+ */
 export function PublicationReview({
   state,
   onClose,
   onConfirm,
   busy,
+  done = false,
   error,
   onReload,
-  t = value => value,
+  t: translate,
   pathFor,
+  siteUrl,
   onPreview,
+  onOpenSettings,
 }: {
   state: CmsState;
-  /** A failed publication is reported inside the dialog, which covers the workspace notifications. A plain text counts as retryable. */
+  /** A failed publication is reported here, above everything else. A plain text counts as retryable. */
   error?: string | PublicationFailure | null;
   /** Loads the current draft after a conflict, before publishing again. */
   onReload?: () => void;
   onClose: () => void;
   onConfirm: () => void;
+  /** The server has not answered yet. */
   busy: boolean;
-  t?: (message: string, values?: AdminMessageValues) => string;
+  /** It is online. The dialog shows it and closes itself. */
+  done?: boolean;
+  t?: AdminTranslator;
   pathFor?: (page: PageContent, snapshot: WebsiteContent) => string;
-  /** Opens the draft of a page in the editor preview at the chosen width. */
-  onPreview?: (pageId: string | undefined, device: PreviewDevice) => void;
+  /** Address of the website, for the link to pass on. */
+  siteUrl?: string;
+  /** Opens a place of the draft in the editor. */
+  onPreview?: (pageId: string | undefined, device: PreviewDevice, sectionId?: string) => void;
+  onOpenSettings?: (area: ReviewArea) => void;
 }) {
+  const { t: ownTranslator, language } = useAdminLanguage();
+  const t = translate ?? ownTranslator;
+  const title = useId();
+  const phone = useMedia("(max-width: 760px)");
+  const wide = useMedia("(min-width: 1240px)");
+  const [device, setDevice] = useState<StageDevice>("desktop");
+  const [selected, setSelected] = useState<string>();
+  const [wish, setWish] = useState<StageSide>("after");
+  const [slider, setSlider] = useState(50);
+  const [alike, setAlike] = useState<string>();
+  const [closed, setClosed] = useState(false);
+  // What was published is no longer a difference: the list stays as it was when the button was pressed.
+  const [sent, setSent] = useState<CmsState | null>(null);
+
+  const moment: StageMoment = done ? (closed ? "done" : "closing") : busy ? "running" : "review";
+  const looking = moment === "review";
+  const { draft, published, publishedAt } = (!looking && sent) || state;
+  const first = !publishedAt;
+  const review = useMemo(() => publicationReview(published, draft, first), [published, draft, first]);
+  const blocks = useMemo(() => publicationBlocks(draft), [draft]);
+  const placeholders = useMemo(() => publicationPlaceholders(draft), [draft]);
+  const hints = useMemo(() => searchHints(draft, published), [draft, published]);
   const failure: PublicationFailure | null =
     typeof error === "string" ? { message: error, kind: "retry" } : (error ?? null);
-  const changes = publicationChanges(state.published, state.draft, pathFor);
-  const issues = publishIssueMessages(state.draft);
-  const draftPages = new Set(state.draft.pages.map(page => page.id));
-  const firstPage = changes.find(change => draftPages.has(change.id))?.id;
-  // Search texts of the pages this publication adds or changes (same rule as the SEO fields); they never block.
-  const changedPages = state.draft.pages.filter(page =>
-    changes.some(change => change.id === page.id && change.kind !== "removed"),
-  );
-  // Published posts this publication adds or changes, with the title and description their search result shows.
-  const hints = [
-    ...searchHints(changedPages, state.draft.pages),
-    ...searchHints(postSearchPages(state.draft, state.published), postSearchPages(state.draft)),
-  ];
-  const design = designChanges(state.published.config, state.draft.config);
-  return (
-    <Modal
-      title={t("Veröffentlichung prüfen")}
-      description={t("Vergleichen Sie den gespeicherten Entwurf mit dem aktuellen Stand Ihrer Website.")}
-      wide
-      busy={busy}
-      onClose={onClose}
-      footer={
-        <>
-          <Button disabled={busy} onClick={onClose}>
-            {t("Zurück zum Entwurf")}
-          </Button>
-          <Button
-            variant="primary"
-            busy={busy}
-            disabled={issues.length > 0 || failure?.kind === "conflict"}
-            onClick={onConfirm}
-          >
-            {t(failure?.kind === "retry" ? "Erneut versuchen" : "Jetzt veröffentlichen")}
-          </Button>
-        </>
-      }
+
+  const all = useMemo(() => review.groups.flatMap(group => group.entries), [review]);
+  const onlyLooks = all.length > 0 && all.every(entry => entry.change?.kind === "look");
+  const current = all.find(entry => entry.key === selected) ?? (onlyLooks || first ? all[0] : undefined);
+  const home = review.views.get(review.home);
+  const chosen = review.views.get(current?.view ?? review.start);
+  // A page that is gone is no picture for "online".
+  const view = !looking && !chosen?.after ? home : chosen;
+  const here = useMemo(() => all.filter(entry => entry.view === view?.id), [all, view?.id]);
+  const both = Boolean(view?.after && view.before);
+  const side: StageSide = !view?.after ? "before" : !both || !looking ? "after" : wish;
+  const change = current?.change;
+  const unseen = change?.kind === "search" || Boolean(change?.message.startsWith("Bildbeschreibung"));
+  // Two pictures that match exactly are compared best at their border.
+  const wipe =
+    both &&
+    (change?.kind === "look" || change?.kind === "image") &&
+    !unseen &&
+    alike !== undefined &&
+    alike === view?.id;
+  const comparable = both && !wipe && !unseen;
+  const hold = useHold(side === "before", shown => setWish(shown ? "before" : "after"));
+
+  const blocked = blocks.length > 0 || failure?.kind === "conflict";
+  const confirm = () => {
+    if (!looking || blocked) return;
+    setSent(state);
+    setClosed(false);
+    setWish("after");
+    onConfirm();
+  };
+  const finish = () => {
+    if (publishedBefore) onClose();
+    else {
+      publishedBefore = true;
+      setClosed(true);
+    }
+  };
+  const select = (entry: ReviewEntry) => {
+    setSelected(entry.key);
+    // What disappears is to be seen where it still stands.
+    setWish(entry.change?.removedId ? "before" : "after");
+    setSlider(50);
+  };
+  const shownDevice: PreviewDevice = phone ? "mobile" : wide ? "desktop" : device;
+  const fix = (note: ReviewNote) =>
+    note.pageId
+      ? onPreview?.(note.pageId, shownDevice, note.sectionId)
+      : note.settings && onOpenSettings?.(note.settings);
+  const reachable = (note: ReviewNote): ReviewNote => ({
+    ...note,
+    pageId: onPreview && note.pageId,
+    settings: onOpenSettings && note.settings,
+  });
+  const root = useRef<HTMLDivElement>(null);
+  const failed = Boolean(failure) && looking;
+  // Sending has taken the focus away; after a failure it stands on the way out.
+  useEffect(() => {
+    if (!failed) return;
+    setSent(null);
+    root.current
+      ?.querySelector<HTMLElement>('[role="alert"] button, [data-help="publish-now"]:enabled')
+      ?.focus({ preventScroll: true });
+  }, [failed]);
+
+  /* The end of the sentence "Drei Änderungen …" and the page that opens. */
+  const places = [...new Set(all.map(entry => entry.view))].map(id => review.views.get(id)!);
+  const single = places.length === 1 && places[0].after ? places[0] : undefined;
+  const everywhere = all.some(({ change }) => change && !change.pageId && !change.postId && !change.template);
+  const where =
+    everywhere || !places.every(place => place.pageId)
+      ? t("auf Ihrer Website")
+      : places.length > 1
+        ? t("auf {p1} Seiten", { p1: countWord(places.length, language).toLocaleLowerCase(language) })
+        : single?.id === review.home
+          ? t("auf der Startseite")
+          : t("auf „{p1}“", { p1: single?.after?.page.title ?? "" });
+  const target = (single && !single.id.startsWith("template-") ? single : home)?.after?.page;
+  const path = target ? (pathFor?.(target, draft) ?? "/" + target.slug) : "/";
+
+  const caption = !view?.after
+    ? t("Diese Seite geht offline")
+    : !view.before
+      ? first
+        ? t("So geht Ihre Website online")
+        : t("Diese Seite ist neu")
+      : unseen
+        ? t("Auf der Seite selbst ist davon nichts zu sehen")
+        : wipe
+          ? t("Links bisher, rechts neu")
+          : side === "before"
+            ? change?.removedId
+              ? t("Dieser Abschnitt fällt weg")
+              : t("So steht es bisher online")
+            : review.count
+              ? t("Was neu ist, ist getönt")
+              : t("So steht es im Entwurf");
+  const publishButton = (
+    <Button
+      variant="live"
+      className={styles.online}
+      data-help="publish-now"
+      disabled={!looking || blocked}
+      onClick={confirm}
     >
-      {failure && (
-        <Notice tone="error">
-          <div className="cms-review-error">
-            <strong>{t("Die Veröffentlichung ist fehlgeschlagen.")}</strong>
-            <span>{failure.message}</span>
-            {failure.kind === "retry" && (
-              <span>{t("Ihr Entwurf bleibt gespeichert. Sie können es gleich noch einmal versuchen.")}</span>
-            )}
-            {failure.kind === "conflict" && onReload && (
-              <Button onClick={onReload}>{t("Aktuellen Stand laden")}</Button>
-            )}
-          </div>
-        </Notice>
-      )}
-      {issues.length > 0 && (
-        <Notice tone="error">
-          <strong>{t("Vor dem Veröffentlichen bitte ergänzen:")}</strong>
-          <ul className="cms-review-issues">
-            {issues.slice(0, 5).map((issue, index) => (
-              <li key={index}>{t(issue.message, issue.values)}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-      {hints.length > 0 && (
-        <Notice>
-          <strong>{t("Hinweise zur Suche (blockieren die Veröffentlichung nicht):")}</strong>
-          <ul className="cms-review-issues">
-            {hints.slice(0, 6).map((hint, index) => (
-              <li key={index}>{t(hint.message, hint.values)}</li>
-            ))}
-          </ul>
-          {hints.length > 6 && (
-            <span>{t("Weitere {p1} Hinweise zeigt die Seitenübersicht.", { p1: hints.length - 6 })}</span>
-          )}
-        </Notice>
-      )}
-      {onPreview && (
-        <div className="cms-review-preview" role="group" aria-label={t("Entwurf in der Vorschau prüfen")}>
-          <span>{t("Entwurf ansehen als")}</span>
-          {devices.map(device => (
-            <Button key={device.id} variant="quiet" disabled={busy} onClick={() => onPreview(firstPage, device.id)}>
-              <device.icon size={16} aria-hidden="true" />
-              {t(device.label)}
-            </Button>
-          ))}
-        </div>
-      )}
-      {design.length > 0 && (
-        <section className="cms-review-design" aria-label={t("Design")}>
-          <h3>{t("Design geändert: {p1}", { p1: design.map(change => t(change.label)).join(", ") })}</h3>
-          <div className="cms-review-compare">
-            <figure>
-              <DesignThumb config={state.published.config} />
-              <figcaption>{t("Bisher online")}</figcaption>
-            </figure>
-            <figure>
-              <DesignThumb config={state.draft.config} />
-              <figcaption>{t("Nach dem Veröffentlichen")}</figcaption>
-            </figure>
-          </div>
-        </section>
-      )}
-      {changes.length ? (
-        <div className="cms-publication-review">
-          <p className="cms-review-count">
-            {t(changes.length === 1 ? "1 Änderung wird veröffentlicht." : "{count} Änderungen werden veröffentlicht.", {
-              count: changes.length,
-            })}
-          </p>
-          {changes.map(change => (
-            <details className="cms-details" key={change.id} open={changes.length <= 3 || undefined}>
-              <summary>
-                {draftPages.has(change.id) && (
-                  <PageThumb
-                    sections={state.draft.pages.find(page => page.id === change.id)!.sections}
-                    before={state.published.pages.find(page => page.id === change.id)?.sections}
-                  />
-                )}
-                <strong>{t(change.name)}</strong>
-                <span>{t(statusLabel[change.kind])}</span>
-              </summary>
-              <ul>
-                {change.fields.map((field, index) => (
-                  <li key={index}>
-                    <span>{t(field.name)}</span>
-                    {field.before !== undefined && <del>{field.before}</del>}
-                    {field.after !== undefined && <ins>{field.after}</ins>}
-                  </li>
-                ))}
-              </ul>
-              {onPreview && draftPages.has(change.id) && (
-                <Button
-                  variant="quiet"
-                  className="cms-review-open"
-                  disabled={busy}
-                  onClick={() => onPreview(change.id, "desktop")}
-                >
-                  {t("Diese Seite in der Vorschau ansehen")}
-                  <ArrowRight size={15} />
-                </Button>
-              )}
-            </details>
-          ))}
-        </div>
-      ) : (
-        <p>
-          {t(
-            state.publishedAt
-              ? "Der Entwurf enthält keine sichtbaren Änderungen."
-              : "Der gespeicherte Entwurf wird erstmals veröffentlicht.",
-          )}
+      {failure?.kind === "retry" ? t("Erneut versuchen") : t("Jetzt veröffentlichen")}
+    </Button>
+  );
+  return (
+    <StageDialog labelledBy={title} help="publication-review" onClose={onClose}>
+      <div
+        ref={root}
+        className={styles.review}
+        data-moment={moment}
+        onKeyDown={(event: KeyboardEvent) => {
+          if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+          event.preventDefault();
+          confirm();
+        }}
+      >
+        <h1 id={title} className="cms-visually-hidden">
+          {t("Veröffentlichung prüfen")}
+        </h1>
+        <p className="cms-visually-hidden" role="status">
+          {moment === "running" ? t("Geht online …") : moment === "done" ? t("Jetzt online.") : ""}
         </p>
-      )}
-    </Modal>
+        <header className={styles.head}>
+          <button
+            type="button"
+            className={styles.back}
+            onClick={onClose}
+            data-away={moment === "done" || undefined}
+            inert={moment === "done"}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+            {t("Weiter bearbeiten")}
+          </button>
+          {!phone && (
+            <>
+              <div className={styles.compare} data-away={!looking || undefined} inert={!looking}>
+                {!wide && (
+                  <>
+                    {(["desktop", "mobile"] as const).map(option => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={device === option}
+                        aria-label={option === "desktop" ? t("Computer") : t("Handy")}
+                        title={option === "desktop" ? t("Computer") : t("Handy")}
+                        onClick={() => setDevice(option)}
+                      >
+                        {option === "desktop" ? <Monitor size={17} /> : <Smartphone size={17} />}
+                      </button>
+                    ))}
+                    <i aria-hidden="true" className={comparable ? undefined : styles.caption} />
+                  </>
+                )}
+                <span className={styles.caption}>{caption}</span>
+                {comparable && (
+                  <>
+                    <i aria-hidden="true" className={styles.caption} />
+                    <button type="button" className={styles.hold} {...hold}>
+                      {t("Bisher online zeigen")}
+                    </button>
+                  </>
+                )}
+              </div>
+              <div data-away={!looking || undefined} inert={!looking}>
+                {publishButton}
+              </div>
+            </>
+          )}
+        </header>
+        <div className={styles.words} data-away={!looking || undefined} inert={!looking}>
+          <ReviewWords
+            review={review}
+            first={first}
+            blocks={blocks.map(reachable)}
+            placeholders={placeholders.map(reachable)}
+            hints={hints}
+            failure={failure}
+            current={current}
+            onSelect={select}
+            onFix={fix}
+            onEdit={
+              onPreview && ((entry, from) => onPreview(from.pageId, shownDevice, entry.change?.sectionId ?? undefined))
+            }
+            onArea={onOpenSettings}
+            onReload={onReload}
+            language={language}
+            t={t}
+          />
+          {phone && (
+            <footer className={styles.foot}>
+              {comparable && (
+                <button type="button" className={styles.hold} {...hold}>
+                  {t("Bisher")}
+                </button>
+              )}
+              {publishButton}
+            </footer>
+          )}
+        </div>
+        {!looking && (
+          <PublishedWords
+            done={moment === "done"}
+            count={first ? 0 : review.count}
+            first={first}
+            where={where}
+            path={path}
+            siteUrl={siteUrl}
+            phone={phone}
+            onClose={onClose}
+            language={language}
+            t={t}
+          />
+        )}
+        <div className={styles.scene}>
+          <PublicationStage
+            view={view}
+            entries={here}
+            current={current}
+            devices={phone ? phoneOnly : wide ? bothDevices : device === "desktop" ? desktopOnly : phoneOnly}
+            side={side}
+            slider={wipe ? slider : undefined}
+            onSlider={setSlider}
+            onAlike={same => setAlike(same ? view?.id : undefined)}
+            moment={moment}
+            held={Boolean(failure)}
+            phone={phone}
+            onClosed={finish}
+          />
+        </div>
+      </div>
+    </StageDialog>
   );
 }
+const phoneOnly: readonly StageDevice[] = ["mobile"];
+const desktopOnly: readonly StageDevice[] = ["desktop"];
+const bothDevices: readonly StageDevice[] = ["desktop", "mobile"];

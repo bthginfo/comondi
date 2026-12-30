@@ -30,6 +30,25 @@ export function trainingReadiness(workspace: Pick<ClubWorkspace, "people">, trai
   return { rows, counts, total: rows.length };
 }
 
+/** In a smaller squad a number would tell members who exactly has answered. They only see their own answer then. */
+export const TURNOUT_MIN_SQUAD = 4;
+
+/** "12 von 18 kommen" for the members of a team: two numbers and nothing that leads back to a person. */
+export function trainingTurnout(
+  responses: Readonly<Record<string, ClubRsvp>>,
+  squad: readonly string[],
+): { going: number; squad: number } | undefined {
+  if (squad.length < TURNOUT_MIN_SQUAD) return undefined;
+  return { going: squad.filter(id => responses[id] === "yes").length, squad: squad.length };
+}
+
+/**
+ * Whether the matches of this team are on the website already. Only then a new match starts out there too: what one
+ * team shows says nothing about the next one, and nobody puts the children’s teams online by accident.
+ */
+export const teamOnWebsite = ({ matches }: Pick<ClubWorkspace, "matches">, teamId: string) =>
+  matches.some(match => match.public && match.teamId === teamId);
+
 export function clubAttention(workspace: ClubWorkspace, now = Date.now()) {
   const hour = 3_600_000;
   const day = hour * 24;

@@ -8,14 +8,18 @@ import type { AssistantActionId, SocialSuggestion } from "@/lib/assistant/model"
 import type { SocialNavigationGuard } from "@/components/social/social-workflow-nav";
 import { useAdminLanguage } from "@/components/admin/admin-language";
 
+function Loading() {
+  const { t } = useAdminLanguage();
+  return (
+    <section className="cms-empty" style={{ flex: 1 }} role="status" aria-live="polite">
+      <LoaderCircle className="cms-spin" size={24} aria-hidden="true" />
+      <p>{t("Social-Studio wird geöffnet …")}</p>
+    </section>
+  );
+}
 const Studio = dynamic(() => import("@/components/social/social-studio").then(module => module.SocialStudio), {
   ssr: false,
-  loading: () => (
-    <div className="cms-empty" style={{ flex: 1 }} role="status">
-      <LoaderCircle className="cms-spin" size={24} aria-hidden="true" />
-      <p>Zeichenfläche wird geladen …</p>
-    </div>
-  ),
+  loading: () => <Loading />,
 });
 
 /** Kept outside the ordinary admin/bootstrap path: no editor, fonts or media
@@ -84,13 +88,7 @@ export function SocialStudioLoader({
         </Button>
       </section>
     );
-  if (!workspace)
-    return (
-      <section className="cms-empty" style={{ flex: 1 }} role="status" aria-live="polite">
-        <LoaderCircle className="cms-spin" size={24} aria-hidden="true" />
-        <p>{t("Social-Studio wird geöffnet …")}</p>
-      </section>
-    );
+  if (!workspace) return <Loading />;
   return (
     <Studio
       onAssistantNavigate={onAssistantNavigate}

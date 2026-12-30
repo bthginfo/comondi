@@ -168,6 +168,8 @@ export const publicationRecordSchema = publicationDraftSchema
         containerId: z.string().max(512).nullable(),
         containerCreatedAt: iso.nullable(),
         polls: z.number().int().nonnegative(),
+        /** Transient failures in a row; processing polls do not use them up. */
+        retries: z.number().int().nonnegative().optional(),
         publishStartedAt: iso.nullable(),
         mediaId: z.string().max(512).nullable(),
         confirmedAt: iso.nullable(),

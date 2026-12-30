@@ -2,6 +2,7 @@
 
 import styles from "./page-overview.module.css";
 import {
+  ViewTransition,
   useEffect,
   useId,
   useMemo,
@@ -9,24 +10,14 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
-import {
-  CircleAlert,
-  CircleCheck,
-  EyeOff,
-  FilePlus2,
-  Globe,
-  Languages,
-  Navigation,
-  SearchX,
-  Settings2,
-} from "lucide-react";
-import { useAdminLanguage } from "./admin-language";
-import { Button, ExternalLink, Layers3, Modal, MoreHorizontal, SearchField, Trash2, formatDate } from "./admin-ui";
-import { NewPageDialog } from "./new-page-dialog";
-import { SectionPreview } from "./section-preview";
+import { flushSync } from "react-dom";
+import { Copy, EyeOff, FilePlus2, Languages, Search, SquareArrowOutUpRight } from "lucide-react";
+import { pageChanges, publicationList } from "@/lib/content-changes";
 import {
   groupPageOverview,
+  hasPageChanges,
   isMultilingual,
   matchesPageFilter,
   pageMatchesQuery,
@@ -36,18 +27,32 @@ import {
   type PageOverviewFilter,
   type PageOverviewGroup,
 } from "@/lib/page-overview";
-import type { AdminTranslator } from "@/lib/admin-i18n/locale";
+import type { AdminLanguage, AdminTranslator } from "@/lib/admin-i18n/locale";
 import type { CmsState, PageContent, WebsiteContent } from "@/lib/types";
+import { useAdminLanguage } from "./admin-language";
+import { Menu, MenuItem, MenuLine, StateLine, announce } from "./admin-kit";
+import { Button, ArrowLeft, ArrowRight, IconButton, Plus, SearchField, Settings2, Trash2, newId } from "./admin-ui";
+import { countWord, spokenTime } from "./area/words";
+import { useMedia } from "./area/area";
+import { pageTransitionName, prefersReducedMotion, transition } from "./cms-motion";
+import { NewPageDialog } from "./new-page-dialog";
+import { SearchTextsDialog } from "./search-texts-dialog";
+import { SiteMiniature } from "./site-miniature";
+import { reordered, useSortable } from "./sortable";
 
 export type PageOverviewState = { query: string; filter: PageOverviewFilter };
 type OpenPage = (pageId: string, panel?: "page") => void;
 
-/** Address of the editor for one page. The overview links there so a page can also open in a new tab. */
-export function pageEditorHref(pageId: string) {
-  return "/admin?view=editor&page=" + encodeURIComponent(pageId);
+/** Address of the editor for one page, or for one section of it. Also opens in a new tab. */
+export function pageEditorHref(pageId: string, sectionId?: string) {
+  return (
+    "/admin?view=editor&page=" +
+    encodeURIComponent(pageId) +
+    (sectionId ? "&section=" + encodeURIComponent(sectionId) : "")
+  );
 }
 
-/** The entry to "Seiten bearbeiten": the homepage first, then every page as a compact card. */
+/** The pages of the website, shown as what they are: the homepage large, all others beside and below it. */
 export function PageOverview({
   content,
   cmsState,
@@ -59,9 +64,10 @@ export function PageOverview({
   onOpen,
   onCreate,
   onDelete,
-  onSave,
   onPublish,
+  onChange,
   pending,
+  tabs,
 }: {
   content: WebsiteContent;
   cmsState: CmsState;
@@ -73,15 +79,23 @@ export function PageOverview({
   onOpen: OpenPage;
   onCreate: (page: PageContent) => void;
   onDelete: (page: PageContent) => void;
-  onSave: () => void;
+  /** Saving belongs to the frame since the control there says how much is unsaved. */
+  onSave?: () => void;
+  /** Only the owner publishes and changes settings of the website; without it this is the view of the editorial team. */
   onPublish?: () => void;
+  /** Changes the draft in place: another order, search texts, a copy of a page. */
+  onChange?: (content: WebsiteContent) => void;
   pending: boolean;
+  /** The neighbouring views of the website (pages, design, menu), next to the title. */
+  tabs?: ReactNode;
 }) {
   const { t, language } = useAdminLanguage();
-  const headingId = useId();
   const root = useRef<HTMLDivElement>(null);
   const [create, setCreate] = useState<{ parent?: PageContent } | null>(null);
-  const [removal, setRemoval] = useState<PageContent | null>(null);
+  const [texts, setTexts] = useState(false);
+  // On a phone the search field takes the place of the title once it is asked for.
+  const [search, setSearch] = useState(Boolean(state.query));
+  const phone = useMedia("(max-width: 640px)");
   const entries = useMemo(
     () => pageOverviewEntries({ content, saved: cmsState.draft, published: cmsState.published }),
     [content, cmsState.draft, cmsState.published],
@@ -95,114 +109,177 @@ export function PageOverview({
     hidden: entries.filter(entry => matchesPageFilter(entry, "hidden")).length,
   };
   const multilingual = isMultilingual(content.pages);
-  // Bilingual sites: the homepage in the language of the CMS comes first, the other version is one click away.
+  // Two languages: the homepage in the language of the CMS stands large, the other one is the first of the cards.
   const primaryHome = home.find(entry => entry.language === language) ?? home[0];
   const otherHome = home.find(entry => entry !== primaryHome);
   const searching = Boolean(terms.length) || state.filter !== "all";
+  const waiting = dirty || pending;
+  const changes = useMemo(
+    () => (dirty || pending ? publicationList(cmsState.published, content).length : 0),
+    [cmsState.published, content, dirty, pending],
+  );
+  const withoutText = entries.filter(entry => entry.seo.state === "issue" && !entry.hidden);
 
-  // Back from the editor: focus the card of the page that was open, so keyboard and screen reader users keep their place.
+  // Back from the editor: the page that was open has the focus again, so nobody loses their place.
   const handledFocus = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!returnFocus || handledFocus.current === returnFocus.id) return;
     handledFocus.current = returnFocus.id;
-    const id = CSS.escape(returnFocus.pageId);
     const target =
-      root.current?.querySelector<HTMLElement>(
-        `[data-page-id="${id}"][data-page-link], [data-page-id="${id}"] [data-page-link]`,
-      ) ?? root.current?.querySelector<HTMLElement>("h1");
+      root.current?.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(returnFocus.pageId)}"] [data-page-link]`) ??
+      root.current?.querySelector<HTMLElement>("h1");
     if (!target) return;
     target.focus({ preventScroll: true });
-    target.closest("article")?.scrollIntoView({ block: "center" });
+    target.closest("article")?.scrollIntoView({ block: "nearest" });
   }, [returnFocus]);
 
   const filters: { id: PageOverviewFilter; label: string }[] = [
     { id: "all", label: t("Alle") },
     { id: "changes", label: t("Mit Änderungen") },
-    { id: "hidden", label: t("Ausgeblendet") },
+    { id: "hidden", label: t("Noch nicht sichtbar") },
   ];
-  // Area pages keep their address next to the title: on co:mondi the titles are full headlines ("Vier Welten für eure Transformation").
   const groupTitle = (group: PageOverviewGroup) =>
     group.parent
       ? group.parent.page.title
       : group.segment
         ? "/" + (group.language === "en" ? "en/" : "") + group.segment
-        : multilingual
-          ? group.language === "en"
-            ? t("Englische Seiten")
-            : t("Deutsche Seiten")
-          : t("Weitere Seiten");
-  const areaNote = (group: PageOverviewGroup, size: number) =>
-    (size === 1 ? t("Bereich · 1 Seite") : t("Bereich · {p1} Seiten", { p1: size })) +
-    (multilingual ? " · " + group.language.toUpperCase() : "");
-  const cardProps = {
+        : group.language === "en"
+          ? t("Englische Seiten")
+          : t("Deutsche Seiten");
+  const open: OpenPage = (pageId, panel) => transition("cms-open", () => onOpen(pageId, panel));
+  const card: CardProps = {
+    content,
+    published: cmsState.published,
+    publishedAt: cmsState.publishedAt,
+    language,
+    phone,
     t,
-    onOpen,
-    onSubpage: (page: PageContent) => setCreate({ parent: page }),
-    onRemove: setRemoval,
     multilingual,
+    searching: Boolean(terms.length),
+    onOpen: open,
+    onSubpage: page => setCreate({ parent: page }),
+    onCopy: onChange && (page => copyPage(page)),
+    onRemove: onDelete,
   };
+  function copyPage(page: PageContent) {
+    const slugs = new Set(content.pages.map(candidate => candidate.slug));
+    const base = page.slug || "startseite";
+    let slug = base + "-kopie";
+    for (let number = 2; slugs.has(slug); number++) slug = `${base}-kopie-${number}`;
+    const copy: PageContent = {
+      ...structuredClone(page),
+      id: newId(),
+      slug,
+      title: t("{p1} (Kopie)", { p1: page.title }),
+      translationKey: undefined,
+      sections: structuredClone(page.sections).map(section => ({ ...section, id: newId() })),
+    };
+    const pages = [...content.pages];
+    pages.splice(pages.indexOf(page) + 1, 0, copy);
+    onChange?.({ ...content, pages });
+    announce(t("„{p1}“ wurde angelegt.", { p1: copy.title }));
+    requestAnimationFrame(() =>
+      root.current?.querySelector<HTMLElement>(`[data-page-id="${CSS.escape(copy.id)}"] [data-page-link]`)?.focus(),
+    );
+  }
+  /** The pages of one group take the places the group already has, so other groups keep theirs. */
+  const movable = Boolean(onChange) && !searching;
+  function movePage(ids: string[], id: string, to: number) {
+    const order = reordered(ids, ids.indexOf(id), to);
+    const inGroup = new Set(ids);
+    const byId = new Map(content.pages.map(page => [page.id, page]));
+    let next = 0;
+    onChange?.({
+      ...content,
+      pages: content.pages.map(page => (inGroup.has(page.id) ? byId.get(order[next++])! : page)),
+    });
+  }
+
+  // One group and no areas: everything stands on one wall, without a heading for "the rest".
+  const single = groups.length === 1 && !groups[0].parent && !groups[0].segment;
   return (
     <div ref={root} className={"cms-page cms-page-overview " + styles.overview}>
-      <header className={styles.heading}>
-        <h1 id={headingId} tabIndex={-1}>
-          {t("Alle Seiten")}
+      <header className={styles.heading} data-searching={search || undefined}>
+        <h1 tabIndex={-1}>
+          {t(entries.length === 1 ? "{p1} Seite" : "{p1} Seiten", { p1: countWord(entries.length, language) })}
         </h1>
-        <Button onClick={() => setCreate({})}>
-          <FilePlus2 size={16} aria-hidden="true" />
-          {t("Neue Seite")}
-        </Button>
-        <p>
-          {t("Wählen Sie eine Seite, um sie zu bearbeiten.")}{" "}
-          <span className={styles.stamp}>
-            {entries.length === 1 ? t("1 Seite") : t("{p1} Seiten", { p1: entries.length })} ·{" "}
-            {t("Entwurf gespeichert {p1}", { p1: formatDate(cmsState.updatedAt, true, language) })} ·{" "}
-            {cmsState.publishedAt
-              ? t("Zuletzt veröffentlicht {p1}", { p1: formatDate(cmsState.publishedAt, true, language) })
-              : t("Noch nicht veröffentlicht")}
-          </span>
-        </p>
-      </header>
-      {(dirty || (pending && onPublish)) && (
-        <div className={styles.draftBar} role="status">
-          <span>
-            {dirty
-              ? t("Ungespeicherte Änderungen in diesem Browser.")
-              : t("Gespeicherte Änderungen warten auf Veröffentlichung.")}
-          </span>
-          {dirty ? (
-            <Button variant="primary" busy={busy === "save"} disabled={Boolean(busy)} onClick={onSave}>
-              {t("Speichern")}
-            </Button>
+        {tabs && <div className={styles.tabs}>{tabs}</div>}
+        <div className={styles.tools} data-help="page-overview-tools">
+          <div className={styles.search} onBlur={() => !state.query && setSearch(false)}>
+            <SearchField
+              value={state.query}
+              onChange={query => onStateChange({ ...state, query })}
+              label={t("Seiten nach Titel oder Adresse durchsuchen")}
+              placeholder={t("Seite finden")}
+            />
+          </div>
+          <IconButton
+            className={styles.searchButton}
+            label={t("Seite finden")}
+            aria-expanded={search}
+            onClick={event => {
+              const tools = event.currentTarget.parentElement;
+              // The keyboard of a phone opens only while the tap is being handled.
+              flushSync(() => setSearch(true));
+              tools?.querySelector("input")?.focus();
+            }}
+          >
+            <Search size={21} strokeWidth={1.8} aria-hidden="true" />
+          </IconButton>
+          <Button variant="primary" className={styles.create} onClick={() => setCreate({})}>
+            <Plus size={18} aria-hidden="true" />
+            <span>{t("Neue Seite")}</span>
+          </Button>
+        </div>
+        {/* What is waiting is said here; the button that brings it online stands once, in the frame. */}
+        <p className={styles.sentence} role="status" data-help="page-overview-stamp">
+          {waiting ? (
+            <>
+              {!cmsState.publishedAt
+                ? t("Ihre Website ist noch nicht online.")
+                : !changes
+                  ? t("Der Entwurf ist noch nicht online.")
+                  : t(
+                      changes === 1
+                        ? "Eine Änderung ist noch nicht online."
+                        : "{p1} Änderungen sind noch nicht online.",
+                      { p1: countWord(changes, language) },
+                    )}{" "}
+              <button
+                type="button"
+                className={styles.link}
+                data-help="page-draft-bar"
+                disabled={Boolean(busy)}
+                onClick={() => (onPublish ? onPublish() : onStateChange({ ...state, filter: "changes" }))}
+              >
+                {t("Ansehen")}
+              </button>
+            </>
           ) : (
-            onPublish && (
-              <Button variant="primary" disabled={Boolean(busy)} onClick={onPublish}>
-                {t("Prüfen und veröffentlichen")}
-              </Button>
-            )
+            t("Alles ist online, zuletzt veröffentlicht {p1}.", {
+              p1: spokenTime(cmsState.publishedAt ?? cmsState.updatedAt, language),
+            })
           )}
-        </div>
-      )}
-      <div className={styles.tools}>
-        <SearchField
-          value={state.query}
-          onChange={query => onStateChange({ ...state, query })}
-          label={t("Seiten nach Titel oder Adresse durchsuchen")}
-          placeholder={t("Titel oder Adresse …")}
-        />
-        <div className={styles.filters} role="group" aria-label={t("Seiten filtern")}>
-          {filters.map(filter => (
-            <button
-              key={filter.id}
-              type="button"
-              aria-pressed={state.filter === filter.id}
-              onClick={() => onStateChange({ ...state, filter: filter.id })}
-            >
-              <span>{filter.label}</span>
-              <span className={styles.count}>{counts[filter.id]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+        </p>
+        {(counts.changes > 0 || counts.hidden > 0 || state.filter !== "all") && (
+          <div className={styles.filters} role="group" aria-label={t("Seiten filtern")} data-help="page-filters">
+            {filters
+              .filter(filter => filter.id === "all" || counts[filter.id] > 0 || state.filter === filter.id)
+              .map(filter => (
+                <button
+                  key={filter.id}
+                  type="button"
+                  data-filter={filter.id}
+                  aria-pressed={state.filter === filter.id}
+                  onClick={() => onStateChange({ ...state, filter: filter.id })}
+                >
+                  <span>{filter.label}</span>
+                  <span className={styles.count}>{counts[filter.id]}</span>
+                </button>
+              ))}
+          </div>
+        )}
+      </header>
       <p className="cms-visually-hidden" role="status">
         {searching
           ? visible.length === 1
@@ -210,97 +287,157 @@ export function PageOverview({
             : t("{p1} Seiten gefunden", { p1: visible.length })
           : ""}
       </p>
-      {primaryHome && <HomeCard entry={primaryHome} other={otherHome} {...cardProps} />}
-      {groups.map(group => {
-        const id = "page-group-" + group.id.replace(/[^a-z0-9-]/gi, "-");
-        const list = group.parent ? [group.parent, ...group.entries] : group.entries;
-        return (
-          <section key={group.id} className={styles.group} aria-labelledby={id}>
-            <h2 id={id}>
-              {groupTitle(group)}
-              {(group.parent || group.segment) && (
-                <small>
-                  {group.parent ? group.parent.path + " · " : ""}
-                  {areaNote(group, list.length)}
-                </small>
-              )}
-            </h2>
-            <ul className={styles.grid} role="list">
-              {list.map(entry => (
-                <li key={entry.page.id}>
-                  <PageCard entry={entry} area={entry === group.parent} {...cardProps} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {(primaryHome || single) && (
+        <PageWall
+          entries={[...(otherHome ? [otherHome] : []), ...(single ? groups[0].entries : [])]}
+          card={card}
+          movable={movable}
+          onMove={movePage}
+          fixed={otherHome ? [otherHome.page.id] : undefined}
+        >
+          {primaryHome && <HomeStage entry={primaryHome} {...card} />}
+        </PageWall>
+      )}
+      {!single &&
+        groups.map(group => {
+          const id = "page-group-" + group.id.replace(/[^a-z0-9-]/gi, "-");
+          return (
+            <section key={group.id} className={styles.group} aria-labelledby={id}>
+              <h2 id={id}>{groupTitle(group)}</h2>
+              <PageWall
+                entries={group.parent ? [group.parent, ...group.entries] : group.entries}
+                card={card}
+                movable={movable}
+                onMove={movePage}
+                fixed={group.parent ? [group.parent.page.id] : undefined}
+              />
+            </section>
+          );
+        })}
       {!visible.length && (
         <div className={styles.empty}>
           <p>
             <strong>{t("Keine passende Seite.")}</strong>{" "}
             {state.filter === "changes"
-              ? t("Alle Seiten entsprechen dem veröffentlichten Stand.")
+              ? t("Alle Seiten sind so online, wie sie hier stehen.")
               : state.filter === "hidden"
                 ? t("Alle Seiten sind auf der Website sichtbar.")
-                : t("Prüfen Sie die Schreibweise oder suchen Sie nach der Adresse.")}
+                : t("Suchen Sie nach einem Wort aus dem Titel oder der Adresse.")}
           </p>
           <Button onClick={() => onStateChange({ query: "", filter: "all" })}>{t("Alle Seiten zeigen")}</Button>
         </div>
       )}
+      {withoutText.length > 0 && !searching && (
+        <p className={styles.closing}>
+          {t(
+            withoutText.length === 1
+              ? "Eine Seite braucht noch einen Text für Google."
+              : "{p1} Seiten brauchen noch einen Text für Google.",
+            { p1: countWord(withoutText.length, language) },
+          )}{" "}
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() => (onChange ? setTexts(true) : open(withoutText[0].page.id, "page"))}
+          >
+            {t(withoutText.length === 1 ? "Ergänzen" : "Nacheinander ergänzen")}
+          </button>
+        </p>
+      )}
       {create && (
         <NewPageDialog
-          creator={content.config.modules?.creator?.enabled === true}
-          existing={content.pages}
+          content={content}
           parentSlug={create.parent?.slug}
-          siteName={content.config.name}
+          editorial={!onPublish}
           onClose={() => setCreate(null)}
-          onCreate={page => {
+          onCreate={(page, next) => {
             setCreate(null);
-            onCreate(page);
+            // The entry in the menu belongs to the same step as the page itself.
+            if (next && onChange) {
+              onChange(next);
+              open(page.id);
+            } else onCreate(page);
           }}
         />
       )}
-      {removal && (
-        <Modal
-          title={t("Seite aus dem Entwurf löschen?")}
-          onClose={() => setRemoval(null)}
-          footer={
-            <>
-              <Button onClick={() => setRemoval(null)}>{t("Behalten")}</Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  onDelete(removal);
-                  setRemoval(null);
-                  requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("h1")?.focus());
-                }}
-              >
-                {t("Seite löschen")}
-              </Button>
-            </>
-          }
-        >
-          <p>
-            „{removal.title}
-            {t(
-              "“ wird beim nächsten Veröffentlichen entfernt. Prüfen Sie danach Navigation und Verlinkungen. Die Änderung lässt sich rückgängig machen.",
-            )}
-          </p>
-        </Modal>
+      {texts && onChange && (
+        <SearchTextsDialog
+          content={content}
+          pageIds={withoutText.map(entry => entry.page.id)}
+          onChange={onChange}
+          onClose={() => setTexts(false)}
+        />
       )}
     </div>
   );
 }
 
 type CardProps = {
-  entry: PageOverviewEntry;
+  content: WebsiteContent;
+  published: WebsiteContent;
+  publishedAt: string | null;
+  language: AdminLanguage;
+  phone: boolean;
   t: AdminTranslator;
+  multilingual: boolean;
+  searching: boolean;
   onOpen: OpenPage;
   onSubpage: (page: PageContent) => void;
+  onCopy?: (page: PageContent) => void;
   onRemove: (page: PageContent) => void;
-  multilingual: boolean;
 };
+
+function PageWall({
+  entries,
+  card,
+  movable,
+  onMove,
+  fixed,
+  children,
+}: {
+  entries: PageOverviewEntry[];
+  card: CardProps;
+  movable: boolean;
+  onMove: (ids: string[], id: string, index: number) => void;
+  /** Pages that keep the first place: the other homepage, the main page of an area. */
+  fixed?: string[];
+  children?: ReactNode;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  const ids = entries.map(entry => entry.page.id).filter(id => !fixed?.includes(id));
+  useSortable(list, {
+    ids,
+    name: id => entries.find(entry => entry.page.id === id)?.page.title ?? "",
+    onMove: (id, index) => onMove(ids, id, index),
+    grid: true,
+    disabled: !movable,
+    t: card.t,
+  });
+  return (
+    <ul ref={list} className={styles.wall} role="list">
+      {children}
+      {entries.map(entry => {
+        const place = ids.indexOf(entry.page.id);
+        return (
+          <li key={entry.page.id} data-sort-id={place < 0 ? undefined : entry.page.id} data-page-id={entry.page.id}>
+            <PageCard
+              entry={entry}
+              {...card}
+              move={
+                movable && place >= 0 && ids.length > 1
+                  ? {
+                      earlier: place > 0 ? () => onMove(ids, entry.page.id, place - 1) : undefined,
+                      later: place < ids.length - 1 ? () => onMove(ids, entry.page.id, place + 1) : undefined,
+                    }
+                  : undefined
+              }
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /** Plain left click opens the editor in place; modified clicks keep the browser's own behaviour (new tab, window). */
 function openInPlace(event: ReactMouseEvent<HTMLAnchorElement>, open: () => void) {
@@ -310,355 +447,237 @@ function openInPlace(event: ReactMouseEvent<HTMLAnchorElement>, open: () => void
   open();
 }
 
-function HomeCard({ entry, other, ...props }: CardProps & { other?: PageOverviewEntry }) {
-  const { t, onOpen, multilingual } = props;
-  const titleId = useId(),
-    factsId = useId();
-  const otherLabel =
-    other?.language === "en" ? t("Englische Startseite bearbeiten") : t("Deutsche Startseite bearbeiten");
+/** Rests the pointer (or the keyboard) on a card for a moment, and the page moves slowly past in it. */
+function useStroll() {
+  const [pan, setPan] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const stop = () => {
+    clearTimeout(timer.current);
+    setPan(false);
+  };
+  const start = () => {
+    clearTimeout(timer.current);
+    if (!prefersReducedMotion()) timer.current = setTimeout(() => setPan(true), 400);
+  };
+  return {
+    pan,
+    handlers: {
+      onPointerEnter: (event: { pointerType: string }) => event.pointerType === "mouse" && start(),
+      onPointerDown: stop,
+      onPointerLeave: stop,
+      onFocus: (event: { target: Element }) => event.target.matches("[data-page-link]:focus-visible") && start(),
+      onBlur: stop,
+    },
+  };
+}
+
+function HomeStage({ entry, ...props }: CardProps & { entry: PageOverviewEntry }) {
+  const { content, phone, onOpen } = props;
+  const stroll = useStroll();
   return (
-    <section className={styles.homeSection} aria-label={t("Startseite")}>
-      <article className={styles.home} data-page-id={entry.page.id} data-page-overview-home aria-labelledby={titleId}>
-        <PageSketch page={entry.page} limit={6} />
-        <div className={styles.homeBody}>
-          {/* The role label repeats nothing: it is left out when the page is simply called "Startseite" or "Home". */}
-          {(multilingual ||
-            !["startseite", "home", t("Startseite").toLocaleLowerCase()].includes(
-              entry.page.title.trim().toLocaleLowerCase(),
-            )) && (
-            <p className={styles.eyebrow}>
-              {t("Startseite")}
-              {multilingual ? " · " + (entry.language === "en" ? "English" : "Deutsch") : ""}
-            </p>
+    <li className={styles.home} data-page-id={entry.page.id} data-page-overview-home {...stroll.handlers}>
+      <article onContextMenu={openMenu}>
+        <div className={styles.stage}>
+          <ViewTransition name={pageTransitionName(entry.page.id)} share="cms-page" default="none">
+            <div className={styles.picture}>
+              <SiteMiniature
+                content={content}
+                pageId={entry.page.id}
+                device={phone ? "mobile" : "desktop"}
+                aspect={phone ? "1 / 1" : "16 / 10"}
+                pan={stroll.pan}
+                eager
+              />
+            </div>
+          </ViewTransition>
+          {!phone && (
+            <div className={styles.handset}>
+              <SiteMiniature
+                content={content}
+                pageId={entry.page.id}
+                device="mobile"
+                aspect="390 / 800"
+                pan={stroll.pan}
+                eager
+              />
+            </div>
           )}
-          <h2 id={titleId} className={styles.homeTitle}>
-            {entry.page.title}
-          </h2>
-          <p className={styles.path}>{entry.path}</p>
-          <PageFacts entry={entry} id={factsId} t={t} multilingual={multilingual} home />
-          <div className={styles.homeActions}>
-            <a
-              href={pageEditorHref(entry.page.id)}
-              data-page-link
-              aria-describedby={factsId}
-              className={"cms-button cms-button--primary " + styles.homePrimary}
-              onClick={event => openInPlace(event, () => onOpen(entry.page.id))}
-            >
-              {t("Startseite bearbeiten")}
-            </a>
-            {other && (
-              <a
-                href={pageEditorHref(other.page.id)}
-                data-page-id={other.page.id}
-                data-page-link
-                className={"cms-button " + styles.raised}
-                onClick={event => openInPlace(event, () => onOpen(other.page.id))}
-              >
-                <Languages size={16} aria-hidden="true" />
-                {otherLabel}
-              </a>
-            )}
-            <PageMenu {...props} entry={entry} />
-          </div>
         </div>
+        <Caption entry={entry} {...props} onOpen={onOpen} home />
       </article>
-    </section>
+    </li>
   );
 }
 
-function PageCard({ entry, area = false, ...props }: CardProps & { area?: boolean }) {
-  const { t, onOpen, multilingual } = props;
-  const factsId = useId();
+function PageCard({
+  entry,
+  ...props
+}: CardProps & { entry: PageOverviewEntry; move?: { earlier?: () => void; later?: () => void } }) {
+  const { content, phone } = props;
+  const stroll = useStroll();
   return (
-    <article
-      className={styles.card}
-      data-page-id={entry.page.id}
-      data-area={area || undefined}
-      aria-labelledby={factsId + "-title"}
-    >
-      <PageSketch page={entry.page} limit={4} />
-      <div className={styles.cardBody}>
-        <h3 className={styles.title}>
-          <a
-            id={factsId + "-title"}
-            href={pageEditorHref(entry.page.id)}
-            data-page-link
-            aria-describedby={factsId}
-            className={styles.cardLink}
-            onClick={event => openInPlace(event, () => onOpen(entry.page.id))}
-          >
-            {entry.page.title}
-          </a>
-        </h3>
-        <p className={styles.path}>{entry.path}</p>
-        <PageFacts entry={entry} id={factsId} t={t} multilingual={multilingual} />
-      </div>
-      <PageMenu {...props} entry={entry} />
+    <article className={styles.card} onContextMenu={openMenu} {...stroll.handlers}>
+      <ViewTransition name={pageTransitionName(entry.page.id)} share="cms-page" default="none">
+        <div className={styles.picture}>
+          <SiteMiniature
+            content={content}
+            pageId={entry.page.id}
+            // A narrower window than the stage: the headline stays readable in a small card.
+            device={phone ? "mobile" : "tablet"}
+            aspect="fill"
+            pan={stroll.pan}
+          />
+        </div>
+      </ViewTransition>
+      <Caption entry={entry} {...props} />
     </article>
   );
 }
 
-const publicationLabels = {
-  published: "Veröffentlicht",
-  changed: "Änderungen nicht veröffentlicht",
-  new: "Noch nie veröffentlicht",
-} as const;
-
-function seoText(entry: PageOverviewEntry, t: AdminTranslator) {
-  const seo = entry.seo;
-  if (seo.state === "ok") return t("SEO-Titel und Beschreibung passen");
-  if (seo.state === "noindex") return t("Von Suchmaschinen ausgeschlossen");
-  const field = seo.field === "title" ? "title" : "description";
-  const text = {
-    title: {
-      missing: t("SEO-Titel fehlt"),
-      short: t("SEO-Titel zu kurz ({p1} Zeichen)", { p1: seo.length ?? 0 }),
-      long: t("SEO-Titel zu lang ({p1} Zeichen)", { p1: seo.length ?? 0 }),
-      duplicate: t("SEO-Titel auch auf {p1}", { p1: seo.other ?? "" }),
-    },
-    description: {
-      missing: t("Beschreibung fehlt"),
-      short: t("Beschreibung zu kurz ({p1} Zeichen)", { p1: seo.length ?? 0 }),
-      long: t("Beschreibung zu lang ({p1} Zeichen)", { p1: seo.length ?? 0 }),
-      duplicate: t("Beschreibung auch auf {p1}", { p1: seo.other ?? "" }),
-    },
-  }[field][seo.kind];
-  return seo.more
-    ? text + " · " + (seo.more === 1 ? t("1 weiterer Hinweis") : t("{p1} weitere Hinweise", { p1: seo.more }))
-    : text;
+/** The menu of a card opens with a right click, Shift + F10 and the menu key as well. */
+function openMenu(event: ReactMouseEvent<HTMLElement>) {
+  const button = event.currentTarget.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]');
+  if (!button || (event.target as Element).closest('[role="menu"]')) return;
+  event.preventDefault();
+  button.focus({ preventScroll: true });
+  button.click();
 }
 
-function PageFacts({
+/** Two lines under a picture: what the page is called and how it stands. The link covers the whole card. */
+function Caption({
   entry,
-  id,
-  t,
-  multilingual,
   home = false,
-}: {
-  entry: PageOverviewEntry;
-  id: string;
-  t: AdminTranslator;
-  multilingual: boolean;
-  home?: boolean;
-}) {
-  const status = entry.hidden ? "hidden" : entry.publication;
-  const translation = entry.translation;
-  const other = translation?.language.toUpperCase();
-  return (
-    <ul className={styles.facts} id={id} role="list">
-      <li className={styles.status} data-status={status}>
-        {entry.hidden ? <EyeOff size={14} aria-hidden="true" /> : <span className={styles.dot} aria-hidden="true" />}
-        <span>{entry.hidden ? t("Ausgeblendet · Shop offline") : t(publicationLabels[entry.publication])}</span>
-        {entry.unsaved && <span className={styles.unsaved}>{t("Ungespeichert")}</span>}
-      </li>
-      <li>
-        <Layers3 size={14} aria-hidden="true" />
-        <span>
-          {entry.sections === 1 ? t("1 Abschnitt") : t("{p1} Abschnitte", { p1: entry.sections })}
-          {entry.hiddenSections ? " · " + t("{p1} ausgeblendet", { p1: entry.hiddenSections }) : ""}
-        </span>
-      </li>
-      {!home && (
-        <li data-muted={!entry.inNavigation || undefined}>
-          <Navigation size={14} aria-hidden="true" />
-          <span>{entry.inNavigation ? t("In der Navigation") : t("Nicht in der Navigation")}</span>
-        </li>
-      )}
-      <li data-seo={entry.seo.state}>
-        {entry.seo.state === "issue" ? (
-          <CircleAlert size={14} aria-hidden="true" />
-        ) : entry.seo.state === "noindex" ? (
-          <SearchX size={14} aria-hidden="true" />
-        ) : (
-          <CircleCheck size={14} aria-hidden="true" />
-        )}
-        <span>{seoText(entry, t)}</span>
-      </li>
-      {multilingual && translation && (
-        <li data-muted={!translation.page || undefined}>
-          <Languages size={14} aria-hidden="true" />
-          <span>
-            {entry.language.toUpperCase()} ·{" "}
-            {translation.page
-              ? t("{p1}-Fassung verknüpft", { p1: other ?? "" })
-              : t("ohne {p1}-Fassung", { p1: other ?? "" })}
-          </span>
-        </li>
-      )}
-    </ul>
+  ...props
+}: CardProps & { entry: PageOverviewEntry; home?: boolean; move?: { earlier?: () => void; later?: () => void } }) {
+  const { t, onOpen, language, publishedAt, published } = props;
+  const stateId = useId();
+  const page = entry.page;
+  const changed = useMemo(
+    () =>
+      hasPageChanges(entry)
+        ? pageChanges(
+            published.pages.find(candidate => candidate.id === page.id),
+            page,
+          )
+        : [],
+    [entry, published, page],
   );
-}
-
-/** Stacked sketches of the first visible sections, drawn from the section library's diagrams. */
-function PageSketch({ page, limit }: { page: PageContent; limit: number }) {
-  const sections = page.sections.filter(section => section.visible);
-  return (
-    <span className={styles.sketch} aria-hidden="true">
-      {sections.slice(0, limit).map(section => (
-        <SectionPreview key={section.id} type={section.type} />
-      ))}
-      {!sections.length && <span className={styles.blank} />}
-      {sections.length > limit && <span className={styles.more}>+{sections.length - limit}</span>}
-    </span>
-  );
-}
-
-type MenuItem = {
-  id: string;
-  label: string;
-  icon: typeof Globe;
-  href?: string;
-  note?: string;
-  danger?: boolean;
-  run?: () => void;
-};
-
-/** Secondary actions of a card in a small menu: arrow keys move, Escape closes and returns to the button. */
-function PageMenu({ entry, t, onOpen, onSubpage, onRemove }: CardProps) {
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
-  const wrapper = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null);
-  const counterpart = entry.translation?.page;
-  const items: MenuItem[] = [
-    entry.publicPath
-      ? { id: "view", label: t("Auf der Website ansehen"), icon: ExternalLink, href: entry.publicPath }
-      : {
-          id: "view",
-          label: t("Auf der Website ansehen"),
-          icon: ExternalLink,
-          note: entry.hidden ? t("Zurzeit ausgeblendet") : t("Noch nicht veröffentlicht"),
-        },
-    { id: "seo", label: t("SEO & Seiteneinstellungen"), icon: Settings2, run: () => onOpen(entry.page.id, "page") },
-    ...(counterpart
-      ? [
-          {
-            id: "translation",
-            label:
-              entry.translation?.language === "en"
-                ? t("Englische Fassung bearbeiten")
-                : t("Deutsche Fassung bearbeiten"),
-            icon: Languages,
-            run: () => onOpen(counterpart.id),
-          },
-        ]
-      : []),
-    ...(!entry.home
-      ? [{ id: "subpage", label: t("Unterseite anlegen"), icon: FilePlus2, run: () => onSubpage(entry.page) }]
-      : []),
-    ...(entry.page.slug !== ""
-      ? [{ id: "delete", label: t("Seite löschen"), icon: Trash2, danger: true, run: () => onRemove(entry.page) }]
-      : []),
-  ];
-  const menuItems = () => Array.from(wrapper.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-  useEffect(() => {
-    if (!open) return;
-    requestAnimationFrame(() => menuItems()[0]?.focus());
-    const outside = (event: PointerEvent) => {
-      if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
-  }, [open]);
-  function close(returnFocus = true) {
-    setOpen(false);
-    if (returnFocus) trigger.current?.focus();
-  }
-  function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    const list = menuItems(),
-      index = list.indexOf(document.activeElement as HTMLElement);
-    const move = (next: number) => {
+  const state = entry.hidden
+    ? t("Ausgeblendet, der Shop ist offline")
+    : entry.publication === "new"
+      ? t("Neu, noch nicht online")
+      : entry.publication === "changed"
+        ? changed.length === 1
+          ? t(changed[0].message, changed[0].values)
+          : t("{p1} Änderungen", { p1: countWord(changed.length, language) })
+        : home && publishedAt
+          ? t("Live seit {p1}", { p1: spokenTime(publishedAt, language) })
+          : t("Live");
+  function onKeyDown(event: ReactKeyboardEvent<HTMLAnchorElement>) {
+    if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
       event.preventDefault();
-      list[(next + list.length) % list.length]?.focus();
-    };
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-    } else if (event.key === "ArrowDown") move(index + 1);
-    else if (event.key === "ArrowUp") move(index - 1);
-    else if (event.key === "Home") move(0);
-    else if (event.key === "End") move(list.length - 1);
-    else if (event.key === "Tab") setOpen(false);
-  }
-  // Dialogs opened from the menu return focus to its button.
-  function choose(item: MenuItem) {
-    if (!item.run) return;
-    setOpen(false);
-    trigger.current?.focus();
-    item.run();
+      event.currentTarget.closest("article")?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.click();
+    }
   }
   return (
-    <div
-      ref={wrapper}
-      className={styles.menu}
-      data-open={open || undefined}
-      onKeyDown={open ? onKeyDown : undefined}
-      onBlur={event => {
-        if (open && !wrapper.current?.contains(event.relatedTarget as Node | null) && event.relatedTarget)
-          setOpen(false);
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        className={styles.menuButton}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={t("Aktionen für „{p1}“", { p1: entry.page.title })}
-        title={t("Weitere Aktionen")}
-        onClick={() => setOpen(!open)}
-        onKeyDown={event => {
-          if (event.key === "ArrowDown" && !open) {
-            event.preventDefault();
-            setOpen(true);
-          }
-        }}
-      >
-        <MoreHorizontal size={18} aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          id={menuId}
-          role="menu"
-          className={styles.menuList}
-          aria-label={t("Aktionen für „{p1}“", { p1: entry.page.title })}
+    <div className={styles.caption}>
+      <h2 className={styles.title}>
+        <a
+          href={pageEditorHref(page.id)}
+          data-page-link
+          draggable={false}
+          aria-describedby={stateId}
+          onClick={event => openInPlace(event, () => onOpen(page.id))}
+          onKeyDown={onKeyDown}
         >
-          {items.map(item =>
-            item.href ? (
-              <a
-                key={item.id}
-                role="menuitem"
-                tabIndex={-1}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
-              >
-                <item.icon size={16} aria-hidden="true" />
-                <span>{item.label}</span>
-              </a>
-            ) : (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                aria-disabled={!item.run || undefined}
-                data-danger={item.danger || undefined}
-                onClick={() => choose(item)}
-              >
-                <item.icon size={16} aria-hidden="true" />
-                <span>
-                  {item.label}
-                  {item.note && <small>{item.note}</small>}
-                </span>
-              </button>
-            ),
-          )}
-        </div>
-      )}
+          {page.title}
+        </a>
+      </h2>
+      <p className={styles.state} id={stateId}>
+        {props.searching ? (
+          <span className={styles.path}>{entry.path}</span>
+        ) : entry.hidden ? (
+          <>
+            <EyeOff size={13} aria-hidden="true" />
+            <span>{state}</span>
+          </>
+        ) : (
+          <StateLine tone={entry.publication === "published" ? "online" : "waiting"}>{state}</StateLine>
+        )}
+      </p>
+      <CardMenu entry={entry} {...props} />
+    </div>
+  );
+}
+
+function CardMenu({
+  entry,
+  t,
+  onOpen,
+  onSubpage,
+  onCopy,
+  onRemove,
+  move,
+}: CardProps & { entry: PageOverviewEntry; move?: { earlier?: () => void; later?: () => void } }) {
+  const counterpart = entry.translation?.page;
+  const page = entry.page;
+  return (
+    <div className={styles.menu}>
+      <Menu label={t("Aktionen für „{p1}“", { p1: page.title })} align="end">
+        {entry.publicPath ? (
+          <MenuItem icon={SquareArrowOutUpRight} href={entry.publicPath} external>
+            {t("Auf der Website ansehen")}
+          </MenuItem>
+        ) : (
+          <MenuItem
+            icon={SquareArrowOutUpRight}
+            disabled
+            hint={entry.hidden ? t("Zurzeit ausgeblendet") : t("Noch nicht veröffentlicht")}
+          >
+            {t("Auf der Website ansehen")}
+          </MenuItem>
+        )}
+        <MenuItem icon={Settings2} hint={entry.path} onSelect={() => onOpen(page.id, "page")}>
+          {t("Name, Adresse und Google")}
+        </MenuItem>
+        {counterpart && (
+          <MenuItem icon={Languages} onSelect={() => onOpen(counterpart.id)}>
+            {entry.translation?.language === "en"
+              ? t("Englische Fassung bearbeiten")
+              : t("Deutsche Fassung bearbeiten")}
+          </MenuItem>
+        )}
+        <MenuLine />
+        {move && (
+          <>
+            <MenuItem icon={ArrowLeft} disabled={!move.earlier} onSelect={move.earlier}>
+              {t("Weiter nach vorn")}
+            </MenuItem>
+            <MenuItem icon={ArrowRight} disabled={!move.later} onSelect={move.later}>
+              {t("Weiter nach hinten")}
+            </MenuItem>
+          </>
+        )}
+        {onCopy && (
+          <MenuItem icon={Copy} onSelect={() => onCopy(page)}>
+            {t("Verdoppeln")}
+          </MenuItem>
+        )}
+        {!entry.home && (
+          <MenuItem icon={FilePlus2} onSelect={() => onSubpage(page)}>
+            {t("Unterseite anlegen")}
+          </MenuItem>
+        )}
+        {page.slug !== "" && (
+          <>
+            <MenuLine />
+            <MenuItem icon={Trash2} tone="danger" onSelect={() => onRemove(page)}>
+              {t("Seite löschen")}
+            </MenuItem>
+          </>
+        )}
+      </Menu>
     </div>
   );
 }

@@ -1,7 +1,18 @@
+import type { CoachSport } from "./sports";
+
 export const PITCH_WIDTH = 1000;
 export const PITCH_HEIGHT = 620;
 
-export const COACH_PITCHES = ["full", "half", "22", "whiteboard"] as const;
+export const COACH_PITCHES = [
+  "full",
+  "half",
+  "22",
+  "whiteboard",
+  "penalty-area",
+  "zone",
+  "service",
+  "doubles",
+] as const;
 export const COACH_CATEGORIES = ["attack", "defence", "set-piece", "drill"] as const;
 export const COACH_KINDS = [
   "attack",
@@ -21,6 +32,25 @@ export const COACH_KINDS = [
   "gate",
   "pad",
   "flag",
+  "goal",
+  "mannequin",
+  "corner",
+  "free-kick",
+  "penalty",
+  "bumper",
+  "faceoff",
+  "power-play",
+  "basket",
+  "screen",
+  "inbound",
+  "free-throw",
+  "net",
+  "target",
+  "block",
+  "serve",
+  "return",
+  "snap",
+  "first-down",
 ] as const;
 export const COACH_TONES = ["sky", "coral", "mint", "amber", "violet", "white"] as const;
 export const COACH_TRANSITIONS = ["smooth", "linear", "quick"] as const;
@@ -70,6 +100,7 @@ export interface CoachPlan {
 }
 
 export interface CoachPlay {
+  sport?: CoachSport;
   title: string;
   description: string;
   category: CoachCategory;
@@ -95,8 +126,9 @@ export interface CoachLink {
   revokedAt?: string;
 }
 
-export function makeCoachPlay(locale: CoachLocale = "de"): CoachPlay {
+export function makeCoachPlay(locale: CoachLocale = "de", sport: CoachSport = "rugby"): CoachPlay {
   return {
+    ...(sport === "rugby" ? {} : { sport }),
     title: locale === "de" ? "Neue Taktik" : "New play",
     description: "",
     category: "drill",
@@ -135,6 +167,13 @@ export function movesBetweenPhases(kind: CoachKind): boolean {
     kind === "cone" ||
     kind === "gate" ||
     kind === "pad" ||
-    kind === "flag"
+    kind === "flag" ||
+    kind === "mannequin" ||
+    kind === "goal" ||
+    kind === "bumper" ||
+    kind === "basket" ||
+    kind === "screen" ||
+    kind === "net" ||
+    kind === "target"
   );
 }

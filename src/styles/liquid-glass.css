@@ -135,9 +135,22 @@
   border-radius: calc(var(--lg-radius) - 8px);
   overflow: hidden;
 }
-.ws-site[data-site-aesthetic="liquid-glass"] :is(.ws-stats > div, .ws-steps > li) {
+.ws-site[data-site-aesthetic="liquid-glass"] .ws-stats > div {
   padding: clamp(20px, 2.6cqi, 34px);
   border-top: 1px solid var(--lg-line);
+}
+/* Steps are sheets of glass beside the line of the way. */
+.ws-site[data-site-aesthetic="liquid-glass"] .ws-steps {
+  display: grid;
+  gap: 14px;
+}
+.ws-site[data-site-aesthetic="liquid-glass"] .ws-steps > li {
+  padding: var(--way-gap) clamp(20px, 2.6cqi, 34px);
+}
+.ws-site[data-site-aesthetic="liquid-glass"] .ws-steps > li::before {
+  background: var(--ws-accent);
+  border-color: var(--ws-accent);
+  box-shadow: none;
 }
 /* The start designs of the profiles fill step cards with a light paper tone and the first figure with the accent.
    Under glass both stay glass sheets with light text; the first figure keeps a tint of the accent. */
@@ -220,7 +233,7 @@
   background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--ws-accent) 55%, #fff));
 }
 .ws-site[data-site-aesthetic="liquid-glass"] .ws-project-picker {
-  background: var(--lg-surface-strong);
+  background-color: var(--lg-surface-strong);
 }
 
 /* Images get a light rim and a faint reflection */

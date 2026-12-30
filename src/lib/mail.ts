@@ -12,7 +12,7 @@ import { cachedSettings } from "./settings-cache";
 import { decrypt } from "./security";
 import type { EmailTemplates, Inquiry, SmtpSettings } from "./types";
 import { commerceEmail, type CommerceMailDetails } from "./commerce/email";
-import { withdrawalReceipt } from "./commerce/withdrawal";
+import { withdrawalReceipt, withdrawalReceiptSubject } from "./commerce/withdrawal";
 
 function blockedAddress(address: string): boolean {
   if (address.includes(":")) return /^(::|::1$|f[cd]|fe[89ab])/i.test(address) || address.startsWith("::ffff:");
@@ -28,17 +28,53 @@ function blockedAddress(address: string): boolean {
     (p[0] === 100 && p[1] >= 64 && p[1] <= 127)
   );
 }
+/** Delivery is set up in the CMS and not switched off for this deployment (SMTP_ENABLED=false). */
+export function mailEnabled(smtp: SmtpSettings): boolean {
+  return process.env.SMTP_ENABLED !== "false" && smtp.enabled;
+}
+/** Plain words for connection problems the owner can fix; other errors stay as they are. */
+export function mailError(error: unknown): unknown {
+  if (error instanceof AppError) return error;
+  const { code = "", responseCode = 0 } = (error ?? {}) as { code?: string; responseCode?: number };
+  if (code === "ENOTFOUND" || code === "ENODATA" || code === "EDNS")
+    return new AppError("Der SMTP-Server wurde nicht gefunden. Bitte prüfen Sie den SMTP-Hostnamen.", 422);
+  if (code === "EAUTH" || responseCode === 535)
+    return new AppError(
+      "Der Mailserver hat die Anmeldung abgelehnt. Bitte prüfen Sie Benutzername und SMTP-Passwort.",
+      422,
+    );
+  if (code === "EAI_AGAIN" || code === "ETIMEDOUT")
+    return new AppError(
+      "Der Mailserver antwortet nicht. Bitte prüfen Sie Hostname und Port oder versuchen Sie es später erneut.",
+      503,
+    );
+  if (["ECONNECTION", "ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "ESOCKET", "ETLS"].includes(code))
+    return new AppError(
+      "Es konnte keine sichere Verbindung zum Mailserver aufgebaut werden. Bitte prüfen Sie Port und Verschlüsselung.",
+      502,
+    );
+  if (code === "EENVELOPE" || responseCode >= 500)
+    return new AppError(
+      "Der Mailserver hat die Nachricht abgewiesen. Bitte prüfen Sie Absender- und Empfängeradresse.",
+      502,
+    );
+  return error;
+}
 export async function validateSmtpHost(settings: SmtpSettings): Promise<string> {
   if (!settings.host || !settings.enabled) throw new AppError("Bitte richten Sie den E-Mail-Versand zuerst ein.");
   if (isIP(settings.host)) throw new AppError("Bitte verwenden Sie den öffentlichen Hostnamen Ihres Mailanbieters.");
   if (!/^[a-z\d.-]+\.[a-z]{2,}$/i.test(settings.host))
     throw new AppError("Bitte geben Sie einen vollständigen SMTP-Hostnamen an.");
-  const addresses = await lookup(settings.host, { all: true });
+  const addresses = await lookup(settings.host, { all: true }).catch(error => {
+    throw mailError(error);
+  });
   if (!addresses.length || addresses.some(a => blockedAddress(a.address)))
     throw new AppError("Dieser Mailserver kann nicht verwendet werden.");
   return (addresses.find(address => address.family === 4) || addresses[0]).address;
 }
 async function transport(settings: SmtpSettings) {
+  if (process.env.SMTP_ENABLED === "false")
+    throw new AppError("Der E-Mail-Versand ist für diese Installation abgeschaltet (SMTP_ENABLED=false).", 503);
   const address = await validateSmtpHost(settings);
   return nodemailer.createTransport({
     host: address,
@@ -56,12 +92,11 @@ async function transport(settings: SmtpSettings) {
 }
 export async function newsletterMailReady() {
   const { smtp } = await cachedSettings();
-  return Boolean(process.env.SMTP_ENABLED !== "false" && smtp.enabled && smtp.host && smtp.from);
+  return Boolean(mailEnabled(smtp) && smtp.host && smtp.from);
 }
 export async function sendNewsletterMail(message: Mail) {
   const { smtp, siteUrl } = await cachedSettings();
-  if (process.env.SMTP_ENABLED === "false" || !smtp.enabled)
-    throw new AppError("Der E-Mail-Versand ist nicht eingerichtet.", 503);
+  if (!mailEnabled(smtp)) throw new AppError("Der E-Mail-Versand ist nicht eingerichtet.", 503);
   const mail = await transport(smtp);
   try {
     const result = await mail.sendMail({
@@ -90,7 +125,7 @@ export async function notifyInquiry(
   supplied?: { smtp: SmtpSettings; siteUrl: string; emailTemplates?: EmailTemplates },
 ): Promise<"sent" | "not-configured"> {
   const { smtp, siteUrl, emailTemplates } = supplied || (await cachedSettings());
-  if (!smtp.enabled) return "not-configured";
+  if (!mailEnabled(smtp)) return "not-configured";
   const [mail, business] = await Promise.all([transport(smtp), getBusinessSettings()]);
   const values = {
     brand: business.design.brandName,
@@ -141,6 +176,8 @@ export async function sendTestMail(to?: string): Promise<void> {
       text: "Ihr Mailserver hat diese Testnachricht angenommen. Neue Anfragen finden Sie in der Website-Verwaltung.",
     });
     if (!result.accepted.length) throw new AppError("Der Mailserver hat die Testnachricht nicht angenommen.", 502);
+  } catch (error) {
+    throw mailError(error);
   } finally {
     mail.close();
   }
@@ -151,9 +188,15 @@ export async function sendCommerceMail(
   message: CommerceMailDetails & { to: string; brand: string; refunded: boolean; partialRefund?: boolean },
 ): Promise<void> {
   const { smtp, emailTemplates } = await cachedSettings();
-  if (!smtp.enabled) throw new AppError("Der E-Mail-Versand ist nicht eingerichtet.", 503);
+  if (!mailEnabled(smtp)) throw new AppError("Der E-Mail-Versand ist nicht eingerichtet.", 503);
   const [mail, business] = await Promise.all([transport(smtp), getBusinessSettings()]);
-  const kind = message.partialRefund ? "partialRefund" : message.refunded ? "refund" : "order";
+  const kind = message.ready
+    ? "pickup"
+    : message.partialRefund
+      ? "partialRefund"
+      : message.refunded
+        ? "refund"
+        : "order";
   const logo = logoBytes(business.design);
   const formatted = commerceEmail({
     kind,
@@ -164,7 +207,14 @@ export async function sendCommerceMail(
     logoSrc: logo ? "cid:brand-logo" : undefined,
     footer: [business.profile.name, business.profile.address, business.profile.email].filter(Boolean).join("\n"),
   });
-  const key = message.partialRefund ? "partial-" + (message.refundedCents ?? 0) : message.refunded ? "refund" : "paid";
+  // Marked as ready once more after a mistake, the message goes out again and must not look like a copy.
+  const key = message.ready
+    ? "pickup-" + Date.parse(message.ready.at)
+    : message.partialRefund
+      ? "partial-" + (message.refundedCents ?? 0)
+      : message.refunded
+        ? "refund"
+        : "paid";
   try {
     await mail.sendMail({
       from: smtp.from,
@@ -182,9 +232,9 @@ export async function sendCommerceMail(
 
 export async function sendWithdrawalReceipt(inquiry: Inquiry): Promise<"sent" | "not-configured"> {
   const { smtp, siteUrl } = await cachedSettings();
-  if (!smtp.enabled) return "not-configured";
+  if (!mailEnabled(smtp)) return "not-configured";
   const [mail, business] = await Promise.all([transport(smtp), getBusinessSettings()]);
-  const subject = "Eingangsbestätigung für Ihren Widerruf",
+  const subject = withdrawalReceiptSubject(inquiry.language),
     text = withdrawalReceipt(inquiry),
     logo = logoBytes(business.design);
   await mail.sendMail({
@@ -198,6 +248,7 @@ export async function sendWithdrawalReceipt(inquiry: Inquiry): Promise<"sent" | 
       heading: subject,
       body: text,
       design: business.design,
+      ...(inquiry.language ? { language: inquiry.language } : {}),
       logoSrc: logo ? "cid:brand-logo" : undefined,
       footer: [business.profile.name, business.profile.address, business.profile.email].filter(Boolean).join("\n"),
     }),
@@ -210,8 +261,7 @@ export async function sendWithdrawalReceipt(inquiry: Inquiry): Promise<"sent" | 
 
 export async function sendReservationMail(message: { to: string; subject: string; text: string; html?: string }) {
   const { smtp } = await cachedSettings();
-  if (process.env.SMTP_ENABLED === "false" || !smtp.enabled)
-    throw new AppError("Der E-Mail-Versand ist nicht eingerichtet.", 503);
+  if (!mailEnabled(smtp)) throw new AppError("Der E-Mail-Versand ist nicht eingerichtet.", 503);
   const mail = await transport(smtp);
   try {
     const result = await mail.sendMail({ from: smtp.from, ...message });

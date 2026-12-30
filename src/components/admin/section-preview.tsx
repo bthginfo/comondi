@@ -1,11 +1,6 @@
-import { comondiPreviewGroups } from "@/lib/comondi-sections";
-
-// The small diagram of a section type (library, page overview, publication review, Help). It is CSS only and depends on
-// nothing but the list of co:mondi's own section types (plain data), so the areas that show it do not load the section
-// library or the page editor for it.
-
+// The small diagram of a section type (library, page overview, publication review, Help). It is CSS only and has no
+// dependencies, so the areas that show it do not load the section library or the page editor for it.
 const previewGroups: Record<string, string> = {
-  ...comondiPreviewGroups,
   "restaurant-menu": "list",
   reservation: "contact",
   "showcase-hero": "hero",
@@ -15,6 +10,8 @@ const previewGroups: Record<string, string> = {
   "editorial-index": "list",
   "scene-sequence": "gallery",
   "workflow-demo": "steps",
+  "topic-search": "faq",
+  "face-row": "team",
   "editorial-hero": "hero",
   "cinematic-hero": "hero",
   "noir-hero": "hero",

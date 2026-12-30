@@ -45,7 +45,7 @@ Vor einer finalen Anfrage werden App und Konto vor konkurrierenden Änderungen g
 
 ## Betrieb und Prüfung
 
-Kantiq benötigt zusätzlich Migration `0015_social_native_connectors.sql`. Sie erstellt eine private, agency-gebundene Tabelle mit erzwungener RLS und verändert keine bestehenden Einträge. Die neutrale Vorlage verwendet eigene private Record-Collections und ihren bestehenden Modul-/Epoch-Schalter. Automatischer Versand bleibt hinter der bestehenden Server-/Queue-Freigabe. Keine Zugangsdaten in `.env.example`, Vorlagen, generierte Kundendaten oder Versionskontrolle kopieren.
+Eine Migration ist nicht nötig: Die Verbindungen verwenden eigene private Record-Collections und ihren bestehenden Modul-/Epoch-Schalter. Automatischer Versand bleibt hinter der bestehenden Server-/Queue-Freigabe. Keine Zugangsdaten in `.env.example`, Vorlagen, generierte Kundendaten oder Versionskontrolle kopieren.
 
 Die automatisierten Prüfungen verwenden injizierte HTTP-Antworten, Uhr und Speicher. Sie decken OAuth-Rückkehr und Wiederholung, fehlende Rechte, Uploads, Token-Erneuerung, konkurrierendes Trennen, Freigabebindung, Doppelzustellung und unklare Ergebnisse ab. Eine echte Developer-App, deren Anbieterfreigabe und eine reale Veröffentlichung sind damit nicht bestätigt. Vor einem gewünschten Produktivversand die eigenen Ressourcen und erlaubten Testkonten prüfen. Die öffentlichen Website-Beispiele bleiben lokale Simulationen.
 
@@ -53,11 +53,11 @@ Primärquellen, erneut geprüft am 04.11.2026 (Meta-Direktseiten teils rate-limi
 
 ## Einmalige App-Freigabe und einzelne Kunden
 
-Eine Anbieter-App gehört zu einer konkreten Anwendung und ihren geprüften Produkten/Rechten. Sie kann mehrere berechtigte Konten bedienen. Im eigenen Kantiq-CMS werden App-ID und Secret einmal je Plattform gespeichert; Kantiq und Creators verbinden danach ihre Konten getrennt und wählen jeweils die richtige Marke. Instagram, Facebook und Threads haben eigene Konfigurationen und Rechte.
+Eine Anbieter-App gehört zu einer konkreten Anwendung und ihren geprüften Produkten/Rechten. Sie kann mehrere berechtigte Konten bedienen. App-ID und Secret werden im CMS einmal je Plattform gespeichert, die Konten danach einzeln verbunden. Instagram, Facebook und Threads haben eigene Konfigurationen und Rechte.
 
 Jeder Kunde muss sein Konto selbst autorisieren oder einer berechtigten Person Zugriff geben. Die Kontoauswahl, gespeicherten Tokens, Ablaufzeiten und Inhaltsfreigaben bleiben pro Ziel getrennt. Ein global genehmigter API-Zugang ersetzt diese Zustimmung nicht. Neue Produkte, zusätzliche Rechte oder geänderte Anwendungsfälle können eine erneute Anbieterprüfung auslösen.
 
-Eigenständig gehostete Kunden-CMS verwenden weiterhin ihre eigene App-Konfiguration, eigene Verschlüsselung und eigene Ressourcen. Eine gemeinsame Kantiq-App ohne verteilte Secrets benötigt einen separaten zentralen Verbindungsdienst mit Mandantentrennung, registrierten Rücksprungadressen und der passenden Anbieterfreigabe. Dieser Dienst wird nicht durch Kopieren von Kantiq-Zugangsdaten in Kundenprojekte ersetzt und ist nicht Teil dieser Version. TikTok erlaubt derzeit höchstens zehn Web-Redirect-URIs je App; viele unabhängige Kundendomains passen daher nicht unbegrenzt in denselben Login-Kit-Client.
+Eigenständig gehostete Kunden-CMS verwenden weiterhin ihre eigene App-Konfiguration, eigene Verschlüsselung und eigene Ressourcen. Eine gemeinsame App für mehrere Kunden ohne verteilte Secrets benötigt einen separaten zentralen Verbindungsdienst mit Mandantentrennung, registrierten Rücksprungadressen und der passenden Anbieterfreigabe. Kopierte Zugangsdaten einer anderen Website ersetzen diesen Dienst nicht; er ist nicht Teil dieser Version. TikTok erlaubt derzeit höchstens zehn Web-Redirect-URIs je App; viele unabhängige Kundendomains passen daher nicht unbegrenzt in denselben Login-Kit-Client.
 
 ## Was im CMS und was beim Anbieter passiert
 
@@ -107,7 +107,7 @@ Die Queue erstellt und prüft jeden Instagram-Bildcontainer, erstellt danach ein
 
 Google kann eine begrenzte Laufzeit für Refresh-Tokens bestätigen. Diese Grenze bleibt auch bei späteren Refresh-Antworten ohne neue Laufzeit erhalten; ein darüber hinaus geplanter Beitrag erfordert eine neue Anmeldung. Facebook-Seitentokens werden separat geprüft. „Läuft nicht ab“ wird nur aus einer ausdrücklichen Anbieterbestätigung abgeleitet, nie aus einem fehlenden Ablaufdatum.
 
-Aktueller vollständiger Prüfstand mit Primärquellen: [Connector-Prüfung vom 03.11.2026](social-publishing-verification-2026-11-03.md).
+Der vollständige Prüfstand mit Primärquellen vom 3. November 2026 liegt im Starter unter `docs/social-publishing-verification-2026-11-03.md`.
 
 ## Eigene Meta-App und eigenes Instagram-Konto
 
@@ -126,4 +126,4 @@ Primärquellen: [Meta: eigene Systemnutzer](https://developers.facebook.com/docs
 
 ## Versandstand 1.14.0
 
-Sieben Kanäle besitzen automatische Versandwege; TikTok eine terminierte Inbox-Übergabe. Protokollprüfungen der tatsächlichen Clients sind von den gemeinsamen Queue-/Freigabeprüfungen getrennt. Für Bluesky werden URLs in der Caption mit korrekten UTF-8-Bytebereichen als klickbare Link-Facets eingefroren, ohne Zielseiten abzurufen. Der [aktuelle Prüfbericht](social-connectors-verification-2026-11-04.md) nennt genau, was lokal geprüft wurde und was mit der jeweiligen eigenen App noch zu bestätigen ist.
+Sieben Kanäle besitzen automatische Versandwege; TikTok eine terminierte Inbox-Übergabe. Protokollprüfungen der tatsächlichen Clients sind von den gemeinsamen Queue-/Freigabeprüfungen getrennt. Für Bluesky werden URLs in der Caption mit korrekten UTF-8-Bytebereichen als klickbare Link-Facets eingefroren, ohne Zielseiten abzurufen. Der Prüfbericht im Starter (`docs/social-connectors-verification-2026-11-04.md`) nennt genau, was lokal geprüft wurde und was mit der jeweiligen eigenen App noch zu bestätigen ist.

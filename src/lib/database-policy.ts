@@ -23,7 +23,11 @@ export function useLocalMediaStore(env: Record<string, string | undefined>, remo
   return !env.BLOB_READ_WRITE_TOKEN && !env.VERCEL && !remoteDatabase;
 }
 
-/** Folder of a local installation's data: `.data` in the working directory, the same folder src/lib/db.ts uses. */
-export function localDataDirectory(cwd = process.cwd()): string {
-  return path.join(/* turbopackIgnore: true */ cwd, ".data");
+/**
+ * Folder of a local installation's data, normally `.data` in the project. `WS_LOCAL_DATA_DIR` points one process at a
+ * copy instead, e.g. the throw-away CMS of `npm run help:capture` (scripts/help-guides/sandbox.mjs). Hosted
+ * deployments (VERCEL) never use it.
+ */
+export function localDataDirectory(env: Record<string, string | undefined> = process.env, cwd = process.cwd()): string {
+  return env.WS_LOCAL_DATA_DIR && !env.VERCEL ? path.resolve(env.WS_LOCAL_DATA_DIR) : path.join(cwd, ".data");
 }

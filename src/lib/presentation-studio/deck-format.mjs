@@ -108,6 +108,7 @@ export const SLIDE_KEYS = new Set([
   'sound',
   'controls',
   'mode',
+  'imagelight',
 ]);
 export const ITEM_KEYS = new Set([
   'title',

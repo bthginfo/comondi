@@ -22,7 +22,7 @@ export function ConnectionWalkthrough({
     current = steps[active];
   return (
     <details className="connection-walkthrough">
-      <summary>{t("Schritt für Schritt · mit Bildern erklärt")}</summary>
+      <summary>{t("Schritt für Schritt mit Bildern")}</summary>
       <div className="connection-walkthrough-body">
         <nav className="connection-journey-nav" aria-label={t("Einrichtung für {0}", { 0: name })}>
           {steps.map((item, index) => (
@@ -43,7 +43,7 @@ export function ConnectionWalkthrough({
             <div className="connection-mini connection-mini--wide">
               <div className="connection-mini-top">
                 {active < 2
-                  ? (platform === "instagram" ? "Meta" : name) + " · Entwicklerportal"
+                  ? t("Entwicklerportal von {0}", { 0: platform === "instagram" ? "Meta" : name })
                   : active === 2
                     ? t("Anbieter → Ihr CMS")
                     : active === 3
@@ -116,7 +116,7 @@ export function ConnectionWalkthrough({
                   <strong>{t("Ihr Konto. Ihre Freigabe.")}</strong>
                   {platform === "instagram" && (
                     <>
-                      <span className="connection-mini-choice">{t("Business-Portfolio · Ihr Unternehmen")}</span>
+                      <span className="connection-mini-choice">{t("Ihr Unternehmen im Business-Portfolio")}</span>
                     </>
                   )}
                   <span className="connection-mini-choice">
@@ -149,10 +149,7 @@ export function ConnectionWalkthrough({
           </div>
           <figcaption aria-live="polite">
             <p className="connection-journey-place">
-              {t("Schritt") + " "}
-              {active + 1}
-              {" " + t("von 5 ·") + " "}
-              {current.where}
+              {t("Schritt {0} von 5: {1}", { 0: active + 1, 1: current.where })}
             </p>
             <h3>{current.title}</h3>
             <ol>

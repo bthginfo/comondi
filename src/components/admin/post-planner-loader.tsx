@@ -5,14 +5,18 @@ import { Button, LoaderCircle, Notice, RefreshCw, api, errorMessage } from "./ad
 import type { PlannerWorkspace } from "@/lib/social/publishing/model";
 import type { SocialNavigationGuard } from "@/components/social/social-workflow-nav";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+function Loading() {
+  const { t } = useAdminLanguage();
+  return (
+    <section className="cms-empty" style={{ flex: 1 }} role="status" aria-live="polite">
+      <LoaderCircle className="cms-spin" size={24} aria-hidden="true" />
+      <p>{t("Post-Planer wird geöffnet …")}</p>
+    </section>
+  );
+}
 const Planner = dynamic(() => import("@/components/social/post-planner").then(module => module.PostPlanner), {
   ssr: false,
-  loading: () => (
-    <div className="cms-empty" style={{ flex: 1 }} role="status">
-      <LoaderCircle size={24} className="cms-spin" aria-hidden="true" />
-      <p>Post-Planer wird geöffnet …</p>
-    </div>
-  ),
+  loading: () => <Loading />,
 });
 export function PostPlannerLoader({
   onDirtyChange,

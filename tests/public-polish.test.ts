@@ -48,6 +48,6 @@ test("phone headlines divide only words from thirteen letters", () => {
   const styles = read("src/styles/site.css");
   assert.match(
     styles,
-    /@container ws-site \(max-width: 600px\) \{[\s\S]{0,700}\.ws-design-1 \.ws-section :is\(h1, h2, h3, h4\) \{\s*hyphenate-limit-chars: 13 5 5;\s*-webkit-hyphenate-limit-before: 5;\s*-webkit-hyphenate-limit-after: 5;/,
+    /@container ws-site \(max-width: 600px\) \{[\s\S]{0,700}\.ws-design-1 \.ws-section :is\(h1, h2, h3, h4\),[^{}]*\{\s*hyphenate-limit-chars: 13 5 5;\s*-webkit-hyphenate-limit-before: 5;\s*-webkit-hyphenate-limit-after: 5;/,
   );
 });

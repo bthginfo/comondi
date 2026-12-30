@@ -1,5 +1,4 @@
-.cms-editor:has(> .assistant-host),
-.social-studio:has(> .assistant-host) {
+.cms-editor:has(> .assistant-host) {
   position: relative;
 }
 .assistant-header h2 {

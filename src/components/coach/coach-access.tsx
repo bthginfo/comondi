@@ -1,12 +1,18 @@
 "use client";
 
-import { ArrowRight, KeyRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Action, StudioHeader, coachError, coachRequest, coachText } from "./coach-ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CoachPlay } from "@/lib/coach/model";
+import { coachTemplates } from "@/lib/coach/presets";
+import type { CoachSport } from "@/lib/coach/sports";
+import { CoachRoot } from "./coach-root";
+import { CoachStage } from "./coach-stage";
+import { Action, coachError, coachRequest, coachText } from "./coach-ui";
 import type { CoachLocale } from "./coach-ui";
-import styles from "./studio.module.css";
+import studio from "./studio.module.css";
+import views from "./views.module.css";
 
-export function CoachAccess() {
+/** Where a shared link arrives. The key in the address is taken out of it at once and only sent when somebody opens. */
+export function CoachAccess({ sport = "rugby" }: { sport?: CoachSport }) {
   const [locale, setLocale] = useState<CoachLocale>("de");
   const [ready, setReady] = useState(false);
   const [pending, setPending] = useState(false);
@@ -23,6 +29,12 @@ export function CoachAccess() {
     setReady(true);
   }, []);
 
+  // The field of the sport without anybody on it: what is shared stays behind the button.
+  const field = useMemo<CoachPlay>(() => {
+    const [template] = coachTemplates("de", sport);
+    return { ...template, title: "", description: "", frames: [{ ...template.frames[0], items: [] }] };
+  }, [sport]);
+
   async function open() {
     if (pending || !token.current) return;
     setPending(true);
@@ -37,37 +49,41 @@ export function CoachAccess() {
     }
   }
 
+  const missing = ready && !token.current;
   return (
-    <div className={styles.studio} lang={locale}>
-      <StudioHeader />
-      <main className={styles.accessMain}>
-        <div className={styles.accessCard}>
-          <span className={styles.accessMark}>
-            <KeyRound size={28} aria-hidden="true" />
-          </span>
-          <h1>{t("Freigegebene Taktik", "Shared play")}</h1>
-          <p>
-            {ready && !token.current
-              ? t("Bitte öffne den vollständigen Freigabelink erneut.", "Please reopen the complete share link.")
-              : t("Öffne den Spielzug im Coach Studio.", "Open the play in Coach Studio.")}
+    <CoachRoot className={views.access} lang={locale}>
+      <CoachStage play={field} index={0} stand locale={locale} aria-hidden="true" />
+      <main>
+        <h1>
+          {missing
+            ? t("Der Link ist unvollständig", "This link is incomplete")
+            : t("Eine Taktik für dich", "A play for you")}
+        </h1>
+        <p>
+          {missing
+            ? t(
+                "Öffne ihn noch einmal aus der Nachricht oder scanne den Code neu.",
+                "Open it again from the message or scan the code again.",
+              )
+            : t(
+                "Tippe auf Öffnen. Mehr brauchst du nicht, auch kein Konto.",
+                "Tap open. That’s all, no account needed.",
+              )}
+        </p>
+        {error && (
+          <p className={studio.error} role="alert">
+            {error}
           </p>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-          {ready && token.current && (
-            <Action variant="primary" icon={ArrowRight} disabled={pending} onClick={open}>
-              {pending ? t("Wird geöffnet …", "Opening …") : t("Taktik öffnen", "Open play")}
-            </Action>
-          )}
-          {ready && !token.current && (
-            <a className={styles.textLink} href="/">
-              {t("Zur Website", "Back to the website")}
-            </a>
-          )}
-        </div>
+        )}
+        {missing ? (
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- leaves the studio for the public website
+          <a href="/">{t("Zur Website", "To the website")}</a>
+        ) : (
+          <Action variant="live" disabled={!ready || pending} onClick={open}>
+            {pending ? t("Wird geöffnet …", "Opening …") : t("Taktik öffnen", "Open the play")}
+          </Action>
+        )}
       </main>
-    </div>
+    </CoachRoot>
   );
 }

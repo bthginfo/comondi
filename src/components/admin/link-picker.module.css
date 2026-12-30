@@ -1,0 +1,142 @@
+/* Where a link leads: the field that says it (the same measures as every other field) and the dialog that changes it. */
+.picker {
+  width: 100%;
+  min-width: 0;
+}
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--cms-line);
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-sunken);
+  box-shadow: inset 0 -1px 0 var(--cms-edge);
+  color: var(--cms-ink);
+  font: 400 14px/20px var(--cms-font);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--cms-fast) var(--cms-ease-press);
+}
+.trigger:hover:not(:disabled) {
+  border-color: var(--cms-line-strong);
+}
+.trigger:focus-visible {
+  border-color: var(--cms-ring);
+  box-shadow:
+    0 0 0 1px var(--cms-ring),
+    0 0 0 4px var(--cms-accent-glow);
+  outline: none;
+}
+.trigger:disabled {
+  background: transparent;
+  box-shadow: none;
+  color: var(--cms-muted);
+  cursor: default;
+}
+.trigger > svg {
+  flex: none;
+  color: var(--cms-ink-2);
+}
+.trigger > span {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-width: 0;
+}
+.trigger strong {
+  min-width: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.trigger[data-empty] strong {
+  color: var(--cms-muted);
+}
+.trigger small {
+  font: 400 13px/20px var(--cms-font);
+  color: var(--cms-muted);
+}
+
+/* ---------- The dialog ---------- */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.modes > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-fill);
+  color: var(--cms-ink);
+  font: 550 14px/18px var(--cms-font);
+  cursor: pointer;
+}
+.modes > button:hover {
+  background: var(--cms-fill-2);
+}
+.modes > button[aria-pressed="true"] {
+  background: var(--cms-surface);
+  box-shadow: 0 0 0 2px var(--cms-accent);
+}
+.modes > button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 3px;
+}
+.modes svg {
+  flex: none;
+}
+.content {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.content > * {
+  margin: 0;
+}
+.empty {
+  font: 400 14px/20px var(--cms-font);
+  color: var(--cms-ink-2);
+}
+.none {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 16px;
+  border-radius: var(--cms-r-md);
+  background: var(--cms-fill);
+  color: var(--cms-ink-2);
+  font: 400 14px/20px var(--cms-font);
+  text-align: center;
+}
+.none > p {
+  margin: 0;
+}
+.target {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font: 400 13px/20px var(--cms-font);
+  color: var(--cms-muted);
+}
+.target > strong {
+  font-weight: 500;
+  color: var(--cms-ink);
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .trigger {
+    min-height: 46px;
+    font-size: 16px;
+  }
+}

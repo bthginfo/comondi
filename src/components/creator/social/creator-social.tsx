@@ -21,6 +21,7 @@ import type { ContentItem, ImageValue, SectionContent } from "@/lib/types";
 import type { CreatorSectionProps } from "@/lib/creator/types";
 import { ContentLink, EditableImage, EditableText } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { useActionMotion, useEditorialMotion, useFlipMotion } from "../motion/creator-motion";
 import styles from "./social.module.css";
 import { isolatedImage, isolatedMediaUrl } from "@/lib/isolated-media";
@@ -44,6 +45,7 @@ export function CreatorSocial(props: CreatorSectionProps) {
 }
 
 function SocialGrid({ section, editable = false, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const root = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState("all");
   useEditorialMotion(root, editable, section.id);
@@ -84,9 +86,13 @@ function SocialGrid({ section, editable = false, onChange }: CreatorSectionProps
         </div>
       </div>
       {platforms.length > 2 && (
-        <div className={styles.filters} role="group" aria-label="Plattform-Beispiele filtern">
+        <div
+          className={styles.filters}
+          role="group"
+          aria-label={say("Plattform-Beispiele filtern", "Filter platform examples")}
+        >
           <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-            Alle Feeds
+            {say("Alle Feeds", "All feeds")}
             <ArrowDown size={13} />
           </button>
           {platforms.map(platform => (
@@ -109,7 +115,12 @@ function SocialGrid({ section, editable = false, onChange }: CreatorSectionProps
         ))}
       </div>
       {visible.length === 0 && (
-        <p className={styles.empty}>Für diesen Filter gibt es noch kein Beispiel. Wähle einen anderen Feed.</p>
+        <p className={styles.empty}>
+          {say(
+            "Für diesen Filter gibt es noch kein Beispiel. Wähle einen anderen Feed.",
+            "There is no example for this filter yet. Choose another feed.",
+          )}
+        </p>
       )}
       <EditableText
         as="p"
@@ -123,6 +134,7 @@ function SocialGrid({ section, editable = false, onChange }: CreatorSectionProps
 }
 
 function VideoHub(props: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const { section, editable = false, onChange } = props;
   const c = section.content;
   const root = useRef<HTMLDivElement>(null);
@@ -157,9 +169,13 @@ function VideoHub(props: CreatorSectionProps) {
           onChange={value => onChange?.({ ...section, content: { ...c, text: value } })}
         />
       </div>
-      <div className={styles.clipFilters} role="group" aria-label="Clips nach Thema filtern">
+      <div
+        className={styles.clipFilters}
+        role="group"
+        aria-label={say("Clips nach Thema filtern", "Filter clips by topic")}
+      >
         <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")}>
-          Alle Clips
+          {say("Alle Clips", "All clips")}
         </button>
         {categories.map(value => (
           <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}>
@@ -176,11 +192,13 @@ function VideoHub(props: CreatorSectionProps) {
                   <Play size={15} fill="currentColor" />
                   YouTube
                 </span>
-                <span>Platzhalter</span>
+                <span>{say("Platzhalter", "Placeholder")}</span>
               </div>
               <LocalVideo item={active} editable={editable} onChange={update} />
               <div className={styles.featuredCopy}>
-                <span>{categoryFor(active)} · Eigener Demo-Clip</span>
+                <span>
+                  {categoryFor(active)} · {say("Eigener Demo-Clip", "Our own demo clip")}
+                </span>
                 <EditableText
                   as="h3"
                   value={active.title}
@@ -189,7 +207,9 @@ function VideoHub(props: CreatorSectionProps) {
                 />
                 <EditableText value={active.text} editable={editable} onChange={text => update({ ...active, text })} />
                 <div>
-                  <span>Beispielwerte: {active.meta}</span>
+                  <span>
+                    {say("Beispielwerte", "Sample figures")}: {active.meta}
+                  </span>
                   <button
                     type="button"
                     aria-pressed={saved.includes(active.id)}
@@ -200,18 +220,20 @@ function VideoHub(props: CreatorSectionProps) {
                     }
                   >
                     {saved.includes(active.id) ? <Check size={16} /> : <Bookmark size={16} />}
-                    {saved.includes(active.id) ? "Lokal gemerkt" : "Clip merken"}
+                    {saved.includes(active.id)
+                      ? say("Lokal gemerkt", "Saved locally")
+                      : say("Clip merken", "Save clip")}
                   </button>
                 </div>
               </div>
             </div>
           ) : (
-            <p>Für dieses Thema gibt es noch keinen Clip.</p>
+            <p>{say("Für dieses Thema gibt es noch keinen Clip.", "There is no clip on this topic yet.")}</p>
           )}
         </div>
         <div className={styles.clipQueue}>
           <div>
-            <span>{c.primaryLabel || "Noch eine gute Idee"}</span>
+            <span>{c.primaryLabel || say("Noch eine gute Idee", "One more good idea")}</span>
             <span>{filtered.length} Clips</span>
           </div>
           {filtered.map((item, index) => (
@@ -238,7 +260,7 @@ function VideoHub(props: CreatorSectionProps) {
                 <span className={styles.queueCopy}>
                   <b>{item.title}</b>
                   <small>
-                    {categoryFor(item)} · {item.label || "6 Sekunden"}
+                    {categoryFor(item)} · {item.label || say("6 Sekunden", "6 seconds")}
                   </small>
                 </span>
               </button>
@@ -259,7 +281,7 @@ function VideoHub(props: CreatorSectionProps) {
               editable={editable}
               onChange={value => onChange?.({ ...section, content: { ...c, secondaryLabel: value } })}
             />
-            <span>Plattform-Beispiele · lokal abgespielt</span>
+            <span>{say("Plattform-Beispiele · lokal abgespielt", "Platform examples · played locally")}</span>
           </div>
           <div className={styles.shortHubGrid}>
             {extra.map(item => (
@@ -293,6 +315,7 @@ type CardProps = {
   onImagesChange: (images: ImageValue[]) => void;
 };
 function PlatformCard(props: CardProps) {
+  const { say } = useSiteLanguage();
   const { item, editable, onChange } = props;
   const platform = item.platform || "youtube";
   return (
@@ -320,7 +343,7 @@ function PlatformCard(props: CardProps) {
           )}
           {names[platform]}
         </span>
-        <span className={styles.placeholder}>Platzhalter</span>
+        <span className={styles.placeholder}>{say("Platzhalter", "Placeholder")}</span>
       </div>
       {platform === "instagram" ? (
         <Instagram {...props} />
@@ -339,7 +362,7 @@ function PlatformCard(props: CardProps) {
             <ItemTitle {...props} />
             <EditableText value={item.text} editable={editable} onChange={text => onChange({ ...item, text })} />
             <div className={styles.meta}>
-              <span>Beispielwerte</span>
+              <span>{say("Beispielwerte", "Sample figures")}</span>
               <EditableText
                 as="span"
                 value={item.meta}
@@ -367,6 +390,7 @@ function LocalVideo({
   vertical = false,
   loop = false,
 }: Pick<CardProps, "item" | "editable" | "onChange"> & { vertical?: boolean; loop?: boolean }) {
+  const { say } = useSiteLanguage();
   const [failed, setFailed] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const source = local(item.mediaUrl);
@@ -413,28 +437,31 @@ function LocalVideo({
           poster={localImage(poster?.src)}
           width={vertical ? 360 : 640}
           height={vertical ? 640 : 360}
-          aria-label={`${item.title} – selbst gehosteter Demo-Clip`}
+          aria-label={`${item.title} – ${say("selbst gehosteter Demo-Clip", "self-hosted demo clip")}`}
           onError={() => setFailed(true)}
         >
           <source src={source} type={/\.webm$/i.test(source) ? "video/webm" : "video/mp4"} />
-          {captions && <track src={captions} kind="captions" srcLang="de" label="Deutsch" />}Dein Browser kann diesen
-          Clip nicht abspielen.
+          {captions && <track src={captions} kind="captions" srcLang="de" label="Deutsch" />}
+          {say("Dein Browser kann diesen Clip nicht abspielen.", "Your browser cannot play this clip.")}
         </video>
       ) : (
         <div className={styles.mediaError}>
           <Play size={28} />
-          <p>Der Demo-Clip ist gerade nicht verfügbar.</p>
+          <p>{say("Der Demo-Clip ist gerade nicht verfügbar.", "The demo clip is not available right now.")}</p>
           <button type="button" onClick={() => setFailed(false)}>
-            Erneut versuchen
+            {say("Erneut versuchen", "Try again")}
           </button>
         </div>
       )}
-      <span className={styles.localMedia}>Eigener Demo-Clip · ohne Plattformverbindung</span>
+      <span className={styles.localMedia}>
+        {say("Eigener Demo-Clip · ohne Plattformverbindung", "Our own demo clip · no platform connection")}
+      </span>
     </div>
   );
 }
 
 function Instagram({ item, images = [], editable, onChange, onImagesChange }: CardProps) {
+  const { say } = useSiteLanguage();
   const [index, setIndex] = useState(0);
   const start = useRef<number | null>(null);
   const slides = images.length ? images : item.image ? [item.image] : [];
@@ -449,9 +476,9 @@ function Instagram({ item, images = [], editable, onChange, onImagesChange }: Ca
         <span className={styles.avatar}>{handleFor(item).replace("@", "").slice(0, 1).toUpperCase()}</span>
         <span>
           {handleFor(item)}
-          <small>Fiktives Profil</small>
+          <small>{say("Fiktives Profil", "Fictional profile")}</small>
         </span>
-        <span className={styles.slideCount}>{length ? `${active + 1} / ${length}` : "Kein Bild"}</span>
+        <span className={styles.slideCount}>{length ? `${active + 1} / ${length}` : say("Kein Bild", "No image")}</span>
       </div>
       <div
         className={styles.carousel}
@@ -476,10 +503,18 @@ function Instagram({ item, images = [], editable, onChange, onImagesChange }: Ca
         )}
         {length > 1 && (
           <div className={styles.carouselControls}>
-            <button type="button" aria-label="Vorheriger Instagram-Platzhalter" onClick={() => move(-1)}>
+            <button
+              type="button"
+              aria-label={say("Vorheriger Instagram-Platzhalter", "Previous Instagram placeholder")}
+              onClick={() => move(-1)}
+            >
               <ArrowLeft size={17} />
             </button>
-            <button type="button" aria-label="Nächster Instagram-Platzhalter" onClick={() => move(1)}>
+            <button
+              type="button"
+              aria-label={say("Nächster Instagram-Platzhalter", "Next Instagram placeholder")}
+              onClick={() => move(1)}
+            >
               <ArrowRight size={17} />
             </button>
           </div>
@@ -495,7 +530,7 @@ function Instagram({ item, images = [], editable, onChange, onImagesChange }: Ca
               <button
                 key={i}
                 type="button"
-                aria-label={`Beispiel ${i + 1} anzeigen`}
+                aria-label={say(`Beispiel ${i + 1} anzeigen`, `Show example ${i + 1}`)}
                 aria-current={active === i ? "true" : undefined}
                 onClick={() => setIndex(i)}
               />
@@ -505,7 +540,7 @@ function Instagram({ item, images = [], editable, onChange, onImagesChange }: Ca
         <ItemTitle item={item} editable={editable} onChange={onChange} />
         <EditableText value={item.text} editable={editable} onChange={text => onChange({ ...item, text })} />
         <div className={styles.meta}>
-          <span>Beispielwerte</span>
+          <span>{say("Beispielwerte", "Sample figures")}</span>
           <EditableText
             as="span"
             value={item.meta}
@@ -519,6 +554,7 @@ function Instagram({ item, images = [], editable, onChange, onImagesChange }: Ca
 }
 
 function Short({ item, editable, onChange }: CardProps) {
+  const { say } = useSiteLanguage();
   return (
     <>
       <div className={styles.shortFrame}>
@@ -536,7 +572,7 @@ function Short({ item, editable, onChange }: CardProps) {
       <div className={styles.cardCopy}>
         <EditableText value={item.text} editable={editable} onChange={text => onChange({ ...item, text })} />
         <div className={styles.meta}>
-          <span>Beispielwerte</span>
+          <span>{say("Beispielwerte", "Sample figures")}</span>
           <EditableText
             as="span"
             value={item.meta}
@@ -550,12 +586,13 @@ function Short({ item, editable, onChange }: CardProps) {
 }
 
 function Live({ item, editable, onChange }: CardProps) {
+  const { say } = useSiteLanguage();
   const messages = item.details?.length
     ? item.details
     : [
-        "pixelpilz: Das Setup sieht gut aus!",
-        "heyjules: Team Nachtschicht ist da.",
-        "mod_lime: Das ist ein simulierter Demo-Chat.",
+        say("pixelpilz: Das Setup sieht gut aus!", "pixelpilz: The setup looks great!"),
+        say("heyjules: Team Nachtschicht ist da.", "heyjules: The night shift is here."),
+        say("mod_lime: Das ist ein simulierter Demo-Chat.", "mod_lime: This is a simulated demo chat."),
       ];
   const [cursor, setCursor] = useState(0);
   const chatRoot = useRef<HTMLDivElement>(null);
@@ -585,14 +622,14 @@ function Live({ item, editable, onChange }: CardProps) {
         <div className={styles.liveStream}>
           <div className={styles.liveMarker}>
             <span />
-            Simulierter Stream
+            {say("Simulierter Stream", "Simulated stream")}
           </div>
           <LocalVideo item={item} editable={editable} onChange={onChange} loop />
           <div className={styles.cardCopy}>
             <ItemTitle item={item} editable={editable} onChange={onChange} />
             <EditableText value={item.text} editable={editable} onChange={text => onChange({ ...item, text })} />
             <div className={styles.meta}>
-              <span>Beispielwerte</span>
+              <span>{say("Beispielwerte", "Sample figures")}</span>
               <EditableText
                 as="span"
                 value={item.meta}
@@ -605,7 +642,8 @@ function Live({ item, editable, onChange }: CardProps) {
         <div className={styles.chat}>
           <div className={styles.chatHead}>
             <MessageCircle size={15} />
-            Demo-Chat<span>LOKAL</span>
+            {say("Demo-Chat", "Demo chat")}
+            <span>{say("LOKAL", "LOCAL")}</span>
           </div>
           <div className={styles.messages} aria-live="off">
             {Array.from({ length: Math.min(4, messages.length) }).map((_, i) => {
@@ -620,7 +658,7 @@ function Live({ item, editable, onChange }: CardProps) {
             })}
             {own.slice(-3).map((message, i) => (
               <p className={styles.ownMessage} key={`${i}-${message}`}>
-                <b>du.demo</b>
+                <b>{say("du.demo", "you.demo")}</b>
                 {message}
               </p>
             ))}
@@ -634,21 +672,25 @@ function Live({ item, editable, onChange }: CardProps) {
               }
             }}
           >
-            <label htmlFor={`chat-${item.id}`}>Schreib in den Demo-Chat</label>
+            <label htmlFor={`chat-${item.id}`}>{say("Schreib in den Demo-Chat", "Write in the demo chat")}</label>
             <div>
               <input
                 id={`chat-${item.id}`}
                 value={draft}
                 maxLength={140}
-                placeholder="Nur in deinem Browser …"
+                placeholder={say("Nur in deinem Browser …", "Only in your browser …")}
                 onChange={event => setDraft(event.target.value)}
               />
-              <button type="submit" aria-label="Demo-Nachricht senden" disabled={!draft.trim()}>
+              <button
+                type="submit"
+                aria-label={say("Demo-Nachricht senden", "Send demo message")}
+                disabled={!draft.trim()}
+              >
                 <Send size={17} />
               </button>
             </div>
           </form>
-          <small>Simulation. Keine echte Twitch-Verbindung.</small>
+          <small>{say("Simulation. Keine echte Twitch-Verbindung.", "Simulation. No real Twitch connection.")}</small>
         </div>
       </div>
       <div className={styles.schedule}>
@@ -665,6 +707,7 @@ function Live({ item, editable, onChange }: CardProps) {
 }
 
 function Audio({ item, editable, onChange }: CardProps) {
+  const { say } = useSiteLanguage();
   const [failed, setFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
@@ -679,7 +722,7 @@ function Audio({ item, editable, onChange }: CardProps) {
           className={styles.audioArt}
         />
         <div>
-          <span className={styles.audioType}>Eigener Audio-Loop</span>
+          <span className={styles.audioType}>{say("Eigener Audio-Loop", "Our own audio loop")}</span>
           <ItemTitle item={item} editable={editable} onChange={onChange} />
           <EditableText value={item.text} editable={editable} onChange={text => onChange({ ...item, text })} />
         </div>
@@ -700,21 +743,24 @@ function Audio({ item, editable, onChange }: CardProps) {
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
             onError={() => setFailed(true)}
-            aria-label={`${item.title} – eigene 20-Sekunden-Hörprobe`}
+            aria-label={`${item.title} – ${say("eigene 20-Sekunden-Hörprobe", "our own 20-second audio sample")}`}
           />
         ) : (
-          <p role="status">Die Hörprobe ist gerade nicht verfügbar.</p>
+          <p role="status">
+            {say("Die Hörprobe ist gerade nicht verfügbar.", "The audio sample is not available right now.")}
+          </p>
         )}
       </div>
       <div className={styles.audioBottom}>
         <Volume2 size={15} />
-        <span>20 Sekunden · selbst komponierte Demo-Hörprobe</span>
+        <span>{say("20 Sekunden · selbst komponierte Demo-Hörprobe", "20 seconds · demo sample composed by us")}</span>
       </div>
     </>
   );
 }
 
 function Community({ item, editable, onChange }: CardProps) {
+  const { say } = useSiteLanguage();
   const [joined, setJoined] = useState(false);
   return (
     <>
@@ -740,12 +786,17 @@ function Community({ item, editable, onChange }: CardProps) {
           ))}
         </ul>
         <button type="button" className={styles.communityButton} onClick={() => setJoined(!joined)}>
-          {joined ? "Demo-Einladung geöffnet" : item.label || "Demo-Einladung ansehen"}
+          {joined
+            ? say("Demo-Einladung geöffnet", "Demo invitation opened")
+            : item.label || say("Demo-Einladung ansehen", "View demo invitation")}
           {joined ? <Check size={18} /> : <ArrowUpRight size={19} />}
         </button>
         {joined && (
           <p role="status" className={styles.inviteNote}>
-            Hier könnte deine eigene Community starten. Dieses Beispiel öffnet keinen echten Discord-Server.
+            {say(
+              "Hier könnte deine eigene Community starten. Dieses Beispiel öffnet keinen echten Discord-Server.",
+              "Your own community could start here. This example does not open a real Discord server.",
+            )}
           </p>
         )}
       </div>

@@ -932,3 +932,56 @@ test("Portfolio imports reject other brands, stale app revisions, inactive admin
   assert.equal((await f.repo.list("flows")).length, 0);
   assert.equal((await f.repo.list("accounts")).length, 0);
 });
+
+test("processing polls leave the retries for transient failures untouched; failures in a row still end in review", async () => {
+  const f = await pipelineFixture("instagram", "reel");
+  let polls = 0,
+    failures = 1;
+  const outage = () => {
+    if (failures-- > 0) throw new ConnectorError("Briefly unavailable", "transient");
+  };
+  f.clients.instagram.prepare = async () => ({ ready: false, retryAfterMs: 60000 });
+  f.clients.instagram.poll = async () => {
+    if (++polls === 6) outage();
+    return { ready: polls > 6 };
+  };
+  await f.approve();
+  for (let step = 0; step < 12 && f.entry().status !== "published"; step++) {
+    f.due();
+    await f.tick();
+  }
+  assert.equal(f.entry().status, "published");
+  assert.equal(f.state.publishes, 1);
+  assert.equal(f.entry().process.retries, undefined, "a successful step starts the count anew");
+
+  const down = await pipelineFixture("instagram", "reel");
+  let tries = 0;
+  down.clients.instagram.prepare = async () => {
+    tries++;
+    throw new ConnectorError("Unavailable", "transient");
+  };
+  await down.approve();
+  for (let step = 0; step < 12 && down.entry().status !== "needs_review"; step++) {
+    down.due();
+    await down.tick();
+  }
+  assert.equal(down.entry().status, "needs_review");
+  assert.equal(tries, 5);
+  assert.equal(down.state.publishes, 0);
+});
+test("maintenance renews long-lived access a week ahead, so one failed daily run does not cost the connection", async () => {
+  const f = fixture(),
+    account = await f.connect();
+  let refreshes = 0;
+  f.clients.threads.refresh = async () => {
+    if (++refreshes === 1) throw new ConnectorError("Briefly unavailable", "transient");
+    return { ...f.session, expiresAt: "2027-01-28T12:00:00.000Z", issuedAt: f.state.now };
+  };
+  f.state.now = "2026-11-20T12:00:00.000Z";
+  assert.deepEqual(await f.service.maintain(), { checked: 0, renewed: 0, needsAttention: 0 });
+  f.state.now = "2026-11-25T12:00:00.000Z";
+  assert.deepEqual(await f.service.maintain(), { checked: 1, renewed: 0, needsAttention: 1 });
+  f.state.now = "2026-11-26T12:00:00.000Z";
+  assert.deepEqual(await f.service.maintain(), { checked: 1, renewed: 1, needsAttention: 0 });
+  assert.equal((await f.repo.get("accounts", account.id))!.view.status, "connected");
+});

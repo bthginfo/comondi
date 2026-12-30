@@ -8,10 +8,11 @@ import type { CreatorLayoutProps } from "@/lib/creator/types";
 import { ContentLink } from "@/components/site/editable";
 import { useEditorialMotion, useScrollNavigation } from "../motion/creator-motion";
 import styles from "./neutral-marketing.module.css";
-import { copyrightText } from "@/lib/site-config";
+import { Copyright, useSiteLanguage } from "@/components/site/site-language";
 
 /** Neutral Starter shell. Customer wordmarks and brand geometry stay in their own project. */
 export function CreatorMarketingLayout({ page, site, editable, children }: CreatorLayoutProps) {
+  const { home, say } = useSiteLanguage();
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -23,7 +24,7 @@ export function CreatorMarketingLayout({ page, site, editable, children }: Creat
   return (
     <div ref={root} className={styles.layout}>
       <header ref={header} className={styles.header}>
-        <ContentLink href="/" editable={editable} className={styles.brand}>
+        <ContentLink href={home} editable={editable} className={styles.brand}>
           {site.name}
           <span>{site.tagline}</span>
         </ContentLink>
@@ -31,14 +32,14 @@ export function CreatorMarketingLayout({ page, site, editable, children }: Creat
           type="button"
           ref={opener}
           className={styles.menu}
-          aria-label={open ? "Menü schließen" : "Menü öffnen"}
+          aria-label={open ? say("Menü schließen", "Close menu") : say("Menü öffnen", "Open menu")}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
           {open ? <X /> : <Menu />}
         </button>
         <nav
-          aria-label="Hauptnavigation"
+          aria-label={say("Hauptnavigation", "Main navigation")}
           className={open ? styles.open : ""}
           onKeyDown={event => {
             if (event.key === "Escape") {
@@ -65,7 +66,7 @@ export function CreatorMarketingLayout({ page, site, editable, children }: Creat
       </Main>
       <footer className={styles.footer}>
         <div>
-          <ContentLink href="/" editable={editable} className={styles.footerBrand}>
+          <ContentLink href={home} editable={editable} className={styles.footerBrand}>
             {footer?.brandText || site.name}
           </ContentLink>
           <p>{site.footerText}</p>
@@ -86,7 +87,9 @@ export function CreatorMarketingLayout({ page, site, editable, children }: Creat
           </div>
         ))}
         <div className={styles.legal}>
-          <span>{copyrightText(site)}</span>
+          <span>
+            <Copyright site={site} />
+          </span>
           <FooterLegalLinks site={site} editable={editable} />
           <FooterCookieSettings site={site} slug={page.slug} editable={editable} />
         </div>

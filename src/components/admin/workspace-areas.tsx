@@ -59,12 +59,12 @@ function overlay<Props extends { onClose: () => void }>(label: string, load: () 
   );
 }
 
-const DashboardArea = area("Übersicht", () => modules.dashboard().then(module => module.Dashboard));
-const PageOverviewArea = area("Seiten bearbeiten", () => modules.pageOverview().then(module => module.PageOverview));
+const DashboardArea = area("Heute", () => modules.dashboard().then(module => module.Dashboard));
+const PageOverviewArea = area("Website", () => modules.pageOverview().then(module => module.PageOverview));
 
 export const HelpPanel = area("Hilfe", () => modules.helpPanel().then(module => module.HelpPanel));
 export const DesignStudio = area("Design", () => modules.designStudio().then(module => module.DesignStudio));
-export const PageEditor = area("Seiten bearbeiten", () => modules.pageEditor().then(module => module.PageEditor));
+export const PageEditor = area("Website", () => modules.pageEditor().then(module => module.PageEditor));
 export const RouteTemplateEditor = area("Seitenvorlagen", () =>
   modules.routeTemplateEditor().then(module => module.RouteTemplateEditor),
 );
@@ -164,7 +164,7 @@ const nextSteps = (publishing: boolean) => () => {
 };
 
 export function Dashboard(props: ComponentProps<typeof DashboardArea>) {
-  useIdlePreload(nextSteps(Boolean(props.onPublish)));
+  useIdlePreload(nextSteps(Boolean(props.onReview)));
   return <DashboardArea {...props} />;
 }
 

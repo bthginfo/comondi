@@ -1,0 +1,225 @@
+/* The catalogue of formats (format-catalog.tsx): outlines to scale on the shelf of the start page. */
+.catalog {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.tools > :global(.cms-search) {
+  flex: 0 1 260px;
+  min-width: 180px;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  align-items: start;
+  gap: 32px;
+  min-width: 0;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  align-content: start;
+  gap: 30px 12px;
+  min-width: 0;
+  min-height: 420px;
+  margin: 0;
+  padding: 30px 20px 26px;
+  border-radius: var(--cms-r-xl, 22px);
+  background: var(--cms-stage);
+  list-style: none;
+}
+.shelf > li {
+  min-width: 0;
+}
+.format {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--cms-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.format:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 6px;
+}
+.stand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 140px;
+  margin-bottom: 14px;
+}
+.outline {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--cms-faint);
+  border-radius: 4px;
+  background: var(--cms-surface);
+  color: var(--cms-muted);
+  transition: border-color var(--cms-fast) linear;
+}
+/* Several pages: the next one looks out behind. */
+.outline[data-stack] {
+  box-shadow:
+    4px -4px 0 -1.5px var(--cms-surface),
+    4px -4px 0 0 var(--cms-faint);
+}
+.outline[data-folds]::before {
+  content: "";
+  position: absolute;
+  inset: 0 33.3%;
+  border: dashed var(--cms-faint);
+  border-width: 0 1px;
+}
+.format[aria-checked="true"] .outline {
+  border-color: var(--cms-ink-solid);
+  background: var(--cms-ink-solid);
+  color: var(--cms-on-ink);
+}
+.format > strong {
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 580;
+  line-height: 19px;
+  letter-spacing: -0.006em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.format > small {
+  margin-top: 1px;
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.none {
+  min-height: 420px;
+  margin: 40px 0 0;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.none > button {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--cms-accent-text);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+/* ---------- Own size ---------- */
+.shelf[data-own] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
+  justify-items: center;
+}
+.page {
+  align-self: center;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: var(--cms-shadow-page);
+}
+.sides {
+  display: grid;
+  grid-template-columns: 116px 116px auto;
+  align-items: end;
+  gap: 12px;
+}
+
+/* ---------- The chosen one ---------- */
+.about {
+  position: sticky;
+  top: 74px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.about h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 620;
+  line-height: 27px;
+  letter-spacing: -0.018em;
+}
+.about h3 + p {
+  margin: -10px 0 0;
+  color: var(--cms-muted);
+}
+.about p,
+.about ul {
+  margin: 0;
+  padding: 0;
+  color: var(--cms-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.about ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+.about details > ul {
+  padding-top: 10px;
+}
+@media (hover: hover) {
+  .format:not([aria-checked="true"]):hover .outline {
+    border-color: var(--cms-ink);
+    color: var(--cms-ink);
+  }
+}
+@media (max-width: 960px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .about {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .tools > :global(.cms-search) {
+    flex: 1 1 100%;
+  }
+  .shelf {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 26px 10px;
+    min-height: 0;
+    margin: 0 -20px;
+    padding: 24px 16px;
+    border-radius: 0;
+  }
+  .stand {
+    height: 120px;
+  }
+  .shelf[data-own] {
+    min-height: 380px;
+  }
+  .sides {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sides > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (forced-colors: active) {
+  .format[aria-checked="true"] .outline {
+    outline: 3px solid Highlight;
+  }
+}

@@ -1,12 +1,15 @@
 "use client";
 
+// This design's stylesheet travels with its module, so pages load it only where the design is used.
+// Rules for shared content inside the design's page wrappers live in styles/design-shells.css.
+import "@/styles/variant-immersive.css";
 import { sectionEntrance } from "../site-motion";
 
 import { useAdminLanguage } from "@/components/admin/admin-language";
 
 import { useGalleryLightbox } from "../gallery-lightbox";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,17 +26,20 @@ import {
 } from "lucide-react";
 import type { ContentItem, SectionContent } from "@/lib/types";
 import { ContentDisclosure, ContentLink, EditableImage, EditableText, safeHref, teamEmailLabel } from "../editable";
-import { copyrightText, footerConfig } from "@/lib/site-config";
+import { contactDetailsCopy } from "@/lib/people-and-topics";
+import { derivedFrom } from "../derived";
+import { footerConfig } from "@/lib/site-config";
 import { FooterLegalLinks, FooterNavigation } from "../footer-navigation";
 import { ContactForm } from "../contact-form";
 import { consentEvent } from "../consent";
-import { languageForSlug } from "@/lib/site-languages";
 import type { VariantSectionProps, VariantSiteProps } from "./types";
 import { CinematicContactDock, CinematicScene, CinematicTopicViewport } from "./cinematic-scenes";
 import { SectionHeadingProvider, useSectionHeadingLevel } from "../heading-level";
 import { CinematicInnerSection, cinematicInnerTypes } from "./cinematic-inner";
 import { useSmartHeader } from "../smart-header";
+import { useSiteMenu } from "../site-menu";
 import { HeroComposition } from "./hero-compositions";
+import { Copyright, isContactPage, useSiteLanguage } from "../site-language";
 
 const cinematicTypes = new Set([
   "hero",
@@ -76,9 +82,6 @@ export function ImmersiveSite({
     .flatMap(section => section.content.items || [])
     .filter(item => item.image);
   const first = page.sections.find(section => section.visible || editable);
-  const sceneImage =
-    page.sections.find(section => section.visible && section.type === "split" && section.content.image)?.content
-      .image ?? first?.content.image;
   return (
     <>
       <ImmersiveHeader
@@ -111,7 +114,6 @@ export function ImmersiveSite({
                   onSelect={() => onSectionSelect?.(section.id)}
                   onChange={onSectionChange}
                   portraits={portraits}
-                  sceneImage={sceneImage}
                 />
               ) : (
                 <div className="iv-fallback">{fallback(section)}</div>
@@ -125,33 +127,27 @@ export function ImmersiveSite({
           </div>
         )}
       </Main>
-      <ImmersiveFooter page={page} site={site} editable={editable} />
+      <ImmersiveFooter site={site} editable={editable} />
       {!editable && <CinematicContactDock site={site} />}
     </>
   );
 }
 
 function ImmersiveHeader({ site, page, editable, overlay }: VariantSiteProps & { overlay: boolean }) {
+  const { home, say } = useSiteLanguage();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
   const smartHeader = useSmartHeader({ open, disabled: editable });
-  const contact = site.navigation.find(item => /kontakt/.test(item.href));
-  useEffect(() => {
-    const dialog = menu.current;
-    if (open && dialog && !dialog.open) dialog.showModal();
-    if (!open && dialog?.open) {
-      dialog.close();
-      toggle.current?.focus();
-    }
-  }, [open]);
+  const contact = site.navigation.find(item => isContactPage(item.href));
+  useSiteMenu({ open, setOpen, editable, dialog: menu, toggle });
   return (
     <header {...smartHeader} className={`iv-header ${overlay ? "iv-header--overlay" : ""}`}>
       <div className="iv-reading-progress" aria-hidden="true">
         <span />
       </div>
-      <ContentLink href="/" editable={editable} className="iv-brand">
+      <ContentLink href={home} editable={editable} className="iv-brand">
         <strong>{site.name}</strong>
         <span>{site.tagline}</span>
       </ContentLink>
@@ -167,28 +163,35 @@ function ImmersiveHeader({ site, page, editable, overlay }: VariantSiteProps & {
           ref={toggle}
           aria-expanded={open}
           aria-controls={id}
-          aria-label="Menü öffnen"
+          aria-label={say("Menü öffnen", "Open menu")}
           className="iv-menu-toggle"
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen(!open)}
         >
-          <span>Menü</span>
+          <span>{say("Menü", "Menu")}</span>
           <i />
           <i />
         </button>
       </div>
-      <dialog ref={menu} id={id} className="iv-menu" aria-label="Hauptnavigation" onCancel={() => setOpen(false)}>
+      <dialog
+        ref={menu}
+        id={id}
+        className="iv-menu"
+        data-site-menu=""
+        aria-label={say("Hauptnavigation", "Main navigation")}
+        onCancel={() => setOpen(false)}
+      >
         <div className="iv-menu-top">
-          <ContentLink href="/" editable={editable} className="iv-brand">
+          <ContentLink href={home} editable={editable} className="iv-brand">
             <strong>{site.name}</strong>
             <span>{site.tagline}</span>
           </ContentLink>
-          <button type="button" aria-label="Menü schließen" onClick={() => setOpen(false)}>
-            Schließen
+          <button type="button" aria-label={say("Menü schließen", "Close menu")} onClick={() => setOpen(false)}>
+            {say("Schließen", "Close")}
             <X size={23} />
           </button>
         </div>
         <div className="iv-menu-body">
-          <nav aria-label="Hauptnavigation">
+          <nav aria-label={say("Hauptnavigation", "Main navigation")}>
             {site.navigation.map(item => (
               <a
                 href={safeHref(item.href)}
@@ -232,7 +235,8 @@ function ImmersiveHeader({ site, page, editable, overlay }: VariantSiteProps & {
   );
 }
 
-function ImmersiveFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "site" | "editable">) {
+function ImmersiveFooter({ site, editable }: Pick<VariantSiteProps, "site" | "editable">) {
+  const { home, say } = useSiteLanguage();
   const footer = footerConfig(site);
   return (
     <footer className="iv-footer">
@@ -300,16 +304,18 @@ function ImmersiveFooter({ page, site, editable }: Pick<VariantSiteProps, "page"
       </div>
       {footer.brandText && (
         <ContentLink
-          href="/"
+          href={home}
           editable={editable}
           className="iv-footer-wordmark"
-          label={`${footer.brandText} – Startseite`}
+          label={`${footer.brandText} – ${say("Startseite", "Home")}`}
         >
           {footer.brandText}
         </ContentLink>
       )}
       <div className="iv-footer-bottom">
-        <span>{copyrightText(site)}</span>
+        <span>
+          <Copyright site={site} />
+        </span>
         <div>
           <FooterLegalLinks site={site} editable={editable} />
           {site.consent.enabled && footer.showCookieSettings && (
@@ -319,12 +325,12 @@ function ImmersiveFooter({ page, site, editable }: Pick<VariantSiteProps, "page"
                 if (!editable) window.dispatchEvent(new Event(consentEvent));
               }}
             >
-              {languageForSlug(page.slug) === "en" ? "Cookie settings" : "Cookie-Einstellungen"}
+              {say("Cookie-Einstellungen", "Cookie settings")}
             </button>
           )}
         </div>
         {footer.showBackToTop && (
-          <a href="#hauptinhalt" aria-label="Zum Seitenanfang" className="iv-back-top">
+          <a href="#hauptinhalt" aria-label={say("Zum Seitenanfang", "Back to top")} className="iv-back-top">
             <ArrowUp size={18} />
           </a>
         )}
@@ -479,6 +485,7 @@ export function ImmersiveSection(props: VariantSectionProps) {
     "--iv-radius": `${design.radius}px`,
     "--iv-columns": design.columns,
     "--iv-heading-font": design.headingFont === "sans" ? "var(--font-body)" : "var(--font-cinematic)",
+    ...(design.headingFont === "sans" ? { "--iv-breadth": 1 } : undefined),
     borderWidth: design.border ? `${design.border}px` : undefined,
   } as CSSProperties;
   let body: ReactNode;
@@ -568,6 +575,7 @@ function KineticStatement({ binding: b }: InnerProps) {
 }
 
 function PortraitRail({ editable, binding: b }: InnerProps) {
+  const { language, say } = useSiteLanguage();
   const rail = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const items = b.content.items || [];
@@ -599,7 +607,7 @@ function PortraitRail({ editable, binding: b }: InnerProps) {
             </span>
             <button
               type="button"
-              aria-label="Vorherige Person"
+              aria-label={say("Vorherige Person", "Previous person")}
               disabled={active <= 0}
               onClick={() => scrollTo(active - 1)}
             >
@@ -607,7 +615,7 @@ function PortraitRail({ editable, binding: b }: InnerProps) {
             </button>
             <button
               type="button"
-              aria-label="Nächste Person"
+              aria-label={say("Nächste Person", "Next person")}
               disabled={active >= items.length - 1}
               onClick={() => scrollTo(active + 1)}
             >
@@ -621,7 +629,7 @@ function PortraitRail({ editable, binding: b }: InnerProps) {
         ref={rail}
         tabIndex={0}
         role="region"
-        aria-label="Unsere Ansprechpartnerinnen und Ansprechpartner"
+        aria-label={say("Unsere Ansprechpartnerinnen und Ansprechpartner", "Our contacts")}
         onKeyDown={event => {
           if ((event.target as HTMLElement).closest("[contenteditable]")) return;
           if (event.key === "ArrowRight") {
@@ -703,10 +711,14 @@ function PortraitRail({ editable, binding: b }: InnerProps) {
                 {(item.email || item.phone) && (
                   <div className="iv-portrait-contact">
                     {item.email && (
-                      <ContentLink href={`mailto:${item.email}`} editable={editable} label={teamEmailLabel(item)}>
+                      <ContentLink
+                        href={`mailto:${item.email}`}
+                        editable={editable}
+                        label={teamEmailLabel(item, language)}
+                      >
                         <Mail size={15} />
                         <span>
-                          {item.label === "Sekretariat" ? "Sekretariat: " : ""}
+                          {item.label === "Sekretariat" ? say("Sekretariat: ", "Office: ") : ""}
                           {item.email}
                         </span>
                       </ContentLink>
@@ -722,7 +734,7 @@ function PortraitRail({ editable, binding: b }: InnerProps) {
                 {item.details?.length ? (
                   <details className="iv-portrait-profile">
                     <summary>
-                      Vita und Qualifikationen
+                      {b.content.detailsLabel || say("Vita und Qualifikationen", "Background and qualifications")}
                       <ChevronDown size={14} />
                     </summary>
                     {b.details(item, index)}
@@ -739,6 +751,7 @@ function PortraitRail({ editable, binding: b }: InnerProps) {
 }
 
 function StackedPanels({ editable, binding: b }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className="iv-process iv-container">
       <div className="iv-process-intro">
@@ -754,9 +767,6 @@ function StackedPanels({ editable, binding: b }: InnerProps) {
             className="iv-process-panel"
             style={{ "--iv-step": index } as CSSProperties}
           >
-            <span className="iv-process-number" aria-label={`Schritt ${index + 1}`}>
-              {String(index + 1).padStart(2, "0")}
-            </span>
             <div>
               {b.itemText(item, index, "title", "h3")}
               <div>
@@ -770,13 +780,13 @@ function StackedPanels({ editable, binding: b }: InnerProps) {
                     editable={editable}
                     className="iv-underline-link"
                   >
-                    {item.label || "Mehr erfahren"}
+                    {item.label || say("Mehr erfahren", "Learn more")}
                     <ArrowUpRight size={16} />
                   </ContentLink>
                 )}
               </div>
             </div>
-            <ArrowUpRight className="iv-process-arrow" size={42} strokeWidth={1} aria-hidden="true" />
+            {item.href && <ArrowUpRight className="iv-process-arrow" size={42} strokeWidth={1} aria-hidden="true" />}
           </li>
         ))}
       </ol>
@@ -818,7 +828,12 @@ function ContactSection({ site, editable, binding: b }: InnerProps) {
         {b.text("text", "p", "iv-body-copy")}
       </div>
       <div className="iv-contact-layout">
-        <div className="iv-contact-information">
+        <div
+          className="iv-contact-information"
+          {...derivedFrom(editable, "Telefon, E-Mail, Anschrift und Öffnungszeiten kommen aus den Einstellungen.", {
+            settings: "contact",
+          })}
+        >
           {site.phone && (
             <ContentLink
               href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}
@@ -846,7 +861,7 @@ function ContactSection({ site, editable, binding: b }: InnerProps) {
             target="_blank"
             className="iv-underline-link"
           >
-            Anfahrt planen
+            {contactDetailsCopy(b.content).routeLabel}
             <ArrowUpRight size={17} />
           </ContentLink>
           <div className="iv-contact-hours">
@@ -857,11 +872,15 @@ function ContactSection({ site, editable, binding: b }: InnerProps) {
               </p>
             ))}
           </div>
-          {site.fax && <p className="iv-contact-fax">Fax {site.fax}</p>}
+          {site.fax && (
+            <p className="iv-contact-fax">
+              {contactDetailsCopy(b.content).faxLabel} {site.fax}
+            </p>
+          )}
           {b.actions()}
         </div>
         <div className="iv-contact-form">
-          <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} />
+          <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} copy={b.content.form} />
         </div>
       </div>
     </div>
@@ -869,6 +888,7 @@ function ContactSection({ site, editable, binding: b }: InnerProps) {
 }
 
 function CinematicFaq({ editable, binding: b }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className="iv-faq iv-container">
       <div className="iv-faq-header">
@@ -907,7 +927,7 @@ function CinematicFaq({ editable, binding: b }: InnerProps) {
                   editable={editable}
                   className="iv-underline-link"
                 >
-                  {item.label || "Mehr erfahren"}
+                  {item.label || say("Mehr erfahren", "Learn more")}
                   <ArrowUpRight size={17} />
                 </ContentLink>
               )}
@@ -920,6 +940,7 @@ function CinematicFaq({ editable, binding: b }: InnerProps) {
 }
 
 function CinematicSplit({ editable, section, binding: b }: InnerProps) {
+  const { say } = useSiteLanguage();
   return (
     <div className={`iv-split iv-split--${section.design.imageSide}`}>
       <div className="iv-split-image-wrap">
@@ -948,7 +969,7 @@ function CinematicSplit({ editable, section, binding: b }: InnerProps) {
                 editable={editable}
                 className="iv-underline-link"
               >
-                {item.label || "Mehr erfahren"}
+                {item.label || say("Mehr erfahren", "Learn more")}
                 <ArrowUpRight size={16} />
               </ContentLink>
             )}

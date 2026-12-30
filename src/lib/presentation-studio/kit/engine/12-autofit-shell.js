@@ -117,7 +117,7 @@ function chromeHTML(index, visible = false) {
     number = shown.indexOf(index) + 1;
     total = shown.length;
   }
-  return `<header class="kn-top"><div class="kn-brand">${brandLogos()}<div><strong>${fmt(localized(DECK.meta).title || '')}</strong><span>${esc(chapterAt(index))}</span></div></div><p class="kn-counter"><b>${pad(number)}</b> / ${pad(total)}</p><i class="kn-progress" style="transform:scaleX(${(number / total).toFixed(4)})"></i></header>`;
+  return `<header class="kn-top"><div class="kn-brand">${brandLogos()}<div><strong>${fmt(localized(DECK.meta).title || '')}</strong><span>${esc(chapterAt(index))}</span></div></div><p class="kn-counter">${canvasDeck() ? `<b>${number}</b>` : `<b>${pad(number)}</b> / ${pad(total)}`}</p><i class="kn-progress" style="transform:scaleX(${(number / total).toFixed(4)})"></i></header>`;
 }
 
 /* Shell ---------------------------------------------------------------------------------------- */

@@ -1,0 +1,153 @@
+/* The pages of a design on the floor of a download sheet (light-table.tsx), each as large as the room allows. */
+.table {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px;
+}
+.sheets {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: safe center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* Phones: one row to swipe, up to the edges of the floor; the next sheet looks in from the side. */
+.sheets[data-strip] {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe center;
+  margin-inline: calc(-1 * var(--floor));
+  padding-inline: var(--floor);
+  overflow: auto hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.sheets[data-strip] > .sheet {
+  flex: none;
+  scroll-snap-align: center;
+}
+.sheets:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.sheet {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  min-width: 0;
+}
+button.sheet {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.paper {
+  position: relative;
+  display: block;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(10 16 24 / 0.07),
+    0 1px 2px rgb(10 16 24 / 0.1),
+    0 12px 28px -14px rgb(10 16 24 / 0.4);
+  transition: opacity var(--cms-fast) linear;
+}
+.caption {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet[aria-pressed="true"] .paper {
+  box-shadow:
+    0 0 0 2px var(--cms-stage),
+    0 0 0 4px var(--cms-accent);
+}
+.table[data-picking] .sheet[aria-pressed="false"] .paper {
+  opacity: 0.4;
+}
+.sheet:focus-visible .paper {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 5px;
+}
+.mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cms-accent);
+  color: var(--cms-on-accent);
+}
+.pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 32px;
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+.pick button {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--cms-surface);
+  box-shadow: 0 0 0 1px var(--cms-line);
+  color: var(--cms-ink);
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pick button:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button.sheet:hover .caption {
+    color: var(--cms-ink);
+  }
+}
+@media (max-width: 759px) {
+  .table {
+    gap: 8px;
+  }
+  .sheets {
+    gap: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .pick,
+  .pick button {
+    min-height: 44px;
+  }
+  .pick button {
+    padding-block: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .sheet[aria-pressed="true"] .paper {
+    outline: 3px solid Highlight;
+  }
+}

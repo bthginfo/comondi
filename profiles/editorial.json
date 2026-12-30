@@ -1,20 +1,16 @@
 {
   "id": "editorial",
   "title": "Magazin",
-  "heroHeading": "Wissen teilen.\nPerspektiven öffnen.",
+  "heroHeading": "Ein Magazin über Arbeit, Räume und Dinge, die bleiben.",
   "blog": true,
   "navigation": [
     {
-      "label": "Leistungen",
-      "href": "/leistungen"
+      "label": "Mitmachen",
+      "href": "/mitmachen"
     },
     {
       "label": "Über uns",
       "href": "/ueber-uns"
-    },
-    {
-      "label": "Projekte",
-      "href": "/projekte"
     },
     {
       "label": "Kontakt",

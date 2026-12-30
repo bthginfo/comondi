@@ -132,7 +132,6 @@ export function HeroComposition({
           scale: "var(--section-scale)",
           radius: "var(--section-radius)",
           ink: "var(--ws-ink)",
-          photoText: "var(--ws-paper)",
         }
       : world === 2
         ? {
@@ -143,7 +142,6 @@ export function HeroComposition({
             scale: "var(--ed-scale)",
             radius: "var(--ed-radius)",
             ink: "var(--ed-blue)",
-            photoText: "var(--ed-white)",
           }
         : {
             bg: "var(--iv-section-bg)",
@@ -153,7 +151,6 @@ export function HeroComposition({
             scale: "var(--iv-scale)",
             radius: "var(--iv-radius)",
             ink: "var(--ws-palette-primary,#1d1c58)",
-            photoText: "var(--ws-palette-background,#fff9ff)",
           };
   const style = {
     "--hc-bg": vars.bg,
@@ -163,7 +160,10 @@ export function HeroComposition({
     "--hc-scale": vars.scale,
     "--hc-radius": vars.radius,
     "--hc-ink": vars.ink,
-    "--hc-photo-text": d.textColor || vars.photoText,
+    // Text on the photo stays light and its veil dark, in a dark mood too.
+    "--hc-photo-text": d.textColor || "var(--ws-night-type)",
+    // An accent chosen for this section stays the colour of its button on the photo too.
+    ...(d.accentColor ? { "--ws-button-night": "initial", "--ws-button-night-ink": "initial" } : {}),
   } as CSSProperties;
   return (
     <div

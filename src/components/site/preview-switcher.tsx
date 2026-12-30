@@ -2,11 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, Check, PanelsTopLeft, X } from "lucide-react";
-import type { DesignVariant } from "@/lib/types";
+import { variantNames } from "@/lib/theme";
+import { DESIGN_VARIANTS, type DesignVariant } from "@/lib/types";
 // The active design is kept in ./design-variant.ts; this file is only the chooser of the review phase and loads on demand.
 export { useDesignVariant, type DesignVariant } from "./design-variant";
-const variantNames = ["Panorama", "Neue Perspektive", "Klare Haltung", "Schwarz auf Weiß", "Navy"];
-
 export function DesignReviewSwitcher({
   variant,
   onChange,
@@ -41,7 +40,7 @@ export function DesignReviewSwitcher({
       {open && (
         <div className="ws-review-panel" id={id} role="region" aria-label="Website-Entwürfe">
           <div className="ws-review-panel-head">
-            <span>Fünf Perspektiven.</span>
+            <span>Entwurf wählen</span>
             <button
               className="ws-review-close"
               type="button"
@@ -55,7 +54,7 @@ export function DesignReviewSwitcher({
             </button>
           </div>
           <div className="ws-review-options">
-            {([1, 2, 3, 4, 5] as DesignVariant[]).map(option => (
+            {DESIGN_VARIANTS.map(option => (
               <button
                 type="button"
                 key={option}
@@ -68,11 +67,11 @@ export function DesignReviewSwitcher({
                 }}
               >
                 <span className="ws-review-swatch" aria-hidden="true">
-                  {option < 3 ? "WS" : "WS"}
+                  WS
                 </span>
                 <span>
                   <small>Entwurf {option}</small>
-                  <strong>{variantNames[option - 1]}</strong>
+                  <strong>{variantNames[option]}</strong>
                 </span>
                 {variant === option ? <Check size={18} /> : <ArrowUpRight size={18} />}
               </button>
@@ -87,15 +86,11 @@ export function DesignReviewSwitcher({
         className="ws-review-fab"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={`Entwurf ${variant} / 5 – Website-Entwurf wählen. Aktuell: ${variantNames[variant - 1]}`}
+        aria-label={`Entwurf ${variant} / ${DESIGN_VARIANTS.length} – Website-Entwurf wählen. Aktuell: ${variantNames[variant]}`}
         onClick={() => setOpen(!open)}
       >
-        <PanelsTopLeft size={20} aria-hidden="true" />
-        <span className="ws-review-fab-label">
-          <span className="ws-review-fab-word">Entwurf </span>
-          {variant} / 5
-        </span>
-        <span className="ws-review-fab-dot" aria-hidden="true" />
+        <PanelsTopLeft size={16} aria-hidden="true" />
+        <span className="ws-review-fab-label">Entwurf {variant}</span>
       </button>
     </div>
   );

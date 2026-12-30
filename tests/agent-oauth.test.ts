@@ -45,6 +45,7 @@ import { createConsentGuard } from "../src/lib/agents/consent-guard";
 import { readFileSync } from "node:fs";
 import { adminModuleEnglish } from "../src/lib/admin-i18n/modules.en";
 import { adminCoreEnglish } from "../src/lib/admin-i18n/core.en";
+import { adminPeopleEnglish } from "../src/lib/admin-i18n/people.en";
 import {
   defaultMcpControl,
   MCP_OAUTH_LIFETIMES,
@@ -142,7 +143,11 @@ function fixture({ presentations = false } = {}) {
     lastUsage: async () => ({}),
   };
   const access = createAgentAccess(
-    { ...repo, oauthAccess: (keyId, token, at) => oauth.accessToken(keyId, token, at) },
+    {
+      ...repo,
+      oauthAccess: (keyId, token, at) => oauth.accessToken(keyId, token, at),
+      endCodes: owner => oauth.endCodes(owner),
+    },
     now,
   );
   const metadataFetches: string[] = [];
@@ -1782,7 +1787,8 @@ test("finding 2: approval needs a second of visible, focused use and a real inte
     /getBoundingClientRect\(\)/,
     "a press on the disabled button is recognised by position (browsers retarget it to the document)",
   );
-  const english = (text: string) => Object.hasOwn(adminModuleEnglish, text) || Object.hasOwn(adminCoreEnglish, text);
+  const english = (text: string) =>
+    [adminModuleEnglish, adminCoreEnglish, adminPeopleEnglish].some(dictionary => Object.hasOwn(dictionary, text));
   const missing = [...page.matchAll(/\bt\(\s*"([^"]+)"/g)].map(match => match[1]).filter(text => !english(text));
   assert.deepEqual(missing, []);
 });
@@ -1973,68 +1979,6 @@ test("client metadata documents: failed fetches are cached for 30 seconds", asyn
   assert.equal(lookups, 4);
 });
 
-test("co:mondi: the owner connects an own AI account; switched off and empty by default; deep links from the Presentation Studio", () => {
-  const read = (file: string) => readFileSync(file, "utf8");
-  // Nothing is connected in advance: the switch starts off, no keys, no OAuth apps or connections in the seed.
-  assert.deepEqual(defaultMcpControl(), { revision: 0, enabled: false, keys: [] });
-  assert.doesNotMatch(read("src/data/content.json"), /mcp-control|mcp-oauth/);
-  const panel = read("src/lib/workspace/agents-panel.ts"),
-    consent = read("src/components/admin/agent-consent.tsx"),
-    guide = read("src/components/admin/presentations/ai-guide.tsx"),
-    dialog = read("src/components/admin/presentations/create-dialog.tsx"),
-    app = read("src/components/admin/admin-app.tsx");
-  // Own account, switched on and confirmed by the owner in the CMS – on the page, at the consent and in the guide card.
-  assert.match(
-    panel,
-    /Verbinden Sie Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto mit Ihrer Website\. Sie schalten den Zugang frei und bestätigen jede Verbindung hier im CMS\./,
-  );
-  assert.match(
-    consent,
-    /Hier bestätigen Sie die Verbindung Ihres eigenen Claude-, ChatGPT-, Gemini- oder Copilot-Kontos/,
-  );
-  assert.match(
-    guide,
-    /Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto verbinden\. Die Inhaberin oder der Inhaber schaltet den Zugang frei/,
-  );
-  assert.match(dialog, /Ihr eigenes Claude-, ChatGPT-, Gemini- oder Copilot-Konto unter „KI & Agenten“/);
-  // The connectors are available, no longer "coming soon"; the guide card and the create dialog link to the provider guides.
-  assert.doesNotMatch(guide + dialog, /folgen in Kürze/);
-  assert.deepEqual(
-    [...panel.matchAll(/\{ id: "([a-z]+)", name: "[^"]+", note: /g)].map(match => match[1]),
-    ["claude", "chatgpt", "gemini", "copilot", "entwickler"],
-  );
-  assert.deepEqual(
-    [...guide.matchAll(/\{ id: "([a-z]+)", name: /g)].map(match => match[1]),
-    ["claude", "chatgpt", "gemini", "copilot"],
-  );
-  assert.match(guide, /href=\{`\/admin\/agents#\$\{provider\.id\}`\}/);
-  assert.match(guide, /onOpenAgents\(provider\.id\)/);
-  assert.match(dialog, /<AgentProviderLinks\s+onOpenAgents=\{onOpenAgents\}/);
-  assert.doesNotMatch(guide + dialog, /onClick=\{onOpenAgents\}/, "a click event is never taken for an anchor");
-  assert.match(
-    app,
-    /function openAgents\(anchor\?: string\) \{[\s\S]{0,400}new HashChangeEvent\("hashchange"\)/,
-    "a panel that is already open follows the anchor",
-  );
-  assert.match(panel, /window\.addEventListener\("hashchange", onHash\)/);
-  assert.match(
-    panel,
-    /if \(first && provider\)\s+root\s+\.querySelector/,
-    "a deep link scrolls to its guide once loaded",
-  );
-  // Every text of the page has an English version: t("…") and the step lists of the provider guides.
-  const english = (text: string) => Object.hasOwn(adminModuleEnglish, text) || Object.hasOwn(adminCoreEnglish, text);
-  const stepLists = [...panel.matchAll(/steps\(\[\n([\s\S]*?)\n\s+\]\)/g)].map(match => match[1]).join("\n");
-  const texts = [...panel.matchAll(/\bt\(\s*"([^"]+)"/g), ...stepLists.matchAll(/^\s+\[?"([^"]+)",/gm)].map(
-    match => match[1],
-  );
-  assert.ok(texts.length > 80, texts.length + " texts");
-  assert.deepEqual(
-    texts.filter(text => !english(text)),
-    [],
-  );
-});
-
 test("without AUTH_SECRET every copy of the module uses the same fallback secret of the process", async () => {
   const saved = { secret: process.env.AUTH_SECRET, vercel: process.env.VERCEL };
   try {
@@ -2058,4 +2002,43 @@ test("without AUTH_SECRET every copy of the module uses the same fallback secret
       else process.env[key] = old;
     }
   }
+});
+
+test("a password change withdraws approvals no client has redeemed yet, also while one is being redeemed", async () => {
+  const f = fixture();
+  await f.enable();
+  const clientId = (await registerClient(f)).body.client_id;
+  const redeem = (code: string) =>
+    f.token({
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+      redirect_uri: "https://agent.test/callback",
+      client_id: clientId,
+      resource,
+    });
+  const open = await codeFor(f, clientId);
+  assert.equal(await f.access.revokeAll("redaktion.beispiel"), 0, "a team account ends no approval of the owner");
+  assert.equal([...f.records.data.keys()].filter(key => key.startsWith(OAUTH_COLLECTIONS.codes)).length, 1);
+  assert.equal(await f.access.revokeAll("admin"), 0);
+  const refused = await redeem(open);
+  assert.equal(refused.status, 400);
+  assert.equal(((await refused.json()) as { error: string }).error, "invalid_grant");
+  assert.equal(f.control.keys.length, 0);
+
+  // The change lands between spending the code and creating the connection.
+  const racing = await codeFor(f, clientId);
+  const update = f.records.store.update;
+  let changed = false;
+  f.records.store.update = async (collection, id, work) => {
+    const saved = await update(collection, id, work);
+    if (collection === OAUTH_COLLECTIONS.codes && !changed) {
+      changed = true;
+      await f.access.revokeAll("admin");
+    }
+    return saved;
+  };
+  assert.equal((await redeem(racing)).status, 400);
+  assert.ok(f.control.keys.every(key => key.revokedAt));
+  assert.equal([...f.records.data.keys()].filter(key => key.startsWith(OAUTH_COLLECTIONS.grants)).length, 0);
 });

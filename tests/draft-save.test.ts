@@ -532,7 +532,7 @@ test("the writers of the draft: only the editor's save merges, everything that r
     app,
     /const next = reconcileDraft\(\{\s*base: signDraft\(submitted\),\s*ours: current,\s*theirs: result\.state\.draft,\s*history: history\.current,\s*\}\);/,
   );
-  assert.match(app, /if \(unsaved \|\| editing\) return;/, "unsaved work is no conflict before a save says so");
+  assert.match(app, /if \(unsaved\(\) \|\| editing\) return;/, "unsaved work is no conflict before a save says so");
   assert.doesNotMatch(
     app,
     /window\.location\.reload\(\);\s*\}\}\s*>\s*\{adminText\("Aktuellen Stand laden"\)/,

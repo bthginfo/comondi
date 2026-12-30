@@ -1,0 +1,1471 @@
+/* Design "Leinwand" (head block: design: canvas, see 38-design-canvas.js). Everything below applies to slides with the
+   class kn-canvas-look only: flat grounds instead of light spots, large type, hairlines instead of boxes, one accent. */
+.kn-slide.kn-canvas-look {
+  --kn-size-hero: 148px;
+  --kn-size-xl: 168px;
+  --kn-size-title: 86px;
+  --kn-size-statement: 128px;
+  --kn-size-h3: 38px;
+  --kn-size-lead: 36px;
+  --kn-size-body: 27px;
+  --kn-size-small: 22px;
+  --kn-size-eyebrow: 30px;
+  --kn-radius-s: 14px;
+  --kn-radius-m: 20px;
+  --kn-radius-l: 28px;
+  --kn-shadow-card: none;
+  --kn-shadow-float: none;
+  --kn-glow-blue: none;
+  --kn-glow-accent: none;
+  padding: 104px 120px 140px;
+  background: var(--kn-bg);
+}
+/* The dark ground is the brand's own dark tone, not black. */
+.kn-slide.kn-canvas-look.kn-mode-dark {
+  --kn-bg: var(--kn-dark-surface);
+  --kn-surface: color-mix(in srgb, #fff 8%, var(--kn-dark-surface));
+}
+/* Grounds in the brand colour: a statement, the right side of a comparison, a cover without a picture. */
+.kn-slide.kn-canvas-look:is([data-layout="statement"], :has(> .C-cover:not(.has-picture))),
+.kn-canvas-look .L-compare .kn-panel.is-after {
+  --kn-bg: var(--c-ground);
+  --kn-ink: var(--c-on);
+  --kn-soft: color-mix(in srgb, var(--c-on) 88%, transparent);
+  --kn-muted: color-mix(in srgb, var(--c-on) 76%, transparent);
+  --kn-faint: color-mix(in srgb, var(--c-on) 62%, transparent);
+  --kn-line: color-mix(in srgb, var(--c-on) 22%, transparent);
+  --kn-line-strong: color-mix(in srgb, var(--c-on) 40%, transparent);
+  --kn-accent: var(--c-on);
+  --c-mark: var(--c-on);
+  background: var(--c-ground);
+  color: var(--c-on);
+}
+.kn-slide.kn-canvas-look[data-layout="chapter"] {
+  background: var(--kn-surface);
+}
+.kn-canvas-look :is(strong, b) {
+  color: var(--kn-ink);
+}
+
+/* The line around every slide: name and number at the bottom, nothing on covers. */
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-top {
+  top: auto;
+  bottom: 48px;
+  left: 120px;
+  right: 120px;
+  height: 36px;
+  padding: 0;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-top::after,
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-progress {
+  display: none;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-brand {
+  gap: 14px;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-brand img {
+  height: 30px;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-brand :is(strong, span) {
+  display: inline;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-brand :is(strong, .kn-counter b) {
+  color: var(--kn-muted);
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-brand span:not(:empty) {
+  margin-left: 18px;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-counter {
+  font-size: 21px;
+  letter-spacing: 0;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kn-counter b {
+  color: var(--kn-muted);
+  font-weight: 500;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look > :is(.C-cover, .C-chapter, .L-fullbleed, .L-statement)) .kn-top {
+  visibility: hidden;
+}
+:is(.kn-canvas, .kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look > :is(.L-compare, .L-versus)) .kn-counter b {
+  color: transparent;
+}
+:is(.kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look) .kp-bg,
+.kn:has(> .kn-stage .kn-canvas-look) .kn-backdrop {
+  background: var(--kn-dark-surface);
+}
+:is(.kp-canvas, .kn-thumb-canvas, .kn-print-page):has(.kn-canvas-look.kn-mode-light) .kp-bg,
+.kn:has(> .kn-stage .kn-canvas-look.kn-mode-light) .kn-backdrop {
+  background: var(--kn-light-bg);
+}
+.kn:has(> .kn-stage .kn-canvas-look) .kn-backdrop i {
+  display: none;
+}
+
+/* Type ------------------------------------------------------------------------------------------ */
+.kn-canvas-look .kn-heading {
+  max-width: 1560px;
+}
+.kn-canvas-look .kn-eyebrow {
+  margin: 0 0 26px;
+  color: var(--kn-muted);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-transform: none;
+}
+.kn-canvas-look :is(.kn-title, .kn-hero-title, .kn-statement) {
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  line-height: 1.02;
+}
+.kn-canvas-look .kn-title.kn-xl {
+  line-height: 0.96;
+}
+.kn-canvas-look .kn-title > .kn-muted {
+  margin-top: 26px;
+  color: var(--kn-soft);
+  font-size: calc(36px * max(0.82, var(--fit, 1)));
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.36;
+  text-wrap: pretty;
+}
+.kn-canvas-look .kn-hero-title > .kn-muted {
+  margin-top: 40px;
+  color: var(--kn-soft);
+  font-size: calc(44px * max(0.82, var(--fit, 1)));
+  font-weight: 400;
+  letter-spacing: -0.016em;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.kn-canvas-look .kn-lead {
+  max-width: 1160px;
+  line-height: 1.42;
+  letter-spacing: -0.01em;
+}
+.kn-canvas-look .kn-footnote {
+  bottom: -14px;
+  font-size: 20px;
+  letter-spacing: 0;
+}
+.kn-canvas-look :is(.kn-chip, .kn-badge) {
+  --kn-ink: inherit;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--kn-ink) 10%, transparent);
+  color: var(--kn-ink);
+}
+
+/* Covers: title and closing ---------------------------------------------------------------------- */
+.kn-canvas-look .C-cover {
+  --kn-size-hero: clamp(82px, calc(148px - (var(--c-title, 0) - 22) * 1.2px), 148px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.C-picture,
+.C-veil {
+  position: absolute;
+  inset: -104px -120px -140px;
+}
+.C-picture .kn-media {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.C-picture img,
+.C-picture video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 50%;
+}
+.C-veil {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kn-bg) 78%, transparent), color-mix(in srgb, var(--kn-bg) 52%, transparent) 38%, transparent 68%);
+}
+/* The closing motif keeps the main colour it was made in. When the colours change, its calm side must not show beside the
+   new ground: the slide covers it and runs out over the first lines of the motif. `:where` leaves the light stage its own veil. */
+:where(.is-closing.has-motif) > .C-veil {
+  background: linear-gradient(90deg, var(--kn-bg) 54%, color-mix(in srgb, var(--kn-bg) 66%, transparent) 64%, transparent 84%);
+}
+.C-mark {
+  position: relative;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+.C-mark img {
+  display: block;
+  width: auto;
+  max-width: 420px;
+  height: 60px;
+  object-fit: contain;
+  object-position: 0 50%;
+}
+.C-mark .kn-logo-light:not(:only-child),
+.kn-mode-light .C-mark .kn-logo-dark:not(:only-child) {
+  display: none;
+}
+.kn-mode-light .C-mark .kn-logo-light {
+  display: block;
+}
+.kn-mode-light .C-veil {
+  background: linear-gradient(90deg, var(--kn-bg) 12%, color-mix(in srgb, var(--kn-bg) 86%, transparent) 43%, transparent 70%);
+}
+.C-cover-text {
+  position: relative;
+  max-width: clamp(940px, calc(940px + (var(--c-title, 0) - 40) * 7px), 1220px);
+  margin-top: auto;
+  padding-top: 40px;
+}
+.C-cover-text .kn-hero-title > .kn-muted {
+  max-width: 940px;
+}
+.C-cover:not(.has-picture) .C-cover-text {
+  max-width: none;
+}
+.C-cover .kn-chips {
+  margin-top: 44px;
+}
+.C-cover .kn-chip {
+  padding: 14px 24px;
+  font-size: 24px;
+}
+.C-contacts {
+  display: grid;
+  gap: 10px;
+  margin: 48px 0 0;
+  padding: 0;
+  color: var(--kn-ink);
+  font-size: 34px;
+  letter-spacing: -0.012em;
+  list-style: none;
+}
+.C-card {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 22px;
+  justify-items: center;
+  padding: 40px 40px 30px;
+  border-radius: 32px;
+  background: #fff;
+  color: #14171c;
+  font-size: 26px;
+}
+.C-card .kn-media {
+  width: 420px;
+  height: 420px;
+  border-radius: 0;
+}
+
+/* One thought ------------------------------------------------------------------------------------ */
+.kn-canvas-look .L-statement {
+  --kn-size-statement: clamp(78px, calc(138px - (var(--c-title, 0) - 88) * 0.7px), 138px);
+  max-width: none;
+  justify-content: flex-end;
+}
+.kn-canvas-look .kn-statement {
+  max-width: 1640px;
+  text-wrap: balance;
+}
+.kn-canvas-look .kn-statement .kn-accent {
+  margin-top: 0.34em;
+  color: var(--kn-ink);
+}
+.kn-canvas-look .L-statement-source {
+  margin-top: 56px;
+  font-size: 30px;
+  letter-spacing: -0.01em;
+}
+.kn-canvas-look :is(.L-statement-glow, .L-statement-icon) {
+  display: none;
+}
+.kn-canvas-look .C-chapter {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.kn-canvas-look .C-quote {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kn-canvas-look .kn-quote {
+  max-width: 1640px;
+  margin: 0;
+  font-size: calc(92px * var(--fit, 1));
+  font-weight: 500;
+  letter-spacing: -0.034em;
+  line-height: 1.1;
+  text-wrap: pretty;
+}
+.C-who {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: 34px;
+}
+.C-who b {
+  display: block;
+  font-weight: 600;
+}
+.C-who span {
+  color: var(--kn-soft);
+}
+.C-who .kn-avatar {
+  width: 112px;
+  height: 112px;
+  font-size: 36px;
+}
+
+/* A sequence is one line ------------------------------------------------------------------------- */
+.kn-canvas-look .C-process {
+  display: flex;
+  flex-direction: column;
+}
+.C-track {
+  position: relative;
+  margin: auto 0;
+}
+.C-line {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.C-step {
+  position: relative;
+  padding: 0 56px 0 0;
+}
+.C-date {
+  display: block;
+  height: 74px;
+  color: var(--kn-ink);
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.C-dot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 46px;
+  border: 5px solid var(--c-mark);
+  border-radius: 50%;
+  background: var(--c-ground);
+}
+.C-seg {
+  position: absolute;
+  top: 13px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: var(--c-mark);
+  transform-origin: 0 50%;
+  transition: scale 0.9s var(--ease-io) var(--d, 0ms);
+}
+/* The line leaves the slide: it goes on after the last step. */
+.C-step:last-child .C-seg {
+  right: -120px;
+}
+.C-line.has-dates .C-seg {
+  top: 87px;
+}
+.C-step[data-at]:not(.is-in) .C-seg {
+  scale: 0 1;
+}
+.C-step h3 {
+  margin: 0;
+  --c-size: 64px;
+  --c-room: 500px;
+  font-size: calc(min(var(--c-size), var(--c-room) / (var(--c-word, 1) * 0.56)) * max(0.76, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.034em;
+  line-height: 1.06;
+}
+.C-step p {
+  max-width: 520px;
+  margin: 20px 0 0;
+  color: var(--kn-soft);
+  font-size: calc(36px * max(0.76, var(--fit, 1)));
+  letter-spacing: -0.008em;
+  line-height: 1.4;
+}
+.n-4 .C-step h3 {
+  --c-size: 56px;
+  --c-room: 364px;
+}
+.n-4 .C-step p {
+  font-size: calc(32px * max(0.78, var(--fit, 1)));
+}
+:is(.n-5, .n-6, .n-7) .C-step {
+  padding-right: 32px;
+}
+:is(.n-5, .n-6, .n-7) .C-step h3 {
+  --c-size: 40px;
+  --c-room: calc((1680px / var(--n)) - 32px);
+}
+:is(.n-5, .n-6, .n-7) .C-step p {
+  font-size: calc(26px * max(0.85, var(--fit, 1)));
+}
+.C-step.is-current ~ .C-step .C-seg,
+.C-step.is-current .C-seg {
+  background: var(--kn-line-strong);
+}
+.C-step.is-current .C-dot {
+  outline: 4px solid var(--c-mark);
+  outline-offset: 7px;
+}
+.C-step.is-future .C-dot {
+  border-color: color-mix(in srgb, var(--kn-ink) 40%, var(--kn-bg));
+  background: var(--kn-bg);
+}
+.C-step.is-future :is(h3, .C-date) {
+  color: var(--kn-muted);
+}
+.C-again {
+  position: absolute;
+  top: -22px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--kn-bg);
+  color: var(--c-mark);
+  font-size: 56px;
+}
+.C-record {
+  margin: 30px 0 0;
+  color: var(--kn-soft);
+  font-size: 30px;
+}
+
+/* Two surfaces ----------------------------------------------------------------------------------- */
+.kn-canvas-look .L-compare-grid {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  margin: 64px -120px -140px;
+}
+.kn-canvas-look .L-compare-arrow {
+  display: none;
+}
+.kn-canvas-look .L-compare .kn-panel {
+  gap: 40px;
+  min-height: 0;
+  padding: 60px 90px 140px 120px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.kn-canvas-look .L-compare .kn-panel.is-before {
+  background: var(--kn-surface);
+}
+.kn-canvas-look .L-compare .kn-panel.is-after {
+  padding: 60px 120px 140px 90px;
+}
+.kn-canvas-look .L-compare .L-compare-label {
+  color: var(--kn-ink);
+  font-size: calc(60px * max(0.8, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.032em;
+}
+.kn-canvas-look .L-compare .kn-checklist {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 0;
+}
+.kn-canvas-look .L-compare .kn-checklist > li {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 2px solid var(--kn-line);
+  color: var(--kn-soft);
+  font-size: calc(42px * max(0.7, var(--fit, 1)));
+  letter-spacing: -0.018em;
+  line-height: 1.24;
+}
+.kn-canvas-look .L-compare .kn-checklist > li > svg {
+  display: none;
+}
+.kn-canvas-look .L-compare .kn-checklist > li > span {
+  display: block;
+  flex: 1;
+}
+
+/* Rows with hairlines ---------------------------------------------------------------------------- */
+.kn-canvas-look .L-agenda,
+.kn-canvas-look .L-cards {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 60px;
+}
+.kn-canvas-look .kn-agenda {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.kn-canvas-look .kn-agenda > li {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 40px;
+  padding: 0;
+  border-top: 2px solid var(--kn-line);
+}
+.kn-canvas-look .kn-agenda > li:last-child {
+  border-bottom: 0;
+}
+.kn-canvas-look .kn-agenda > li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: baseline;
+}
+.kn-canvas-look .kn-agenda-num {
+  display: none;
+}
+.kn-canvas-look .kn-agenda b {
+  font-size: calc(clamp(44px, 68px - (var(--c-item, 0) - 20) * 1.3px, 68px) * max(0.76, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.kn-canvas-look .kn-agenda p {
+  margin: 0;
+  font-size: calc(32px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.01em;
+  line-height: 1.36;
+}
+.kn-canvas-look .kn-agenda-tag {
+  font-size: 32px;
+  letter-spacing: -0.01em;
+}
+.kn-canvas-look .kn-agenda:has(.is-current) > li:not(.is-current) b {
+  color: var(--kn-muted);
+}
+.kn-canvas-look .kn-agenda.is-dense b {
+  font-size: calc(clamp(38px, 48px - (var(--c-item, 0) - 26) * 0.8px, 48px) * max(0.76, var(--fit, 1)));
+}
+.kn-canvas-look .L-cards .kn-cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+}
+.kn-canvas-look .L-cards .kn-card {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 760px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid var(--kn-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.kn-canvas-look .L-cards .kn-card h3 {
+  grid-row: 1;
+  grid-column: 1;
+  margin: 0;
+  font-size: calc(clamp(42px, 60px - (var(--c-item, 0) - 22) * 1.1px, 60px) * max(0.76, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.034em;
+  line-height: 1.06;
+}
+.kn-canvas-look .L-cards .kn-card p {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: calc(32px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.01em;
+  line-height: 1.38;
+}
+.kn-canvas-look .L-cards .kn-card-foot {
+  grid-row: 1;
+  grid-column: 3;
+  margin: 0;
+  padding: 0;
+}
+.kn-canvas-look .L-cards .kn-card :is(.kn-card-num, .kn-icon-tile) {
+  display: none;
+}
+.kn-canvas-look .L-cards .kn-card.is-accent h3 {
+  color: var(--kn-accent);
+}
+.kn-canvas-look .L-cards.is-dense .kn-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 0 80px;
+}
+.kn-canvas-look .L-cards.is-dense .kn-card {
+  display: block;
+  padding-top: 28px;
+}
+.kn-canvas-look .L-cards.is-dense .kn-card h3 {
+  font-size: calc(40px * max(0.76, var(--fit, 1)));
+}
+.kn-canvas-look .L-cards.is-dense .kn-card p {
+  margin-top: 10px;
+  font-size: calc(26px * max(0.85, var(--fit, 1)));
+}
+.kn-canvas-look .L-bullets {
+  grid-template-columns: 640px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 120px;
+}
+.kn-canvas-look .L-bullets-head {
+  padding: 0;
+}
+.kn-canvas-look .kn-list {
+  align-content: stretch;
+  grid-auto-rows: 1fr;
+}
+.kn-canvas-look .kn-list > li {
+  display: block;
+  padding: 30px 0 20px;
+  border-top: 2px solid var(--kn-line);
+}
+.kn-canvas-look .kn-list > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.kn-canvas-look .kn-list-num {
+  display: none;
+}
+.kn-canvas-look .kn-list strong {
+  font-size: calc(46px * max(0.76, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+}
+.kn-canvas-look .kn-list p {
+  margin-top: 12px;
+  font-size: calc(30px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.008em;
+  line-height: 1.4;
+}
+.kn-canvas-look .L-bullets.has-image {
+  grid-template-columns: minmax(0, 1fr) 880px;
+  gap: 100px;
+}
+.kn-canvas-look .L-bullets-figure {
+  margin: -104px -120px -140px 0;
+}
+
+/* Numbers ---------------------------------------------------------------------------------------- */
+.kn-canvas-look .kn-stat-value,
+.kn-canvas-look .L-stats.n-1 .kn-stat-value {
+  background: none;
+  color: var(--kn-ink);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.86;
+  -webkit-text-fill-color: currentColor;
+}
+.kn-canvas-look .L-stats {
+  gap: 60px;
+}
+.kn-canvas-look .L-stats .kn-stats {
+  gap: 0 80px;
+  margin: auto 0 0;
+}
+.kn-canvas-look .kn-stat,
+.kn-canvas-look .kn-stat + .kn-stat {
+  gap: 0;
+  padding: 0;
+  border: 0;
+}
+.kn-canvas-look .kn-stat-value {
+  font-size: calc(230px * var(--fit, 1));
+}
+.kn-canvas-look .L-stats.n-3 .kn-stat-value {
+  font-size: calc(184px * var(--fit, 1));
+}
+.kn-canvas-look .L-stats.n-4 .kn-stat-value {
+  font-size: calc(132px * var(--fit, 1));
+}
+.kn-canvas-look .kn-stat-label {
+  margin-top: 40px;
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.026em;
+}
+.kn-canvas-look .L-stats.n-4 .kn-stat-label {
+  font-size: 34px;
+}
+.kn-canvas-look .kn-stat p {
+  margin-top: 14px;
+  font-size: calc(30px * max(0.8, var(--fit, 1)));
+  line-height: 1.4;
+}
+.C-number {
+  display: flex;
+  flex-direction: column;
+}
+.C-number-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 44px 110px;
+  margin-top: auto;
+  padding-top: 64px;
+}
+.C-number-row > b {
+  /* The box ends at the feet of the figures, so number and sentence stand on one line. */
+  margin: 0 0 0 -0.05em;
+  color: var(--c-mark) !important;
+  font-size: calc(420px * var(--c-number, 1) * var(--fit, 1));
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  line-height: 0.75;
+  white-space: nowrap;
+}
+.C-number.has-tail .C-number-row > b {
+  margin-bottom: 0.2em;
+}
+.C-number.is-l .C-number-row > b {
+  font-size: calc(820px * var(--c-number, 1) * var(--fit, 1));
+}
+.C-number.is-m .C-number-row > b {
+  font-size: calc(560px * var(--c-number, 1) * var(--fit, 1));
+}
+.C-number:has(.kn-heading) {
+  --c-number: 0.76;
+}
+.C-number-row > div {
+  flex: 1 1 680px;
+}
+.C-number-label {
+  margin: 0;
+  font-size: calc(84px * max(0.76, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.C-number-text {
+  max-width: 900px;
+  margin: 30px 0 0;
+  color: var(--kn-soft);
+  font-size: calc(36px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* Pictures --------------------------------------------------------------------------------------- */
+.kn-canvas-look .L-media {
+  grid-template-columns: minmax(0, 1fr) 960px;
+  gap: 100px;
+}
+.kn-canvas-look .L-media.side-left {
+  grid-template-columns: 960px minmax(0, 1fr);
+}
+.kn-canvas-look .L-media.frame-plain .L-media-figure {
+  margin: -104px -120px -140px 0;
+}
+.kn-canvas-look .L-media.frame-plain.side-left .L-media-figure {
+  margin: -104px 0 -140px -120px;
+}
+.kn-canvas-look :is(.L-media.frame-plain .L-media-figure > .kn-media, .L-bullets-figure > .kn-media) {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.kn-canvas-look .L-media-figure figcaption {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+.kn-canvas-look .L-media.frame-plain figcaption {
+  position: absolute;
+  right: 40px;
+  bottom: 32px;
+}
+.kn-canvas-look .L-media-text .kn-checklist {
+  gap: 0;
+}
+.kn-canvas-look .L-media-text .kn-checklist > li {
+  display: block;
+  padding: 22px 0;
+  border-top: 2px solid var(--kn-line);
+  color: var(--kn-ink);
+  font-size: calc(34px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.014em;
+}
+.kn-canvas-look .L-media-text .kn-checklist > li > svg {
+  display: none;
+}
+.kn-canvas-look :is(.L-fullbleed-bg, .L-fullbleed-scrim) {
+  inset: -104px -120px -140px;
+}
+.kn-canvas-look .L-fullbleed-scrim {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--kn-bg) 90%, transparent), transparent 72%);
+}
+.kn-canvas-look .L-fullbleed-text {
+  bottom: 0;
+  max-width: 1500px;
+}
+.kn-canvas-look .L-people .kn-people {
+  flex: 1;
+  gap: 40px;
+}
+.kn-canvas-look .L-people .kn-card {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.kn-canvas-look .L-people .kn-avatar {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0 0 26px;
+  border: 0;
+  border-radius: 24px;
+  font-size: 96px;
+}
+.kn-canvas-look .L-people-role {
+  margin-top: 6px;
+  color: var(--kn-soft);
+  font-size: 28px;
+  font-weight: 400;
+}
+
+/* Everything else: the same layouts on flat surfaces, without light effects, numbers and capitals ------ */
+.kn-canvas-look
+  :is(
+    .kn-card,
+    .kn-panel,
+    .kn-glass,
+    .kn-quad,
+    .kn-kpi,
+    .kn-prow,
+    .kn-check,
+    .kn-igrid-tile,
+    .kn-swot-q,
+    .kn-prose-aside,
+    .kn-letter,
+    .kn-vs-side,
+    .kn-stair-block,
+    .kn-area,
+    .kn-hub-core,
+    .kn-hub-card,
+    .kn-tree-root,
+    .kn-tree-node,
+    .kn-pipe-list,
+    .kn-pipe-result,
+    .kn-persona-card,
+    .kn-persona-col,
+    .kn-jr-card
+  ) {
+  border-color: transparent;
+  background: var(--kn-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+/* What a slide points at stands on the brand colour. */
+.kn-canvas-look
+  :is(
+    .kn-quad.is-hi,
+    .kn-vs-side.is-hi,
+    .kn-stair.is-current .kn-stair-block,
+    .kn-pipe-result,
+    .kn-tree-root,
+    .kn-hub-core,
+    .kn-venn-core,
+    .kn-rm-bar.is-ongoing
+  ) {
+  --kn-ink: var(--c-on);
+  --kn-soft: color-mix(in srgb, var(--c-on) 84%, transparent);
+  --kn-muted: color-mix(in srgb, var(--c-on) 76%, transparent);
+  --kn-accent: var(--c-on);
+  --kn-line: color-mix(in srgb, var(--c-on) 24%, transparent);
+  border-color: transparent;
+  background: var(--c-ground);
+  box-shadow: none;
+  color: var(--c-on);
+}
+.kn-canvas-look :is(.kn-quad.is-hi, .kn-vs-side.is-hi, .kn-pipe-result, .kn-tree-root, .kn-hub-core, .kn-venn-core) :is(b, strong, h3, p, span, svg) {
+  color: inherit;
+}
+.kn-canvas-look
+  :is(
+    .kn-node,
+    .kn-orbit-core,
+    .kn-phase-node,
+    .kn-col-bar,
+    .kn-bar > i,
+    .kn-wf-bar,
+    .kn-donut-legend i,
+    .kn-light,
+    .kn-mdot > i,
+    .kn-rm-today,
+    .kn-rm-bar,
+    .kn-cta,
+    .kn-icon-tile,
+    .kn-thread > i,
+    .kn-milestone i,
+    .kn-avatar
+  ) {
+  box-shadow: none;
+}
+.kn-canvas-look :is(.kn-line-stroke path, .kn-donut-seg, .kn-ring-arc, .kn-jr-line path, .kn-pyramid polygon) {
+  filter: none;
+}
+.kn-canvas-look
+  :is(
+    .kn-glow,
+    .kn-glow-el,
+    .kn-card-num,
+    .kn-tcol-num,
+    .kn-stair-num,
+    .kn-area-num,
+    .kn-jr-num,
+    .kn-swot-letter,
+    .kn-letter-sign > i,
+    .kn-vs
+  ) {
+  display: none;
+}
+.kn-canvas-look :is(.kn-tcol, .kn-prose-aside, .kn-letter, .kn-faq-q, .L-bigtext-inner)::before,
+.kn-canvas-look .kn-eyebrow::after,
+.kn-canvas-look .L-bigtext.is-center .kn-eyebrow::after {
+  display: none;
+}
+.kn-canvas-look
+  :is(
+    .kn-tl-date,
+    .kn-unit,
+    .kn-matrix-x,
+    .kn-matrix-y,
+    .kn-jr-axis,
+    .kn-rm-head span,
+    .kn-tb-head,
+    .kn-swot-q h3,
+    .kn-kpi-label,
+    .kn-vs-label,
+    .kn-prose2 .kn-rt-h,
+    .kn-prose-aside-title,
+    .kn-small-label,
+    .kn-phase-here,
+    .kn-pipe-head h3,
+    .kn-tbox.is-label,
+    .kn-mtable th
+  ) {
+  color: var(--kn-muted);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-transform: none;
+}
+.kn-canvas-look :is(.kn-tb-head, .kn-kpi-label, .kn-vs-label, .kn-swot-q h3, .kn-prose-aside-title, .kn-small-label, .kn-pipe-head h3, .kn-rm-head span) {
+  font-size: 24px;
+}
+.kn-canvas-look .kn-prose2 .kn-rt-h {
+  color: var(--kn-ink);
+  font-size: 1.12em;
+  letter-spacing: -0.02em;
+}
+.kn-canvas-look :is(.kn-icon-tile, .kn-tcol-icon) {
+  width: auto;
+  height: auto;
+  justify-self: start;
+  border-radius: 0;
+  background: none;
+  color: var(--c-mark);
+  font-size: 44px;
+}
+.kn-canvas-look .kn-avatar {
+  border: 0;
+  background: var(--kn-surface);
+  color: var(--kn-ink);
+}
+/* While points come in one by one, the current one leads; with the last one all stand there in full. */
+.kn-canvas-look .is-focus .kn-list > li.is-in:not(.is-now) {
+  opacity: 1;
+}
+.kn-canvas-look .is-focus .kn-list:has(> li[data-at]:not(.is-in)) > li.is-in:not(.is-now) {
+  opacity: 0.55;
+}
+
+/* Text ------------------------------------------------------------------------------------------- */
+.kn-canvas-look .L-textcols {
+  justify-content: space-between;
+}
+.kn-canvas-look .L-textcols > .kn-heading,
+.kn-canvas-look .L-textcols.is-rows > .kn-heading {
+  margin-bottom: 60px;
+}
+.kn-canvas-look .kn-tcols {
+  gap: 72px;
+}
+.kn-canvas-look .kn-tcol {
+  gap: 24px;
+  padding-top: 34px;
+  border-top: 2px solid var(--kn-line);
+}
+.kn-canvas-look .kn-tcol h3,
+.kn-canvas-look .kn-tcols[style*="--n:2"] .kn-tcol h3 {
+  color: var(--kn-ink);
+  font-size: calc(56px * max(0.7, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.034em;
+}
+.kn-canvas-look .kn-tcol-text,
+.kn-canvas-look .kn-tcols[style*="--n:2"] .kn-tcol-text {
+  font-size: calc(34px * max(0.72, var(--fit, 1)));
+  letter-spacing: -0.01em;
+  line-height: 1.42;
+}
+.kn-canvas-look .kn-tcols[style*="--n:4"] {
+  gap: 48px;
+}
+.kn-canvas-look .kn-tcols[style*="--n:4"] .kn-tcol h3 {
+  font-size: calc(44px * max(0.72, var(--fit, 1)));
+}
+.kn-canvas-look .kn-tcols[style*="--n:4"] .kn-tcol-text {
+  font-size: calc(28px * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .L-textcols.is-rows .kn-tcols {
+  flex: 1;
+  grid-auto-rows: 1fr;
+  gap: 0;
+}
+.kn-canvas-look .L-textcols.is-rows .kn-tcol {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding: 0;
+}
+.kn-canvas-look .L-textcols.is-rows .kn-tcol:has(.kn-tcol-icon) {
+  grid-template-columns: 100px minmax(0, 1fr);
+}
+.kn-canvas-look .L-textcols.is-rows .kn-tcol-body {
+  grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+  gap: 40px;
+}
+.kn-canvas-look .L-textcols.is-rows .kn-tcol h3 {
+  font-size: calc(52px * max(0.7, var(--fit, 1)));
+}
+.kn-canvas-look .L-textcols.is-rows .kn-tcol-text {
+  font-size: calc(30px * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .kn-prose2 {
+  color: var(--kn-soft);
+  letter-spacing: -0.008em;
+}
+.kn-canvas-look .L-prose.is-cols-1 .kn-prose2 {
+  --prose: 42px;
+  max-width: 1500px;
+  line-height: 1.42;
+}
+.kn-canvas-look .L-prose.is-cols-2 .kn-prose2 {
+  --prose: 34px;
+}
+.kn-canvas-look .L-prose.is-cols-3 .kn-prose2 {
+  --prose: 29px;
+}
+.kn-canvas-look .L-prose:is(.is-side, .has-aside).is-cols-1 .kn-prose2 {
+  --prose: 36px;
+}
+.kn-canvas-look .L-prose.is-side.has-aside.is-cols-1 .kn-prose2 {
+  --prose: 32px;
+}
+.kn-canvas-look .L-prose.is-bare.is-cols-1 .kn-prose2 {
+  --prose: 58px;
+  max-width: 1600px;
+  line-height: 1.3;
+  letter-spacing: -0.022em;
+}
+.kn-canvas-look .kn-prose-aside-text {
+  color: var(--kn-ink);
+}
+.kn-slide.kn-canvas-look .kn-prose-aside-text > strong,
+.kn-canvas-look .L-prose.has-drop .kn-prose2 > p:first-child::first-letter {
+  background: none;
+  color: var(--kn-ink);
+  -webkit-text-fill-color: currentColor;
+}
+.kn-canvas-look .L-bigtext,
+.kn-canvas-look .L-bigtext.is-center {
+  align-items: flex-end;
+  justify-content: flex-start;
+  text-align: left;
+}
+.kn-canvas-look .L-bigtext .L-bigtext-inner {
+  max-width: 1620px;
+  padding: 0;
+}
+.kn-canvas-look .kn-bigtext {
+  --big: 84px;
+  color: var(--kn-soft);
+  font-weight: 500;
+  letter-spacing: -0.034em;
+  line-height: 1.12;
+}
+.kn-canvas-look .L-bigtext.is-s .kn-bigtext {
+  --big: 100px;
+  line-height: 1.06;
+}
+.kn-canvas-look .L-bigtext.is-l .kn-bigtext {
+  --big: 64px;
+  line-height: 1.18;
+}
+.kn-slide.kn-canvas-look .kn-bigtext em {
+  background: none;
+  color: var(--kn-accent);
+  font-style: normal;
+  -webkit-text-fill-color: currentColor;
+}
+
+.kn-canvas-look .kn-letter {
+  padding: 72px 84px;
+}
+.kn-canvas-look :is(.kn-letter-greeting, .kn-letter-name) {
+  color: var(--kn-ink);
+}
+.kn-canvas-look .kn-faq {
+  flex: 1;
+  grid-auto-rows: 1fr;
+}
+.kn-canvas-look .kn-faq .kn-faq-item {
+  align-content: center;
+  padding: 10px 0;
+  border-top: 2px solid var(--kn-line);
+}
+.kn-canvas-look .L-qa .kn-faq-q {
+  padding: 0;
+  font-size: calc(44px * max(0.7, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.028em;
+}
+.kn-canvas-look .L-qa .kn-faq-a {
+  font-size: calc(31px * max(0.76, var(--fit, 1)));
+  letter-spacing: -0.01em;
+}
+
+/* Summary: the state on the left, its points as rows on the right, the figures large below. */
+.kn-canvas-look .L-summary {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 56px 100px;
+}
+.kn-canvas-look .kn-sum-title {
+  --kn-size-title: 86px;
+}
+.kn-canvas-look .kn-sum-rec {
+  max-width: 100%;
+  margin-top: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--kn-ink);
+  font-size: calc(36px * max(0.8, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  white-space: normal;
+}
+.kn-canvas-look .kn-sum-points {
+  align-content: stretch;
+  grid-auto-rows: 1fr;
+}
+.kn-canvas-look .kn-sum-points li {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding: 16px 0;
+  border-top: 2px solid var(--kn-line);
+}
+.kn-canvas-look .kn-sum-points li:first-child {
+  border-top: 0;
+}
+.kn-canvas-look .kn-sum-num {
+  display: none;
+}
+.kn-canvas-look .kn-sum-points strong {
+  font-size: calc(44px * max(0.72, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+}
+.kn-canvas-look .kn-sum-points p {
+  margin-top: 10px;
+  font-size: calc(30px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.01em;
+}
+.kn-canvas-look .kn-sum-kpis {
+  gap: 60px;
+  padding-top: 44px;
+  border-top: 2px solid var(--kn-line);
+}
+.kn-canvas-look .kn-sum-kpis > div {
+  gap: 16px;
+}
+.kn-canvas-look .kn-sum-kpis b {
+  font-size: calc(116px * var(--fit, 1));
+  font-weight: 600;
+  letter-spacing: -0.05em;
+}
+.kn-canvas-look .kn-sum-kpis span {
+  font-size: 30px;
+  letter-spacing: -0.01em;
+}
+
+/* Lists of things: tasks, topics, questions ---------------------------------------------------------- */
+.kn-canvas-look .kn-checks {
+  gap: 0;
+}
+.kn-canvas-look .kn-check {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 24px;
+  padding: 30px 0;
+  border: 0;
+  border-top: 2px solid var(--kn-line);
+  border-radius: 0;
+  background: none;
+}
+.kn-canvas-look .kn-check :is(strong, b, h3) {
+  font-size: calc(42px * max(0.72, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.026em;
+}
+.kn-canvas-look .kn-check p {
+  font-size: calc(28px * max(0.8, var(--fit, 1)));
+  letter-spacing: -0.008em;
+}
+.kn-canvas-look .kn-igrid {
+  gap: 0 56px;
+  margin: auto 0 0;
+}
+.kn-canvas-look .kn-igrid-tile {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 34px 0 46px;
+  border: 0;
+  border-top: 2px solid var(--kn-line);
+  border-radius: 0;
+  background: none;
+}
+.kn-canvas-look .kn-igrid-tile .kn-icon-tile {
+  margin-top: 2px;
+}
+.kn-canvas-look .kn-igrid-tile h3 {
+  font-size: calc(40px * max(0.76, var(--fit, 1)));
+  font-weight: 600;
+  letter-spacing: -0.026em;
+}
+.kn-canvas-look .kn-igrid-tile p {
+  margin-top: 10px;
+  color: var(--kn-soft);
+  font-size: calc(27px * max(0.8, var(--fit, 1)));
+}
+.kn-canvas-look .kn-igrid-tile.is-word {
+  justify-content: flex-start;
+  text-align: left;
+}
+.kn-canvas-look .L-versus {
+  height: calc(100% + 140px);
+  margin: 0 -120px;
+  padding: 0 120px;
+}
+.kn-canvas-look .L-versus .kn-versus {
+  flex: 1;
+  margin: 64px -120px 0;
+}
+.kn-canvas-look .kn-vs-side {
+  align-content: end;
+  gap: 22px;
+  min-height: 0;
+  padding: 60px 90px 150px 120px;
+  border: 0;
+  border-radius: 0;
+}
+.kn-canvas-look .kn-vs-side ~ .kn-vs-side {
+  padding-left: 90px;
+}
+.kn-canvas-look .kn-vs-value {
+  font-size: calc(190px * var(--fit, 1));
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+.kn-canvas-look .kn-versus[style*="--n:3"] .kn-vs-value {
+  font-size: calc(116px * var(--fit, 1));
+}
+.kn-canvas-look .kn-vs-side .kn-vs-label {
+  color: var(--kn-ink);
+  font-size: 44px;
+  letter-spacing: -0.028em;
+}
+.kn-canvas-look .kn-vs-side.is-hi .kn-vs-label {
+  color: var(--c-on);
+}
+.kn-canvas-look .kn-vs-side p {
+  font-size: 34px;
+}
+.kn-canvas-look .L-versus .kn-footnote {
+  bottom: 108px;
+  left: 120px;
+}
+.kn-canvas-look .L-stats:has(.kn-footnote),
+.kn-canvas-look .C-number:has(.kn-footnote) {
+  padding-bottom: 44px;
+}
+.kn-canvas-look .kn-footnote {
+  color: var(--kn-muted);
+}
+
+/* Movement: grounds change, type stands; only a sequence draws itself. ------------------------------- */
+.kn-canvas-look [data-at]:not(.is-in):not([data-fx]) {
+  translate: var(--mx, 0px) calc(var(--my, 0px) + 14px);
+  filter: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kn .kn-slide.kn-canvas-look.is-current {
+    animation: kn-enter-fade 0.45s cubic-bezier(0.33, 0, 0.2, 1) var(--swap, 0ms) both;
+  }
+  .kn .kn-slide.kn-canvas-look.is-current:is([data-layout="statement"], :has(> .C-cover:not(.has-picture))) {
+    animation: C-ground 0.75s cubic-bezier(0.7, 0, 0.2, 1) var(--swap, 0ms) both;
+  }
+  .kn .kn-slide.kn-canvas-look.is-leaving {
+    animation: kn-leave-fade 0.24s ease both;
+  }
+  .kn-canvas-look.is-current .C-picture img {
+    animation: C-settle 3.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes C-ground {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes C-settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+/* While editing: the slide stands as it will be shown. What is empty offers itself at its block. ----- */
+.kn-canvas-look [data-empty].is-offered {
+  display: none;
+}
+.kn-canvas-look .kn-heading.is-offered {
+  position: absolute !important;
+  top: -50px;
+  left: 0;
+  margin: 0;
+}
+.C-offers {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  gap: 10px;
+  padding-top: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+.is-offered > .C-offers {
+  position: static;
+  padding: 0;
+}
+.C-offers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kn-ink) 10%, var(--kn-bg));
+  color: var(--kn-ink);
+  font: 500 20px/1.2 var(--kn-font);
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.C-offers button:hover {
+  background: color-mix(in srgb, var(--kn-ink) 18%, var(--kn-bg));
+}
+.C-offers svg {
+  font-size: 22px;
+}
+:hover > .C-offers,
+:focus-within > .C-offers,
+.kn-canvas-look:hover .is-offered > .C-offers {
+  opacity: 1;
+  pointer-events: auto;
+}
+.kn-canvas-look .kn-ed-add {
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kn-ink) 10%, var(--kn-bg));
+  color: var(--kn-ink);
+}
+.kn-canvas-look .kn-ed-add:hover {
+  background: color-mix(in srgb, var(--kn-ink) 18%, var(--kn-bg));
+  color: var(--kn-ink);
+}
+@media (hover: hover) {
+  .kn-canvas-look:not(:hover) .kn-ed-add:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+.kn-canvas-look :is(.kn-chips:not(:has(.kn-chip)), .C-contacts:not(:has(li))) {
+  position: absolute !important;
+  top: 100%;
+  margin: 0;
+}
+.kn-canvas-look .kn-ph {
+  background: var(--kn-surface);
+}
+.kn-canvas-look .kn-ph::before,
+.kn-canvas-look .kn-ph::after {
+  display: none;
+}
+.kn-canvas-look .kn-ph-label {
+  border: 0;
+  background: color-mix(in srgb, var(--kn-ink) 10%, var(--kn-bg));
+  color: var(--kn-ink);
+}
+.C-picture.is-empty .kn-ph {
+  background: none;
+}
+.C-picture .kn-ph-label {
+  top: 104px;
+  right: 120px;
+  bottom: auto;
+  left: auto;
+}
+.kn.is-editing .C-picture.is-empty .kn-ed-img {
+  display: none;
+}
+@media (hover: hover) {
+  .kn-canvas-look:not(:hover) .C-picture .kn-ph-label {
+    opacity: 0;
+  }
+}

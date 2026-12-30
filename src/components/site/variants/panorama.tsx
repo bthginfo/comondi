@@ -2,13 +2,15 @@
 
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUpRight, Check, MapPin } from "lucide-react";
-import type { ContentItem, ImageValue, SectionContent } from "@/lib/types";
+import type { ContentItem, SectionContent } from "@/lib/types";
 import { EditableChoice, ContentLink, EditableImage, EditableText } from "../editable";
 import type { VariantSectionProps } from "./types";
 import { ContentIcon } from "../content-icon";
 import { useSectionHeadingLevel } from "../heading-level";
 import { textWithBreaks } from "../text-wrap";
+import { isPersonPlaceholder, motifName } from "@/lib/motif/images.mjs";
 import { SIZES_WIDE, slotSizes } from "@/lib/responsive-image";
+import { useSiteLanguage } from "../site-language";
 
 function usePanoramaBindings({ section, onChange, editable }: VariantSectionProps) {
   const content = section.content;
@@ -87,11 +89,22 @@ function usePanoramaBindings({ section, onChange, editable }: VariantSectionProp
   return { content, update, updateItem, text, itemText, actions };
 }
 
+/**
+ * The drawn stage of a website is dark in itself and keeps its coloured piece below a headline of two short lines. There
+ * only the strip behind the type is dimmed; every other picture gets the long veil.
+ */
+function isClearStage(src: string | undefined, heading: string | undefined, scale = 1) {
+  const lines = (heading ?? "").split("\n");
+  return motifName(src ?? "") === "stage" && lines.length < 3 && lines.every(line => line.length * scale <= 20);
+}
+
 export function PanoramaHero(props: VariantSectionProps) {
+  const { say } = useSiteLanguage();
   const { section, editable, site, portraits = [] } = props;
   const b = usePanoramaBindings(props);
-  const ownPortraits = (b.content.items ?? []).filter(item => item.image);
-  const portrait = b.content.items === undefined ? portraits.find(item => item.image) : ownPortraits[0];
+  // The card with a person appears with a real photo; a placeholder figure would lie on the picture like a gap.
+  const pictured = (item: ContentItem) => Boolean(item.image?.src) && !isPersonPlaceholder(item.image?.src);
+  const portrait = (b.content.items ?? portraits).find(pictured);
   return (
     <div className={`ws-panorama-hero${portrait ? " ws-panorama-has-person" : ""}`}>
       <div className="ws-panorama-frame" id={`${section.id}-fotografie`}>
@@ -103,7 +116,14 @@ export function PanoramaHero(props: VariantSectionProps) {
           className="ws-panorama-image"
           sizes={slotSizes(b.content.image, SIZES_WIDE)}
         />
-        <div className="ws-panorama-image-shade" aria-hidden="true" />
+        <div
+          className={`ws-panorama-image-shade${
+            isClearStage(b.content.image?.src, b.content.heading, section.design.fontScale)
+              ? " ws-panorama-image-shade--strip"
+              : ""
+          }`}
+          aria-hidden="true"
+        />
       </div>
       <div className="ws-panorama-title">
         {b.text("heading", "h1", "ws-panorama-heading")}
@@ -171,34 +191,32 @@ export function PanoramaHero(props: VariantSectionProps) {
           </ContentLink>
         </div>
       )}
-      <a className="ws-panorama-down" href={`#${section.id}-fotografie`} aria-label="Weiter zum Bild">
+      <a
+        className="ws-panorama-down"
+        href={`#${section.id}-fotografie`}
+        aria-label={say("Weiter zum Bild", "Continue to the photo")}
+      >
         <ArrowDown size={25} />
       </a>
     </div>
   );
 }
 
-export function PanoramaServices(props: VariantSectionProps & { sceneImage?: ImageValue }) {
-  const { editable, sceneImage, section } = props;
+/**
+ * The services as a band across the whole window in the brand colour: large names on the left, text and link of the
+ * chosen one below, its picture up to the right edge. Without a picture of its own the band is type only; it never
+ * borrows one from another section, so no picture appears twice on a page.
+ */
+export function PanoramaServices(props: VariantSectionProps) {
+  const { say } = useSiteLanguage();
+  const { editable, section } = props;
   const b = usePanoramaBindings(props);
   const items = b.content.items ?? [];
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  const scene = useRef<HTMLDivElement>(null);
-  const choose = (index: number, scroll = false) => {
-    setActive(index);
-    const siteWidth = scene.current?.closest<HTMLElement>(".ws-site")?.clientWidth ?? window.innerWidth;
-    if (!scroll || editable || siteWidth > 700) return;
-    requestAnimationFrame(() =>
-      scene.current?.scrollIntoView({
-        block: "start",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      }),
-    );
-  };
   const currentIndex = Math.min(active, Math.max(0, items.length - 1));
   const current = items[currentIndex];
-  const image = current?.image ?? b.content.image ?? sceneImage;
+  const image = current?.image ?? b.content.image;
   return (
     <div className="ws-panorama-services">
       <div className="ws-panorama-services-top">
@@ -208,8 +226,8 @@ export function PanoramaServices(props: VariantSectionProps & { sceneImage?: Ima
           {b.actions()}
         </div>
       </div>
-      <div className="ws-panorama-service-stage">
-        <div className="ws-panorama-service-directory" ref={list}>
+      <div className="ws-panorama-service-stage" data-photo={image?.src ? "" : undefined}>
+        <div className="ws-panorama-service-directory" ref={list} data-many={items.length > 5 ? "" : undefined}>
           {items.map((item, index) => (
             <EditableChoice
               editable={editable}
@@ -219,7 +237,7 @@ export function PanoramaServices(props: VariantSectionProps & { sceneImage?: Ima
               aria-expanded={currentIndex === index}
               aria-controls={`${section.id}-leistung`}
               className={currentIndex === index ? "is-active" : ""}
-              onChoose={() => choose(index, true)}
+              onChoose={() => setActive(index)}
               onKeyDown={event => {
                 if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
                 event.preventDefault();
@@ -235,17 +253,16 @@ export function PanoramaServices(props: VariantSectionProps & { sceneImage?: Ima
         </div>
         <div
           className="ws-panorama-service-scene"
-          ref={scene}
           id={`${section.id}-leistung`}
           aria-live={editable ? "off" : "polite"}
         >
           <div className="ws-panorama-service-swap" key={current?.id}>
-            {image && (
+            {image?.src && (
               <EditableImage
                 image={image}
                 editable={editable}
                 className="ws-panorama-service-photo"
-                sizes="(max-width: 700px) 90vw, 55vw"
+                sizes="(max-width: 700px) 100vw, 50vw"
                 onChange={next =>
                   current?.image ? b.updateItem(currentIndex, "image", next) : b.update("image", next)
                 }
@@ -293,7 +310,7 @@ export function PanoramaServices(props: VariantSectionProps & { sceneImage?: Ima
                     editable={editable}
                     className="ws-panorama-service-link"
                   >
-                    {current.label || "Mehr erfahren"}
+                    {current.label || say("Mehr erfahren", "Learn more")}
                     <ArrowUpRight size={19} />
                   </ContentLink>
                 )}

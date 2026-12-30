@@ -1,0 +1,100 @@
+/* One end of the website beside the fields that make it (frame-preview.tsx). */
+.preview {
+  margin: 0;
+  min-width: 0;
+}
+.window {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--cms-r-lg);
+  background: var(--cms-stage);
+  box-shadow: var(--cms-shadow-page);
+}
+/* Until the header is measured the strip has the height most headers have. A written width: a smallest height would
+   otherwise push the width along with the ratio, on a phone far beyond the screen. */
+.preview[data-part="menu"] .window {
+  width: 100%;
+  min-height: 44px;
+  aspect-ratio: 1200 / 108;
+}
+.preview[data-part="menu"] .window[data-measured] {
+  height: var(--strip);
+  aspect-ratio: auto;
+}
+/* A phone has no room to read a whole menu. It shows the top of the page from edge to edge, and comes close to the
+   entry that is being written, in the same frame. */
+@container setting-topic (max-width: 559.9px) {
+  .preview[data-part="menu"] .window,
+  .preview[data-part="menu"] .window[data-measured] {
+    height: auto;
+    aspect-ratio: 1200 / 440;
+  }
+  .preview[data-part="menu"] .window[data-near] {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .preview[data-part="menu"] .window[data-near] .sheet {
+    width: 760px;
+  }
+}
+.preview[data-part="footer"] .window {
+  max-height: var(--frame-room, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+@container setting-topic (max-width: 559.9px) {
+  .preview[data-part="footer"] {
+    display: contents;
+  }
+  .preview[data-part="footer"] .window {
+    position: sticky;
+    z-index: 4;
+    top: calc(var(--cms-sticky, 0px) + 8px);
+    box-shadow:
+      0 0 0 1px var(--a-line),
+      0 0 0 14px var(--a-sheet);
+  }
+}
+@media (max-height: 480px) {
+  .preview.preview .window {
+    position: static;
+  }
+}
+.window::-webkit-scrollbar {
+  display: none;
+}
+.window[data-aimed] {
+  cursor: pointer;
+}
+.sheet {
+  position: relative;
+}
+/* A ring in two tones is seen on every design, light or dark. */
+.mark,
+.aim {
+  position: absolute;
+  z-index: 2;
+  margin: -5px -6px;
+  padding: 5px 6px;
+  box-sizing: content-box;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.mark {
+  box-shadow:
+    0 0 0 2px var(--cms-ring),
+    0 0 0 3.5px var(--cms-sheet);
+}
+.aim {
+  background: color-mix(in srgb, var(--cms-ring) 16%, transparent);
+  box-shadow: 0 0 0 1.5px var(--cms-ring);
+}
+.preview figcaption {
+  margin-top: 10px;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}

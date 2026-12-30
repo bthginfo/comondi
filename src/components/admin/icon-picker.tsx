@@ -95,6 +95,7 @@ import {
 } from "lucide-react";
 import { Button, EmptyState, Modal, SearchField } from "./admin-ui";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+import styles from "./icon-picker.module.css";
 
 type IconOption = {
   name: string;
@@ -730,7 +731,7 @@ export function IconPicker({
       wide
       footer={
         <>
-          <span className="cms-icon-picker-current">
+          <span className={styles.current}>
             {selected ? (
               <>
                 <LibraryIcon name={selected.name} size={17} />
@@ -761,14 +762,14 @@ export function IconPicker({
           placeholder={t("Symbol suchen …")}
           label={t("Symbolbibliothek durchsuchen")}
         />
-        <div className="cms-icon-picker-categories" role="group" aria-label={t("Symbolkategorie")}>
+        <div className={styles.categories} role="group" aria-label={t("Symbolkategorie")}>
           {categories.map(item => (
             <button type="button" key={item} aria-pressed={category === item} onClick={() => setCategory(item)}>
               {t(item)}
             </button>
           ))}
         </div>
-        <div className="cms-icon-picker-count" role="status">
+        <div className={styles.count} role="status">
           {filtered.length} {filtered.length === 1 ? t("Symbol") : t("Symbole")}
         </div>
         {!filtered.length ? (
@@ -776,7 +777,7 @@ export function IconPicker({
             {t("Versuchen Sie einen anderen Begriff oder wählen Sie „Alle“.")}
           </EmptyState>
         ) : (
-          <div className="cms-icon-picker-grid">
+          <div className={styles.grid}>
             {filtered.map(option => (
               <button
                 type="button"
@@ -787,9 +788,11 @@ export function IconPicker({
                   onClose();
                 }}
               >
-                <option.component size={27} strokeWidth={1.5} aria-hidden="true" />
+                <option.component size={26} strokeWidth={1.5} aria-hidden="true" />
                 <span>{t(option.label)}</span>
-                {selected?.name === option.name && <Check className="cms-icon-picker-check" size={14} />}
+                {selected?.name === option.name && (
+                  <Check className={styles.check} size={14} strokeWidth={2.4} aria-hidden="true" />
+                )}
               </button>
             ))}
           </div>
@@ -802,19 +805,23 @@ export function IconPicker({
 export function IconPickerField({ value, onChange }: { value?: string; onChange: (name: string | undefined) => void }) {
   const { t } = useAdminLanguage();
   const [open, setOpen] = useState(false);
+  const name = !value || value === "none" ? t("Ohne Symbol") : t(iconOption(value)?.label || "Eigenes Symbol");
   return (
     <div className="cms-field">
       <span className="cms-label">{t("Symbol")}</span>
-      <Button className="cms-icon-picker-field" onClick={() => setOpen(true)}>
-        <LibraryIcon name={value} size={22} />
-        <span>
-          {value === "none"
-            ? t("Ohne Symbol")
-            : value
-              ? t(iconOption(value)?.label || "Symbol ändern")
-              : t("Symbol auswählen")}
-        </span>
-      </Button>
+      <button
+        type="button"
+        className={styles.field}
+        aria-label={t("Symbol") + ": " + name}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <i aria-hidden="true">
+          <LibraryIcon name={value || "none"} size={20} />
+        </i>
+        <span>{name}</span>
+        <small aria-hidden="true">{t("Ändern")}</small>
+      </button>
       {open && <IconPicker value={value} onSelect={onChange} onClose={() => setOpen(false)} />}
     </div>
   );

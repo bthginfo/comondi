@@ -1,45 +1,60 @@
 "use client";
-import { CommerceRules } from "./commerce-rules";
-import { BusinessNumberInput } from "./business-number-input";
-import { catalogRuleIssues } from "@/lib/commerce/pricing";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Package, Settings2, ShoppingBag } from "lucide-react";
-import type { CommerceProduct, MediaAsset, SiteModules, WebsiteContent } from "@/lib/types";
+import { useRef, useState } from "react";
+import {
+  ExternalLink,
+  EyeOff,
+  LayoutTemplate,
+  ListChecks,
+  MonitorPlay,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Shapes,
+} from "lucide-react";
+import { catalogRuleIssues, type ProductGroup } from "@/lib/commerce/pricing";
 import type { CommerceOrder } from "@/lib/commerce/model";
-import { commerceStatusLabel, type CommerceAdminSnapshot, type CommerceSetupCheck } from "@/lib/commerce/contracts";
+import type { CommerceProduct, MediaAsset, SiteModules, WebsiteContent } from "@/lib/types";
+import { useAdminLanguage } from "./admin-language";
+import { announce, Skeleton } from "./admin-kit";
+import { ApiError, Button, Notice, Select } from "./admin-ui";
+import { Area, AreaEmpty, AreaHead, AreaTools, MoreMenu, UndoHint, useUndo, type MenuEntry } from "./area/area";
+import { latestMail } from "@/lib/commerce/contracts";
+import { SidePanel } from "./area/side-panel";
 import {
   commerceMessage,
   commerceProductIssues,
   newCommerceProductSlug,
   prepareCommercePages,
-  shippingAddressLines,
 } from "./commerce-admin-model";
+import { CommerceRules } from "./commerce-rules";
+import { AboveBar, DraftBar } from "./day/draft-bar";
+import { useUnpublished } from "./day/use-unpublished";
+import { ViewSwitch } from "./day/view-switch";
+import { GroupsPanel } from "./shop/groups-panel";
+import { OrderDetail, type OrderAction } from "./shop/order-detail";
+import { Orders } from "./shop/orders";
+import { noteOf } from "./shop/parcel-note";
+import { ProductPanel } from "./shop/product-panel";
+import { ProductWall } from "./shop/product-wall";
 import {
-  ApiError,
-  Button,
-  EmptyState,
-  Field,
-  Input,
-  Notice,
-  SearchField,
-  Select,
-  Textarea,
-  Toggle,
-  api,
-  errorMessage,
-  formatBytes,
-  formatDate,
-} from "./admin-ui";
-import { commercePageRoutes } from "@/lib/commerce/pages";
-import { ImageEditor } from "./media-manager";
-import "@/styles/commerce-admin.css";
-import { useAdminLanguage } from "@/components/admin/admin-language";
+  buyerName,
+  isSent,
+  ordersHeadline,
+  productsHeadline,
+  rulesHeadline,
+  waitsForUs,
+  type OrderStep,
+} from "./shop/shop-text";
+import { shopError, useShop } from "./shop/use-shop";
+import { ShopWay } from "./shop/way";
+import styles from "./commerce-manager.module.css";
 
 type Props = {
   liveStatus?: boolean;
   onSetLive?: (value: boolean) => void;
   liveBusy?: boolean;
+  /** The local example: no orders, no server. */
   isolated?: boolean;
   ordersOnly?: boolean;
   content: WebsiteContent;
@@ -54,64 +69,16 @@ type Props = {
   dirty: boolean;
   busy: boolean;
 };
-type Tab = "products" | "orders" | "setup" | "groups" | "taxes" | "shipping";
+type View = "orders" | "products" | "shipping" | "setup";
 const emptyConfig: NonNullable<SiteModules["commerce"]> = {
   enabled: false,
   currency: "EUR",
   shippingCents: 0,
   products: [],
 };
-const money = (cents: number) =>
-  Number.isFinite(cents)
-    ? new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(cents / 100)
-    : "Preis prüfen";
-const commerceError = (reason: unknown) =>
-  reason instanceof TypeError ? "Die Verbindung ist unterbrochen. Bitte erneut versuchen." : errorMessage(reason);
-const mailLabels: Record<string, string> = {
-  pending: "Versand ausstehend",
-  sending: "Wird versendet",
-  sent: "Versand bestätigt",
-  failed: "Versand fehlgeschlagen",
-  "not-configured": "E-Mail-Versand nicht eingerichtet",
-};
-const checkLabels = {
-  ready: "Eingerichtet",
-  missing: "Fehlt noch",
-  unverified: "Noch zu prüfen",
-  off: "Ausgeschaltet",
-};
-function SetupChecks({
-  checks,
-  onProducts,
-  onSettings,
-}: {
-  checks: CommerceSetupCheck[];
-  onProducts: () => void;
-  onSettings?: () => void;
-}) {
-  const { t } = useAdminLanguage();
-  return (
-    <div className="cms-commerce-setup-list">
-      {checks.map(check => (
-        <div key={check.id}>
-          <div>
-            <h3>{t(check.label)}</h3>
-            <p>{commerceMessage(t, check.detail)}</p>
-            {["catalog", "assets"].includes(check.id) && check.state !== "ready" && (
-              <Button onClick={onProducts}>{t("Produkte prüfen")}</Button>
-            )}
-            {check.id === "email" && onSettings && (
-              <Button onClick={onSettings}>{t("E-Mail-Einstellungen öffnen")}</Button>
-            )}
-          </div>
-          <span className="cms-commerce-state" data-state={check.state}>
-            {t(checkLabels[check.state])}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
+/** What lies open beside the list. */
+type Beside =
+  { kind: "order"; order: CommerceOrder } | { kind: "product"; id: string; fresh?: boolean } | { kind: "groups" };
 
 export function CommerceManager({
   liveStatus,
@@ -133,164 +100,41 @@ export function CommerceManager({
 }: Props) {
   const { t, language } = useAdminLanguage();
   const config = content.config.modules?.commerce ?? emptyConfig;
+  const latest = useRef({ content, config });
+  latest.current = { content, config };
   const canSetLive = !isolated && !ordersOnly && liveStatus !== undefined && Boolean(onSetLive);
-  const english = language === "en";
-  const [tab, setTab] = useState<Tab>(ordersOnly ? "orders" : "products"),
-    [snapshot, setSnapshot] = useState<CommerceAdminSnapshot | null>(null),
-    [loading, setLoading] = useState(!isolated),
-    [loadError, setLoadError] = useState(""),
-    [error, setError] = useState(""),
-    [notice, setNotice] = useState(""),
-    [failedUpload, setFailedUpload] = useState<{ productId: string; file: File } | null>(null);
-  const [pending, setPending] = useState<Record<string, string>>({}),
-    [numberDrafts, setNumberDrafts] = useState<Record<string, string>>({}),
-    [variantDrafts, setVariantDrafts] = useState<Record<string, string>>({}),
-    [tracking, setTracking] = useState<Record<string, string>>({}),
+  const live = liveStatus === true;
+  const savedShop = savedContent?.config.modules?.commerce;
+  const shop = useShop(isolated, JSON.stringify(savedShop));
+  const { snapshot } = shop;
+  const unpublished = useUnpublished("commerce", savedShop) && !isolated && !ordersOnly;
+  const undo = useUndo();
+  const [chosen, setChosen] = useState<View | null>(ordersOnly ? "orders" : isolated ? "products" : null),
+    [beside, setBeside] = useState<Beside | null>(null),
     [search, setSearch] = useState(""),
-    [orderFilter, setOrderFilter] = useState("all"),
-    [limit, setLimit] = useState(50);
-  const [selectedProduct, setSelectedProduct] = useState(""),
-    [productSearch, setProductSearch] = useState(""),
-    [removedProduct, setRemovedProduct] = useState<{ product: CommerceProduct; index: number } | null>(null);
-  const selectedId = config.products.some(p => p.id === selectedProduct) ? selectedProduct : config.products[0]?.id;
-  const ruleIssues = catalogRuleIssues(config);
-  const locks = useRef(new Set<string>()),
-    mounted = useRef(true),
-    localConfig = useRef(config);
-  useEffect(() => {
-    if (localConfig.current !== config) {
-      setNumberDrafts({});
-      setVariantDrafts({});
-    }
-    localConfig.current = config;
-  }, [config]);
-  const refresh = useCallback(
-    async (signal?: AbortSignal) => {
-      if (isolated) return;
-      setLoading(true);
-      setLoadError("");
-      try {
-        const result = await api<CommerceAdminSnapshot>("/api/admin/commerce", { signal });
-        if (!signal?.aborted && mounted.current) setSnapshot(result);
-      } catch (reason) {
-        if (!signal?.aborted && mounted.current) setLoadError(commerceError(reason));
-        throw reason;
-      } finally {
-        if (!signal?.aborted && mounted.current) setLoading(false);
-      }
-    },
-    [isolated],
-  );
-  useEffect(() => {
-    mounted.current = true;
-    if (isolated) return;
-    const controller = new AbortController();
-    void refresh(controller.signal).catch(() => undefined);
-    return () => {
-      mounted.current = false;
-      controller.abort();
-    };
-  }, [isolated, refresh]);
-  const savedCatalogKey = JSON.stringify(savedContent?.config.modules?.commerce),
-    lastSavedCatalog = useRef(savedCatalogKey);
-  useEffect(() => {
-    if (lastSavedCatalog.current !== savedCatalogKey) {
-      lastSavedCatalog.current = savedCatalogKey;
-      setRemovedProduct(null);
-      if (!isolated) void refresh().catch(() => undefined);
-    }
-  }, [savedCatalogKey, isolated, refresh]);
-  function change(next: typeof config) {
-    localConfig.current = next;
+    [searching, setSearching] = useState(false),
+    [status, setStatus] = useState("all"),
+    [group, setGroup] = useState(""),
+    [problem, setProblem] = useState<{ id: string; text: string } | null>(null),
+    [failedUpload, setFailedUpload] = useState<{ productId: string; file: File } | null>(null);
+  const selling = !ordersOnly && snapshot?.connection.checkout === true;
+  const view: View | null =
+    chosen ?? (!snapshot && !shop.loadError ? null : selling || snapshot?.orders.some(waitsForUs) ? "orders" : "setup");
+
+  const change = (next: typeof config) => {
+    const { content } = latest.current;
     onChange({ ...content, config: { ...content.config, modules: { ...content.config.modules, commerce: next } } });
+  };
+  function show(next: View) {
+    setChosen(next);
+    setBeside(null);
+    setSearch("");
+    setSearching(false);
+    setProblem(null);
   }
-  function product(next: CommerceProduct) {
-    change({ ...config, products: config.products.map(value => (value.id === next.id ? next : value)) });
-  }
-  function number(key: string, value: string, apply: (number: number) => void) {
-    setNumberDrafts(previous => ({ ...previous, [key]: value }));
-    const parsed = Number(value.replace(",", "."));
-    apply(!value.trim() ? 0 : /^\d+(?:[.,]\d{0,2})?$/.test(value) && Number.isFinite(parsed) ? parsed : Number.NaN);
-  }
-  function lock(id: string, operation: string) {
-    if (locks.current.has(id)) return false;
-    locks.current.add(id);
-    setPending(previous => ({ ...previous, [id]: operation }));
-    setError("");
-    setNotice("");
-    return true;
-  }
-  function unlock(id: string) {
-    locks.current.delete(id);
-    if (mounted.current)
-      setPending(previous => {
-        const next = { ...previous };
-        delete next[id];
-        return next;
-      });
-  }
-  async function action(order: CommerceOrder, operation: "fulfill" | "reopen" | "retry-mail") {
-    if (isolated || !lock(order.id, operation)) return;
-    try {
-      const result = await api<{ orders: CommerceOrder[] }>("/api/admin/commerce", {
-        method: "POST",
-        body: JSON.stringify({
-          id: order.id,
-          action: operation,
-          ...(operation === "fulfill" ? { tracking: tracking[order.id] ?? order.tracking ?? "" } : {}),
-        }),
-      });
-      setSnapshot(previous => (previous ? { ...previous, orders: result.orders } : previous));
-      const next = result.orders.find(value => value.id === order.id);
-      if (operation === "reopen")
-        setNotice("Die Auslieferung ist zurückgenommen. Die Bestellung gilt wieder als noch nicht ausgeliefert.");
-      else if (operation === "fulfill")
-        setNotice(
-          next?.fulfillment === "fulfilled"
-            ? "Die Bestellung ist als ausgeliefert markiert."
-            : "Die Bestellung wurde verarbeitet. Bitte den aktuellen Stand prüfen.",
-        );
-      else if (next?.mail.status === "sent") setNotice("Der Versand der Bestellmail wurde bestätigt.");
-      else
-        setError(
-          next?.mail.status === "not-configured"
-            ? "Die Bestellmail wurde nicht versendet. Richten Sie zuerst den E-Mail-Versand ein."
-            : next?.mail.status === "failed"
-              ? "Die Bestellmail konnte nicht versendet werden. Prüfen Sie die E-Mail-Verbindung und versuchen Sie es erneut."
-              : "Der Versand ist noch nicht bestätigt. Aktualisieren Sie den Bestellstatus.",
-        );
-      await refresh().catch(() => undefined);
-    } catch (reason) {
-      setError(commerceError(reason));
-    } finally {
-      unlock(order.id);
-    }
-  }
-  async function upload(productId: string, file?: File) {
-    if (!file || isolated || !lock(productId, "upload")) return;
-    try {
-      if (!file.size || file.size > 4 * 1024 * 1024)
-        throw new Error("Bitte wählen Sie eine ZIP-, PDF- oder Bilddatei bis 4 MB.");
-      const form = new FormData();
-      form.append("productId", productId);
-      form.append("file", file);
-      const result = await api<{ filename: string }>("/api/admin/commerce", { method: "PUT", body: form });
-      setFailedUpload(null);
-      setNotice(
-        `„${result.filename}“ ist im privaten Speicher hinterlegt. Die Datei wird sofort für dieses Produkt verwendet.`,
-      );
-      await refresh().catch(() => undefined);
-    } catch (reason) {
-      setError(commerceError(reason));
-      if (file.size > 0 && file.size <= 4 * 1024 * 1024 && (!(reason instanceof ApiError) || reason.status >= 500))
-        setFailedUpload({ productId, file });
-    } finally {
-      unlock(productId);
-    }
-  }
-  const pageRoutes = commercePageRoutes(content);
-  const issues = commerceProductIssues(config.products),
-    invalidProducts = Object.keys(issues).length;
+  const issues = commerceProductIssues(config.products);
+  const invalidProducts = Object.keys(issues);
+  const ruleIssues = catalogRuleIssues(config);
   const shippingInvalid =
     !Number.isInteger(config.shippingCents) ||
     config.shippingCents < 0 ||
@@ -299,948 +143,548 @@ export function CommerceManager({
       (!Number.isInteger(config.freeShippingAboveCents) ||
         config.freeShippingAboveCents < 0 ||
         config.freeShippingAboveCents > 10000000));
-  const orders = (snapshot?.orders ?? []).filter(
-    order =>
-      (orderFilter === "all" || order.status === orderFilter) &&
-      `${order.id} ${order.email ?? ""} ${order.items.map(item => item.title).join(" ")}`
-        .toLocaleLowerCase("de")
-        .includes(search.toLocaleLowerCase("de")),
+  const ruleIssue = shippingInvalid
+    ? t("Bitte gültige Beträge verwenden. Versandkosten: 0 bis 1.000 €.")
+    : ruleIssues.length
+      ? commerceMessage(t, ruleIssues[0])
+      : undefined;
+  const blocked = invalidProducts.length > 0 || shippingInvalid || ruleIssues.length > 0;
+
+  function openProduct(id: string, fresh?: boolean) {
+    if (view !== "products") show("products");
+    setBeside({ kind: "product", id, fresh });
+  }
+  /** Where the first thing stands that keeps the draft from being saved. */
+  function toFault() {
+    const untaxed = config.products.find(product => product.active && !product.taxRuleId);
+    if (invalidProducts.length) openProduct(invalidProducts[0]);
+    else if (config.productGroups?.some(entry => !entry.name.trim())) {
+      show("products");
+      setBeside({ kind: "groups" });
+    } else if (config.taxRules?.length && untaxed) openProduct(untaxed.id);
+    else show("shipping");
+  }
+  function addProduct() {
+    const product: CommerceProduct = {
+      id: crypto.randomUUID(),
+      slug: newCommerceProductSlug(config.products),
+      title: "Neues Produkt",
+      description: "",
+      priceCents: 1000,
+      kind: "physical",
+      active: false,
+      ...(group ? { groupId: group } : {}),
+    };
+    change({ ...config, products: [...config.products, product] });
+    openProduct(product.id, true);
+  }
+  function removeProduct(product: CommerceProduct) {
+    const place = config.products.indexOf(product);
+    change({ ...config, products: config.products.filter(entry => entry.id !== product.id) });
+    setBeside(null);
+    undo.show(t("„{p1}“ ist entfernt.", { p1: product.title.trim() || t("Neues Produkt") }), () => {
+      const now = latest.current.config;
+      if (now.products.some(entry => entry.id === product.id)) return;
+      change({ ...now, products: [...now.products.slice(0, place), product, ...now.products.slice(place)] });
+    });
+  }
+  function removeGroup(entry: ProductGroup) {
+    const groups = config.productGroups ?? [];
+    const place = groups.indexOf(entry);
+    change({ ...config, productGroups: groups.filter(other => other.id !== entry.id) });
+    undo.show(t("„{p1}“ ist entfernt.", { p1: entry.name || t("Ohne Namen") }), () => {
+      const now = latest.current.config.productGroups ?? [];
+      if (now.some(other => other.id === entry.id)) return;
+      change({ ...latest.current.config, productGroups: [...now.slice(0, place), entry, ...now.slice(place)] });
+    });
+  }
+
+  async function act(order: CommerceOrder, action: OrderAction, tracking?: string) {
+    setProblem(null);
+    const name = buyerName(order) || order.id.slice(0, 8);
+    try {
+      const next = await shop.act(order.id, action, tracking);
+      if (action === "fulfill" && next?.fulfillment === "fulfilled")
+        undo.show(
+          next.pickup
+            ? next.pickupMail?.status === "sent"
+              ? t("Die Bestellung von {p1} liegt bereit, die Mail dazu ist verschickt.", { p1: name })
+              : t("Die Bestellung von {p1} liegt bereit. Die Mail dazu ist noch nicht verschickt.", { p1: name })
+            : isSent(next)
+              ? t("Die Bestellung von {p1} ist verschickt.", { p1: name })
+              : t("Die Bestellung von {p1} ist erledigt.", { p1: name }),
+          () => void act(next, "reopen"),
+        );
+      else if (action === "reopen")
+        announce(t("Die Auslieferung ist zurückgenommen. Die Bestellung gilt wieder als noch nicht ausgeliefert."));
+      else if (action === "release")
+        undo.show(
+          next?.status === "expired" || next?.status === "failed"
+            ? t("Die Bestellung ist freigegeben. Die reservierten Artikel sind wieder verfügbar.")
+            : t("Zu dieser Bestellung gibt es eine Zahlung. Der aktuelle Stand wurde übernommen."),
+        );
+      else if (action === "retry-mail") {
+        const mail = next && latestMail(next).status;
+        if (mail === "sent") announce(t("Der Versand der Bestellmail wurde bestätigt."));
+        else
+          fail(
+            order,
+            mail === "not-configured"
+              ? "Die Bestellmail wurde nicht versendet. Richten Sie zuerst den E-Mail-Versand ein."
+              : mail === "failed"
+                ? "Die Bestellmail konnte nicht versendet werden. Prüfen Sie die E-Mail-Verbindung und versuchen Sie es erneut."
+                : "Der Versand ist noch nicht bestätigt. Aktualisieren Sie den Bestellstatus.",
+          );
+      }
+    } catch (reason) {
+      fail(order, shopError(reason));
+    }
+  }
+  /** Beside the order when it lies open, otherwise at the lower edge. */
+  function fail(order: CommerceOrder, message: string) {
+    setProblem({ id: order.id, text: t(message) });
+    if (beside?.kind !== "order" || beside.order.id !== order.id) undo.show(t(message), undefined, true);
+  }
+  function step(order: CommerceOrder, next: OrderStep) {
+    if (next === "done") void act(order, "fulfill", noteOf(order));
+    else if (next === "mail") void act(order, "retry-mail");
+    else setBeside({ kind: "order", order });
+  }
+  async function upload(productId: string, file: File) {
+    setFailedUpload(null);
+    try {
+      const result = await shop.upload(productId, file);
+      if (result)
+        undo.show(
+          t("„{0}“ ist im privaten Speicher hinterlegt. Die Datei wird sofort für dieses Produkt verwendet.", {
+            0: result.filename,
+          }),
+        );
+    } catch (reason) {
+      undo.show(t(shopError(reason)), undefined, true);
+      if (file.size > 0 && file.size <= 4 * 1024 * 1024 && (!(reason instanceof ApiError) || reason.status >= 500))
+        setFailedUpload({ productId, file });
+    }
+  }
+
+  const leftOf = (product: CommerceProduct) =>
+    snapshot?.inventory?.find(entry => entry.productId === product.id)?.available ?? product.stock;
+  const toSetup = !isolated && !ordersOnly && view !== "setup" && Boolean(snapshot) && !selling;
+  const headline =
+    view === "products"
+      ? productsHeadline(config.products, leftOf, language, t)
+      : view === "shipping"
+        ? {
+            title: rulesHeadline(config, language, t),
+            state: t("Der Beleg rechnet mit, während Sie schreiben."),
+          }
+        : view === "setup"
+          ? selling
+            ? { title: t("Der Shop verkauft."), state: t("Alles Nötige ist eingerichtet.") }
+            : {
+                title: live
+                  ? t("Der Shop ist zu sehen, verkauft aber noch nicht.")
+                  : t("Der Shop verkauft noch nicht."),
+                state: t("Das fehlt noch, am besten in dieser Reihenfolge."),
+              }
+          : snapshot
+            ? ordersHeadline(snapshot.orders, language, t)
+            : { title: ordersOnly ? t("Bestellungen") : t("Shop"), state: "" };
+  const wanted = search.trim().toLocaleLowerCase("de");
+  const inGroup = config.products.some(product => product.groupId === group) ? group : "";
+  const shown = config.products.filter(
+    product =>
+      (!inGroup || product.groupId === inGroup) &&
+      `${product.title} ${product.titleEn ?? ""} ${product.slug}`.toLocaleLowerCase("de").includes(wanted),
   );
+  const menu: MenuEntry[] = [
+    ...(isolated ? [] : [{ label: t("Neu laden"), icon: RefreshCw, onSelect: () => void shop.refresh() }]),
+    ...(ordersOnly
+      ? []
+      : [
+          {
+            label: t("Produktgruppen"),
+            icon: Shapes,
+            onSelect: () => {
+              if (view !== "products") show("products");
+              setBeside({ kind: "groups" });
+            },
+          },
+        ]),
+    ...(onOpenTemplates
+      ? [{ label: t("Vorlagen für Shop-Seiten"), icon: LayoutTemplate, onSelect: onOpenTemplates }]
+      : []),
+    ...(onOpenEditor && !ordersOnly
+      ? [{ label: t("Vorschau und veröffentlichen"), icon: MonitorPlay, onSelect: onOpenEditor }]
+      : []),
+    ...(selling ? [{ label: t("Einrichtung ansehen"), icon: ListChecks, onSelect: () => show("setup") }] : []),
+    ...(canSetLive && live
+      ? [
+          {
+            label: t("Kasse, Rechnung und Mails ansehen"),
+            icon: ExternalLink,
+            href: language === "en" ? "/en/checkout/preview" : "/checkout/vorschau",
+            external: true,
+          },
+          {
+            label: t("Shop von der Website nehmen"),
+            icon: EyeOff,
+            separated: true,
+            disabled: liveBusy,
+            onSelect: () => onSetLive?.(false),
+          },
+        ]
+      : []),
+  ];
+  const add = (primary: boolean) => (
+    <Button
+      variant={primary ? "primary" : undefined}
+      data-help="commerce-add-product"
+      disabled={busy}
+      onClick={addProduct}
+    >
+      <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+      {t("Produkt hinzufügen")}
+    </Button>
+  );
+  const product = beside?.kind === "product" ? config.products.find(entry => entry.id === beside.id) : undefined;
+  const order =
+    beside?.kind === "order"
+      ? (snapshot?.orders.find(entry => entry.id === beside.order.id) ?? beside.order)
+      : undefined;
+  const close = () => setBeside(null);
+  const barShown = !ordersOnly && (dirty || busy || (unpublished && Boolean(onOpenEditor)));
   return (
-    <div className="cms-page cms-commerce">
-      <div className="cms-page-heading">
-        <div>
-          <h1>{ordersOnly ? t("Bestellungen") : isolated ? t("Produkte und Preise") : "Shop"}</h1>
+    <Area className={styles.shop}>
+      <AreaHead
+        title={headline.title}
+        inline={view !== "products" || !config.products.length}
+        actions={
+          <>
+            {view === "products" && config.products.length > 0 && add(true)}
+            {menu.length > 0 && <MoreMenu label={t("Weitere Aktionen")} items={menu} />}
+          </>
+        }
+      >
+        {headline.state && <p>{headline.state}</p>}
+        {isolated && (
           <p>
-            {ordersOnly
-              ? t("Bestellungen, Auslieferung und Belege an einem Ort.")
-              : isolated
-                ? t("Ihre Änderungen gelten nur für dieses lokale Beispiel.")
-                : t("Produkte als Entwurf bearbeiten. Bestellungen und private Dateien getrennt verwalten.")}
+            {t(
+              "Lokales Shop-Beispiel. Es werden keine Zahlungen ausgelöst, Dateien ausgeliefert oder echten Bestellungen angelegt.",
+            )}
           </p>
+        )}
+        {toSetup && (
+          <p>
+            {live ? t("Der Shop ist zu sehen, verkauft aber noch nicht.") : t("Der Shop verkauft noch nicht.")}{" "}
+            <button type="button" onClick={() => show("setup")}>
+              {t("Was noch fehlt")}
+            </button>
+          </p>
+        )}
+      </AreaHead>
+      {!isolated && shop.loadError && (
+        <div className={styles.failed}>
+          <Notice tone="error">
+            {t("Der aktuelle Shopstatus konnte nicht geladen werden.")} {t(shop.loadError)}
+          </Notice>
+          <Button busy={shop.loading} onClick={() => void shop.refresh()}>
+            {t("Erneut laden")}
+          </Button>
         </div>
-        {!ordersOnly && (
-          <div className="cms-commerce-heading-actions">
-            <Button
-              variant="primary"
-              onClick={() => void onSave()}
-              disabled={!dirty || busy || Boolean(invalidProducts) || shippingInvalid || ruleIssues.length > 0}
-              busy={busy}
-            >
-              {t("Shop-Entwurf speichern")}
-            </Button>
-            {onOpenEditor && <Button onClick={onOpenEditor}>{t("Vorschau & veröffentlichen")}</Button>}
-            {onOpenTemplates && <Button onClick={onOpenTemplates}>{t("Seitenvorlagen")}</Button>}
+      )}
+      {!isolated && (
+        <AreaTools
+          className={styles.tools}
+          search={
+            view === "orders" && snapshot && snapshot.orders.length + snapshot.archivedOrders > 0
+              ? {
+                  value: search,
+                  onChange: setSearch,
+                  open: searching,
+                  onOpen: setSearching,
+                  label: t("Bestellungen suchen"),
+                  placeholder: t("Name, E-Mail, Produkt oder Nummer"),
+                }
+              : view === "products" && (config.products.length > 6 || searching)
+                ? {
+                    value: search,
+                    onChange: setSearch,
+                    open: searching,
+                    onOpen: setSearching,
+                    label: t("Produkte suchen"),
+                    placeholder: t("Produkt suchen …"),
+                  }
+                : undefined
+          }
+          end={
+            view === "orders" &&
+            snapshot &&
+            (snapshot.orders.length > 4 || status !== "all") && (
+              <Select
+                className={styles.filter}
+                aria-label={t("Bestellungen nach Zahlungsstatus filtern")}
+                value={status}
+                onChange={event => setStatus(event.target.value)}
+              >
+                <option value="all">{t("Alle Zahlungsstände")}</option>
+                <option value="pending">{t("Zahlung offen")}</option>
+                <option value="processing">{t("Zahlung wird verarbeitet")}</option>
+                <option value="paid">{t("Bezahlt")}</option>
+                <option value="expired">{t("Abgelaufen")}</option>
+                <option value="failed">{t("Fehlgeschlagen")}</option>
+                <option value="refunded">{t("Erstattet")}</option>
+              </Select>
+            )
+          }
+        >
+          {!ordersOnly && (
+            <div className={styles.views}>
+              <ViewSwitch
+                label={t("Shop-Bereiche")}
+                help="commerce-tabs"
+                value={view ?? "orders"}
+                options={[
+                  {
+                    value: "orders" as View,
+                    label: t("Bestellungen"),
+                    count: snapshot?.orders.filter(waitsForUs).length,
+                  },
+                  { value: "products", label: t("Produkte") },
+                  { value: "shipping", label: t("Versand und Steuern") },
+                  ...(selling ? [] : [{ value: "setup" as View, label: t("Was noch fehlt") }]),
+                ]}
+                onChange={show}
+              />
+            </div>
+          )}
+        </AreaTools>
+      )}
+      <div className={styles.view}>
+        {view === null && <Skeleton lines={5} />}
+        {view === "orders" &&
+          (snapshot ? (
+            <Orders
+              snapshot={snapshot}
+              products={config.products}
+              search={search}
+              status={status}
+              busy={shop.pending}
+              selected={order?.id}
+              empty={
+                <div data-help="commerce-orders">
+                  <AreaEmpty
+                    title={selling ? t("Der Shop ist offen") : t("Hier kommen die Bestellungen an")}
+                    action={
+                      !ordersOnly && !selling ? (
+                        <Button variant="primary" onClick={() => show("setup")}>
+                          {t("Ansehen, was noch fehlt")}
+                        </Button>
+                      ) : undefined
+                    }
+                  >
+                    {t("Jede Bestellung steht hier mit Adresse, Beleg und dem, was als Nächstes zu tun ist.")}
+                  </AreaEmpty>
+                </div>
+              }
+              onOpen={entry => setBeside({ kind: "order", order: entry })}
+              onStep={step}
+            />
+          ) : (
+            !shop.loadError && <Skeleton lines={6} />
+          ))}
+        {view === "products" && (
+          <div className={styles.wall}>
+            {config.products.length ? (
+              <>
+                {Boolean(config.productGroups?.length) && (
+                  <div className={styles.groups} role="group" aria-label={t("Produktgruppen")}>
+                    <button type="button" aria-pressed={!inGroup} onClick={() => setGroup("")}>
+                      {t("Alle")}
+                    </button>
+                    {config.productGroups!.map(entry => (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        aria-pressed={inGroup === entry.id}
+                        disabled={!config.products.some(product => product.groupId === entry.id)}
+                        onClick={() => setGroup(entry.id)}
+                      >
+                        {entry.name || t("Ohne Namen")}
+                      </button>
+                    ))}
+                    <button type="button" className={styles.edit} onClick={() => setBeside({ kind: "groups" })}>
+                      <Pencil size={15} strokeWidth={1.8} aria-hidden="true" />
+                      {t("Gruppen bearbeiten")}
+                    </button>
+                  </div>
+                )}
+                {shown.length ? (
+                  <ProductWall
+                    products={shown}
+                    inventory={snapshot?.inventory ?? []}
+                    wrong={new Set(invalidProducts)}
+                    selected={product?.id}
+                    sortable={!busy && shown.length === config.products.length}
+                    onOpen={id => setBeside({ kind: "product", id })}
+                    onMove={(id, index) => {
+                      const moved = config.products.find(entry => entry.id === id);
+                      if (!moved) return;
+                      const others = config.products.filter(entry => entry.id !== id);
+                      change({ ...config, products: [...others.slice(0, index), moved, ...others.slice(index)] });
+                    }}
+                  />
+                ) : (
+                  <AreaEmpty title={t("Kein Produkt heißt so")}>
+                    {t("Suchen Sie nach einem Teil des Namens.")}
+                  </AreaEmpty>
+                )}
+              </>
+            ) : (
+              <AreaEmpty title={t("Ihr erstes Produkt")} action={add(true)}>
+                {t(
+                  "Ein Bild, ein Name und ein Preis genügen für den Anfang. Es bleibt unsichtbar, bis Sie es anbieten.",
+                )}
+              </AreaEmpty>
+            )}
           </div>
         )}
-      </div>
-      {canSetLive && (
-        <div className="cms-commerce-visibility">
-          <Toggle
-            label={english ? "Show shop on the website" : "Shop auf der Website anzeigen"}
-            hint={english ? "Changes take effect immediately." : "Die Änderung ist sofort live."}
-            checked={liveStatus === true}
-            disabled={liveBusy}
-            onChange={enabled => onSetLive?.(enabled)}
+        {view === "shipping" && (
+          <CommerceRules
+            config={config}
+            name={content.config.name}
+            onChange={change}
+            onRemoved={(text, back) => undo.show(text, back)}
           />
-        </div>
-      )}
-      {ordersOnly ? null : isolated ? (
-        <Notice>
-          {t(
-            "Lokales Shop-Beispiel. Es werden keine Zahlungen ausgelöst, Dateien ausgeliefert oder echten Bestellungen angelegt.",
-          )}
-        </Notice>
-      ) : (
-        <nav className="cms-commerce-tabs" aria-label={t("Shop-Bereiche")}>
-          {(
-            [
-              { id: "products", label: "Produkte", icon: Package },
-              { id: "groups", label: "Gruppen", icon: Package },
-              { id: "taxes", label: "Steuern", icon: Settings2 },
-              { id: "shipping", label: "Versand", icon: Package },
-              { id: "orders", label: "Bestellungen", icon: ShoppingBag },
-              { id: "setup", label: "Einrichtung", icon: Settings2 },
-            ] as const
-          ).map(item => (
-            <button
-              type="button"
-              key={item.id}
-              aria-current={tab === item.id ? "page" : undefined}
-              onClick={() => {
-                setTab(item.id);
-                setError("");
-                setNotice("");
-              }}
-            >
-              <item.icon size={17} />
-              {t(item.label)}
-              {item.id === "orders" && snapshot?.orders.length ? <span>{snapshot.orders.length}</span> : null}
-            </button>
-          ))}
-        </nav>
-      )}
-      {error && <Notice tone="error">{t(error)}</Notice>}
-      {notice && <Notice tone="success">{t(notice)}</Notice>}
-      {!isolated && loadError && (
-        <Notice tone="error">
-          <div className="cms-commerce-notice-row">
-            <span>
-              {t("Der aktuelle Shopstatus konnte nicht geladen werden.") + " "}
-              {loadError}
-            </span>
-            <Button busy={loading} onClick={() => void refresh().catch(() => undefined)}>
-              {t("Erneut laden")}
-            </Button>
-          </div>
-        </Notice>
-      )}
-      {(tab === "groups" || tab === "taxes" || tab === "shipping") && (
-        <CommerceRules tab={tab} config={config} onChange={change} />
-      )}
-      {tab === "products" && (
-        <fieldset className="cms-commerce-fields" disabled={busy}>
-          <div className="cms-commerce-section-heading">
-            <div>
-              <h2>{t("Ihr Sortiment")}</h2>
-              <p>
-                {t(
-                  "Speichern sichert den Entwurf. Erst die Veröffentlichung ändert Produkte und Preise auf der Website.",
-                )}
-              </p>
-            </div>
-            <Button
-              onClick={() => {
-                const item: CommerceProduct = {
-                  id: crypto.randomUUID(),
-                  slug: newCommerceProductSlug(config.products),
-                  title: "Neues Produkt",
-                  description: "",
-                  priceCents: 1000,
-                  kind: "physical",
-                  active: false,
-                };
-                change({ ...config, products: [...config.products, item] });
-                setSelectedProduct(item.id);
-              }}
-            >
-              {t("Produkt hinzufügen")}
-            </Button>
-          </div>
-          {removedProduct && !config.products.some(value => value.id === removedProduct.product.id) && (
-            <Notice>
-              <div className="cms-commerce-notice-row" role="status">
-                <span>
-                  {t("„{0}“ ist aus dem Entwurf entfernt. Bis zum Speichern können Sie das zurücknehmen.", {
-                    0: removedProduct.product.title || t("Neues Produkt"),
-                  })}
-                </span>
-                <Button
-                  onClick={() => {
-                    const products = [...config.products];
-                    products.splice(Math.min(removedProduct.index, products.length), 0, removedProduct.product);
-                    change({ ...config, products });
-                    setSelectedProduct(removedProduct.product.id);
-                    setRemovedProduct(null);
-                  }}
-                >
-                  {t("Rückgängig")}
-                </Button>
-              </div>
-            </Notice>
-          )}
-          {invalidProducts > 0 && (
-            <Notice tone="error">
-              {t("Bitte prüfen Sie die markierten Angaben bei") + " "}
-              {invalidProducts === 1 ? t("einem Produkt") : t("{0} Produkten", { 0: invalidProducts })}
-              {t(", bevor Sie den Entwurf speichern.")}
-            </Notice>
-          )}
-          {!config.products.length && (
-            <EmptyState icon={Package} title={t("Ihr erstes Produkt")}>
-              {t(
-                "Legen Sie ein Produkt mit Preis, Bild und Beschreibung an. Es bleibt zunächst inaktiv und privat im Entwurf.",
-              )}
-            </EmptyState>
-          )}
-          {config.products.length > 0 && (
-            <div className="commerce-product-picker">
-              <SearchField
-                label={t("Produkte durchsuchen")}
-                placeholder={t("Produkt suchen …")}
-                value={productSearch}
-                onChange={setProductSearch}
-              />
-              <div>
-                {config.products
-                  .filter(p =>
-                    [p.title, p.slug].join(" ").toLocaleLowerCase("de").includes(productSearch.toLocaleLowerCase("de")),
-                  )
-                  .slice(0, 12)
-                  .map(p => (
-                    <button
-                      type="button"
-                      key={p.id}
-                      aria-pressed={p.id === selectedId}
-                      onClick={() => setSelectedProduct(p.id)}
-                    >
-                      <strong>{p.title || t("Neues Produkt")}</strong>
-                      <span>
-                        {money(p.priceCents)} · {p.active ? t("Aktiv") : t("Inaktiv")}
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </div>
-          )}
-          {ruleIssues.length > 0 && (
-            <Notice tone="error">
-              {ruleIssues
-                .slice(0, 3)
-                .map(issue => commerceMessage(t, issue))
-                .join(" ")}
-            </Notice>
-          )}
-          {config.products
-            .filter(p => p.id === selectedId)
-            .map(p => {
-              const fieldErrors = issues[p.id] ?? {};
-              const asset = snapshot?.assets.find(value => value.productId === p.id);
-              const inventory = snapshot?.inventory.find(value => value.productId === p.id);
-              const savedProduct = savedContent?.config.modules?.commerce?.products.find(
-                value => value.id === p.id && value.kind === "digital",
+        )}
+        {view === "setup" && (
+          <ShopWay
+            content={content}
+            config={config}
+            checks={snapshot?.connection.checks ?? []}
+            wrong={invalidProducts.length}
+            ruleIssue={ruleIssue}
+            canSetLive={canSetLive}
+            live={live}
+            selling={selling}
+            busy={Boolean(liveBusy)}
+            onAdd={addProduct}
+            onProducts={() => show("products")}
+            onPages={() => {
+              onChange(prepareCommercePages(content));
+              announce(
+                t(
+                  "Die Shop-Seiten sind im Browser-Entwurf vorbereitet. Bitte prüfen, speichern und anschließend veröffentlichen.",
+                ),
               );
-              const uploading = pending[p.id] === "upload";
-              return (
-                <details key={p.id} open className="cms-details cms-commerce-product">
-                  <summary>
-                    <span>
-                      <strong>{p.title || t("Neues Produkt")}</strong>
-                      <small>
-                        {p.kind === "digital"
-                          ? t("Digitaler Download")
-                          : p.kind === "service"
-                            ? t("Dienstleistung")
-                            : t("Versandprodukt")}{" "}
-                        · {p.active ? t("Aktiv im Entwurf") : t("Inaktiv")}
-                      </small>
-                    </span>
-                    <span>
-                      {money(p.priceCents)}
-                      {issues[p.id] && <small className="cms-commerce-field-error">{t("Angaben prüfen")}</small>}
-                    </span>
-                  </summary>
-                  <div className="cms-commerce-product-body">
-                    <div className="cms-form-grid">
-                      <Field label="Name" hint={fieldErrors.title && t(fieldErrors.title)}>
-                        <Input
-                          maxLength={500}
-                          value={p.title}
-                          aria-invalid={Boolean(fieldErrors.title)}
-                          onChange={event => product({ ...p, title: event.target.value })}
-                        />
-                      </Field>
-                      <Field label={english ? "Product title in English" : "Produktname auf Englisch"}>
-                        <Input
-                          maxLength={500}
-                          value={p.titleEn ?? ""}
-                          onChange={event => product({ ...p, titleEn: event.target.value })}
-                        />
-                      </Field>
-                      <Field
-                        label={t("Produktadresse")}
-                        hint={
-                          (fieldErrors.slug && t(fieldErrors.slug)) ||
-                          t("Eindeutig, nur Kleinbuchstaben, Zahlen und Bindestriche, z. B. keramik-becher.")
-                        }
-                      >
-                        <Input
-                          maxLength={200}
-                          spellCheck={false}
-                          value={p.slug}
-                          aria-invalid={Boolean(fieldErrors.slug)}
-                          onChange={event => product({ ...p, slug: event.target.value })}
-                        />
-                      </Field>
-                      <Field
-                        label={t("Preis in EUR")}
-                        hint={
-                          (fieldErrors.priceCents && t(fieldErrors.priceCents)) ||
-                          t("Endpreis inklusive gegebenenfalls enthaltener Steuer. Mindestens 0,50 €.")
-                        }
-                      >
-                        <BusinessNumberInput
-                          value={p.priceCents}
-                          min={50}
-                          max={99999999}
-                          money
-                          onChange={value => product({ ...p, priceCents: value ?? Number.NaN })}
-                        />
-                      </Field>
-                      <Field label={t("Produkttyp")}>
-                        <Select
-                          value={p.kind}
-                          onChange={event => product({ ...p, kind: event.target.value as CommerceProduct["kind"] })}
-                        >
-                          <option value="physical">{t("Versandprodukt")}</option>
-                          <option value="digital">{t("Digitaler Download")}</option>
-                          <option value="service">{t("Dienstleistung")}</option>
-                        </Select>
-                      </Field>
-                      <Field label={t("Produktgruppe")}>
-                        <Select
-                          value={p.groupId || ""}
-                          onChange={e => product({ ...p, groupId: e.target.value || undefined })}
-                        >
-                          <option value="">{t("Ohne Gruppe")}</option>
-                          {config.productGroups?.map(group => (
-                            <option key={group.id} value={group.id}>
-                              {group.name}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                      <Field
-                        label={t("Steuerregel")}
-                        hint={
-                          config.taxRules?.length
-                            ? t("Die gewählte Steuer ist im Endpreis enthalten.")
-                            : t("Unter Steuern können Sie Ihre Preisregeln anlegen.")
-                        }
-                      >
-                        <Select
-                          value={p.taxRuleId || ""}
-                          onChange={e => product({ ...p, taxRuleId: e.target.value || undefined })}
-                        >
-                          <option value="">
-                            {config.taxRules?.length ? t("Bitte Regel wählen") : t("Noch keine Steuerregeln")}
-                          </option>
-                          {config.taxRules?.map(rule => (
-                            <option key={rule.id} value={rule.id}>
-                              {rule.name} ·{" "}
-                              {Number.isFinite(rule.rate) ? rule.rate.toLocaleString("de-DE") + " %" : t("Satz prüfen")}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                      <Field
-                        label={t("Varianten")}
-                        hint={
-                          (fieldErrors.variants && t(fieldErrors.variants)) ||
-                          t("Durch Komma trennen, z. B. S, M, L. Ohne Varianten leer lassen.")
-                        }
-                      >
-                        <Input
-                          value={variantDrafts[p.id] ?? p.variants?.join(", ") ?? ""}
-                          aria-invalid={Boolean(fieldErrors.variants)}
-                          onChange={event => {
-                            setVariantDrafts(previous => ({ ...previous, [p.id]: event.target.value }));
-                            product({
-                              ...p,
-                              variants: event.target.value
-                                .split(",")
-                                .map(value => value.trim())
-                                .filter(Boolean),
-                            });
-                          }}
-                        />
-                      </Field>
-                      <Field
-                        label={t("Gesamtauflage")}
-                        hint={
-                          (fieldErrors.stock && t(fieldErrors.stock)) ||
-                          t("Inklusive bereits bestellter Stücke, gemeinsam für alle Varianten. Leer = unbegrenzt.")
-                        }
-                      >
-                        <Input
-                          inputMode="numeric"
-                          value={numberDrafts[p.id + ":stock"] ?? (p.stock === undefined ? "" : String(p.stock))}
-                          aria-invalid={Boolean(fieldErrors.stock)}
-                          onChange={event => {
-                            const value = event.target.value;
-                            setNumberDrafts(previous => ({ ...previous, [p.id + ":stock"]: value }));
-                            product({ ...p, stock: value.trim() ? Number(value) : undefined });
-                          }}
-                        />
-                      </Field>
-                      <div className="cms-commerce-span">
-                        <Field label={t("Beschreibung")}>
-                          <Textarea
-                            maxLength={30000}
-                            rows={4}
-                            value={p.description}
-                            onChange={event => product({ ...p, description: event.target.value })}
-                          />
-                        </Field>
-                      </div>
-                      <div className="cms-commerce-span">
-                        <Field label={english ? "Description in English" : "Beschreibung auf Englisch"}>
-                          <Textarea
-                            maxLength={30000}
-                            rows={4}
-                            value={p.descriptionEn ?? ""}
-                            onChange={event => product({ ...p, descriptionEn: event.target.value })}
-                          />
-                        </Field>
-                      </div>
-                      <div className="cms-commerce-span">
-                        {onUpload ? (
-                          <ImageEditor
-                            label={t("Produktbild")}
-                            value={p.image}
-                            media={media}
-                            onUpload={onUpload}
-                            onChange={image => product({ ...p, image })}
-                          />
-                        ) : (
-                          <Field label={t("Bildbeschreibung")}>
-                            <Input
-                              value={p.image?.alt ?? ""}
-                              onChange={event =>
-                                product({
-                                  ...p,
-                                  image: {
-                                    src: p.image?.src ?? "",
-                                    alt: event.target.value,
-                                    position: p.image?.position ?? "50% 50%",
-                                  },
-                                })
-                              }
-                            />
-                          </Field>
-                        )}
-                      </div>
-                    </div>
-                    {inventory && (
-                      <p className="cms-commerce-inventory">
-                        {inventory.capacity === undefined
-                          ? t("Unbegrenzte Auflage")
-                          : t("{0} von {1} Stück verfügbar", {
-                              0: inventory.available ?? 0,
-                              1: inventory.capacity,
-                            })}{" "}
-                        · {inventory.allocated}
-                        {" " + t("reserviert oder bereits bestellt.")}
-                      </p>
-                    )}
-                    <Toggle
-                      label={t("Produkt im Shop anbieten")}
-                      checked={p.active}
-                      onChange={active => product({ ...p, active })}
-                      hint={t("Wird erst nach dem Speichern und Veröffentlichen auf der Website wirksam.")}
-                    />
-                    <Toggle
-                      label={english ? "Sample product" : "Beispielprodukt"}
-                      checked={p.sample === true}
-                      hint={
-                        english
-                          ? "Visitors can try it in their cart. Payment is disabled for sample products."
-                          : "Der Artikel kann im Warenkorb ausprobiert werden. Für Beispielprodukte ist die Zahlung gesperrt."
-                      }
-                      onChange={sample => product({ ...p, sample })}
-                    />
-                    {p.kind === "digital" && !isolated && (
-                      <section className="cms-commerce-file">
-                        <h3>{t("Geschützte Download-Datei")}</h3>
-                        <p>
-                          {asset?.status === "ready" ? (
-                            <>
-                              {t("Hinterlegt:") + " "}
-                              <strong>{asset.filename}</strong>
-                              {asset.size !== undefined ? ` · ${formatBytes(asset.size)}` : ""}
-                              {asset.contentType ? ` · ${asset.contentType}` : ""}
-                              <br />
-                              {asset.createdAt ? t("Hochgeladen am {0}", { 0: formatDate(asset.createdAt) }) : ""}
-                            </>
-                          ) : (
-                            t("Für dieses Produkt ist noch keine private Datei hinterlegt.")
-                          )}
-                        </p>
-                        <Field
-                          label={asset?.status === "ready" ? t("Datei ersetzen") : t("Datei hochladen")}
-                          hint={
-                            snapshot?.connection.privateDownloads === false
-                              ? t(
-                                  "Der geschützte Dateispeicher fehlt noch. Öffnen Sie „Einrichtung“ und lassen Sie ihn vor dem Upload verbinden.",
-                                )
-                              : !savedProduct
-                                ? t(
-                                    "Speichern Sie das digitale Produkt zuerst als Entwurf. Danach können Sie die Datei vor der Veröffentlichung hochladen.",
-                                  )
-                                : t(
-                                    "ZIP, PDF, PNG, JPG oder WebP bis 4 MB. Der Upload wird sofort privat gespeichert; ein Dateitausch gilt auch für bestehende Download-Zugänge.",
-                                  )
-                          }
-                        >
-                          <Input
-                            type="file"
-                            disabled={
-                              !savedProduct || uploading || busy || snapshot?.connection.privateDownloads === false
-                            }
-                            accept=".zip,.pdf,.png,.jpg,.jpeg,.webp"
-                            aria-busy={uploading}
-                            onChange={event => {
-                              const file = event.target.files?.[0];
-                              event.target.value = "";
-                              void upload(p.id, file);
-                            }}
-                          />
-                        </Field>
-                        {snapshot?.connection.privateDownloads === false && (
-                          <Button onClick={() => setTab("setup")}>{t("Dateispeicher einrichten")}</Button>
-                        )}
-                        {failedUpload?.productId === p.id && (
-                          <Button disabled={uploading || busy} onClick={() => void upload(p.id, failedUpload.file)}>
-                            {t("Upload erneut versuchen")}
-                          </Button>
-                        )}
-                        {uploading && <p role="status">{t("Die Datei wird geprüft und privat hochgeladen …")}</p>}
-                        {asset?.status === "missing" && p.active && (
-                          <Notice>
-                            {t(
-                              "Vor dem Verkaufsstart eine private Datei hinterlegen. Ohne freigegebene Datei kann dieses Produkt nicht bezahlt werden.",
-                            )}
-                          </Notice>
-                        )}
-                      </section>
-                    )}
-                    <div className="cms-commerce-product-actions">
-                      {dirty && (
-                        <Button
-                          variant="primary"
-                          disabled={busy || Boolean(invalidProducts) || shippingInvalid || ruleIssues.length > 0}
-                          busy={busy}
-                          onClick={() => void onSave()}
-                        >
-                          {t("Produktentwurf speichern")}
-                        </Button>
-                      )}
-                      <Button
-                        variant="danger"
-                        disabled={Boolean(pending[p.id])}
-                        onClick={() => {
-                          setRemovedProduct({ product: p, index: config.products.indexOf(p) });
-                          change({ ...config, products: config.products.filter(value => value.id !== p.id) });
-                        }}
-                      >
-                        {t("Aus Produktentwurf entfernen")}
-                      </Button>
-                      <small>
-                        {t("Die Änderung wird erst veröffentlicht. Bestehende Bestellungen bleiben erhalten.")}
-                      </small>
-                    </div>
-                  </div>
-                </details>
-              );
-            })}
-        </fieldset>
+            }}
+            onRules={() => show("shipping")}
+            onSetLive={value => onSetLive?.(value)}
+            onEnable={enabled => change({ ...config, enabled })}
+            onOpenMail={onOpenSettings}
+            onOpenTemplates={onOpenTemplates}
+          />
+        )}
+      </div>
+      {order && (
+        <SidePanel title={buyerName(order) || t("Bestellung {p1}", { p1: order.id.slice(0, 8) })} onClose={close}>
+          <OrderDetail
+            key={order.id}
+            order={order}
+            products={config.products}
+            sender={[content.config.name, content.config.address, content.config.city]
+              .map(line => line?.trim())
+              .filter(Boolean)
+              .join(", ")}
+            busy={shop.pending[order.id]}
+            problem={problem?.id === order.id ? problem.text : undefined}
+            onAction={(entry, action, tracking) => void act(entry, action, tracking)}
+            onOpenSettings={onOpenSettings}
+          />
+        </SidePanel>
       )}
-      {tab === "orders" && !isolated && (
-        <section>
-          <div className="cms-commerce-section-heading">
-            <div>
-              <h2>{ordersOnly ? t("Übersicht") : t("Bestellungen")}</h2>
-              <p>
-                {t(
-                  "Zahlungsstatus kommt vom Zahlungsanbieter. Auslieferung und E-Mail-Versand haben einen eigenen Status.",
-                )}
-              </p>
-            </div>
-            <Button busy={loading} onClick={() => void refresh().catch(() => undefined)}>
-              {t("Status aktualisieren")}
-            </Button>
-          </div>
-          {loading && !snapshot ? (
-            <p role="status">{t("Bestellungen werden geladen …")}</p>
-          ) : snapshot && !snapshot.orders.length && !loadError ? (
-            <EmptyState icon={ShoppingBag} title={t("Noch keine Bestellungen")}>
-              {t(
-                "Sobald eine Bestellung angelegt wurde, sehen Sie hier ihren Zahlungs- und Auslieferungsstatus. Auch bei ausgeschaltetem Verkauf bleiben Bestellungen zugänglich.",
-              )}
-            </EmptyState>
-          ) : snapshot && snapshot.orders.length > 0 ? (
-            <>
-              <div className="cms-commerce-order-filter">
-                <SearchField
-                  value={search}
-                  onChange={value => {
-                    setSearch(value);
-                    setLimit(50);
-                  }}
-                  label={t("Bestellungen suchen")}
-                  placeholder={t("Bestellnummer, E-Mail oder Produkt suchen")}
-                />
-                <Select
-                  aria-label={t("Bestellungen nach Zahlungsstatus filtern")}
-                  value={orderFilter}
-                  onChange={event => {
-                    setOrderFilter(event.target.value);
-                    setLimit(50);
-                  }}
-                >
-                  <option value="all">{t("Alle Zahlungsstände")}</option>
-                  <option value="pending">{t("Zahlung offen")}</option>
-                  <option value="processing">{t("Zahlung wird verarbeitet")}</option>
-                  <option value="paid">{t("Bezahlt")}</option>
-                  <option value="expired">{t("Abgelaufen")}</option>
-                  <option value="failed">{t("Fehlgeschlagen")}</option>
-                  <option value="refunded">{t("Erstattet")}</option>
-                </Select>
-              </div>
-              {!orders.length ? (
-                <EmptyState title={t("Keine passenden Bestellungen")}>
-                  {t("Passen Sie Suchbegriff oder Zahlungsstatus an.")}
-                </EmptyState>
-              ) : (
-                orders.slice(0, limit).map(order => (
-                  <details className="cms-details cms-commerce-order" key={order.id}>
-                    <summary>
-                      <span>
-                        <strong>
-                          {t("Bestellung") + " "}
-                          {order.id.slice(0, 8)}
-                        </strong>
-                        <small>
-                          {formatDate(order.createdAt)} · {t(commerceStatusLabel(order))}
-                        </small>
-                      </span>
-                      <strong>{money(order.totalCents)}</strong>
-                    </summary>
-                    <div className="cms-commerce-order-body">
-                      <div>
-                        <h3>{t("Produkte")}</h3>
-                        <ul>
-                          {order.items.map((item, index) => (
-                            <li key={index}>
-                              {item.quantity} × {item.title}
-                              {item.variant ? ` · ${item.variant}` : ""}
-                              <span>{money(item.unitPriceCents * item.quantity)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <ul className="cms-commerce-order-sums">
-                          <li>
-                            {t("Zwischensumme")}
-                            <span>{money(order.subtotalCents)}</span>
-                          </li>
-                          <li>
-                            {t("Versand")}
-                            {order.shippingZoneName ? ` · ${order.shippingZoneName}` : ""}
-                            <span>{money(order.shippingCents)}</span>
-                          </li>
-                          {order.taxGroups?.map(group => (
-                            <li key={group.rate}>
-                              {t("Enthaltene Umsatzsteuer {0} %", {
-                                0: group.rate.toLocaleString(english ? "en-GB" : "de-DE"),
-                              })}
-                              <span>{money(group.taxCents)}</span>
-                            </li>
-                          ))}
-                          <li>
-                            <strong>{t("Gesamt")}</strong>
-                            <strong>{money(order.totalCents)}</strong>
-                          </li>
-                        </ul>
-                        <p>
-                          {t("Bestellnummer:") + " "}
-                          <code>{order.id}</code>
-                          {order.documentNumber && (
-                            <>
-                              <br />
-                              {t("Belegnummer:") + " "}
-                              <strong>{order.documentNumber}</strong>
-                            </>
-                          )}
-                        </p>
-                        {Boolean(order.refundedCents) && (
-                          <p>
-                            {t("Erstattet:") + " "}
-                            <strong>{money(order.refundedCents!)}</strong>
-                            {order.refundStatus === "partial" ? t(" · Teilweise Erstattung") : ""}
-                          </p>
-                        )}
-                        <p className="cms-commerce-private">
-                          {t("Diese Bestelldaten sind nur in der geschützten Verwaltung sichtbar.")}
-                        </p>
-                      </div>
-                      <div>
-                        <h3>{t("Kontakt & Lieferung")}</h3>
-                        <p>{order.email || t("Keine E-Mail-Adresse hinterlegt")}</p>
-                        {shippingAddressLines(order.shipping).map((line, index) => (
-                          <p key={index}>{line}</p>
-                        ))}
-                        {!order.shipping && <p>{t("Keine Versandanschrift erforderlich oder hinterlegt.")}</p>}
-                        {order.billing && (
-                          <>
-                            <h3>{t("Rechnungsanschrift")}</h3>
-                            <p>{order.billing.name}</p>
-                            {order.billing.address.split("\n").map((line, index) => (
-                              <p key={index}>{line}</p>
-                            ))}
-                          </>
-                        )}
-                      </div>
-                      <div>
-                        <h3>{t("Auslieferung")}</h3>
-                        <p>
-                          {order.fulfillment === "fulfilled"
-                            ? t("Als ausgeliefert markiert")
-                            : t("Noch nicht als ausgeliefert markiert")}
-                        </p>
-                        <Field
-                          label={t("Sendungsverfolgung oder Lieferhinweis (optional)")}
-                          hint={t("Wird mit „Als ausgeliefert markieren“ gespeichert.")}
-                        >
-                          <Input
-                            maxLength={500}
-                            value={tracking[order.id] ?? order.tracking ?? ""}
-                            disabled={
-                              order.status !== "paid" || order.fulfillment === "fulfilled" || Boolean(pending[order.id])
-                            }
-                            onChange={event =>
-                              setTracking(previous => ({ ...previous, [order.id]: event.target.value }))
-                            }
-                          />
-                        </Field>
-                        <Button
-                          disabled={
-                            order.status !== "paid" || order.fulfillment === "fulfilled" || Boolean(pending[order.id])
-                          }
-                          busy={pending[order.id] === "fulfill"}
-                          onClick={() => void action(order, "fulfill")}
-                        >
-                          {t("Als ausgeliefert markieren")}
-                        </Button>
-                        {order.fulfillment === "fulfilled" && (
-                          <Button
-                            variant="quiet"
-                            disabled={Boolean(pending[order.id])}
-                            busy={pending[order.id] === "reopen"}
-                            onClick={() => void action(order, "reopen")}
-                          >
-                            {t("Auslieferung zurücknehmen")}
-                          </Button>
-                        )}
-                      </div>
-                      <div>
-                        <h3>{t("Beleg & Bestellmail")}</h3>
-                        {["paid", "refunded"].includes(order.status) && (
-                          <p>
-                            <a
-                              className="cms-button"
-                              href={"/api/admin/business-documents/order/" + encodeURIComponent(order.id)}
-                            >
-                              {t("Beleg als PDF")}
-                            </a>
-                          </p>
-                        )}
-                        <p>{t(mailLabels[order.mail.status] ?? "Versandstatus prüfen")}</p>
-                        <Button
-                          disabled={
-                            order.mail.status === "sent" ||
-                            order.mail.status === "sending" ||
-                            !["paid", "refunded"].includes(order.status) ||
-                            Boolean(pending[order.id])
-                          }
-                          busy={pending[order.id] === "retry-mail"}
-                          onClick={() => void action(order, "retry-mail")}
-                        >
-                          {t("Bestellmail erneut versuchen")}
-                        </Button>
-                        {order.mail.status === "not-configured" && onOpenSettings && (
-                          <Button onClick={onOpenSettings}>{t("E-Mail-Einstellungen öffnen")}</Button>
-                        )}
-                      </div>
-                    </div>
-                  </details>
-                ))
-              )}
-              {orders.length > limit && (
-                <Button onClick={() => setLimit(value => value + 50)}>{t("Weitere Bestellungen anzeigen")}</Button>
-              )}
-            </>
-          ) : null}
-        </section>
-      )}
-      {tab === "setup" && !isolated && (
-        <section>
-          <div className="cms-commerce-section-heading">
-            <div>
-              <h2>{t("Den Shop vorbereiten")}</h2>
-              <p>{t("Produkte, Zahlungsanbindung und Auslieferung prüfen, bevor Sie neue Verkäufe freigeben.")}</p>
-            </div>
-          </div>
-          {canSetLive && liveStatus && (
-            <a
-              className="cms-button"
-              href={english ? "/en/checkout/preview" : "/checkout/vorschau"}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {english ? "Checkout, invoice and email preview" : "Kasse, Rechnung und Mails ansehen"}
-            </a>
-          )}
-          {!canSetLive && (
-            <Toggle
-              label={t("Neue Verkäufe auf der Website aktivieren")}
-              checked={config.enabled}
-              onChange={enabled => change({ ...config, enabled })}
-              hint={t(
-                "Als Entwurf speichern und anschließend die Website veröffentlichen. Eine eingerichtete Zahlungsanbindung ist zusätzlich erforderlich. Bestellungen bleiben auch nach dem Ausschalten verwaltbar.",
-              )}
-            />
-          )}
-          <Notice>
-            {snapshot?.connection.salesEnabled
-              ? t("Neue Verkäufe sind im veröffentlichten Website-Stand aktiviert.")
-              : t("Neue Verkäufe sind im veröffentlichten Website-Stand ausgeschaltet.")}{" "}
-            {dirty ? t("Ihre aktuellen Änderungen sind noch nicht gespeichert.") : ""}
-          </Notice>
-          {snapshot && (
-            <>
-              <h3 className="cms-commerce-check-heading">{t("Vor dem Verkaufsstart prüfen")}</h3>
-              <SetupChecks
-                checks={snapshot.connection.checks.filter(check => check.required && check.state !== "ready")}
-                onProducts={() => setTab("products")}
-                onSettings={onOpenSettings}
-              />
-              {snapshot.connection.checks.some(check => check.state === "ready" && check.required) && (
-                <details className="cms-details cms-commerce-check-details">
-                  <summary>
-                    {snapshot.connection.checks.filter(check => check.state === "ready" && check.required).length}
-                    {" " + t("Voraussetzungen eingerichtet")}
-                  </summary>
-                  <SetupChecks
-                    checks={snapshot.connection.checks.filter(check => check.state === "ready" && check.required)}
-                    onProducts={() => setTab("products")}
-                    onSettings={onOpenSettings}
-                  />
-                </details>
-              )}
-              <details className="cms-details cms-commerce-check-details">
-                <summary>{t("Optional: Bestellmails und PayPal")}</summary>
-                <SetupChecks
-                  checks={snapshot.connection.checks.filter(check => !check.required)}
-                  onProducts={() => setTab("products")}
-                  onSettings={onOpenSettings}
-                />
-              </details>
-            </>
-          )}
-          {loading && !snapshot && <p role="status">{t("Einrichtungsstand wird geladen …")}</p>}
-          <div className="cms-commerce-setup-help">
-            <h3>{t("Zahlungen über Stripe Checkout")}</h3>
-            <p>
-              {t(
-                "Kartenzahlung und optional PayPal laufen über das eigene Stripe-Konto. Zahlungsdaten werden auf der gehosteten Stripe-Kasse eingegeben. Die serverseitige Einrichtung übernimmt Ihr technischer Ansprechpartner; Zugangsschlüssel gehören nicht in Website-Inhalte.",
-              )}
-            </p>
-            <p>
-              {t(
-                "„Eingerichtet“ bestätigt die vorhandene Konfiguration. Freigabe des Händlerkontos und Zahlungsarten müssen vor dem Verkaufsstart beim Anbieter geprüft werden.",
-              )}
-            </p>
-          </div>
-          <div className="cms-commerce-setup-help">
-            <h3>{t("Shop-Seiten und Warenkorb")}</h3>
-            <p>
-              {pageRoutes.catalog
-                ? t("Produktübersicht: {0}", { 0: pageRoutes.catalog.href })
-                : t("Eine Produktübersicht fehlt noch.")}
-              <br />
-              {pageRoutes.cart
-                ? t("Warenkorb: {0}", { 0: pageRoutes.cart.href })
-                : t("Eine Warenkorbseite fehlt noch.")}
-            </p>
-            <p>
-              {t(
-                "Vorhandene Seiten bleiben erhalten. Fehlende Shop-Seiten und ihre Menülinks lassen sich im aktuellen Entwurf vorbereiten. Prüfen Sie anschließend Vorschau und Navigation, speichern Sie den Entwurf und veröffentlichen Sie die Website.",
-              )}
-            </p>
-            {(!pageRoutes.catalog || !pageRoutes.cart) && (
-              <Button
-                disabled={!content.config.modules?.creator?.enabled && !content.config.modules?.commerce}
-                onClick={() => {
-                  const next = prepareCommercePages(content);
-                  onChange(next);
-                  setNotice(
-                    "Die Shop-Seiten sind im Browser-Entwurf vorbereitet. Bitte prüfen, speichern und anschließend veröffentlichen.",
-                  );
-                }}
-              >
-                {t("Shop-Seiten im Entwurf vorbereiten")}
-              </Button>
-            )}
-            {onOpenEditor && <Button onClick={onOpenEditor}>{t("Seitenvorschau öffnen")}</Button>}
-          </div>
-          <div className="cms-commerce-setup-help">
-            <h3>{t("Versand")}</h3>
-            <Button onClick={() => setTab("shipping")}>{t("Liefergebiete verwalten")}</Button>
-            <p>
-              {t(
-                "Versandkosten gelten nur für Versandprodukte. Lieferländer, Preise und Freigrenzen verwalten Sie unter „Versand“. Ohne eigene Liefergebiete gilt die bisherige Pauschale.",
-              )}
-            </p>
-            <div className="cms-form-grid">
-              <Field
-                label={t("Versandkosten in EUR")}
-                hint={
-                  shippingInvalid
-                    ? t("Bitte gültige Beträge verwenden. Versandkosten: 0 bis 1.000 €.")
-                    : t("0 = kostenloser Versand.")
-                }
-              >
-                <Input
-                  inputMode="decimal"
-                  value={numberDrafts.shipping ?? String(config.shippingCents / 100)}
-                  aria-invalid={shippingInvalid}
-                  onChange={event =>
-                    number("shipping", event.target.value, value =>
-                      change({ ...config, shippingCents: Math.round(value * 100) }),
-                    )
-                  }
-                />
-              </Field>
-              <Field
-                label={t("Kostenloser Versand ab EUR")}
-                hint={t("Optional. Leer lassen, um diese Schwelle auszuschalten.")}
-              >
-                <Input
-                  inputMode="decimal"
-                  value={
-                    numberDrafts.freeShipping ??
-                    (config.freeShippingAboveCents === undefined ? "" : String(config.freeShippingAboveCents / 100))
-                  }
-                  onChange={event => {
-                    const value = event.target.value;
-                    setNumberDrafts(previous => ({ ...previous, freeShipping: value }));
-                    change({
-                      ...config,
-                      freeShippingAboveCents: value.trim()
-                        ? Math.round(Number(value.replace(",", ".")) * 100)
+      {product && (
+        <SidePanel title={product.title.trim() || t("Neues Produkt")} onClose={close}>
+          <ProductPanel
+            key={product.id}
+            product={product}
+            fresh={beside?.kind === "product" && beside.fresh}
+            config={config}
+            issues={issues[product.id]}
+            inventory={snapshot?.inventory?.find(entry => entry.productId === product.id)}
+            media={media}
+            onUpload={onUpload}
+            busy={busy}
+            file={
+              isolated
+                ? undefined
+                : {
+                    asset: snapshot?.assets?.find(entry => entry.productId === product.id),
+                    saved: Boolean(
+                      savedShop?.products.some(entry => entry.id === product.id && entry.kind === "digital"),
+                    ),
+                    closed: snapshot?.connection.privateDownloads === false,
+                    uploading: shop.pending[product.id] === "upload",
+                    retry:
+                      failedUpload?.productId === product.id
+                        ? () => void upload(product.id, failedUpload.file)
                         : undefined,
-                    });
-                  }}
-                />
-              </Field>
-            </div>
-          </div>
-          <div className="cms-commerce-setup-help">
-            <h3>{t("Dateien und Bestellmails")}</h3>
-            <p>
-              {t(
-                "Digitale Produkte zuerst als Entwurf speichern, dann die geschützte Datei beim Produkt hochladen. Die Datei bleibt privat. Erst die bestätigte Zahlung gibt den persönlichen Download-Zugang frei.",
-              )}
-            </p>
-            <p>
-              {t(
-                "Für Bestellmails muss der eigene E-Mail-Versand eingerichtet sein. Eine gespeicherte Bestellung bleibt auch bei fehlgeschlagenem Versand erhalten.",
-              )}
-            </p>
-            {onOpenSettings && <Button onClick={onOpenSettings}>{t("E-Mail-Einstellungen öffnen")}</Button>}
-          </div>
-        </section>
+                    onFile: file => void upload(product.id, file),
+                    onSetUp: () => show("setup"),
+                  }
+            }
+            onChange={next =>
+              change({
+                ...latest.current.config,
+                products: latest.current.config.products.map(entry => (entry.id === next.id ? next : entry)),
+              })
+            }
+            onRemove={() => removeProduct(product)}
+          />
+        </SidePanel>
       )}
-    </div>
+      {beside?.kind === "groups" && (
+        <SidePanel title={t("Produktgruppen")} onClose={close}>
+          <GroupsPanel config={config} onChange={change} onRemove={removeGroup} />
+        </SidePanel>
+      )}
+      {!ordersOnly && (
+        <DraftBar
+          shown={barShown}
+          title={dirty ? t("Noch nicht gesichert") : t("Gesichert")}
+          text={
+            !dirty
+              ? t("Auf der Website steht noch der alte Stand.")
+              : invalidProducts.length
+                ? invalidProducts.length === 1
+                  ? t("Bei einem Produkt fehlt noch etwas.")
+                  : t("Bei {p1} Produkten fehlt noch etwas.", { p1: invalidProducts.length })
+                : (ruleIssue ?? t("Besucher sehen noch den alten Stand."))
+          }
+          problem={dirty && blocked}
+          help="commerce-actions"
+        >
+          {dirty && blocked && <Button onClick={toFault}>{t("Zeigen")}</Button>}
+          {dirty || busy || !onOpenEditor ? (
+            <Button
+              variant="primary"
+              data-step="save"
+              disabled={!dirty || busy || blocked}
+              busy={busy}
+              onClick={() => void onSave()}
+            >
+              {t("Sichern")}
+            </Button>
+          ) : (
+            <Button variant="primary" data-step="publish" onClick={onOpenEditor}>
+              {t("Vorschau und veröffentlichen")}
+            </Button>
+          )}
+        </DraftBar>
+      )}
+      <AboveBar lifted={barShown}>
+        <UndoHint entry={undo.entry} onClose={undo.close} />
+      </AboveBar>
+    </Area>
   );
 }

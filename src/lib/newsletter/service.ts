@@ -1,13 +1,13 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
-  consentCopy,
-  consentVersion,
+  newsletterConsent,
   newsletterDisclosure,
   newsletterLink,
   zeroMetrics,
   type Brand,
   type Campaign,
   type CampaignDraft,
+  type CampaignView,
   type Delivery,
   type DeliveryCounts,
   type Mail,
@@ -17,8 +17,11 @@ import {
   type Subscriber,
   type Workspace,
 } from "./model";
+import { languageForSlug } from "../site-languages";
 import { renderCampaign, renderConfirmation } from "./render";
+import { RETRY_MINUTES, refusedAtData, sendOutcome } from "./delivery-outcome";
 import type { subscribeInput } from "./model";
+import type { SiteLanguage } from "../types";
 import type { z } from "zod";
 
 export class NewsletterError extends Error {
@@ -44,6 +47,7 @@ const createState = (): State => ({
   campaigns: [],
   days: {},
 });
+const notReady = "Hinterlegen Sie zuerst den Mailversand und die vollständigen Anbieterangaben.";
 const unique = (values: string[]) => [...new Set(values)];
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const secret = () => randomBytes(32).toString("hex");
@@ -56,6 +60,22 @@ const day = (value: Date) =>
     day: "2-digit",
   }).format(value);
 const isWaiting = (delivery: Delivery) => delivery.status === "queued" || delivery.status === "sending";
+/** The language of the page a person signed up on; signups without a trace of English stay German. */
+const signupLanguage = (person: Subscriber) =>
+  person.consent?.version === newsletterConsent("en").version ? "en" : "de";
+/** Links in mails to English subscribers name the language, so their page stays English after the link has expired. */
+const actionLink = (action: "confirm" | "unsubscribe", token: string, origin: string, language: SiteLanguage) =>
+  new URL("/api/newsletter/" + action + "?token=" + token + (language === "en" ? "&lang=en" : ""), origin).href;
+/** Seconds until the background run has something to do again. */
+function nextWake(state: State, now: Date) {
+  const at = now.toISOString();
+  const waiting = state.campaigns
+    .filter(campaign => campaign.status === "queued")
+    .flatMap(campaign => campaign.deliveries.filter(delivery => delivery.status === "queued"));
+  const due = waiting.map(delivery => delivery.retryAt ?? at).sort()[0] ?? at;
+  const next = state.pausedUntil && state.pausedUntil > due ? state.pausedUntil : due;
+  return Math.max(4, Math.ceil((Date.parse(next) - +now) / 1000));
+}
 function addMetric(state: State, now: Date, metric: Metric) {
   const key = day(now);
   (state.days[key] ??= zeroMetrics())[metric]++;
@@ -64,6 +84,18 @@ function deliveryCounts(deliveries: Delivery[]): DeliveryCounts {
   const counts = { queued: 0, sending: 0, sent: 0, skipped: 0, failed: 0, uncertain: 0 };
   for (const delivery of deliveries) counts[delivery.status]++;
   return counts;
+}
+/** What the deliveries of an issue on its way say about the run: its last move, and when it goes on at the earliest. */
+function progress(deliveries: Delivery[]): Pick<CampaignView, "movedAt" | "dueAt"> {
+  const movedAt = deliveries
+    .flatMap(delivery => delivery.at ?? [])
+    .sort()
+    .at(-1);
+  const waiting = deliveries.filter(delivery => delivery.status === "queued");
+  const dueAt = waiting.every(delivery => delivery.retryAt)
+    ? waiting.flatMap(delivery => delivery.retryAt ?? []).sort()[0]
+    : undefined;
+  return { movedAt, dueAt };
 }
 function settle(campaign: Campaign) {
   if (campaign.deliveries.some(isWaiting)) return;
@@ -154,6 +186,7 @@ export function createNewsletter(deps: Deps) {
       groups: state.groups,
       brand,
       mailReady: mailReady && configuredBrand(brand),
+      pausedUntil: state.pausedUntil && state.pausedUntil > now().toISOString() ? state.pausedUntil : undefined,
       subscribers: state.subscribers
         .filter(person => person.status !== "pending" || (person.pending?.expiresAt ?? "") > now().toISOString())
         .map(({ id, email, revision, status, groupIds, consent, unsubscribedAt }) => ({
@@ -173,7 +206,7 @@ export function createNewsletter(deps: Deps) {
           campaign.status === "draft"
             ? state.subscribers.filter(person => matches(person, campaign.groupIds)).length
             : Object.values(counts).reduce((sum, count) => sum + count, 0);
-        return { ...campaign, counts, audience };
+        return { ...campaign, counts, audience, ...(campaign.status === "queued" ? progress(deliveries) : {}) };
       }),
     };
   }
@@ -192,7 +225,13 @@ export function createNewsletter(deps: Deps) {
   async function subscribe(input: z.infer<typeof subscribeInput>) {
     if (input.website) return;
     const [brand, ready] = await Promise.all([deps.brand(), deps.ready()]);
-    if (!ready || !configuredBrand(brand)) throw new NewsletterError("Die Anmeldung ist gerade nicht verfügbar.", 503);
+    const language = languageForSlug(input.source.slice(1));
+    const say = (german: string, english: string) => (language === "en" ? english : german);
+    if (!ready || !configuredBrand(brand))
+      throw new NewsletterError(
+        say("Die Anmeldung ist gerade nicht verfügbar.", "Signup is not available right now."),
+        503,
+      );
     const token = secret(),
       digest = hash(token),
       id = randomUUID();
@@ -201,13 +240,23 @@ export function createNewsletter(deps: Deps) {
         !current.settings.enabled ||
         (input.groupId && !current.groups.some(group => group.id === input.groupId && group.public))
       )
-        throw new NewsletterError("Diese Anmeldung ist derzeit nicht verfügbar.", 404);
+        throw new NewsletterError(
+          say("Diese Anmeldung ist derzeit nicht verfügbar.", "This signup is currently not available."),
+          404,
+        );
       let person = current.subscribers.find(item => item.email === input.email);
-      if (person?.status === "confirmed" || (person?.pending && person.pending.requestedAt > clockTime(at, -15)))
+      const joined = person?.status === "confirmed";
+      if (
+        (joined && (!input.groupId || person!.groupIds.includes(input.groupId))) ||
+        (person?.pending && person.pending.requestedAt > clockTime(at, -15))
+      )
         return;
       if (!person) {
         if (current.subscribers.length >= 2500)
-          throw new NewsletterError("Die Anmeldung ist vorübergehend nicht verfügbar.", 503);
+          throw new NewsletterError(
+            say("Die Anmeldung ist vorübergehend nicht verfügbar.", "Signup is temporarily unavailable."),
+            503,
+          );
         person = { id, email: input.email, revision: 0, status: "pending", groupIds: [] };
         current.subscribers.push(person);
       }
@@ -219,12 +268,16 @@ export function createNewsletter(deps: Deps) {
         source: input.source,
         groupId: input.groupId,
       };
-      addMetric(current, at, "requested");
+      if (!joined) addMetric(current, at, "requested");
     });
     if (!state.subscribers.some(person => person.pending?.hash === digest)) return;
-    const link = new URL("/api/newsletter/confirm?token=" + token, brand.origin).href;
+    const link = actionLink("confirm", token, brand.origin, language);
     try {
-      await deps.mail({ to: input.email, id: "newsletter-confirm-" + digest, ...renderConfirmation(brand, link) });
+      await deps.mail({
+        to: input.email,
+        id: "newsletter-confirm-" + digest,
+        ...renderConfirmation(brand, link, language),
+      });
     } catch {
       console.warn("Newsletter confirmation could not be delivered");
     }
@@ -237,10 +290,30 @@ export function createNewsletter(deps: Deps) {
       const person = current.subscribers.find(item => item.pending?.hash === digest);
       if (!person?.pending || person.pending.expiresAt <= at.toISOString()) return;
       const request = person.pending;
+      if (person.status === "confirmed") {
+        // Another group for an existing subscription. Consent and unsubscribe link of the subscription stay valid,
+        // because earlier issues and running deliveries refer to them.
+        person.groupConsents = [
+          ...(person.groupConsents ?? []),
+          {
+            id: digest,
+            groupId: request.groupId,
+            ...newsletterConsent(languageForSlug(request.source.slice(1))),
+            source: request.source,
+            requestedAt: request.requestedAt,
+            confirmedAt: at.toISOString(),
+          },
+        ].slice(-48);
+        if (request.groupId && current.groups.some(group => group.id === request.groupId))
+          person.groupIds = unique([...person.groupIds, request.groupId]);
+        delete person.pending;
+        person.revision++;
+        return;
+      }
       person.consent = {
         id: digest,
-        copy: consentCopy,
-        version: consentVersion,
+        // The page the signup came from decides which wording the person agreed to (newsletter-signup.tsx).
+        ...newsletterConsent(languageForSlug(request.source.slice(1))),
         source: request.source,
         requestedAt: request.requestedAt,
         confirmedAt: at.toISOString(),
@@ -249,11 +322,16 @@ export function createNewsletter(deps: Deps) {
       person.groupIds =
         request.groupId && current.groups.some(group => group.id === request.groupId) ? [request.groupId] : [];
       delete person.pending;
+      delete person.groupConsents;
       delete person.unsubscribedAt;
       updateSubscriber(person, "confirmed");
       addMetric(current, at, "confirmed");
     });
-    return state.subscribers.some(person => person.consent?.id === digest && person.status === "confirmed");
+    return state.subscribers.some(
+      person =>
+        person.status === "confirmed" &&
+        (person.consent?.id === digest || person.groupConsents?.some(consent => consent.id === digest)),
+    );
   }
   async function unsubscribe(token: string) {
     const state = await mutate((current, at) => {
@@ -268,11 +346,41 @@ export function createNewsletter(deps: Deps) {
     return state.subscribers.some(person => person.unsubscribeKey === token && person.status === "unsubscribed");
   }
 
-  async function command(input: Exclude<NewsletterCommand, { action: "pump" }>) {
+  /** The language for the page behind a mail link: that of the signup the token belongs to. */
+  async function languageFor(token: string): Promise<SiteLanguage> {
+    const digest = hash(token);
+    for (const person of (await read()).subscribers) {
+      if (person.pending?.hash === digest) return languageForSlug(person.pending.source.slice(1));
+      if (person.unsubscribeKey === token || person.consent?.id === digest) return signupLanguage(person);
+      const consent = person.groupConsents?.find(item => item.id === digest);
+      if (consent) return languageForSlug(consent.source.slice(1));
+    }
+    return "de";
+  }
+
+  /**
+   * "Test an mich": the stored issue once, to the address in the details of the provider and never to one from the
+   * browser. Readers, numbers and the state of the issue stay as they are. `allow` runs last, so only a test that can
+   * be sent counts towards its limit.
+   */
+  async function sendTest({ id, revision }: { id: string; revision: number }, allow?: () => Promise<void>) {
+    const [state, brand, ready] = await Promise.all([read(), deps.brand(), deps.ready()]);
+    const campaign = checked(state.campaigns, id, revision);
+    if (!ready || !configuredBrand(brand)) throw new NewsletterError(notReady, 409);
+    validateCampaign(campaign, brand);
+    await allow?.();
+    const message = renderCampaign(campaign, brand, brand.origin);
+    await deps.mail({
+      ...message,
+      subject: "Test: " + message.subject,
+      id: "newsletter-test-" + randomUUID(),
+      to: brand.email,
+    });
+  }
+  async function command(input: Exclude<NewsletterCommand, { action: "pump" | "test" }>) {
     const needsMail = input.action === "queue" || (input.action === "settings" && input.settings.enabled);
     const [brand, ready] = needsMail ? await Promise.all([deps.brand(), deps.ready()]) : [undefined, false];
-    if (needsMail && (!ready || !brand || !configuredBrand(brand)))
-      throw new NewsletterError("Hinterlegen Sie zuerst den Mailversand und die vollständigen Anbieterangaben.", 409);
+    if (needsMail && (!ready || !brand || !configuredBrand(brand))) throw new NewsletterError(notReady, 409);
     await mutate((state, at) => {
       switch (input.action) {
         case "settings": {
@@ -369,6 +477,8 @@ export function createNewsletter(deps: Deps) {
           if (pending + audience.length > 7500)
             throw new NewsletterError("Bitte warten Sie, bis eine laufende Ausgabe abgeschlossen ist.", 409);
           const queuedAt = at.toISOString();
+          delete state.pausedUntil;
+          delete state.pauses;
           campaign.deliveries = audience.map(person => ({
             subscriberId: person.id,
             consentId: person.consent!.id,
@@ -398,9 +508,20 @@ export function createNewsletter(deps: Deps) {
       state.campaigns.some(campaign => campaign.status === "queued" && campaign.deliveries.some(isWaiting))
     );
   }
-  async function pump(limit = 3) {
+  /** "Versand fortsetzen" in the CMS: somebody looked after the mail server, so waiting deliveries are due now. */
+  async function resume() {
+    await mutate(state => {
+      delete state.pausedUntil;
+      delete state.pauses;
+      for (const campaign of state.campaigns) for (const delivery of campaign.deliveries) delete delivery.retryAt;
+    });
+  }
+  async function pump(limit = 3): Promise<{ remaining: boolean; busy: boolean; delay?: number }> {
     const [brand, ready] = await Promise.all([deps.brand(), deps.ready()]);
     if (!ready || !configuredBrand(brand) || !(await hasPending())) return { remaining: false, busy: false };
+    const before = await read();
+    if (before.pausedUntil && before.pausedUntil > now().toISOString())
+      return { remaining: true, busy: false, delay: nextWake(before, now()) };
     const token = randomUUID();
     const leased = await mutate((state, at) => {
       if (state.settings.enabled && (!state.lease || state.lease.until <= at.toISOString()))
@@ -409,7 +530,8 @@ export function createNewsletter(deps: Deps) {
     if (leased.lease?.token !== token) return { remaining: true, busy: true };
     try {
       const deadline = Date.now() + 20_000;
-      for (let sent = 0; sent < limit && Date.now() < deadline; sent++) {
+      let paused = false;
+      for (let sent = 0; sent < limit && !paused && Date.now() < deadline; sent++) {
         const attempt = randomUUID();
         const claimed = await mutate((state, at) => {
           if (!state.settings.enabled || state.lease?.token !== token || state.lease.until <= at.toISOString()) return;
@@ -417,7 +539,7 @@ export function createNewsletter(deps: Deps) {
           for (const campaign of [...state.campaigns].reverse()) {
             if (campaign.status !== "queued") continue;
             for (const delivery of campaign.deliveries) {
-              if (delivery.status !== "queued") continue;
+              if (delivery.status !== "queued" || (delivery.retryAt && delivery.retryAt > at.toISOString())) continue;
               const person = people.get(delivery.subscriberId);
               if (
                 person?.status !== "confirmed" ||
@@ -427,7 +549,13 @@ export function createNewsletter(deps: Deps) {
                 delivery.status = "skipped";
                 continue;
               }
-              Object.assign(delivery, { status: "sending", attempt, at: at.toISOString() });
+              Object.assign(delivery, {
+                status: "sending",
+                attempt,
+                at: at.toISOString(),
+                tries: (delivery.tries ?? 0) + 1,
+              });
+              delete delivery.retryAt;
               return;
             }
             settle(campaign);
@@ -438,7 +566,9 @@ export function createNewsletter(deps: Deps) {
         const delivery = campaign.deliveries.find(item => item.attempt === attempt)!;
         const current = await read();
         const person = current.subscribers.find(item => item.id === delivery.subscriberId);
-        let result: Delivery["status"] = "skipped";
+        let result: Delivery["status"] = "skipped",
+          retryAfter = 0,
+          outage = false;
         if (
           current.settings.enabled &&
           current.lease?.token === token &&
@@ -447,8 +577,8 @@ export function createNewsletter(deps: Deps) {
           person.consent?.id === delivery.consentId &&
           person.unsubscribeKey
         ) {
-          const unsubscribe = new URL("/api/newsletter/unsubscribe?token=" + person.unsubscribeKey, brand.origin).href;
-          const message = renderCampaign(campaign, brand, unsubscribe);
+          const unsubscribe = actionLink("unsubscribe", person.unsubscribeKey, brand.origin, signupLanguage(person));
+          const message = renderCampaign(campaign, brand, unsubscribe, signupLanguage(person));
           try {
             await deps.mail({
               ...message,
@@ -458,16 +588,31 @@ export function createNewsletter(deps: Deps) {
             });
             result = "sent";
           } catch (error) {
-            const reply = (error as { responseCode?: number })?.responseCode;
-            result = reply && reply >= 400 ? "failed" : "uncertain";
+            const outcome = sendOutcome(error);
+            if (outcome === "pause" || outcome === "retry") {
+              paused = outcome === "pause";
+              // Nobody loses the issue to an outage of the mail server, however long it lasts. Only an answer to this
+              // very message can concern the recipient, so that one address never holds up the others for good.
+              outage = paused && !refusedAtData(error);
+              const tries = outage ? (current.pauses ?? 0) + 1 : (delivery.tries ?? 1);
+              retryAfter = RETRY_MINUTES[Math.min(tries, RETRY_MINUTES.length) - 1];
+              result = !outage && tries > RETRY_MINUTES.length ? "failed" : "queued";
+            } else result = outcome;
           }
         }
         await mutate((state, at) => {
           const saved = state.campaigns.find(item => item.id === campaign.id);
           const job = saved?.deliveries.find(item => item.attempt === attempt && item.status === "sending");
+          if (paused) state.pausedUntil = clockTime(at, retryAfter);
+          else if (result === "sent") delete state.pausedUntil;
+          if (outage) state.pauses = (state.pauses ?? 0) + 1;
+          else if (result !== "skipped") delete state.pauses;
           if (!saved || !job) return;
-          job.status = result;
+          // A run stopped in the meantime sends nothing again.
+          job.status = result === "queued" && saved.status !== "queued" ? "skipped" : result;
           job.at = at.toISOString();
+          if (result === "queued") job.retryAt = clockTime(at, retryAfter);
+          if (outage) job.tries = (job.tries ?? 1) - 1;
           if (result === "sent") addMetric(state, at, "sent");
           settle(saved);
         });
@@ -477,7 +622,9 @@ export function createNewsletter(deps: Deps) {
         if (state.lease?.token === token) delete state.lease;
       });
     }
-    return { remaining: await hasPending(), busy: false };
+    const after = await read(),
+      remaining = await hasPending();
+    return { remaining, busy: false, ...(remaining ? { delay: nextWake(after, now()) } : {}) };
   }
   async function stats(from: string, to: string) {
     const state = await read(),
@@ -500,8 +647,11 @@ export function createNewsletter(deps: Deps) {
     subscribe,
     confirm,
     unsubscribe,
+    languageFor,
     command,
+    sendTest,
     pump,
+    resume,
     hasPending,
     stats,
     prune,

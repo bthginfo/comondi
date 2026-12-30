@@ -1,0 +1,171 @@
+/* The colours and typefaces of the whole design (style-panel.tsx), inside a sheet of the workroom. */
+.tabs {
+  display: flex;
+  margin-bottom: 16px;
+}
+.tabs > * {
+  flex: 1;
+}
+.tabs button {
+  flex: 1;
+}
+.body {
+  display: grid;
+  gap: 16px;
+}
+.hint {
+  margin: 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.row {
+  display: grid;
+  gap: 8px;
+}
+.label {
+  color: var(--cms-ink-2);
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.action {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--cms-fill);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.action:focus-visible {
+  outline: 2px solid var(--cms-ring);
+}
+.action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cms-ink);
+}
+.group {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+}
+.palette {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+.palette[aria-pressed="true"] {
+  color: var(--cms-ink);
+  font-weight: 600;
+}
+.strip {
+  display: flex;
+  height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--cms-line);
+}
+.strip span {
+  flex: 1;
+}
+.palette[aria-pressed="true"] .strip {
+  box-shadow:
+    0 0 0 2px var(--cms-surface),
+    0 0 0 4px var(--cms-accent);
+}
+.palette:focus-visible .strip {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 5px;
+}
+.pair {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  gap: 2px;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 12px;
+  border-radius: var(--cms-r-sm);
+  cursor: pointer;
+}
+.pair + .pair {
+  box-shadow: 0 -1px 0 var(--cms-line);
+}
+.pair:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.pairHeading {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 28px;
+}
+.pairBody {
+  color: var(--cms-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (hover: hover) {
+  .action:not(:disabled):hover {
+    background: var(--cms-fill-2);
+  }
+  .palette:hover {
+    color: var(--cms-ink);
+  }
+  .palette:not([aria-pressed="true"]):hover .strip {
+    box-shadow: 0 0 0 1px var(--cms-edge);
+  }
+  .pair:hover {
+    background: var(--cms-fill);
+    box-shadow: none;
+  }
+}
+@media (pointer: coarse) {
+  .action,
+  .check {
+    min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .palette[aria-pressed="true"] .strip {
+    outline: 3px solid Highlight;
+  }
+}

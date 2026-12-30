@@ -34,7 +34,8 @@
 .ws-site .ws-gallery-open-image:focus-visible {
   outline: 3px solid #fff;
   outline-offset: -6px;
-  box-shadow: inset 0 0 0 2px #142b27;
+  /* A dark band on both sides of the white ring, so it shows on pale pictures too. */
+  box-shadow: inset 0 0 0 9px #142b27;
 }
 .ws-site :is(.ws-gallery, .ed-gallery-frame, .iv-gallery-images, .nr-curtain, .nv-gallery-grid) .ws-image > img {
   animation: none;

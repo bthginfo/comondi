@@ -1,20 +1,25 @@
 "use client";
 
 import { useContext, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, Check, LoaderCircle, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Check, RotateCcw, Send } from "lucide-react";
+import "./contact-feedback.css";
 
 import { SiteInteractionContext } from "./editable";
+import { useSiteLanguage } from "./site-language";
 import type { ContactFormCopy, SiteLanguage } from "@/lib/types";
 import { readContactContext } from "@/lib/contact-context";
 import { reportConfirmedOutcome } from "@/lib/analytics/client";
-/** `askPhone`: the optional callback number is asked only when the site itself can be reached by phone. */
+/**
+ * `askPhone`: the optional callback number is asked only when the site itself can be reached by phone.
+ * `compact` (co:mondi): topic and callback number are optional and wait behind one line.
+ */
 export function ContactForm({
   editable = false,
   copy,
   informal = false,
   compact = false,
   kind,
-  language = "de",
+  language: ownLanguage,
   askPhone = true,
 }: {
   editable?: boolean;
@@ -26,27 +31,35 @@ export function ContactForm({
   askPhone?: boolean;
 }) {
   const { isolated } = useContext(SiteInteractionContext);
+  const page = useSiteLanguage();
+  const language = ownLanguage ?? page.language;
   const english = language === "en";
   const t = (de: string, en: string) => (english ? en : de);
   const id = useId();
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [error, setError] = useState("");
   const [startedAt] = useState(() => Date.now());
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
   const [extraOpen, setExtraOpen] = useState(false);
+  const subjectField = useRef<HTMLInputElement>(null);
+  const messageField = useRef<HTMLTextAreaElement>(null);
   const sending = useRef(false);
-  const success = useRef<HTMLHeadingElement>(null);
+  const confirmation = useRef<HTMLHeadingElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const focusNameOnReturn = useRef(false);
+  useEffect(() => {
+    if (status === "success") confirmation.current?.focus();
+    if (status === "idle" && focusNameOnReturn.current) {
+      focusNameOnReturn.current = false;
+      nameField.current?.focus();
+    }
+  }, [status]);
   useEffect(() => {
     if (editable) return;
     const context = readContactContext(window.location.search);
-    setSubject(context.subject);
-    setMessage(context.message);
+    if (subjectField.current && !subjectField.current.value) subjectField.current.value = context.subject;
     if (context.subject) setExtraOpen(true);
+    if (messageField.current && !messageField.current.value) messageField.current.value = context.message;
   }, [editable]);
-  useEffect(() => {
-    if (compact && status === "success") success.current?.focus();
-  }, [compact, status]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (editable || sending.current) return;
@@ -86,7 +99,6 @@ export function ContactForm({
       void reportConfirmedOutcome(result.statisticsProof);
       setStatus("success");
       form.reset();
-      setMessage("");
     } catch (reason) {
       setError(
         reason instanceof TypeError
@@ -109,19 +121,37 @@ export function ContactForm({
   if (isolated)
     return (
       <div className="ws-contact-form">
-        <p>Fiktives Kontaktbeispiel. Hier werden keine Nachrichten oder personenbezogenen Angaben versendet.</p>
-        <button type="button" className="ws-button" onClick={() => setStatus("success")}>
-          {status === "success" ? "Demo-Anfrage lokal vorgemerkt" : "Demo-Anfrage ausprobieren"}
+        <p>
+          {t(
+            "Fiktives Kontaktbeispiel. Hier werden keine Nachrichten oder personenbezogenen Angaben versendet.",
+            "Contact form demo. Your message and personal details stay on this device.",
+          )}
+        </p>
+        <button
+          type="button"
+          className="ws-button ws-contact-send"
+          data-state={status}
+          onClick={() => setStatus(status === "success" ? "idle" : "success")}
+        >
+          {status === "success"
+            ? t("Beispiel zurücksetzen", "Reset demo")
+            : t("Demo-Anfrage ausprobieren", "Try the demo enquiry")}
+          <span className="ws-contact-send-icon" aria-hidden="true">
+            {status === "success" ? <RotateCcw size={19} /> : <Send size={19} />}
+          </span>
         </button>
+        <span role="status">
+          {status === "success" && t("Demo-Anfrage lokal vorgemerkt", "Demo enquiry recorded on this device")}
+        </span>
       </div>
     );
   if (status === "success")
     return (
-      <div className="ws-contact-success" role="status" aria-live="polite">
-        <span className="ws-success-icon">
+      <div className="ws-contact-success">
+        <span className="ws-success-icon" aria-hidden="true">
           <Check size={30} />
         </span>
-        <h3 ref={success} tabIndex={compact ? -1 : undefined}>
+        <h3 ref={confirmation} tabIndex={-1}>
           {copy?.successHeading ||
             t(
               informal ? "Danke für deine Nachricht." : "Vielen Dank für Ihre Nachricht.",
@@ -137,57 +167,55 @@ export function ContactForm({
               "We received your message and will get back to you.",
             )}
         </p>
-        <button className="ws-text-button" type="button" onClick={() => setStatus("idle")}>
-          {t("Weitere Nachricht schreiben", "Write another message")} <RotateCcw size={17} />
+        <button
+          className="ws-text-button"
+          type="button"
+          onClick={() => {
+            focusNameOnReturn.current = true;
+            setStatus("idle");
+          }}
+        >
+          {t("Weitere Nachricht schreiben", "Write another message")} <RotateCcw size={17} aria-hidden="true" />
         </button>
       </div>
     );
-  const subjectField = (
-    <label htmlFor={`${id}-subject`}>
+  const phoneInput = askPhone && (
+    <label htmlFor={`${id}-phone`}>
       <span>
-        {copy?.subjectLabel || t(informal ? "Dein Vorhaben" : "Ihr Anliegen", "Subject")}
-        {!compact && (
-          <>
-            {" "}
-            <span aria-hidden="true">*</span>
-          </>
-        )}
+        {t("Telefon", "Phone")} {!compact && <span className="ws-optional">(optional)</span>}
       </span>
       <input
+        id={`${id}-phone`}
+        name="phone"
+        type="tel"
+        autoComplete="tel"
+        maxLength={80}
+        placeholder={t("Für einen Rückruf", "For a callback")}
+      />
+    </label>
+  );
+  const subjectInput = (
+    <label htmlFor={`${id}-subject`}>
+      <span>
+        {copy?.subjectLabel || t(informal ? "Dein Vorhaben" : "Ihr Anliegen", "Subject")}{" "}
+        {!compact && <span aria-hidden="true">*</span>}
+      </span>
+      <input
+        ref={subjectField}
         id={`${id}-subject`}
         name="subject"
         required={!compact}
         maxLength={200}
         placeholder={t("Worum geht es?", "What’s it about?")}
-        value={subject}
-        onChange={event => setSubject(event.target.value)}
       />
     </label>
   );
-  const phoneField = (
-    <>
-      {askPhone && (
-        <label htmlFor={`${id}-phone`}>
-          <span>
-            {t("Telefon", "Phone")} {!compact && <span className="ws-optional">(optional)</span>}
-          </span>
-          <input
-            id={`${id}-phone`}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            maxLength={80}
-            placeholder={t("Für einen Rückruf", "For a callback")}
-          />
-        </label>
-      )}
-    </>
-  );
+  // The buttons of co:mondi carry an arrow; it takes off the same way while the message is on its way.
+  const SendIcon = compact ? ArrowUpRight : Send;
   return (
     <form
       className="ws-contact-form"
       onSubmit={submit}
-      aria-busy={status === "sending"}
       aria-label={
         kind === "partnership" ? t("Kooperationsanfrage", "Partnership enquiry") : t("Kontaktformular", "Contact form")
       }
@@ -200,6 +228,7 @@ export function ContactForm({
               {copy?.nameLabel || t(informal ? "Dein Name" : "Ihr Name", "Your name")} <span aria-hidden="true">*</span>
             </span>
             <input
+              ref={nameField}
               id={`${id}-name`}
               name="name"
               autoComplete="name"
@@ -225,8 +254,8 @@ export function ContactForm({
         </div>
         {!compact && (
           <div className={askPhone ? "ws-form-row" : "ws-form-row ws-form-row--single"}>
-            {phoneField}
-            {subjectField}
+            {phoneInput}
+            {subjectInput}
           </div>
         )}
         <label htmlFor={`${id}-message`}>
@@ -235,10 +264,9 @@ export function ContactForm({
             <span aria-hidden="true">*</span>
           </span>
           <textarea
+            ref={messageField}
             id={`${id}-message`}
             name="message"
-            value={message}
-            onChange={event => setMessage(event.target.value)}
             rows={4}
             required
             minLength={15}
@@ -264,8 +292,8 @@ export function ContactForm({
                 : t("Thema ergänzen (optional)", "Add a topic (optional)")}
             </summary>
             <div className={askPhone ? "ws-form-row" : "ws-form-row ws-form-row--single"}>
-              {subjectField}
-              {phoneField}
+              {subjectInput}
+              {phoneInput}
             </div>
           </details>
         )}
@@ -304,18 +332,25 @@ export function ContactForm({
             {error}
           </p>
         )}
-        <button className="ws-button ws-button-dark" type="submit" disabled={editable || status === "sending"}>
-          {status === "sending" ? (
-            <>
-              {t("Wird gesendet", "Sending")} <LoaderCircle size={18} className="ws-spin" />
-            </>
-          ) : (
-            <>
-              {copy?.submitLabel || t("Nachricht senden", "Send message")} <ArrowUpRight size={20} />
-            </>
-          )}
+        <button
+          className="ws-button ws-button-dark ws-contact-send"
+          type="submit"
+          data-state={status}
+          disabled={editable || status === "sending"}
+        >
+          {status === "sending"
+            ? t("Wird gesendet …", "Sending…")
+            : status === "error"
+              ? t("Erneut senden", "Try again")
+              : copy?.submitLabel || t("Nachricht senden", "Send message")}
+          <span className="ws-contact-send-icon" aria-hidden="true">
+            {status === "error" ? <RotateCcw size={19} /> : <SendIcon size={compact ? 20 : 19} />}
+          </span>
         </button>
       </fieldset>
+      <span className="ws-visual-sr-only" role="status">
+        {status === "sending" ? t("Nachricht wird gesendet.", "Sending your message.") : ""}
+      </span>
     </form>
   );
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ipKey, json, readJson, sameOrigin } from "@/lib/http";
 import { rateLimit } from "@/lib/db";
 import { commerceHandler as handler } from "@/lib/commerce/http";
+import { revalidateCatalog } from "@/lib/server/public-widgets";
 import { publicOrder, orderAction } from "@/lib/commerce/service";
 export const dynamic = "force-dynamic";
 export const GET = handler(async request => {
@@ -18,5 +19,6 @@ export const POST = handler(async request => {
       action: z.enum(["refresh", "resume", "cancel"]),
     })
     .parse(await readJson(request, 1000));
-  return json(await orderAction(value.order, value.key, value.action));
+  // Also after an error: checking with Stripe may already have ended the order and freed its stock.
+  return json(await orderAction(value.order, value.key, value.action).finally(revalidateCatalog));
 });

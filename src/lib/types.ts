@@ -1,9 +1,17 @@
-import type { ProductGroup, TaxRule, ShippingZone } from "./commerce/pricing";
+import type {
+  PickupPoint,
+  ProductDelivery,
+  ProductGroup,
+  ProductMeasure,
+  ShippingZone,
+  TaxRule,
+} from "./commerce/pricing";
 import type { RouteTemplateKey } from "./route-template-keys";
 import type { RouteTemplate } from "./route-templates";
 import type { MenuPlacement, RestaurantMenu } from "./restaurant-menu/model";
 import type { ReservationLayout, ReservationsModule } from "./reservations/model";
 import type { CmsAppearance } from "./cms-typefaces";
+import type { CoachSport } from "./coach/sports";
 export const SECTION_TYPES = [
   "comondi-hero",
   "comondi-proof",
@@ -49,6 +57,8 @@ export const SECTION_TYPES = [
   "project-index",
   "affiliate-links",
   "editorial-index",
+  "topic-search",
+  "face-row",
   "statement",
   "services",
   "team",
@@ -123,17 +133,24 @@ export const CREATOR_REMIX_MODULES = ["content", "community", "shop", "kit"] as 
 export type CreatorRemixModule = (typeof CREATOR_REMIX_MODULES)[number];
 export const CREATOR_TOOLS = ["planner", "campaign", "merch", "publishing"] as const;
 export type CreatorTool = (typeof CREATOR_TOOLS)[number];
-export type DesignVariant = 1 | 2 | 3 | 4 | 5;
+/** The designs a website can choose from; names and colours in src/lib/theme.ts. */
+export const DESIGN_VARIANTS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+export type DesignVariant = (typeof DESIGN_VARIANTS)[number];
 export type SectionType = (typeof SECTION_TYPES)[number];
-export type ImagePosition =
-  "0% 0%" | "50% 0%" | "100% 0%" | "0% 50%" | "50% 50%" | "100% 50%" | "0% 100%" | "50% 100%" | "100% 100%";
-/** `original`: the public page delivers this picture from its own file only, without narrower versions (src/lib/responsive-image.ts). */
+/** The most important spot of a picture, in percent from the left and the top; the crop keeps it in view. */
+export type ImagePosition = `${number}% ${number}%`;
+/**
+ * `original`: the public page delivers this picture from its own file only, without narrower versions
+ * (src/lib/responsive-image.ts). `cutout`: a subject without its background (transparent WebP or PNG); design 8 lets it
+ * stand on the coloured sheets instead of printing it as a rectangle.
+ */
 export interface ImageValue {
   srcSet?: string;
   sizes?: string;
   width?: number;
   height?: number;
   original?: boolean;
+  cutout?: boolean;
   src: string;
   alt: string;
   position: ImagePosition;
@@ -151,6 +168,12 @@ export interface CommerceProduct {
   descriptionEn?: string;
   sample?: boolean;
   kind: "physical" | "digital" | "service";
+  /** How customers get a physical product. Without a choice it is shipped. */
+  delivery?: ProductDelivery;
+  /** Shown as "Hergestellt von" below the description. */
+  manufacturer?: string;
+  /** Content of the package, for the price per litre, kilogram, metre or square metre. */
+  measure?: ProductMeasure;
   groupId?: string;
   taxRuleId?: string;
   priceCents: number;
@@ -174,10 +197,14 @@ export interface SiteModules {
     productGroups?: ProductGroup[];
     taxRules?: TaxRule[];
     shippingZones?: ShippingZone[];
+    pickup?: PickupPoint;
+    /** Time until a shipped order arrives, in working days. */
+    deliveryDays?: { min: number; max: number };
   };
   socialStudio?: { enabled: boolean };
+  flyerStudio?: { enabled: boolean };
   presentationStudio?: { enabled: boolean };
-  coachStudio?: { enabled: boolean };
+  coachStudio?: { enabled: boolean; sport?: CoachSport };
   clubManagement?: { enabled: boolean; timeZone?: string };
   scroll3d?: { enabled: boolean };
   aiAssistant?: { enabled: boolean };
@@ -196,6 +223,8 @@ export interface Scroll3dChapterDesign {
   textColor?: string;
 }
 export interface ContentItem {
+  /** Only at runtime, for posts: position counted from the oldest one. It gives a post its lasting colour in design 8. */
+  order?: number;
   appearance?: CmsAppearance;
   scroll3d?: Scroll3dChapterDesign;
   creatorTool?: CreatorTool;
@@ -221,6 +250,25 @@ export interface ContentItem {
   tags?: string[];
   details?: string[];
 }
+/** Visible texts of the topic search and the finders (1.55). Empty fields keep the defaults of src/lib/people-and-topics.ts. `resultsLabel` may contain {n}; `contactLabel` and `enquiryLabel` are the two links of the focus finder. */
+export interface TopicSearchCopy {
+  label?: string;
+  placeholder?: string;
+  allLabel?: string;
+  resultsLabel?: string;
+  emptyHeading?: string;
+  emptyText?: string;
+  resetLabel?: string;
+  contactLabel?: string;
+  enquiryLabel?: string;
+}
+/** Fixed texts of the contact details, editable since 1.55. Empty fields keep the former texts. */
+export interface ContactDetailsCopy {
+  hoursHeading?: string;
+  routeLabel?: string;
+  faxLabel?: string;
+  alternativeText?: string;
+}
 export interface ContactFormCopy {
   nameLabel?: string;
   subjectLabel?: string;
@@ -236,9 +284,15 @@ export interface SectionContent {
   reservation?: { layout: ReservationLayout };
   clubFixtures?: import("./club/fixtures").ClubFixtureSource;
   creatorPartnership?: boolean;
+  /** Entrance (showcase-hero): status card with the opening hours from the settings, live in the browser. */
+  liveStatus?: boolean;
   blogFeed?: { limit?: number; archiveLink?: boolean };
   searchTerm?: string;
   form?: ContactFormCopy;
+  contactCopy?: ContactDetailsCopy;
+  search?: TopicSearchCopy;
+  /** Summary of the expandable details of a person (designs 3–5), „Vita und Qualifikationen“ when empty (1.55). */
+  detailsLabel?: string;
   newsletterGroupId?: string;
   heading: string;
   subheading?: string;
@@ -258,9 +312,9 @@ export interface SectionContent {
   caption?: string;
 }
 export interface SectionDesign extends CmsAppearance {
-  creatorHero?: CreatorHeroPreset;
   /** co:mondi service pages: planet of the opening and motif of the service diagram. */
   comondiPlanet?: "jupiter" | "neptune" | "saturn" | "moon";
+  creatorHero?: CreatorHeroPreset;
   heroLayout?: "auto" | "panorama" | "split" | "portrait" | "compact" | "bento";
   scroll3dLength?: number;
   scroll3dPlayback?: "scroll" | "loop";
@@ -291,10 +345,17 @@ export interface Section {
   content: SectionContent;
   design: SectionDesign;
 }
-/** Own texts for shared links (Open Graph, Twitter). Present = own mode; an empty field uses the search text. */
-export interface ShareTexts {
+/** Own texts for shared links (Open Graph, Twitter). Present means "own texts"; an empty field uses the search text. */
+export interface ShareText {
   title?: string;
   description?: string;
+}
+export interface PageSeo {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+  share?: ShareText;
 }
 export interface PageContent {
   id: string;
@@ -302,8 +363,10 @@ export interface PageContent {
   title: string;
   locale: string;
   translationKey?: string;
-  seo: { title: string; description: string; image?: string; noindex?: boolean; share?: ShareTexts };
+  seo: PageSeo;
   sections: Section[];
+  /** Only at runtime, for posts (src/lib/blog.ts): the position of this post and the one to read next. */
+  post?: { order: number; next?: ContentItem };
 }
 export interface NavItem {
   label: string;
@@ -350,7 +413,7 @@ export interface BlogPost {
   status: "draft" | "published";
   cover?: ImageValue;
   sections: Section[];
-  seo: { title: string; description: string; image?: string; noindex?: boolean; share?: ShareTexts };
+  seo: PageSeo;
 }
 export interface ColorPalette {
   primary: string;
@@ -369,6 +432,31 @@ export interface LocalizedSiteCopy {
   footer?: FooterConfig;
   consent?: { title: string; text: string };
 }
+export interface LiquidGlassSettings {
+  enabled: boolean;
+  background: "aurora" | "space" | "none";
+  intensity: number;
+  speed: number;
+  depth: number;
+  reveal: boolean;
+  feedback: boolean;
+  revealDuration: number;
+}
+/** Site-wide style choices from the CMS design area (1.47). All optional; absent means the design's own default. */
+export interface SiteStyleSettings {
+  headingFont?: import("./cms-typefaces").CmsTypeface;
+  bodyFont?: import("./cms-typefaces").CmsTypeface;
+  typeScale?: "compact" | "balanced" | "generous";
+  buttonShape?: "rounded" | "pill" | "square";
+  /** Corners everywhere in `radius`, chosen in the design area; without it every section of design 1 keeps its own. */
+  corners?: "square" | "round";
+  density?: "compact" | "balanced" | "airy";
+  imageStyle?: "natural" | "rounded" | "framed";
+  logo?: { url: string; alt: string; showName?: boolean };
+  /** The brand colour the palette proposals were derived from. */
+  brandColor?: string;
+  paletteStyle?: "clear" | "soft" | "vivid" | "dark";
+}
 export interface ComondiMotionSettings {
   enabled: boolean;
   background: boolean;
@@ -386,30 +474,8 @@ export interface ComondiMotionSettings {
   design?: ComondiDesign;
 }
 export type ComondiDesign = "kosmos" | "atlas";
-export interface LiquidGlassSettings {
-  enabled: boolean;
-  background: "aurora" | "space" | "none";
-  intensity: number;
-  speed: number;
-  depth: number;
-  reveal: boolean;
-  feedback: boolean;
-  revealDuration: number;
-}
-/** Site-wide style choices from the CMS design area (1.47). All optional; absent means the design's own default. */
-export interface SiteStyleSettings {
-  headingFont?: import("./cms-typefaces").CmsTypeface;
-  bodyFont?: import("./cms-typefaces").CmsTypeface;
-  typeScale?: "compact" | "balanced" | "generous";
-  buttonShape?: "rounded" | "pill" | "square";
-  density?: "compact" | "balanced" | "airy";
-  imageStyle?: "natural" | "rounded" | "framed";
-  logo?: { url: string; alt: string; showName?: boolean };
-  /** The brand colour the palette proposals were derived from. */
-  brandColor?: string;
-  paletteStyle?: "clear" | "soft" | "vivid" | "dark";
-}
 export interface SiteConfig {
+  /** Design and motion of the co:mondi website; its presence marks a co:mondi site. */
   comondiMotion?: ComondiMotionSettings;
   defaultAdminLanguage?: SiteLanguage;
   defaultWebsiteLanguage?: SiteLanguage;
@@ -449,7 +515,7 @@ export interface SiteConfig {
   analytics: { googleId: string; matomoUrl: string; matomoSiteId: string };
   footer?: FooterConfig;
   blog?: BlogConfig;
-  /** Website-wide search and sharing defaults. `shareImage`: preview image for pages without their own. */
+  /** Site-wide search and sharing defaults. `shareImage` is the default picture of shared links (1.52). */
   seo?: { shareImage?: string };
 }
 export interface WebsiteContent {
@@ -497,6 +563,10 @@ export interface Inquiry {
   note: string;
   consentAt?: string;
   kind?: "withdrawal" | "partnership";
+  /** Language of the page the message was sent from. Entries without it are German. */
+  language?: "en";
+  /** Path of the page the message was sent from, without query. Older entries do not have it. */
+  page?: string;
   proposal?: import("./proposals/model").ProposalView;
   emailStatus: "pending" | "sent" | "failed" | "not-configured";
   /** Set when the overview carries a shortened message. */ messageLength?: number;
@@ -521,8 +591,12 @@ export interface EmailTemplates {
   contactBody?: string;
   partialRefundSubject?: string;
   partialRefundBody?: string;
+  pickupSubject?: string;
+  pickupBody?: string;
 }
 export interface SiteSettings {
+  /** Counts every save, so that two open settings forms cannot overwrite each other. Missing in older records. */
+  revision?: number;
   emailTemplates?: EmailTemplates;
   smtp: SmtpSettings;
   retentionDays: number;

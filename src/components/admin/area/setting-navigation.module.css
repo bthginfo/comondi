@@ -1,0 +1,209 @@
+/* Menu and lower end of the website (setting-navigation.tsx): one half at a time, the real thing always in sight. */
+.tools {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+.door {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  outline: 0;
+}
+.note {
+  margin: -4px 0 18px;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.half {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+/* The picture stays while the fields move below it. */
+.show {
+  position: sticky;
+  z-index: 4;
+  top: var(--cms-sticky, 8px);
+  min-width: 0;
+  margin: 0 -12px;
+  padding: 8px 12px 12px;
+  background: var(--a-sheet);
+}
+.fields {
+  min-width: 0;
+}
+.fields > section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.half[data-part="footer"] > .show {
+  --frame-room: 168px;
+}
+@container setting-topic (min-width: 560px) {
+  .half[data-part="footer"] {
+    grid-template-columns: minmax(0, 1fr) clamp(216px, 39cqi, 340px);
+    gap: clamp(24px, 5cqi, 56px);
+  }
+  .half[data-part="footer"] > .show {
+    --frame-room: calc(100dvh - var(--cms-sticky, 8px) - var(--cms-frame, 0px) - var(--cms-dock-space, 0px) - 88px);
+
+    order: 2;
+    top: calc(var(--cms-sticky, 8px) + 16px);
+    align-self: start;
+    margin: 0;
+    padding: 0;
+  }
+}
+@container setting-topic (max-width: 559.9px) {
+  /* On a phone only the picture stays, the words below it move on (frame-preview.module.css). */
+  .half[data-part="footer"] {
+    gap: 0;
+  }
+  .half[data-part="footer"] > .show {
+    --frame-room: 132px;
+
+    display: contents;
+  }
+  .half[data-part="footer"] > .fields {
+    margin-top: 26px;
+  }
+  .show {
+    margin: 0 -20px;
+    padding: 6px 20px 10px;
+  }
+}
+/* With the keyboard open or a phone on its side every line counts: the picture moves along. */
+@media (max-height: 480px) {
+  .show {
+    position: static;
+  }
+}
+
+/* ---------- Shown or not ---------- */
+.shownList {
+  display: grid;
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shown {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 60px;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1px solid var(--a-line);
+}
+.shown:last-child {
+  border-bottom: 0;
+}
+.shown > :global(.cms-toggle-row) {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.shown.shown > :global(.cms-input) {
+  grid-area: 1 / 2;
+  z-index: 1;
+}
+.shownMore {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+  padding: 4px 0 16px;
+}
+.shownMore:empty {
+  display: none;
+}
+@media (max-width: 480px) {
+  .shown {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 0;
+  }
+  .shown.shown > :global(.cms-input) {
+    grid-area: auto;
+    margin: 4px 0 6px;
+  }
+}
+
+/* The heading all columns stand under, in the form of the rows below it. */
+.over {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.over + ul {
+  margin-top: -8px;
+}
+@media (max-width: 480px) {
+  .over {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+/* ---------- A button of the website ---------- */
+.linkField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.linkTarget {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--a-field);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--a-line-strong);
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: var(--a-ink-2);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.linkTarget:hover {
+  background: var(--cms-fill);
+  color: var(--a-ink);
+}
+.linkTarget:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 1px;
+}
+.linkTarget > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.linkTarget > svg {
+  flex: none;
+  color: var(--a-ink-3);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-link);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The description is as high as its text. */
+.grow {
+  min-height: 0;
+  max-height: 220px;
+  field-sizing: content;
+}

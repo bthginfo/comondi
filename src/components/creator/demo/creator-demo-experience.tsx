@@ -11,15 +11,17 @@ import { demoBrowserPath, isDemoFrameMessage } from "@/lib/creator/demo-browser"
 import { siteNavigationEvent } from "@/lib/navigation";
 import { ContentLink, EditableText, SiteInteractionContext } from "@/components/site/editable";
 import { useSectionHeadingLevel } from "@/components/site/heading-level";
+import { useSiteLanguage } from "@/components/site/site-language";
 import { CreatorBrowserFrame } from "../marketing/creator-browser-frame";
 import { creatorCopy } from "../marketing/creator-copy";
 import styles from "./experience.module.css";
 
 const initialContent = fixture as WebsiteContent;
 function EditorLoading() {
+  const { say } = useSiteLanguage();
   return (
     <div className={styles.editorLoading} role="status">
-      Dein CMS-Beispiel wird geöffnet …
+      {say("Dein CMS-Beispiel wird geöffnet …", "Opening your CMS example …")}
     </div>
   );
 }
@@ -59,6 +61,7 @@ export function CreatorDemoExperience(props: CreatorSectionProps) {
 }
 
 function Experience({ section, editable, onChange }: CreatorSectionProps) {
+  const { say } = useSiteLanguage();
   const c = section.content,
     ui = creatorCopy(section);
   const base = initialContent.config.modules!.creator!.demoBasePath;
@@ -127,6 +130,7 @@ function Experience({ section, editable, onChange }: CreatorSectionProps) {
       window.removeEventListener("popstate", query);
       window.removeEventListener(siteNavigationEvent, navigate);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectMode() reads only refs and `editable`
   }, [editable]);
   useEffect(() => {
     const publish = (event: Event) => {
@@ -230,14 +234,18 @@ function Experience({ section, editable, onChange }: CreatorSectionProps) {
         editable={editable}
         title={c.caption || initialContent.config.name}
         caption={ui("browserCaption")}
-        expandLabel={ui("expand") || "Vollbild öffnen"}
-        collapseLabel={ui("collapse") || "Vollbild schließen"}
+        expandLabel={ui("expand") || say("Vollbild öffnen", "Open full screen")}
+        collapseLabel={ui("collapse") || say("Vollbild schließen", "Close full screen")}
         externalHref={route}
-        externalLabel={ui("openSeparate") || "Separat öffnen"}
+        externalLabel={ui("openSeparate") || say("Separat öffnen", "Open separately")}
         className={`${styles.experience} ${section.design.spacing === "compact" ? styles.compact : ""}`}
       >
         <div className={styles.modebar}>
-          <div className={styles.modes} role="tablist" aria-label={ui("modeLabel") || "Website oder CMS"}>
+          <div
+            className={styles.modes}
+            role="tablist"
+            aria-label={ui("modeLabel") || say("Website oder CMS", "Website or CMS")}
+          >
             <button
               type="button"
               id={`${id}-website-tab`}
@@ -263,7 +271,7 @@ function Experience({ section, editable, onChange }: CreatorSectionProps) {
           </div>
           <span className={styles.address}>{route}</span>
           {mode === "website" && (
-            <div className={styles.devices} role="group" aria-label={ui("deviceLabel") || "Ansicht"}>
+            <div className={styles.devices} role="group" aria-label={ui("deviceLabel") || say("Ansicht", "View")}>
               <button
                 type="button"
                 aria-label="Desktop"
@@ -295,7 +303,10 @@ function Experience({ section, editable, onChange }: CreatorSectionProps) {
             <iframe
               ref={iframe}
               src={entry}
-              title={ui("websiteTitle") || `${initialContent.config.name} – navigierbares fiktives Beispiel`}
+              title={
+                ui("websiteTitle") ||
+                `${initialContent.config.name} – ${say("navigierbares fiktives Beispiel", "navigable fictional example")}`
+              }
               className={`${styles.website} ${device === "mobile" ? styles.mobile : ""}`}
               loading="lazy"
               allow="fullscreen"

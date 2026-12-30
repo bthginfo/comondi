@@ -1,58 +1,82 @@
-.section {
-  margin-top: 20px;
+/* The icons a browser and a phone show for this website (brand-icon-settings.tsx): one row each, on the sheet. */
+.section.section {
+  padding: 26px 0;
+  border-top: 1px solid var(--cms-line);
+}
+.section.section h3 {
+  margin: 0;
+  color: var(--cms-ink);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.section.section .hint {
+  max-width: 60ch;
+  margin: 4px 0 0;
+  color: var(--cms-muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
 }
 .list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
-  gap: 10px;
-  margin: 13px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 .item {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 11px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
   min-width: 0;
-  padding: 12px;
-  border: 1px solid #dce5e0;
-  border-radius: 11px;
-  background: #fbfdfa;
+  padding: 14px 0;
+  border-top: 1px solid var(--cms-line);
+}
+.item:first-child {
+  border-top: 0;
 }
 .identity {
   display: flex;
+  flex: 1 1 260px;
   align-items: center;
-  gap: 9px;
+  gap: 16px;
   min-width: 0;
 }
 .identity > div {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.identity h4 {
+.section.section .identity h4 {
   margin: 0;
-  color: #17293d;
+  color: var(--cms-ink);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.section.section .identity p {
+  margin: 0;
+  color: var(--cms-muted);
   font-size: 13px;
-  font-weight: 760;
+  line-height: 18px;
 }
-.identity p {
-  margin: 3px 0 4px;
-  color: #526273;
-  font-size: 12px;
-  line-height: 1.35;
+.section.section .identity .state {
+  color: var(--cms-ink-2);
 }
+/* Icons keep the corners a phone gives them, whatever stands in the file. */
 .preview {
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   overflow: hidden;
-  border: 1px solid #dce5e0;
-  border-radius: 12px;
-  background: #eef4ed;
-  color: #2b5846;
+  border-radius: 13px;
+  background: var(--cms-fill);
+  box-shadow: 0 0 0 1px var(--cms-line);
+  color: var(--cms-muted);
 }
 .preview img {
   display: block;
@@ -60,79 +84,39 @@
   height: 100%;
   object-fit: contain;
 }
-.state {
-  color: #315b49;
-  font-size: 12px;
-  font-weight: 720;
-}
 .actions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
-}
-.actions > button {
-  min-height: 39px;
-  white-space: normal;
+  gap: 8px;
 }
 .actions > button > svg {
   flex: none;
 }
-.message,
-.retry {
-  color: #2d614b;
-  font-size: 12px;
-}
-.item .message {
+.section.section .message {
+  flex: 1 0 100%;
   margin: 0;
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
 }
-.message[data-error],
-.retry {
-  color: #8b3740;
+.section.section .message[data-error],
+.section.section .retry p {
+  color: var(--cms-danger);
 }
 .retry {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+  margin-top: 14px;
 }
 .retry p {
   margin: 0;
 }
-@media (max-width: 630px) {
-  .item {
-    padding: 11px;
-  }
-  .actions > button {
-    min-height: 42px;
-  }
-}
-/* Dark workspace: the two icon cards follow the colours of the workspace. */
-:global(.cms-app--glass[data-scheme="dark"]) .item {
-  border-color: var(--cms-line);
-  background: var(--cms-surface-2);
-}
-:global(.cms-app--glass[data-scheme="dark"]) .identity p {
-  color: var(--cms-muted);
-}
-:global(.cms-app--glass[data-scheme="dark"]) .preview {
-  background: var(--cms-fill);
-}
-:global(.cms-app--glass[data-scheme="dark"]) :is(.state, .message:not([data-error])) {
-  color: var(--cms-accent-text);
-}
-@media (prefers-color-scheme: dark) {
-  :global(.cms-app--glass[data-scheme="auto"]) .item {
-    border-color: var(--cms-line);
-    background: var(--cms-surface-2);
-  }
-  :global(.cms-app--glass[data-scheme="auto"]) .identity p {
-    color: var(--cms-muted);
-  }
-  :global(.cms-app--glass[data-scheme="auto"]) .preview {
-    background: var(--cms-fill);
-  }
-  :global(.cms-app--glass[data-scheme="auto"]) :is(.state, .message:not([data-error])) {
-    color: var(--cms-accent-text);
+@media (max-width: 560px) {
+  .actions {
+    flex: 1 0 100%;
+    padding-inline-start: 72px;
   }
 }

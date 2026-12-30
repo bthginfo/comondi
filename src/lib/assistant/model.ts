@@ -8,7 +8,7 @@ const plain = (max: number) =>
     .max(max)
     .refine(value => !/<\/?[a-z][^>]*>/i.test(value), "Bitte nur Text ohne HTML verwenden.");
 export const assistantKindSchema = z.enum(["rewrite", "page", "help", "social", "ideas"]);
-export const assistantActionSchema = z.enum(["pages", "inquiries", "shop", "social", "settings"]);
+export const assistantActionSchema = z.enum(["pages", "design", "inquiries", "shop", "social", "settings"]);
 export const assistantContextSchema = z
   .object({
     brandName: plain(160).min(1),
@@ -266,7 +266,7 @@ export function mockAssistantProposal(input: AssistantRequest, tone: "sie" | "du
           ? "Im Shop prüfen Sie Produkte, Varianten und Bestand. Preise und Lieferangaben werden vor dem Speichern geprüft. Zahlungen benötigen eine getrennte Anbieter-Einrichtung. In diesem Beispiel wird nichts bestellt oder berechnet."
           : topic === "inquiries"
             ? "Im Postfach sehen Sie Anfragen, deren Status und interne Notizen. Dieses öffentliche Beispiel hat keinen Zugriff auf echte Kundennachrichten. Öffnen Sie im echten CMS „Anfragen“, um Ihren aktuellen Bestand zu sehen."
-            : "Wählen Sie eine Seite und anschließend einen Abschnitt. Texte können Sie direkt in der Live-Vorschau bearbeiten. „Speichern“ sichert den Entwurf; erst „Veröffentlichen“ ändert die öffentliche Website. Mit „Rückgängig“ nehmen Sie lokale Änderungen zurück.";
+            : "Wählen Sie unter „Website“ eine Seite und klicken Sie auf das, was Sie ändern möchten. Texte schreiben Sie direkt auf der Seite. „Sichern“ behält den Entwurf, erst „Veröffentlichen“ ändert die öffentliche Website. Mit „Rückgängig“ nehmen Sie die letzten Schritte zurück.";
     return {
       kind: "help",
       title: "Der nächste Schritt im CMS",
@@ -277,7 +277,7 @@ export function mockAssistantProposal(input: AssistantRequest, tone: "sie" | "du
           id: topic === "cms" ? "pages" : topic === "inquiries" ? "inquiries" : topic === "shop" ? "shop" : "social",
           label:
             topic === "cms"
-              ? "Seiten bearbeiten"
+              ? "Zur Website"
               : topic === "inquiries"
                 ? "Anfragen ansehen"
                 : topic === "shop"

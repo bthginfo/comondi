@@ -60,3 +60,19 @@ export function updateDraftAddresses<T>(
   }
   return visit(draft, false) as T;
 }
+
+/**
+ * Whether the settings of the website (menu, footer, their buttons) lead to this page or section, so that a new address
+ * would change them as well. The editorial team may not save settings (src/lib/team/editor-draft.ts).
+ */
+export function linkedInSettings(config: object, page: LinkedPage, section?: Anchor): boolean {
+  const moved = section
+    ? {
+        ...page,
+        sections: page.sections.map(entry =>
+          entry.id === section.id ? { ...entry, anchor: anchorFor(entry) + "-2" } : entry,
+        ),
+      }
+    : { ...page, slug: page.slug + "-2" };
+  return updateDraftAddresses(config, page, moved) !== config;
+}

@@ -27,7 +27,8 @@ test("llms.txt omits the phone line without a number", () => {
 });
 test("contact forms ask for a callback number only when the site has a phone number", () => {
   const form = readFileSync("src/components/site/contact-form.tsx", "utf8");
-  assert.match(form, /\{askPhone && \(\s*<label htmlFor=\{`\$\{id\}-phone`\}>/);
+  // co:mondi draws the field once for both forms of the form (`compact` keeps it behind "Thema … ergänzen").
+  assert.match(form, /const phoneInput = askPhone && \(\s*<label htmlFor=\{`\$\{id\}-phone`\}>/);
   assert.match(form, /<label htmlFor=\{`\$\{id\}-subject`\}>/, "the subject field stays");
   for (const file of files) {
     const source = readFileSync(file, "utf8");
@@ -49,4 +50,5 @@ test("an inquiry without a phone field is accepted (the form sends no number whe
     assert.equal(parsed.success, true, `phone=${phone}: ${parsed.success ? "" : parsed.error.message}`);
     if (parsed.success) assert.equal(parsed.data.phone, "");
   }
+  assert.match(readFileSync("src/components/site/contact-form.tsx", "utf8"), /phone: data\.get\("phone"\) \?\? ""/);
 });

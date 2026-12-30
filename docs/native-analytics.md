@@ -4,7 +4,7 @@ Neu eingerichtete Starter-Projekte beginnen mit aktiver Webanalyse und einer Auf
 
 ## Einstellungen
 
-**Webanalyse → Einrichten** öffnen. Dort lässt sich die Messung ein- oder ausschalten. Wählen Sie die Aufbewahrung (30, 90, 180 oder 365 Tage) und optional bis zu zwölf öffentliche Zielseiten, etwa die Danke-Seite nach einem Kontaktformular.
+**Besuche → Einrichten** öffnen (im Menü rechts über der Kurve). Dort lässt sich die Messung ein- oder ausschalten. Wählen Sie die Aufbewahrung (30, 90, 180 oder 365 Tage) und optional bis zu zwölf öffentliche Zielseiten, etwa die Danke-Seite nach einem Kontaktformular.
 
 Die Statistik-Kategorie wird automatisch in der Datenschutzauswahl erreichbar. Der Absatz auf `/datenschutz` wird automatisch aus dem gespeicherten Modulzustand ergänzt; eine individuelle Datenschutzerklärung bleibt bestehen. Auch nach dem Ausschalten erklärt der Absatz verbleibende Daten. Next.js revalidiert die Datenschutzseite nach Änderungen.
 
@@ -12,7 +12,7 @@ Messung und Statistikkennungen beginnen ausschließlich nach ausdrücklicher Zus
 
 ## Auswertungen
 
-Besucher, Besuche, Seitenaufrufe, aktive Zeit pro Besuch, Absprungrate und Zielrate. Der Verlauf bietet Zeiger-/Tastatur-Auswahl, Datentabelle und CSV-Export. Zeitraum, Gerät, genauer Seitenpfad, Herkunft, Kampagne und Land können gefiltert werden. Listen zeigen Seiten, Quellen, Geräte, Browser, Länder, Kampagnen und Ziele.
+Besucher, Besuche, Seitenaufrufe, aktive Zeit pro Besuch, Absprungrate und Zielrate. Der Verlauf bietet Zeiger-/Tastatur-Auswahl, Datentabelle und CSV-Export; ein mit der Maus aufgezogener oder mit Umschalt und Pfeiltasten gewählter Abschnitt wird zum neuen Zeitraum. „Gerade jetzt“ zeigt die Besucher der letzten fünf Minuten und die Seiten des laufenden Tages. Zeitraum, Gerät, genauer Seitenpfad, Herkunft, Kampagne und Land können gefiltert werden. Listen zeigen Seiten, Quellen, Geräte, Browser, Länder, Kampagnen und Ziele.
 
 Ein Besucher ist eine pseudonyme Browserkennung. Eine Sitzung gilt je Tab und endet nach 30 Minuten Inaktivität oder spätestens 24 Stunden. Ein Aufruf ist eine neue Seitenansicht, nicht jeder Heartbeat. Aktive Zeit zählt nur sichtbare, fokussierte Seiten und ist pro Ansicht auf 30 Minuten begrenzt. Absprung: genau eine passende Seite, unter zehn Sekunden aktive Zeit, kein Ziel. Eine Conversion ist ein Besuch mit definierter Zielseite, kein behaupteter Auftrag oder Umsatz.
 
@@ -24,7 +24,7 @@ Nur zustimmende Besucher werden erfasst. Browser-Schutz, Ablehnung, Gerätewechs
 
 Zufällige IDs im Browser, HMAC-abgeleitete Kennungen in der Datenbank und kurzlebige signierte Messfreigaben. Keine Fingerprints oder Statistik-Speicherung vollständiger IPs, Referrer, URL-Parameter oder Formularinhalte. Kampagnenangaben werden begrenzt und bereinigt; keine personenbezogenen UTM-Namen verwenden. Länder nutzen den groben Hosting-Ländercode. Hosting-Logs und Missbrauchsschutz sind getrennt.
 
-Aufbewahrung gilt bei jeder Auswertung. Der vorhandene geschützte Cleanup-Job entfernt alte Sitzungen: Next.js täglich unter `/api/internal/cleanup`, Kantiq mit dem Worker-Cron. Cron und Datenbankzugang pro Kundenprojekt prüfen. „Gesammelte Statistik löschen“ erfordert eine ausdrückliche Bestätigung und invalidiert bestehende Messfreigaben.
+Aufbewahrung gilt bei jeder Auswertung. Der vorhandene geschützte Cleanup-Job entfernt alte Sitzungen täglich unter `/api/internal/cleanup`. Cron und Datenbankzugang pro Kundenprojekt prüfen. „Alle Zahlen löschen …“ (Besuche, Einrichten) erfordert eine ausdrückliche Bestätigung und invalidiert bestehende Messfreigaben.
 
 Die technische Einwilligungskopplung und der automatisch erzeugte Absatz ersetzen keine individuelle Rechtsprüfung der gesamten Website, Hosting-Verträge, tatsächlichen Anbieter oder internationalen Übermittlungen. Die Datenschutzseite muss mit korrektem Verantwortlichen und Hosting-Angaben veröffentlicht sein. Vor Kundenstart Zustimmung, Ablehnung, Widerruf, private Bereiche und tatsächlichen Datenschutztext prüfen.
 

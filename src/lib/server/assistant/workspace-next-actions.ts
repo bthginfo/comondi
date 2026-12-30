@@ -4,10 +4,11 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { getRecord, getState, mutateRecord, publish, restoreRevision, saveDraft } from "@/lib/db";
 import { attemptOrderMail, fulfillOrder } from "@/lib/commerce/service";
-import type { CommerceStore } from "@/lib/commerce/model";
+import type { CommerceOrder, CommerceStore } from "@/lib/commerce/model";
 import { getBusinessSettings, saveBusinessSettings } from "@/lib/business/service";
 import { availableSectionLibrary, createSection } from "@/lib/section-library";
 import { publishIssues } from "@/lib/publish-check";
+import { equal } from "@/lib/publication-changes";
 import { revalidatePublishedSite } from "@/lib/publishing-cache";
 import { websiteSchema } from "@/lib/validation";
 import type { CommerceProduct, Inquiry, MediaAsset, PageContent, SiteConfig, WebsiteContent } from "@/lib/types";
@@ -44,7 +45,9 @@ const pageFields = z
   .strict();
 const textPatch = agentTextPatchSchema.omit({ operationId: true, baseRevision: true });
 const order = async (id: string) => {
-  const current = (await getRecord<CommerceStore>("commerce", "state"))?.orders.find(item => item.id === id);
+  const current =
+    (await getRecord<CommerceStore>("commerce", "state"))?.orders.find(item => item.id === id) ??
+    (await getRecord<CommerceOrder>("commerce-archive", id));
   if (!current) throw new WorkspaceError("Diese Bestellung wurde nicht gefunden.", 404);
   return current;
 };
@@ -336,7 +339,7 @@ export function nextWorkspaceActions(config: SiteConfig): WorkspaceAction[] {
       z.object({}).strict(),
       async () => {
         const state = await getState();
-        const before = new Map(state.published.pages.map(page => [page.id, JSON.stringify(page)]));
+        const before = new Map(state.published.pages.map(page => [page.id, page]));
         return {
           payload: state.revision,
           fields: [
@@ -344,7 +347,7 @@ export function nextWorkspaceActions(config: SiteConfig): WorkspaceAction[] {
             field(
               "Seiten geändert",
               state.draft.pages
-                .filter(page => before.get(page.id) !== JSON.stringify(page))
+                .filter(page => !equal(before.get(page.id), page))
                 .map(page => page.title)
                 .join(", ") || "Keine",
             ),
@@ -355,10 +358,7 @@ export function nextWorkspaceActions(config: SiteConfig): WorkspaceAction[] {
                 .map(page => page.title)
                 .join(", ") || "Keine",
             ),
-            field(
-              "Website-Einstellungen geändert",
-              JSON.stringify(state.published.config) !== JSON.stringify(state.draft.config),
-            ),
+            field("Website-Einstellungen geändert", !equal(state.published.config, state.draft.config)),
           ],
         };
       },
@@ -367,8 +367,8 @@ export function nextWorkspaceActions(config: SiteConfig): WorkspaceAction[] {
         const state = await assertDraft(revision);
         const issues = publishIssues(state.draft);
         if (issues.length) throw new WorkspaceError(issues.slice(0, 3).join("\n"));
-        await publish(revision);
-        revalidatePublishedSite();
+        // Also when only the answer got lost: the publication itself may have been saved.
+        await publish(revision).finally(revalidatePublishedSite);
         return { message: "Website veröffentlicht.", href: "/admin?view=editor" };
       },
     ),
@@ -424,7 +424,7 @@ export function nextWorkspaceActions(config: SiteConfig): WorkspaceAction[] {
       "Ändert die Vorlage für künftige Nachrichten.",
       z
         .object({
-          template: z.enum(["contact", "order", "refund", "partialRefund"]),
+          template: z.enum(["contact", "order", "pickup", "refund", "partialRefund"]),
           subject: plainAgentText(200),
           body: plainAgentText(10000),
         })

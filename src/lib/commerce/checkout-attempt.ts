@@ -1,8 +1,10 @@
 import { checkoutCartKey, COMMERCE_LIMITS } from "./contracts";
+import type { DeliveryMethod } from "./pricing";
 
 export const CHECKOUT_ATTEMPT_KEY = "ws-commerce-checkout:v1";
 export interface CheckoutAttempt {
   country?: string;
+  method?: DeliveryMethod;
   cart: string;
   key: string;
   previousKey?: string;
@@ -44,8 +46,9 @@ export function prepareCheckoutAttempt(
   cartStorageKey: string,
   uuid: () => string = () => crypto.randomUUID(),
   country?: string,
+  method?: DeliveryMethod,
 ): CheckoutAttempt {
-  const cart = checkoutCartKey(items, country),
+  const cart = checkoutCartKey(items, country, method),
     previous = readCheckoutAttempt(storage);
   if (previous?.cart === cart) return previous;
   // An unsent replacement has not retired its predecessor. Keep that pending
@@ -61,6 +64,7 @@ export function prepareCheckoutAttempt(
   const attempt: CheckoutAttempt = {
     cart,
     ...(country ? { country } : {}),
+    ...(method === "pickup" ? { method } : {}),
     key: uuid(),
     cartStorageKey,
     submitted: false,
@@ -85,7 +89,7 @@ export function clearCheckoutAttempt(storage: StorageLike, orderId?: string, cle
   if (clearPurchasedCart && attempt?.cartStorageKey) {
     try {
       const cart = JSON.parse(storage.getItem(attempt.cartStorageKey) || "null");
-      if (Array.isArray(cart?.lines) && checkoutCartKey(cart.lines, attempt.country) === attempt.cart)
+      if (Array.isArray(cart?.lines) && checkoutCartKey(cart.lines, attempt.country, attempt.method) === attempt.cart)
         storage.setItem(attempt.cartStorageKey, JSON.stringify({ ...cart, lines: [] }));
     } catch {}
   }

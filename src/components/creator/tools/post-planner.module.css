@@ -213,6 +213,7 @@
 .post > strong {
   font:
     750 clamp(20px, 2vw, 33px)/0.93 "Barlow Condensed",
+    "Barlow Condensed Fallback",
     sans-serif;
   white-space: pre-line;
   letter-spacing: -0.01em;

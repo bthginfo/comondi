@@ -3,17 +3,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import content from "./fixtures/starter-content.json";
 import {
-  CMS_DARK_CANVAS,
   CMS_FALLBACK_ACCENT,
-  CMS_LIGHT_CANVAS,
   brandCandidates,
   cmsAccentVariables,
+  cmsBrand,
   contrast,
   deriveCmsAccent,
   hexToOklch,
+  oklchToHex,
+  type CmsAccentTokens,
 } from "../src/lib/cms-accent";
+import { cmsTitleType, cmsTitleVariables } from "../src/lib/cms-title";
 import { buttonTextFor, checkPalette, dominantColors, fixPalette, paletteProposals } from "../src/lib/brand-palette";
-import { FONT_PAIRINGS, currentPairing, designChanges, siteStyleAttributes } from "../src/lib/site-style";
+import { FONT_PAIRINGS, currentPairing, siteStyleAttributes } from "../src/lib/site-style";
+import { contentChanges } from "../src/lib/content-changes";
+import { designChanges } from "../src/lib/design-changes";
+import { paletteFor } from "../src/lib/theme";
 import { siteStyleSchema } from "../src/lib/site-style-schema";
 import { websiteSchema } from "../src/lib/validation";
 import type { WebsiteContent } from "../src/lib/types";
@@ -30,41 +35,177 @@ const brands = {
   starter: "#142b27",
 };
 
-test("the CMS accent follows the brand hue and always meets the contrast floors", () => {
-  for (const [name, brand] of Object.entries(brands)) {
-    const accent = deriveCmsAccent([brand]);
-    for (const [scheme, tokens, canvas] of [
-      ["light", accent.light, CMS_LIGHT_CANVAS],
-      ["dark", accent.dark, CMS_DARK_CANVAS],
-    ] as const) {
-      assert.ok(contrast(tokens.onAccent, tokens.accent) >= 4.5, `${name} ${scheme}: text on accent`);
-      assert.ok(contrast(tokens.ring, canvas) >= 3, `${name} ${scheme}: focus ring`);
-      assert.ok(
-        contrast(tokens.accentText, scheme === "light" ? "#ffffff" : "#232428") >= 4.5,
-        `${name} ${scheme}: accent text`,
-      );
-      assert.ok(contrast(tokens.accentText, tokens.tint) >= 4.5, `${name} ${scheme}: accent text on the tint`);
-    }
+/** Real pairs of dark brand colour and accent, from lime to black, and two that no designer would hand in. */
+const pairs: Record<string, [string, string]> = {
+  starter: ["#142b27", "#d6f07d"],
+  club: ["#10241d", "#dbf47e"],
+  creator: ["#111525", "#ed8b60"],
+  orange: ["#132c40", "#e56835"],
+  blue: ["#0f2a4a", "#1d4ed8"],
+  turquoise: ["#0b3b3c", "#14b8a6"],
+  red: ["#3b0d12", "#c81e2b"],
+  yellow: ["#1f1b10", "#facc15"],
+  pink: ["#3a1630", "#ec4899"],
+  black: ["#111111", "#111111"],
+  violet: ["#241447", "#7c3aed"],
+  green: ["#1d3b24", "#16a34a"],
+  gold: ["#3a2f22", "#b08d57"],
+  sky: ["#12303f", "#7dd3fc"],
+  palePrimary: ["#8fd3c8", "#f4a261"],
+  wine: ["#4a0f1f", "#8a1c36"],
+  white: ["#ffffff", "#ffffff"],
+  neon: ["#39ff14", "#39ff14"],
+};
+
+function floors(tokens: CmsAccentTokens, dark: boolean, name: string) {
+  const at = (first: string, second: string, floor: number, what: string) =>
+    assert.ok(contrast(first, second) >= floor, `${name}: ${what} ${contrast(first, second).toFixed(2)} < ${floor}`);
+  at(tokens.live, tokens.onLive, 4.5, "text on the publish button");
+  at(tokens.liveHover, tokens.onLive, 4.5, "text on the publish button under the pointer");
+  at(tokens.groundLive, tokens.ground, 3, "publish button on the frame");
+  at(tokens.groundLive, tokens.onGroundLive, 4.5, "text on the publish button of the frame");
+  at(tokens.onGround, tokens.ground, 7, "text on the frame");
+  at(tokens.onGround2, tokens.ground, 4.5, "second text on the frame");
+  at(tokens.onGround2, tokens.groundActive, 4.5, "second text on the active entry");
+  for (const surface of ["sheet", "sunken", "raised"] as const) {
+    at(tokens.accentText, tokens[surface], 4.5, `accent as text on ${surface}`);
+    at(tokens.ring, tokens[surface], 3, `focus ring on ${surface}`);
+    at(tokens.ink2, tokens[surface], 7, `second ink on ${surface}`);
+    at(tokens.ink3, tokens[surface], 4.5, `third ink on ${surface}`);
   }
-  for (const brand of [brands.darkBlue, brands.orange, brands.green, brands.pink]) {
-    const accent = deriveCmsAccent([brand]);
-    assert.equal(accent.source, "brand");
-    const difference = Math.abs(hexToOklch(accent.light.accent).h - hexToOklch(brand).h);
-    assert.ok(Math.min(difference, 360 - difference) < 12, `hue kept for ${brand}`);
+  at(tokens.onAccent, tokens.accent, 4.5, "text on a selection");
+  at(tokens.ink, tokens.tint, 7, "text on a tinted row");
+  if (dark) at(tokens.live, tokens.sheet, 3, "publish button on the dark sheet");
+}
+
+test("frame, publish button and marks meet the contrast floors for every pair of brand colours", () => {
+  for (const [name, [primary, accent]] of Object.entries(pairs)) {
+    const palette = deriveCmsAccent({ primary, accent });
+    floors(palette.light, false, name + " light");
+    floors(palette.dark, true, name + " dark");
+  }
+  // 300 more pairs from anywhere in the colour space (a fixed sequence, so a failure can be repeated).
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const any = () => oklchToHex({ l: next(), c: next() * 0.3, h: next() * 360 });
+  for (let index = 0; index < 300; index++) {
+    const pair = { primary: any(), accent: any() };
+    const palette = deriveCmsAccent(pair);
+    floors(palette.light, false, JSON.stringify(pair) + " light");
+    floors(palette.dark, true, JSON.stringify(pair) + " dark");
   }
 });
 
-test("unusable brand colours fall back to the calm default accent", () => {
-  for (const brand of [brands.nearWhite, brands.nearBlack, brands.grey, "not a colour"]) {
-    const accent = deriveCmsAccent([brand]);
+/** Rules of a stylesheet that give text a colour, by selector, without those inside @media and @container. */
+function textColours(file: string) {
+  const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const found: [selector: string, colour: string][] = [];
+  const scopes: string[] = [];
+  let start = 0;
+  for (let index = 0; index < css.length; index++) {
+    if (css[index] === "{") {
+      scopes.push(css.slice(start, index).trim().replace(/\s+/g, " "));
+      start = index + 1;
+    } else if (css[index] === "}") {
+      const colour = /(?:^|[;\s])color:\s*([^;]+)/.exec(css.slice(start, index))?.[1].trim();
+      const selector = scopes.pop() ?? "";
+      if (colour && !scopes.length) found.push([selector, colour]);
+      start = index + 1;
+    } else if (css[index] === ";" && !scopes.length) start = index + 1;
+  }
+  return found;
+}
+
+test("every text on the frame takes the frame's own inks, so it stays readable in the colours of any website", () => {
+  // The inks themselves are measured above for every pair of colours. A fixed value, or an ink of the sheet, would be
+  // unreadable as soon as somebody else's dark tone lies underneath.
+  const onFrame = /^(?:inherit|CanvasText|var\(--cms-(?:on-ground(?:-2|-live)?|ground(?:-live)?|online)\))$/;
+  const admin = "src/components/admin/";
+  const parts: [file: string, selectors: RegExp][] = [
+    [admin + "workspace-frame.module.css", /^\.(?:rail|brand|tile|close|foot|state|save|saving|publish)/],
+    [admin + "workspace-navigation.module.css", /^\.link/],
+    [admin + "draft-recovery-strip.module.css", /^\.strip/],
+    [admin + "start/start.module.css", /^(?:\.start )?(?:\.grid > )?\.(?:head|line|primary|secondary|next)\b/],
+    [admin + "command/command.module.css", /^\.(?:beside|about|name|entry|edit|problem|quiet|take)\b/],
+    [
+      admin + "command/talk.module.css",
+      /^(?::is\()?\.(?:evidence|index|paper|area|fact|lines|up|recordActions|recordForm)\b/,
+    ],
+  ];
+  // The next step on the start view can stand on the frame's ground or on the accent; its inks are set together.
+  const next = readFileSync(admin + "start/start.module.css", "utf8");
+  assert.match(next, /--on: var\(--cms-on-ground\);\s+--on-2: var\(--cms-on-ground-2\);/);
+  let checked = 0;
+  for (const [file, selectors] of parts)
+    for (const [selector, colour] of textColours(file)) {
+      if (!selectors.test(selector)) continue;
+      checked++;
+      assert.match(colour.replace(/^var\(--on(-2)?\)$/, "var(--cms-on-ground$1)"), onFrame, `${file}: ${selector}`);
+    }
+  assert(checked > 50, `only ${checked} rules found`);
+  // The website is chosen by its owner: a light brand colour still gives a dark frame.
+  for (const primary of ["#ffffff", "#f7e9c8", "#8fd3c8", "#39ff14", "#ffcf33"]) {
+    const { ground, onGround, onGround2, groundActive } = deriveCmsAccent({ primary, accent: primary }).light;
+    assert(contrast(onGround, ground) >= 7, primary);
+    assert(contrast(onGround2, groundActive) >= 4.5, primary);
+  }
+});
+
+test("the workspace wears the website's colours: its dark tone as the frame, its accent unchanged on one button", () => {
+  for (const [name, [primary, accent]] of Object.entries(pairs)) {
+    if (["black", "white"].includes(name)) continue;
+    const { light, dark, source } = deriveCmsAccent({ primary, accent });
+    assert.equal(source, "brand");
+    assert.equal(light.live, accent, `${name}: the accent stays what the website shows`);
+    const turn = Math.abs(hexToOklch(light.ground).h - hexToOklch(primary).h);
+    assert.ok(Math.min(turn, 360 - turn) < 14, `${name}: the frame keeps the hue of the brand`);
+    assert.ok(hexToOklch(light.ground).l < 0.32 && hexToOklch(dark.ground).l < 0.17, `${name}: the frame is dark`);
+  }
+  // An accent too light to read becomes the ink of the brand where it has to be text; it never turns to mud.
+  const lime = deriveCmsAccent({ primary: "#142b27", accent: "#d6f07d" });
+  assert.equal(lime.light.accentText, "#172e2a");
+  assert.equal(lime.dark.accentText, "#d6f07d");
+  // A dark accent would vanish on the frame: there the button is paper-white.
+  const blue = deriveCmsAccent({ primary: "#0f2a4a", accent: "#1d4ed8" });
+  assert.equal(blue.light.groundLive, blue.light.onGround);
+  assert.equal(blue.light.onGroundLive, blue.light.ground);
+  // Different websites, different workspaces.
+  const grounds = Object.values(pairs).map(([primary, accent]) => deriveCmsAccent({ primary, accent }).light.ground);
+  assert.ok(new Set(grounds).size >= grounds.length - 1);
+});
+
+test("without a website colour the workspace is ink on paper", () => {
+  for (const brand of [{}, { primary: "blue", accent: "" }, [], ["not a colour"]]) {
+    const accent = deriveCmsAccent(brand);
     assert.equal(accent.source, "fallback");
     assert.equal(accent.from, CMS_FALLBACK_ACCENT);
+    floors(accent.light, false, "fallback light");
+    floors(accent.dark, true, "fallback dark");
   }
-  // Grey primary, colourful accent: the accent colour wins.
+  // One colour serves as both; in a list the first colour with a hue is the brand.
+  assert.equal(deriveCmsAccent({ accent: brands.green }).from, brands.green);
   assert.equal(deriveCmsAccent(["#777777", brands.orange]).from, brands.orange);
-  const variables = cmsAccentVariables(deriveCmsAccent([brands.green]));
-  assert.match(variables["--cms-l-accent"], /^#[\da-f]{6}$/);
-  assert.match(variables["--cms-d-accent"], /^#[\da-f]{6}$/);
+  const variables = cmsAccentVariables(deriveCmsAccent({ primary: brands.starter, accent: brands.green }));
+  for (const name of ["ground", "on-ground", "live", "on-live", "accent-text", "sheet", "sunken", "ink", "stage"])
+    for (const scheme of ["l", "d"]) assert.match(variables[`--cms-${scheme}-${name}`], /^#[\da-f]{6}$/, name);
+});
+
+test("the workspace follows the design visitors see and sets its titles in the website's heading face", () => {
+  const config = structuredClone(content.config) as unknown as WebsiteContent["config"];
+  assert.deepEqual(cmsBrand(config), { primary: "#142b27", accent: "#d6f07d" });
+  config.designVariant = 5;
+  assert.deepEqual(cmsBrand(config), { primary: "#09456e", accent: "#95ceef" });
+  config.theme.palettes = { 5: { ...paletteFor(config, 5), primary: "#112233", accent: "#ff8800" } };
+  assert.deepEqual(cmsBrand(config), { primary: "#112233", accent: "#ff8800" });
+  assert.deepEqual(cmsBrand(undefined), {});
+  config.designVariant = 1;
+  assert.match(cmsTitleType(config)!.family, /Manrope/);
+  config.designVariant = 3;
+  assert.equal(cmsTitleVariables(config)["--cms-title-case"], "uppercase");
+  config.theme.headingFont = "fraunces";
+  assert.match(cmsTitleVariables(config)["--cms-title-family"], /^"CMS Fraunces"/);
+  assert.equal(cmsTitleVariables(config)["--cms-title-case"], undefined);
+  assert.deepEqual(cmsTitleVariables(undefined), {});
 });
 
 test("the chosen brand colour leads the accent candidates", () => {
@@ -184,4 +325,39 @@ test("the admin stylesheet keeps the accessibility switches of the glass materia
   ])
     assert.ok(css.includes(query), query);
   assert.ok(!/font-size:\s*(?:[0-9]|1[01])px/.test(css), "no admin text below 12 px");
+});
+
+test("the publication review names only real design changes", () => {
+  const before = structuredClone(content) as WebsiteContent;
+  // The saved draft comes back in schema order, the published version in database (JSONB) key order.
+  const reordered = JSON.parse(JSON.stringify(before.config), (_key, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).reverse())
+      : value,
+  );
+  assert.deepEqual(designChanges(before.config, reordered), [], "key order is no change");
+  const spelled = structuredClone(before.config);
+  spelled.theme.primary = spelled.theme.primary.toUpperCase();
+  assert.deepEqual(designChanges(before.config, spelled), [], "the spelling of a colour is no change");
+  const written = structuredClone(before.config);
+  written.theme.palettes = { ...written.theme.palettes, 3: paletteFor(before.config, 3) };
+  assert.deepEqual(designChanges(before.config, written), [], "writing out a design's default palette is no change");
+  written.theme.palettes = { ...written.theme.palettes, 3: { ...paletteFor(before.config, 3), accent: "#123456" } };
+  assert.deepEqual(
+    designChanges(before.config, written).map(change => change.label),
+    ["Farben"],
+  );
+  // The public renderer keeps the review code out of its bundle.
+  assert.doesNotMatch(
+    readFileSync(new URL("../src/lib/site-style.ts", import.meta.url), "utf8"),
+    /designChanges|publication-changes/,
+  );
+  // The review compares sections and design with the same equality, which knows no order of keys.
+  const samePages = structuredClone(before);
+  samePages.pages = JSON.parse(JSON.stringify(samePages.pages), (_key, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).reverse())
+      : value,
+  );
+  assert.deepEqual(contentChanges(before, samePages), [], "key order is no change in a section either");
 });

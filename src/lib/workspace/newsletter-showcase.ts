@@ -1,7 +1,7 @@
 import { defaultAnalyticsFilters, type AnalyticsSession } from "../analytics/model";
 import { buildAnalyticsReport } from "../analytics/report";
+import type { SiteLanguage } from "../types";
 
-const format = new Intl.NumberFormat("de-DE");
 const end = new Date("2026-10-30T23:59:59Z");
 const date = (days: number) => new Date(+end - days * 86400_000);
 const styles = {
@@ -29,6 +29,27 @@ const styles = {
   },
 };
 type Theme = keyof typeof styles;
+/** Brand and editions of the sample newsletter on English pages. */
+const english = {
+  standard: {
+    brand: "Sample Studio",
+    editions: [
+      "A look inside the workshop",
+      "Materials we enjoy working with – and a project that is just taking shape.",
+      "What’s happening in the studio",
+      "Insights into current projects, new work and open appointments.",
+    ],
+  },
+  creators: {
+    brand: "Creator example",
+    editions: [
+      "The next drop is coming up",
+      "A preview of the new merch, plus the dates for the next stream.",
+      "This week with Mika",
+      "Highlights from the last stream and what’s coming up next.",
+    ],
+  },
+};
 function samples(theme: Theme): AnalyticsSession[] {
   const { paths, sources } = styles[theme];
   return Array.from({ length: 60 }, (_, i) =>
@@ -69,17 +90,19 @@ function create<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", t
   return element;
 }
 
-export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
-  const content = styles[theme],
+export function mountNewsletterShowcase(root: HTMLElement, theme: Theme, language: SiteLanguage = "de") {
+  const say = (german: string, inEnglish: string) => (language === "en" ? inEnglish : german);
+  const format = new Intl.NumberFormat(language === "en" ? "en-GB" : "de-DE");
+  const content = language === "en" ? english[theme] : styles[theme],
     sessions = samples(theme);
   const controls = create("div", "nl-showcase-controls"),
     switcher = create("div", "nl-showcase-switcher");
   const screen = create("div", "nl-showcase-screen");
-  const analytics = create("button", "", "Webanalyse"),
+  const analytics = create("button", "", say("Webanalyse", "Web analytics")),
     newsletter = create("button", "", "Newsletter");
   analytics.type = newsletter.type = "button";
   switcher.append(analytics, newsletter);
-  controls.append(switcher, create("span", "nl-showcase-label", "Beispieldaten"));
+  controls.append(switcher, create("span", "nl-showcase-label", say("Beispieldaten", "Sample data")));
   root.dataset.showcaseTheme = theme;
   root.replaceChildren(controls, screen);
   let range = 30,
@@ -94,17 +117,18 @@ export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
     const options = create("div", "nl-showcase-options"),
       period = create("select"),
       devices = create("select");
-    for (const days of [7, 30]) period.add(new Option("Letzte " + days + " Tage", String(days)));
+    for (const days of [7, 30])
+      period.add(new Option(say("Letzte " + days + " Tage", "Last " + days + " days"), String(days)));
     for (const [label, key] of [
-      ["Alle Geräte", ""],
+      [say("Alle Geräte", "All devices"), ""],
       ["Smartphones", "mobile"],
       ["Desktop", "desktop"],
       ["Tablets", "tablet"],
     ])
       devices.add(new Option(label, key));
-    period.setAttribute("aria-label", "Beispielzeitraum");
+    period.setAttribute("aria-label", say("Beispielzeitraum", "Sample period"));
     period.value = String(range);
-    devices.setAttribute("aria-label", "Gerät in der Beispielauswertung");
+    devices.setAttribute("aria-label", say("Gerät in der Beispielauswertung", "Device in the sample report"));
     devices.value = device;
     options.append(period, devices);
     const result = create("div", "nl-showcase-result");
@@ -120,9 +144,9 @@ export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
       const report = buildAnalyticsReport(sessions, filters, 90, end),
         metrics = create("dl", "nl-showcase-metrics");
       for (const [label, value] of [
-        ["Besucher", format.format(report.current.visitors)],
-        ["Seitenaufrufe", format.format(report.current.views)],
-        ["Aktive Zeit / Besuch", report.current.engagedSeconds + " s"],
+        [say("Besucher", "Visitors"), format.format(report.current.visitors)],
+        [say("Seitenaufrufe", "Page views"), format.format(report.current.views)],
+        [say("Aktive Zeit / Besuch", "Active time / visit"), report.current.engagedSeconds + " s"],
       ]) {
         const cell = create("div");
         cell.append(create("dt", "", label), create("dd", "", value));
@@ -130,14 +154,16 @@ export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
       }
       const data = create("div", "nl-showcase-data"),
         chart = create("figure", "nl-showcase-figure");
-      const legend = create("figcaption", "", "Seitenaufrufe im Verlauf");
+      const legend = create("figcaption", "", say("Seitenaufrufe im Verlauf", "Page views over time"));
       const series = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       series.setAttribute("viewBox", "0 0 420 116");
       series.setAttribute("preserveAspectRatio", "none");
       series.setAttribute("role", "img");
       series.setAttribute(
         "aria-label",
-        "Beispielverlauf. Höchster Tageswert: " + Math.max(...report.days.map(item => item.views)) + " Aufrufe.",
+        say("Beispielverlauf. Höchster Tageswert: ", "Sample trend. Highest daily value: ") +
+          Math.max(...report.days.map(item => item.views)) +
+          say(" Aufrufe.", " views."),
       );
       for (const y of [12, 43, 74, 105]) {
         const line = document.createElementNS(series.namespaceURI, "line");
@@ -169,15 +195,22 @@ export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
         series.append(line);
       }
       const key = create("div", "nl-showcase-key");
-      key.append(create("span", "", "Aktuell"), create("span", "", "Vorzeitraum"));
+      key.append(
+        create("span", "", say("Aktuell", "Current")),
+        create("span", "", say("Vorzeitraum", "Previous period")),
+      );
       chart.append(legend, series, key);
       const sources = create("div", "nl-showcase-sources");
-      sources.append(create("h3", "", "Häufigste Herkunft"));
+      sources.append(create("h3", "", say("Häufigste Herkunft", "Top sources")));
       const list = create("ul");
       for (const item of report.sources.slice(0, 3)) {
         const row = create("li");
         row.append(
-          create("span", "", item.name === "direkt" ? "Direkt" : item.name === "newsletter" ? "Newsletter" : item.name),
+          create(
+            "span",
+            "",
+            item.name === "direkt" ? say("Direkt", "Direct") : item.name === "newsletter" ? "Newsletter" : item.name,
+          ),
           create("strong", "", format.format(item.value)),
         );
         list.append(row);
@@ -201,9 +234,16 @@ export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
     const options = create("div", "nl-showcase-options"),
       audience = create("select"),
       mail = create("article", "nl-showcase-letter");
-    audience.setAttribute("aria-label", "Empfängergruppe der Beispielausgabe");
-    audience.add(new Option("Alle Abonnenten", "0"));
-    audience.add(new Option(theme === "creators" ? "Gruppe: Stream & Community" : "Gruppe: Studio-Updates", "1"));
+    audience.setAttribute("aria-label", say("Empfängergruppe der Beispielausgabe", "Audience of the sample issue"));
+    audience.add(new Option(say("Alle Abonnenten", "All subscribers"), "0"));
+    audience.add(
+      new Option(
+        theme === "creators"
+          ? say("Gruppe: Stream & Community", "Group: Stream & community")
+          : say("Gruppe: Studio-Updates", "Group: Studio updates"),
+        "1",
+      ),
+    );
     audience.value = String(edition);
     function draw() {
       const label = create("div", "nl-showcase-letter-brand", content.brand),
@@ -213,11 +253,16 @@ export function mountNewsletterShowcase(root: HTMLElement, theme: Theme) {
       const count = create(
         "p",
         "nl-showcase-mail-note",
-        edition ? "86 bestätigte Empfänger" : "248 bestätigte Empfänger",
+        (edition ? "86 " : "248 ") + say("bestätigte Empfänger", "confirmed recipients"),
       );
       const flow = create("div", "nl-showcase-flow");
       const list = create("ol");
-      for (const item of ["Anmelden", "E-Mail bestätigen", "Ausgabe erhalten"]) list.append(create("li", "", item));
+      for (const item of [
+        say("Anmelden", "Sign up"),
+        say("E-Mail bestätigen", "Confirm email"),
+        say("Ausgabe erhalten", "Receive the issue"),
+      ])
+        list.append(create("li", "", item));
       flow.append(count, list);
       mail.replaceChildren(label, title, note, rule, flow);
     }

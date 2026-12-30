@@ -11,9 +11,6 @@ test("the owner workspace opens on the overview", () => {
 test("the guided tour only starts on request and returns to where it was started", () => {
   const source = readFileSync("src/components/admin/admin-app.tsx", "utf8");
   assert.doesNotMatch(source, /if\s*\(\s*!complete\s*\)\s*setTourOpen\(true\)/);
-  // Two explicit requests open it: „Einführung wiederholen“ (startTour) and „Im CMS zeigen“ of a Help guide (showGuideInCms).
-  const openers = [...source.matchAll(/function (\w+)\([^)]*\)\s*\{[^}]*setTourOpen\(true\)/g)].map(match => match[1]);
-  assert.deepEqual(openers, ["startTour", "showGuideInCms"]);
-  assert.equal((source.match(/setTourOpen\(true\)/g) ?? []).length, 2, "only these two requests open the tour");
+  assert.equal((source.match(/setTourOpen\(true\)/g) ?? []).length, 1, "only startTour opens the tour");
   assert.match(source, /function closeTour\(\)\s*\{[^}]*navigate\(tourOrigin\.current\)/);
 });

@@ -1,0 +1,173 @@
+/* Colours from club-tokens.css. The dialog stands inside the element that carries them. */
+.dialog {
+  position: fixed;
+  inset: auto 0 var(--club-keys, 0px);
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(var(--club-view, 100dvh) * 0.94);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--club-card);
+  color: var(--club-ink);
+  overflow: hidden;
+  transform: none;
+  transition:
+    transform 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms linear;
+}
+.dialog[data-size="wide"] {
+  max-width: 760px;
+}
+.dialog::backdrop {
+  background: rgb(6 14 10 / 0.5);
+}
+@starting-style {
+  .dialog[open] {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+.inner {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--club-view, 100dvh) * 0.94);
+}
+.inner > form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex: none;
+  gap: 16px;
+  padding: 26px 12px 12px 24px;
+  touch-action: none;
+}
+.head > div {
+  flex: 1;
+  min-width: 0;
+}
+.grabber {
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--club-edge);
+}
+.head h2 {
+  margin: 0;
+  padding-top: 6px;
+  font-size: 24px;
+  line-height: 29px;
+  font-weight: 750;
+  font-stretch: 90%;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.head p {
+  margin: 4px 0 0;
+  color: var(--club-ink-2);
+  font-size: 15px;
+  line-height: 22px;
+}
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--club-ink-2);
+}
+.close[hidden] {
+  display: none;
+}
+/* The question whether the entries may go. The form waits behind it with everything that was typed. */
+.dialog[data-asking] .inner > :not(.head, .question) {
+  display: none;
+}
+.question {
+  margin-top: 12px;
+}
+/* Nothing to pull where a pull closes nothing. */
+.dialog[data-once] .grabber {
+  display: none;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 24px 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--club-rule);
+}
+.foot > button {
+  flex: 1 1 auto;
+}
+@media (hover: hover) {
+  .close:hover:not(:disabled) {
+    background: var(--club-sunken);
+  }
+}
+@media (min-width: 761px) {
+  .dialog {
+    inset: 0;
+    height: fit-content;
+    max-height: min(820px, 88dvh);
+    margin: auto;
+    border-radius: 28px;
+  }
+  .inner {
+    max-height: min(820px, 88dvh);
+  }
+  .head {
+    padding: 22px 14px 10px 28px;
+  }
+  .grabber {
+    display: none;
+  }
+  .body {
+    padding: 6px 28px 26px;
+  }
+  .foot {
+    padding: 14px 28px 20px;
+  }
+  .foot > button {
+    flex: 0 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .dialog {
+    border: 1px solid CanvasText;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .close {
+    width: 48px;
+    height: 48px;
+  }
+}

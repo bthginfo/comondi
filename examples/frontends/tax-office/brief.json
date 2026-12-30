@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "projectName": "LINDENKONTOR",
+  "legalName": "LINDENKONTOR Steuerberatung (fiktives Beispiel)",
+  "audience": "Angestellte, Familien, Selbständige und kleine Betriebe, die ihre Steuern geordnet abgeben und eine feste Ansprechperson möchten.",
+  "offer": "Steuererklärung, laufende Buchhaltung, Lohn und Jahresabschluss in einer Kanzlei; Erstgespräch vor Ort oder per Video.",
+  "style": "Ein ruhiges, leicht SaaS-artiges Kanzleibüro. Kompakter Einstieg mit Belegchips, Erreichbarkeit und einer Unterlagenliste auf dem Foto, darunter Themensuche, Bento mit Foto, Gesichterreihe, Schritte als Karten, Ratgeberkarten und ein Abschluss in der Akzentfarbe. Tiefes Tannengrün, warmes Papier und ein helles Lindgrün; Outfit für Überschriften, Manrope für Text.",
+  "hero": {
+    "heading": "Steuern, geordnet.",
+    "text": "Wir übernehmen Steuererklärung, Buchhaltung und Lohn für Angestellte, Selbständige und kleine Betriebe. Sie wissen jederzeit, was fehlt und was als Nächstes passiert."
+  },
+  "colors": {
+    "primary": "#173a2e",
+    "accent": "#cfe8a9",
+    "background": "#f5f3ec"
+  },
+  "voice": "Sachlich, freundlich und konkret. Situationen in den Worten der Mandantschaft benennen, Fristen und Abläufe ohne Fachjargon erklären, keine Versprechen zu Erstattungen.",
+  "pages": [
+    "Start",
+    "Team",
+    "Ratgeber",
+    "Kontakt"
+  ],
+  "contentSources": [
+    "Fiktive Kanzlei mit erfundenen Namen, Rollen, Kontaktangaben und Beispielwerten. Ratgebertexte sind allgemeine Beispiele und keine Steuerberatung; vor Verwendung durch geprüfte Inhalte der Kanzlei ersetzen."
+  ],
+  "assets": [
+    "Ein Arbeitsfoto und fünf Porträts von Unsplash (Unsplash-Lizenz, kommerzielle Nutzung ohne Namensnennung). Die Namen der Personen sind erfunden; vor einer Veröffentlichung durch eigene, freigegebene Fotos ersetzen. Herkunft in project/design/visual-starter-assets.json des Starters."
+  ]
+}

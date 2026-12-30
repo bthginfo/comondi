@@ -135,14 +135,16 @@ const rgbaOf = text => {
 const BRAND_PALETTE = {};
 /** Stage, surface and brand-blue tokens as RGB per mode, read from the CSS so tokens.css stays the only source. */
 function brandPalette(light = false) {
-  const key = light ? 'light' : 'dark';
+  const canvas = canvasDeck();
+  const key = `${light ? 'light' : 'dark'}${canvas ? '-canvas' : ''}`;
   if (BRAND_PALETTE[key]) return BRAND_PALETTE[key];
   const probe = document.createElement('i');
-  probe.className = light ? 'kn-mode-light' : 'kn-mode-dark';
+  probe.className = `${canvas ? 'kn-slide kn-canvas-look ' : ''}${light ? 'kn-mode-light' : 'kn-mode-dark'}`;
+  if (canvas) probe.style.setProperty('--c-ground', canvasColors().ground);
   qaHost.appendChild(probe);
-  BRAND_PALETTE[key] = ['bg', 'bg-top', 'bg-bottom', 'surface', 'surface-code', 'surface-panel', 'brand', 'blue', 'blue-hover', 'accent', 'accent-strong', 'chart-5', 'paper', 'paper-bar'].map(name => {
-    probe.style.color = `var(--kn-${name})`;
-    return { ...rgbaOf(getComputedStyle(probe).color), paper: name.startsWith('paper') };
+  BRAND_PALETTE[key] = ['bg', 'bg-top', 'bg-bottom', 'surface', 'surface-code', 'surface-panel', 'brand', 'blue', 'blue-hover', 'accent', 'accent-strong', 'chart-5', 'paper', 'paper-bar'].map(name => `--kn-${name}`).concat(canvas ? '--c-ground' : []).map(name => {
+    probe.style.color = `var(${name})`;
+    return { ...rgbaOf(getComputedStyle(probe).color), paper: name.startsWith('--kn-paper') };
   });
   probe.remove();
   return BRAND_PALETTE[key];

@@ -1,36 +1,35 @@
 "use client";
 
-import { Check, ChevronRight, LoaderCircle, MessageSquareText, Send, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ArrowUp, Check, LoaderCircle } from "lucide-react";
+import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import type { FormEvent, Ref } from "react";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+import { CoachMotionPitch } from "@/components/coach/coach-motion-pitch";
+import { useCoachPlayback } from "@/components/coach/coach-playback";
+import { Action, CoachDialog } from "@/components/coach/coach-ui";
 import type { CoachAssistantResult } from "@/lib/coach/assistant";
 import type { CoachPlay } from "@/lib/coach/model";
-import { renderCoachBoard } from "@/lib/coach/scene";
 import styles from "./coach-assistant.module.css";
 
+export interface CoachAssistantHandle {
+  open: () => void;
+}
 interface CoachAssistantFabProps {
+  ref?: Ref<CoachAssistantHandle>;
   available: boolean;
   playId?: string;
   draft?: CoachPlay;
   phaseId?: string;
   onApply: (next: CoachPlay, captured?: CoachPlay) => boolean | Promise<boolean>;
+  /** The studio opens the assistant from its own menu; nothing floats above the field. */
   hidden?: boolean;
 }
 
-export function CoachAssistantFab({
-  available,
-  playId,
-  draft,
-  phaseId,
-  onApply,
-  hidden = false,
-}: CoachAssistantFabProps) {
+/** Asks the assistant in plain words. What it proposes plays here first and only then goes into the draft. */
+export function CoachAssistantFab({ ref, available, playId, draft, phaseId, onApply }: CoachAssistantFabProps) {
   const { language, t } = useAdminLanguage(draft?.locale);
-  const en = language === "en";
-  const copy = (de: string, english: string) => (en ? english : de);
+  const copy = (de: string, english: string) => (language === "en" ? english : de);
   const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const request = useRef<AbortController | null>(null);
   const captured = useRef<CoachPlay | undefined>(undefined);
@@ -40,29 +39,18 @@ export function CoachAssistantFab({
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const name = copy("KI-Assistent", "AI Assistant");
-  const needsSetup = copy(
-    "Richte zuerst in den Einstellungen einen KI-Anbieter ein.",
-    "Set up an AI provider in Settings first.",
-  );
 
+  useImperativeHandle(ref, () => ({ open: () => available && setOpen(true) }), [available]);
   useEffect(() => {
-    const node = dialog.current;
-    if (!open || !node || node.open) return;
-    node.showModal();
-    input.current?.focus();
+    if (open) input.current?.focus();
   }, [open]);
-
   useEffect(() => () => request.current?.abort(), []);
 
   function close() {
     request.current?.abort();
     request.current = null;
     setBusy(false);
-    dialog.current?.close();
     setOpen(false);
-    trigger.current?.focus();
   }
 
   async function submit(event: FormEvent) {
@@ -73,7 +61,6 @@ export function CoachAssistantFab({
     captured.current = draft;
     setBusy(true);
     setError("");
-    setNotice("");
     setProposal(null);
     try {
       const response = await fetch("/api/coach/assistant", {
@@ -82,19 +69,22 @@ export function CoachAssistantFab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, language, playId, phaseId, draft }),
       });
-      const payload = await response.json();
-      if (!response.ok || !payload.result)
-        throw new Error(
-          payload.error ||
-            copy("Der Assistent ist gerade nicht erreichbar.", "The assistant is temporarily unavailable."),
+      const payload = await response.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
+      if (response.ok && payload.result) setProposal(payload.result);
+      else
+        setError(
+          payload.error
+            ? t(payload.error)
+            : copy("Der Assistent ist gerade nicht erreichbar.", "The assistant is temporarily unavailable."),
         );
-      if (!controller.signal.aborted) setProposal(payload.result);
-    } catch (reason) {
+    } catch {
       if (!controller.signal.aborted)
         setError(
-          reason instanceof Error
-            ? t(reason.message)
-            : copy("Die Anfrage konnte nicht abgeschlossen werden.", "The request could not be completed."),
+          copy(
+            "Keine Verbindung. Deine Anfrage steht noch da, versuche es gleich noch einmal.",
+            "No connection. Your request is still here, try again in a moment.",
+          ),
         );
     } finally {
       if (request.current === controller) {
@@ -119,7 +109,8 @@ export function CoachAssistantFab({
         return;
       }
       setProposal(null);
-      setNotice(copy("Vorschlag im Entwurf übernommen.", "Suggestion applied to the draft."));
+      setMessage("");
+      setOpen(false);
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -131,152 +122,115 @@ export function CoachAssistantFab({
     }
   }
 
+  if (!open) return null;
   const examples = draft
     ? [
-        copy("Pass in dieser Phase schneller machen", "Make the pass quicker in this phase"),
-        copy("Eine nächste Phase ergänzen", "Add a follow-up phase"),
+        copy("Mach den Pass in dieser Phase schneller", "Make the pass quicker in this phase"),
+        copy("Ergänze die nächste Phase", "Add the next phase"),
       ]
     : [
-        copy("Eine Taktik für 3 gegen 2 anlegen", "Create a 3 v 2 play"),
-        copy("Einen Kick-Drill planen", "Plan a kicking drill"),
+        copy("Lege eine Übung für 3 gegen 2 an", "Set up a 3 v 2 drill"),
+        copy("Zeig einen einfachen Spielaufbau", "Show a simple build-up"),
       ];
-
   return (
-    <>
-      {!hidden && (
-        <div className={styles.launcher}>
-          <button
-            ref={trigger}
-            type="button"
-            className={styles.fab}
-            aria-disabled={!available}
-            aria-haspopup={available ? "dialog" : undefined}
-            aria-describedby={available ? undefined : id + "-setup"}
-            aria-label={name}
-            onClick={() => {
-              if (available) setOpen(true);
-            }}
-          >
-            <MessageSquareText size={21} aria-hidden="true" />
-            <span>{name}</span>
-          </button>
-          {!available && (
-            <span role="tooltip" id={id + "-setup"} className={styles.tooltip}>
-              {needsSetup}
-            </span>
+    <CoachDialog
+      locale={language}
+      title={copy("Was soll auf den Platz?", "What should happen on the field?")}
+      intro={
+        draft
+          ? copy(
+              "Der Vorschlag spielt erst hier. In deinen Entwurf kommt er, wenn du ihn übernimmst.",
+              "The suggestion plays here first. It only goes into your draft when you accept it.",
+            )
+          : copy(
+              "Beschreibe die Übung. Du bekommst Aufstellung, Phasen und Notizen als Entwurf.",
+              "Describe the drill. You get the set-up, phases and notes as a draft.",
+            )
+      }
+      close={close}
+    >
+      <form className={styles.form} onSubmit={submit}>
+        <textarea
+          id={id}
+          ref={input}
+          aria-label={copy("Deine Anfrage", "Your request")}
+          value={message}
+          onChange={event => setMessage(event.target.value)}
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }}
+          rows={2}
+          maxLength={1200}
+          placeholder={copy("Zum Beispiel: Ecke kurz mit Doppelpass", "For example: short corner with a one-two")}
+        />
+        <button
+          type="submit"
+          disabled={busy || applying || message.trim().length < 3}
+          aria-label={busy ? copy("Wird vorbereitet", "Preparing") : copy("Vorschlag erstellen", "Generate suggestion")}
+        >
+          {busy ? (
+            <LoaderCircle className={styles.spin} size={19} aria-hidden="true" />
+          ) : (
+            <ArrowUp size={19} strokeWidth={2} aria-hidden="true" />
           )}
+        </button>
+      </form>
+      {!proposal && !busy && (
+        <div className={styles.examples}>
+          {examples.map(example => (
+            <button
+              type="button"
+              key={example}
+              onClick={() => {
+                setMessage(example);
+                input.current?.focus();
+              }}
+            >
+              {example}
+            </button>
+          ))}
         </div>
       )}
-      {open && (
-        <dialog
-          ref={dialog}
-          className={styles.dialog}
-          aria-labelledby={id + "-title"}
-          onCancel={event => {
-            event.preventDefault();
-            close();
-          }}
-          onClick={event => {
-            if (event.target === event.currentTarget) close();
-          }}
-        >
-          <div className={styles.panel}>
-            <header className={styles.header}>
-              <span className={styles.mark}>
-                <MessageSquareText size={20} aria-hidden="true" />
-              </span>
-              <div>
-                <h2 id={id + "-title"}>{copy("Coach-Assistent", "Coach assistant")}</h2>
-                <p>{draft ? draft.title : copy("Neue Taktik", "New play")}</p>
-              </div>
-              <button type="button" className={styles.close} onClick={close} aria-label={copy("Schließen", "Close")}>
-                <X size={18} aria-hidden="true" />
-              </button>
-            </header>
-            <p className={styles.intro}>
-              {draft
-                ? copy(
-                    "Frag zu deiner Taktik oder lass dir Änderungen am aktuellen Entwurf vorschlagen.",
-                    "Ask about your play or request changes to the current draft.",
-                  )
-                : copy(
-                    "Beschreibe den Drill. Der Assistent entwirft Feldaufbau, Phasen und Coaching-Notizen.",
-                    "Describe the drill. The assistant drafts the set-up, phases and coaching notes.",
-                  )}
-            </p>
-            <form className={styles.form} onSubmit={submit}>
-              <label htmlFor={id + "-message"}>{copy("Deine Anfrage", "Your request")}</label>
-              <textarea
-                id={id + "-message"}
-                ref={input}
-                value={message}
-                onChange={event => setMessage(event.target.value)}
-                rows={3}
-                maxLength={1200}
-                placeholder={copy("Was möchtest du vorbereiten?", "What would you like to prepare?")}
-              />
-              <div className={styles.examples}>
-                {examples.map(example => (
-                  <button
-                    type="button"
-                    key={example}
-                    onClick={() => {
-                      setMessage(example);
-                      input.current?.focus();
-                    }}
-                  >
-                    {example}
-                  </button>
-                ))}
-              </div>
-              <button type="submit" className={styles.action} disabled={busy || applying || message.trim().length < 3}>
-                {busy ? <LoaderCircle className={styles.spin} size={16} /> : <Send size={16} />}
-                {busy ? copy("Wird vorbereitet …", "Preparing …") : copy("Vorschlag erstellen", "Generate suggestion")}
-              </button>
-            </form>
-            {error && (
-              <p role="alert" className={styles.error}>
-                {error}
-              </p>
-            )}
-            {notice && (
-              <p role="status" className={styles.notice}>
-                <Check size={16} />
-                {notice}
-              </p>
-            )}
-            {proposal && (
-              <section className={styles.result} aria-label={copy("Vorschlag", "Suggestion")}>
-                <p>{proposal.reply}</p>
-                {proposal.play && (
-                  <>
-                    <div
-                      className={styles.snapshot}
-                      dangerouslySetInnerHTML={{
-                        __html: renderCoachBoard(proposal.play, 0, {
-                          frameIndex: 0,
-                          locale: language,
-                          sceneKey: id + "-assistant-preview",
-                        }),
-                      }}
-                    />
-                    <p className={styles.details}>
-                      {proposal.changeCount} {copy("Änderungen", "changes")} · {proposal.play.frames.length}{" "}
-                      {copy("Phasen", "phases")}
-                    </p>
-                    <button type="button" className={styles.action} disabled={applying} onClick={() => void apply()}>
-                      <ChevronRight size={17} />
-                      {draft
-                        ? copy("In Entwurf übernehmen", "Apply to draft")
-                        : copy("Im Editor öffnen", "Open in editor")}
-                    </button>
-                  </>
-                )}
-              </section>
-            )}
-          </div>
-        </dialog>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
       )}
-    </>
+      <p className={styles.reply} role="status">
+        {busy ? copy("Der Vorschlag entsteht …", "Working on a suggestion …") : proposal?.reply}
+      </p>
+      {proposal?.play && (
+        <section className={styles.result} aria-label={copy("Vorschlag", "Suggestion")}>
+          <Proposal play={proposal.play} language={language} />
+          <Action variant="primary" icon={Check} disabled={applying} onClick={() => void apply()}>
+            {draft ? copy("In den Entwurf übernehmen", "Put into the draft") : copy("Damit anfangen", "Start with it")}
+          </Action>
+        </section>
+      )}
+    </CoachDialog>
+  );
+}
+
+function Proposal({ play, language }: { play: CoachPlay; language: "de" | "en" }) {
+  const playback = useCoachPlayback(play, { quiet: true });
+  const { toggle, setLoop } = playback;
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    started.current = true;
+    setLoop("all");
+    toggle();
+  }, [setLoop, toggle]);
+  return (
+    <CoachMotionPitch
+      className={styles.picture}
+      play={play}
+      time={playback.time}
+      clock={playback.clock}
+      locale={language}
+      fitField
+    />
   );
 }

@@ -14,6 +14,7 @@ import {
   type StoredPublication,
 } from "./types";
 import { mediaSignature, validateMediaSignature } from "./signed-media";
+import { localDataDirectory } from "@/lib/database-policy";
 
 export async function readPublishingMedia(id: string) {
   z.uuid().parse(id);
@@ -22,7 +23,7 @@ export async function readPublishingMedia(id: string) {
   const extension = record.data.mimeType === "image/jpeg" ? ".jpg" : ".mp4",
     expected =
       record.storageMode === "local"
-        ? resolve(process.cwd(), ".data", "publishing-media", id + extension)
+        ? resolve(localDataDirectory(), "publishing-media", id + extension)
         : "social-publishing/" + id + extension;
   if (record.storagePath !== expected) throw new PlannerError("Der Medienpfad ist nicht verfügbar.", 404);
   let bytes: Buffer;

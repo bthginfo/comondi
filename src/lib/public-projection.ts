@@ -33,9 +33,14 @@ export function projectPublicSiteConfig(config: SiteConfig, includeMenu = true):
       };
     }
   }
-  if (publicConfig.modules?.coachStudio || publicConfig.modules?.presentationStudio) {
+  if (
+    publicConfig.modules?.coachStudio ||
+    publicConfig.modules?.flyerStudio ||
+    publicConfig.modules?.presentationStudio
+  ) {
     const {
       coachStudio: _privateCoachStudio,
+      flyerStudio: _privateFlyerStudio,
       presentationStudio: _privatePresentationStudio,
       ...publicModules
     } = publicConfig.modules;

@@ -1,9 +1,12 @@
 "use client";
 
-import { Camera, Check, LogOut, Shield, UserRound } from "lucide-react";
+import { Camera, Check, LogOut } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
+import { useConfirmed } from "@/components/admin/admin-kit";
 import type { ClubPerson, ClubTeam } from "@/lib/club/model";
-import { MemberAvatar, MemberEmpty, type MemberLanguage } from "./member-shared";
+import { memberTeamStyle } from "./member-calendar";
+import { MemberScreen } from "./member-screen";
+import { MemberAvatar, MemberEmpty, MemberShirt, type MemberLanguage } from "./member-shared";
 
 export type ProfileUpdate = Pick<ClubPerson, "revision" | "name" | "position" | "jersey" | "bio">;
 
@@ -15,280 +18,247 @@ function fields(person: ClubPerson) {
     bio: person.bio,
   };
 }
+type Fields = ReturnType<typeof fields>;
+const same = (a: Fields, b: Fields) =>
+  a.name === b.name && a.position === b.position && a.jersey === b.jersey && a.bio === b.bio;
 
 const photoTypes = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
-export function MemberProfile({
-  person,
-  teams,
-  language,
-  pendingKey,
-  stamp,
-  onSave,
-  onUpload,
-  onLogout,
-}: {
+type ProfileOptions = {
   person?: ClubPerson;
-  teams: ClubTeam[];
-  language: MemberLanguage;
   pendingKey: string | null;
-  stamp: number;
   onSave: (person: ClubPerson, update: ProfileUpdate) => Promise<ClubPerson | undefined>;
   onUpload: (person: ClubPerson, file: File) => Promise<ClubPerson | undefined>;
-  onLogout: () => void;
-}) {
-  const en = language === "en";
-  if (!person)
-    return (
-      <section className="club-member-card club-member-profile-shell">
-        <MemberEmpty
-          icon={<UserRound size={21} />}
-          title={en ? "Profile unavailable" : "Profil nicht verfügbar"}
-          description={
-            en
-              ? "Try signing in again if your profile does not appear."
-              : "Melde dich erneut an, wenn dein Profil nicht angezeigt wird."
-          }
-          action={
-            <button
-              type="button"
-              className="club-member-button club-member-button-neutral"
-              onClick={onLogout}
-              disabled={pendingKey !== null}
-            >
-              <LogOut size={17} />
-              {en ? "Sign out" : "Abmelden"}
-            </button>
-          }
-        />
-      </section>
-    );
-  return (
-    <ProfileForm
-      key={person.id}
-      person={person}
-      teams={teams}
-      language={language}
-      pendingKey={pendingKey}
-      stamp={stamp}
-      onSave={onSave}
-      onUpload={onUpload}
-      onLogout={onLogout}
-    />
-  );
-}
+};
 
-function ProfileForm({
-  person,
-  teams,
-  language,
-  pendingKey,
-  stamp,
-  onSave,
-  onUpload,
-  onLogout,
-}: {
-  person: ClubPerson;
-  teams: ClubTeam[];
-  language: MemberLanguage;
-  pendingKey: string | null;
-  stamp: number;
-  onSave: (person: ClubPerson, update: ProfileUpdate) => Promise<ClubPerson | undefined>;
-  onUpload: (person: ClubPerson, file: File) => Promise<ClubPerson | undefined>;
-  onLogout: () => void;
-}) {
-  const en = language === "en";
-  const text = (de: string, english: string) => (en ? english : de);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState(() => fields(person));
-  const [base, setBase] = useState(() => ({ revision: person.revision, ...fields(person) }));
+/** Typed changes live in the portal, so they are still there after a look at the calendar. Nothing saves by itself. */
+export function useMemberProfile({ person, pendingKey, onSave, onUpload }: ProfileOptions) {
+  const start = () => (person ? { id: person.id, revision: person.revision, ...fields(person) } : undefined);
+  const [base, setBase] = useState(start);
+  const [draft, setDraft] = useState<Fields | undefined>(() => person && fields(person));
   const [fileIssue, setFileIssue] = useState(false);
-  const editingLocked = pendingKey === "profile" || pendingKey === "avatar";
-  const dirty =
-    draft.name !== base.name ||
-    draft.position !== base.position ||
-    draft.jersey !== base.jersey ||
-    draft.bio !== base.bio;
-  const memberships = teams.filter(team => person.teamIds.includes(team.id));
-
-  function edit(key: keyof typeof draft, value: string) {
-    setDraft(current => ({ ...current, [key]: value }));
+  const [saved, confirmSaved] = useConfirmed();
+  if (person && base?.id !== person.id) {
+    setBase({ id: person.id, revision: person.revision, ...fields(person) });
+    setDraft(fields(person));
   }
+  const dirty = Boolean(base && draft && !same(base, draft));
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!dirty || pendingKey) return;
-    const saved = await onSave(person, {
+    if (!person || !base || !draft || !dirty || pendingKey) return;
+    const next = await onSave(person, {
       revision: base.revision,
       name: draft.name.trim(),
       position: draft.position.trim(),
       jersey: draft.jersey === "" ? null : Number(draft.jersey),
       bio: draft.bio.trim(),
     });
-    if (saved) {
-      const values = fields(saved);
-      setDraft(values);
-      setBase({ revision: saved.revision, ...values });
-    }
+    if (!next) return;
+    setDraft(fields(next));
+    setBase({ id: next.id, revision: next.revision, ...fields(next) });
+    confirmSaved();
   }
 
   async function upload(file?: File) {
     setFileIssue(false);
-    if (!file || pendingKey) return;
+    if (!file || !person || !base || pendingKey) return;
     if (!photoTypes.includes(file.type) || file.size < 1 || file.size > 3 * 1024 * 1024) {
       setFileIssue(true);
       return;
     }
-    const saved = await onUpload(person, file);
-    if (!saved) return;
-    const updated = fields(saved);
+    const next = await onUpload(person, file);
+    if (!next) return;
+    const updated = fields(next);
     if (!dirty) {
       setDraft(updated);
-      setBase({ revision: saved.revision, ...updated });
-    } else if (
-      updated.name === base.name &&
-      updated.position === base.position &&
-      updated.jersey === base.jersey &&
-      updated.bio === base.bio
-    ) {
-      setBase(current => ({ ...current, revision: saved.revision }));
+      setBase({ id: next.id, revision: next.revision, ...updated });
+    } else if (same(updated, base)) {
+      // The photo raised the revision; what is being typed still belongs to the same values.
+      setBase({ ...base, revision: next.revision });
     }
   }
 
+  return {
+    draft,
+    dirty,
+    saved,
+    fileIssue,
+    edit: (key: keyof Fields, value: string) => setDraft(current => current && { ...current, [key]: value }),
+    save,
+    upload,
+  };
+}
+
+/** Your own shirt on the stage, underneath the four things the team knows about you. */
+export function MemberProfile({
+  person,
+  profile,
+  teams,
+  language,
+  pendingKey,
+  stamp,
+  onLogout,
+}: {
+  person?: ClubPerson;
+  profile: ReturnType<typeof useMemberProfile>;
+  teams: ClubTeam[];
+  language: MemberLanguage;
+  pendingKey: string | null;
+  stamp: number;
+  onLogout: () => void;
+}) {
+  const t = (de: string, en: string) => (language === "en" ? en : de);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const logout = (
+    <button type="button" className="club-member-button" disabled={pendingKey !== null} onClick={onLogout}>
+      <LogOut size={18} aria-hidden="true" />
+      {t("Abmelden", "Sign out")}
+    </button>
+  );
+  const { draft, dirty, saved, edit } = profile;
+  if (!person || !draft)
+    return (
+      <MemberScreen view="profile" title={t("Profil", "Profile")}>
+        <MemberEmpty
+          title={t("Dein Profil fehlt gerade", "Your profile is missing")}
+          description={t(
+            "Melde dich ab und wieder an, dann lädt es neu.",
+            "Sign out and in again to load it once more.",
+          )}
+          action={logout}
+        />
+      </MemberScreen>
+    );
+  const locked = pendingKey === "profile" || pendingKey === "avatar";
+  const memberships = teams.filter(team => person.teamIds.includes(team.id));
+  const roleAndTeam = [memberships.map(team => team.name).join(", "), draft.position].filter(Boolean).join(", ");
   return (
-    <div className="club-member-profile-layout">
-      <section className="club-member-card club-member-profile-shell">
-        <div className="club-member-profile-identity">
+    <MemberScreen
+      view="profile"
+      title={draft.name || person.name}
+      intro={roleAndTeam || undefined}
+      stage={
+        <div className="club-member-own-shirt" data-team-paint style={memberTeamStyle(memberships[0]?.color)}>
+          <MemberShirt text={draft.jersey} />
+        </div>
+      }
+    >
+      <form className="club-member-form" onSubmit={profile.save}>
+        <div className="club-member-photo">
           <MemberAvatar person={person} name={person.name} size={72} stamp={stamp} />
           <div>
-            <h2>{person.name}</h2>
-            {person.email && <p>{person.email}</p>}
-          </div>
-        </div>
-        <input
-          ref={fileInput}
-          type="file"
-          accept={photoTypes.join(",")}
-          hidden
-          onChange={event => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            void upload(file);
-          }}
-        />
-        <button
-          type="button"
-          className="club-member-button club-member-button-neutral"
-          disabled={pendingKey !== null}
-          onClick={() => fileInput.current?.click()}
-        >
-          <Camera size={17} aria-hidden="true" />
-          {pendingKey === "avatar"
-            ? text("Wird hochgeladen …", "Uploading…")
-            : text("Profilfoto ändern", "Change profile photo")}
-        </button>
-        <p className="club-member-muted club-member-photo-hint">
-          {text("JPEG, PNG, WebP oder AVIF. Bis 3 MB.", "JPEG, PNG, WebP or AVIF. Up to 3 MB.")}
-        </p>
-        {fileIssue && (
-          <p role="alert" className="club-member-alert">
-            {text(
-              "Wähle eine Bilddatei im angegebenen Format mit höchstens 3 MB.",
-              "Choose an image in one of the listed formats, up to 3 MB.",
-            )}
-          </p>
-        )}
-        {memberships.length > 0 && (
-          <div className="club-member-profile-teams">
-            <span>{text("Deine Teams", "Your teams")}</span>
-            <ul>
-              {memberships.map(team => (
-                <li className="club-member-pill" key={team.id}>
-                  {team.name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <button
-          type="button"
-          className="club-member-text-button club-member-signout"
-          disabled={pendingKey !== null}
-          onClick={onLogout}
-        >
-          <LogOut size={17} aria-hidden="true" />
-          {text("Abmelden", "Sign out")}
-        </button>
-      </section>
-      <section className="club-member-card club-member-profile-shell">
-        <div className="club-member-card-heading">
-          <h2>{text("Persönliche Angaben", "Personal details")}</h2>
-        </div>
-        <form className="club-member-profile-form" onSubmit={save}>
-          <label>
-            {text("Name", "Name")}
             <input
-              autoComplete="name"
-              required
-              maxLength={120}
-              disabled={editingLocked}
-              value={draft.name}
-              onChange={event => edit("name", event.target.value)}
+              ref={fileInput}
+              type="file"
+              accept={photoTypes.join(",")}
+              hidden
+              onChange={event => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                void profile.upload(file);
+              }}
             />
-          </label>
-          <div className="club-member-form-row">
-            <label>
-              {text("Position", "Position")}
-              <input
-                maxLength={240}
-                disabled={editingLocked}
-                value={draft.position}
-                onChange={event => edit("position", event.target.value)}
-              />
-            </label>
-            <label>
-              {text("Trikotnummer", "Shirt number")}
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={99}
-                step={1}
-                disabled={editingLocked}
-                value={draft.jersey}
-                onChange={event => edit("jersey", event.target.value)}
-              />
-            </label>
+            <button
+              type="button"
+              className="club-member-button"
+              disabled={pendingKey !== null}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Camera size={18} aria-hidden="true" />
+              {pendingKey === "avatar"
+                ? t("Wird hochgeladen …", "Uploading…")
+                : person.avatar
+                  ? t("Foto ändern", "Change photo")
+                  : t("Foto hinzufügen", "Add a photo")}
+            </button>
+            <small>{t("JPEG, PNG, WebP oder AVIF bis 3 MB", "JPEG, PNG, WebP or AVIF, up to 3 MB")}</small>
           </div>
+          {profile.fileIssue && (
+            <p role="alert" className="club-member-problem">
+              {t(
+                "Dieses Bild geht nicht. Nimm JPEG, PNG, WebP oder AVIF mit höchstens 3 MB.",
+                "This image doesn’t work. Use JPEG, PNG, WebP or AVIF with at most 3 MB.",
+              )}
+            </p>
+          )}
+        </div>
+        <label>
+          {t("Name", "Name")}
+          <input
+            autoComplete="name"
+            required
+            maxLength={120}
+            disabled={locked}
+            value={draft.name}
+            onChange={event => edit("name", event.target.value)}
+          />
+        </label>
+        <div className="club-member-form-row">
           <label>
-            {text("Über mich", "About me")}
-            <textarea
-              rows={4}
-              maxLength={800}
-              disabled={editingLocked}
-              value={draft.bio}
-              onChange={event => edit("bio", event.target.value)}
+            {t("Position", "Position")}
+            <input
+              maxLength={240}
+              disabled={locked}
+              value={draft.position}
+              onChange={event => edit("position", event.target.value)}
             />
           </label>
-          <p className="club-member-profile-private">
-            <Shield size={15} aria-hidden="true" />
-            {text(
-              "Dein Profil ist Teil des privaten Vereinsbereichs.",
-              "Your profile is part of the private club area.",
-            )}
+          <label>
+            {t("Rückennummer", "Shirt number")}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={99}
+              step={1}
+              disabled={locked}
+              value={draft.jersey}
+              onChange={event => edit("jersey", event.target.value)}
+            />
+          </label>
+        </div>
+        <label>
+          {t("Über mich", "About me")}
+          <textarea
+            rows={3}
+            maxLength={800}
+            disabled={locked}
+            value={draft.bio}
+            onChange={event => edit("bio", event.target.value)}
+          />
+        </label>
+        <p className="club-member-muted">
+          {t(
+            "Das sehen nur angemeldete Leute aus deinem Verein.",
+            "Only signed-in people from your club can see this.",
+          )}
+        </p>
+        <button
+          type="submit"
+          className="club-member-button club-member-button-primary"
+          data-done={saved || undefined}
+          disabled={!saved && (!dirty || pendingKey !== null)}
+        >
+          {saved && <Check size={18} aria-hidden="true" />}
+          <span aria-live="polite">
+            {saved
+              ? t("Gesichert", "Saved")
+              : pendingKey === "profile"
+                ? t("Wird gesichert …", "Saving…")
+                : t("Sichern", "Save")}
+          </span>
+        </button>
+      </form>
+      <div className="club-member-sheet-foot">
+        {person.email && (
+          <p>
+            {t("Angemeldet als ", "Signed in as ")}
+            {person.email}
           </p>
-          <button
-            type="submit"
-            className="club-member-button club-member-button-primary"
-            disabled={!dirty || pendingKey !== null}
-          >
-            <Check size={17} aria-hidden="true" />
-            {pendingKey === "profile"
-              ? text("Wird gespeichert …", "Saving…")
-              : text("Änderungen speichern", "Save changes")}
-          </button>
-        </form>
-      </section>
-    </div>
+        )}
+        {logout}
+      </div>
+    </MemberScreen>
   );
 }

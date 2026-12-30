@@ -1,5 +1,8 @@
 "use client";
 
+// This design's stylesheet travels with its module, so pages load it only where the design is used.
+// Rules for shared content inside the design's page wrappers live in styles/design-shells.css.
+import "@/styles/variant-noir.css";
 import { sectionEntrance } from "../site-motion";
 
 import { useAdminLanguage } from "@/components/admin/admin-language";
@@ -25,7 +28,7 @@ import {
   X,
 } from "lucide-react";
 import type { ContentItem, ImageValue, SectionContent } from "@/lib/types";
-import { copyrightText, footerConfig } from "@/lib/site-config";
+import { footerConfig, siteInitial } from "@/lib/site-config";
 import {
   ContentDisclosure,
   EditableChoice,
@@ -35,15 +38,18 @@ import {
   safeHref,
   teamEmailLabel,
 } from "../editable";
+import { contactDetailsCopy } from "@/lib/people-and-topics";
+import { derivedFrom } from "../derived";
 import { FooterLegalLinks, FooterNavigation } from "../footer-navigation";
 import { ContactForm } from "../contact-form";
 import { ContentIcon } from "../content-icon";
 import { consentEvent, ExternalMedia } from "../consent";
-import { languageForSlug } from "@/lib/site-languages";
 import type { VariantSectionProps, VariantSiteProps } from "./types";
 import { NoirSculpture, type SpatialMotion } from "./noir-sculpture";
 import { useSmartHeader } from "../smart-header";
+import { useSiteMenu } from "../site-menu";
 import { SectionHeadingProvider, useSectionHeadingLevel } from "../heading-level";
+import { Copyright, isContactPage, useSiteLanguage } from "../site-language";
 
 const aliases: Record<string, string> = {
   "noir-hero": "hero",
@@ -147,32 +153,32 @@ export function NoirSite({
           </div>
         )}
       </Main>
-      <NoirFooter page={page} site={site} editable={editable} />
+      <NoirFooter site={site} editable={editable} />
     </div>
   );
 }
 
 function NoirHeader({ site, page, editable }: Pick<VariantSiteProps, "site" | "page" | "editable">) {
+  const { home, say } = useSiteLanguage();
   const [open, setOpen] = useState(false);
   const smartHeader = useSmartHeader({ open, disabled: editable, maxWidth: 760 });
   const dialog = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const contact = site.navigation.find(item => /kontakt/.test(item.href));
-  useEffect(() => {
-    if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
-    if (!open && dialog.current?.open) {
-      dialog.current.close();
-      toggle.current?.focus();
-    }
-  }, [open]);
+  const contact = site.navigation.find(item => isContactPage(item.href));
+  useSiteMenu({ open, setOpen, editable, dialog, toggle });
   return (
     <>
-      <aside className="nr-spine" aria-label="Seitennavigation">
-        <ContentLink href="/" editable={editable} className="nr-spine-mark" label={`${site.name} – Startseite`}>
-          <span aria-hidden="true">&amp;</span>
+      <aside className="nr-spine" aria-label={say("Seitennavigation", "Page navigation")}>
+        <ContentLink
+          href={home}
+          editable={editable}
+          className="nr-spine-mark"
+          label={`${site.name} – ${say("Startseite", "Home")}`}
+        >
+          <span aria-hidden="true">{siteInitial(site.name)}</span>
         </ContentLink>
-        <nav aria-label="Schnellnavigation">
+        <nav aria-label={say("Schnellnavigation", "Quick navigation")}>
           {site.navigation.slice(0, 3).map((link, index) => (
             <ContentLink
               href={link.href}
@@ -191,11 +197,11 @@ function NoirHeader({ site, page, editable }: Pick<VariantSiteProps, "site" | "p
         </div>
       </aside>
       <header {...smartHeader} className="nr-header">
-        <ContentLink href="/" editable={editable} className="nr-brand">
+        <ContentLink href={home} editable={editable} className="nr-brand">
           <strong>{site.name}</strong>
           <span>{site.tagline}</span>
         </ContentLink>
-        <nav className="nr-header-navigation" aria-label="Hauptnavigation">
+        <nav className="nr-header-navigation" aria-label={say("Hauptnavigation", "Main navigation")}>
           {site.navigation.map(link => (
             <ContentLink
               key={link.href}
@@ -219,9 +225,9 @@ function NoirHeader({ site, page, editable }: Pick<VariantSiteProps, "site" | "p
             ref={toggle}
             aria-expanded={open}
             aria-controls={id}
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen(!open)}
           >
-            <span>Menü</span>
+            <span>{say("Menü", "Menu")}</span>
             <i />
             <i />
           </button>
@@ -231,23 +237,24 @@ function NoirHeader({ site, page, editable }: Pick<VariantSiteProps, "site" | "p
         ref={dialog}
         id={id}
         className="nr-menu"
-        aria-label="Hauptnavigation"
+        data-site-menu=""
+        aria-label={say("Hauptnavigation", "Main navigation")}
         onCancel={() => setOpen(false)}
         onClick={event => {
           if (event.target === event.currentTarget) setOpen(false);
         }}
       >
         <div className="nr-menu-head">
-          <ContentLink href="/" editable={editable} className="nr-brand">
+          <ContentLink href={home} editable={editable} className="nr-brand">
             <strong>{site.name}</strong>
             <span>{site.tagline}</span>
           </ContentLink>
           <button type="button" onClick={() => setOpen(false)}>
-            Schließen <X size={23} />
+            {say("Schließen", "Close")} <X size={23} />
           </button>
         </div>
         <div className="nr-menu-layout">
-          <nav aria-label="Alle Seiten">
+          <nav aria-label={say("Alle Seiten", "All pages")}>
             {site.navigation.map((link, index) => (
               <a
                 href={safeHref(link.href)}
@@ -285,14 +292,15 @@ function NoirHeader({ site, page, editable }: Pick<VariantSiteProps, "site" | "p
           </div>
         </div>
         <span className="nr-menu-sculpture" aria-hidden="true">
-          §
+          {siteInitial(site.name)}
         </span>
       </dialog>
     </>
   );
 }
 
-function NoirFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "site" | "editable">) {
+function NoirFooter({ site, editable }: Pick<VariantSiteProps, "site" | "editable">) {
+  const { home, say } = useSiteLanguage();
   const footer = footerConfig(site);
   return (
     <footer className="nr-footer">
@@ -360,12 +368,14 @@ function NoirFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
         <FooterNavigation site={site} editable={editable} arrows />
       </div>
       {footer.brandText && (
-        <ContentLink href="/" editable={editable} className="nr-footer-brand">
+        <ContentLink href={home} editable={editable} className="nr-footer-brand">
           {footer.brandText}
         </ContentLink>
       )}
       <div className="nr-footer-bottom">
-        <span>{copyrightText(site)}</span>
+        <span>
+          <Copyright site={site} />
+        </span>
         <div>
           <FooterLegalLinks site={site} editable={editable} />
           {site.consent.enabled && footer.showCookieSettings && (
@@ -375,12 +385,12 @@ function NoirFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
                 if (!editable) window.dispatchEvent(new Event(consentEvent));
               }}
             >
-              {languageForSlug(page.slug) === "en" ? "Cookie settings" : "Cookie-Einstellungen"}
+              {say("Cookie-Einstellungen", "Cookie settings")}
             </button>
           )}
         </div>
         {footer.showBackToTop && (
-          <a href="#hauptinhalt" className="nr-back-top" aria-label="Zum Seitenanfang">
+          <a href="#hauptinhalt" className="nr-back-top" aria-label={say("Zum Seitenanfang", "Back to top")}>
             <ArrowUp size={20} />
           </a>
         )}
@@ -390,6 +400,7 @@ function NoirFooter({ page, site, editable }: Pick<VariantSiteProps, "page" | "s
 }
 
 function useBindings({ section, onChange, editable }: VariantSectionProps) {
+  const { say } = useSiteLanguage();
   const content = section.content;
   const level = useSectionHeadingLevel(section.id);
   const update = <K extends keyof SectionContent>(key: K, value: SectionContent[K]) =>
@@ -484,7 +495,7 @@ function useBindings({ section, onChange, editable }: VariantSectionProps) {
   const itemLink = (
     item: ContentItem,
     index: number,
-    label = "Mehr erfahren",
+    label = say("Mehr erfahren", "Learn more"),
     className = "nr-link",
     download = false,
   ) =>
@@ -741,6 +752,7 @@ function useSpatialDepth(ref: RefObject<HTMLDivElement | null>, enabled: boolean
 }
 
 function SpatialHero({ site, section, editable, portraits = [], binding: b }: InnerProps) {
+  const { say } = useSiteLanguage();
   const scene = useRef<HTMLDivElement>(null);
   const [personIndex, setPersonIndex] = useState(0);
   const motionRef = useRef<SpatialMotion>({ x: 0, y: 0 });
@@ -770,7 +782,11 @@ function SpatialHero({ site, section, editable, portraits = [], binding: b }: In
         <span className="nr-floor-grid" />
       </div>
       <div className="nr-hero-sculpture">
-        <NoirSculpture staticMode={editable || section.design.animation === "none"} motionRef={motionRef} />
+        <NoirSculpture
+          glyph={siteInitial(site.name)}
+          staticMode={editable || section.design.animation === "none"}
+          motionRef={motionRef}
+        />
       </div>
       <div className="nr-hero-coordinate">
         <span>{site.city}</span>
@@ -824,14 +840,14 @@ function SpatialHero({ site, section, editable, portraits = [], binding: b }: In
               </span>
               <button
                 type="button"
-                aria-label="Vorheriges Porträt"
+                aria-label={say("Vorheriges Porträt", "Previous portrait")}
                 onClick={() => setPersonIndex((currentPerson + people.length - 1) % people.length)}
               >
                 <ArrowLeft size={13} />
               </button>
               <button
                 type="button"
-                aria-label="Nächstes Porträt"
+                aria-label={say("Nächstes Porträt", "Next portrait")}
                 onClick={() => setPersonIndex((currentPerson + 1) % people.length)}
               >
                 <ArrowRight size={13} />
@@ -845,9 +861,9 @@ function SpatialHero({ site, section, editable, portraits = [], binding: b }: In
         <span>
           {site.address} · {site.city}
         </span>
-        <a href={`#${section.id}-weiter`} aria-label="Weiter zum Inhalt">
+        <a href={`#${section.id}-weiter`} aria-label={say("Weiter zum Inhalt", "Continue to content")}>
           <ArrowDown size={18} />
-          <span>Weiter</span>
+          <span>{say("Weiter", "Continue")}</span>
         </a>
       </div>
       <span id={`${section.id}-weiter`} className="nr-scroll-target" />
@@ -855,7 +871,7 @@ function SpatialHero({ site, section, editable, portraits = [], binding: b }: In
   );
 }
 
-function Manifesto({ editable, binding: b }: InnerProps) {
+function Manifesto({ site, editable, binding: b }: InnerProps) {
   const root = useRef<HTMLDivElement>(null);
   const words = (b.content.text || "").split(/\s+/).filter(Boolean);
   useEffect(() => {
@@ -893,7 +909,7 @@ function Manifesto({ editable, binding: b }: InnerProps) {
   return (
     <div className="nr-manifesto nr-container" ref={root}>
       <div className="nr-manifesto-signature" aria-hidden="true">
-        §
+        {siteInitial(site.name)}
       </div>
       <div className="nr-manifesto-title">
         {b.heading()}
@@ -918,6 +934,7 @@ function Manifesto({ editable, binding: b }: InnerProps) {
 }
 
 function CaseDeck({ editable, section, binding: b }: InnerProps) {
+  const { say } = useSiteLanguage();
   const items = b.content.items || [];
   const [active, setActive] = useState(0);
   const track = useRef<HTMLDivElement>(null);
@@ -949,7 +966,7 @@ function CaseDeck({ editable, section, binding: b }: InnerProps) {
         <div className="nr-round-controls">
           <button
             type="button"
-            aria-label="Vorheriges Leistung"
+            aria-label={say("Vorherige Leistung", "Previous service")}
             disabled={!current}
             onClick={() => choose(current - 1)}
           >
@@ -957,7 +974,7 @@ function CaseDeck({ editable, section, binding: b }: InnerProps) {
           </button>
           <button
             type="button"
-            aria-label="Nächstes Leistung"
+            aria-label={say("Nächste Leistung", "Next service")}
             disabled={!items.length || current === items.length - 1}
             onClick={() => choose(current + 1)}
           >
@@ -991,7 +1008,7 @@ function CaseDeck({ editable, section, binding: b }: InnerProps) {
             {b.itemText(item, current, "text", "p", "nr-copy")}
             {b.details(item, current)}
             {b.tags(item, current)}
-            {b.itemLink(item, current, "Zum Leistung")}
+            {b.itemLink(item, current, say("Zur Leistung", "View service"))}
           </div>
           {item.image && <div className="nr-case-preview-photo">{b.itemImage(item, current)}</div>}
         </div>
@@ -999,7 +1016,7 @@ function CaseDeck({ editable, section, binding: b }: InnerProps) {
       <div
         className="nr-case-track"
         role={editable ? "group" : "tablist"}
-        aria-label={b.content.heading || "Leistungen"}
+        aria-label={b.content.heading || say("Leistungen", "Services")}
         ref={track}
         onPointerDown={event => {
           if (event.pointerType !== "mouse" || editable || event.button !== 0) return;
@@ -1083,12 +1100,13 @@ function CaseDeck({ editable, section, binding: b }: InnerProps) {
         ))}
       </div>
       {b.actions("nr-section-actions")}
-      {!items.length && editable && <p className="nr-empty-state">Fügen Sie ein Leistung hinzu.</p>}
+      {!items.length && editable && <p className="nr-empty-state">Fügen Sie eine Leistung hinzu.</p>}
     </div>
   );
 }
 
 function PeopleIndex({ editable, binding: b }: InnerProps) {
+  const { language, say } = useSiteLanguage();
   const items = b.content.items || [];
   const [active, setActive] = useState(0);
   const start = useRef<number | null>(null);
@@ -1117,7 +1135,7 @@ function PeopleIndex({ editable, binding: b }: InnerProps) {
           className="nr-people-directory"
           ref={directory}
           role={editable ? "group" : "tablist"}
-          aria-label={b.content.heading || "Unser Team"}
+          aria-label={b.content.heading || say("Unser Team", "Our team")}
           aria-orientation={editable ? undefined : "vertical"}
         >
           {items.map((person, index) => (
@@ -1198,7 +1216,7 @@ function PeopleIndex({ editable, binding: b }: InnerProps) {
                 </span>
                 <button
                   type="button"
-                  aria-label="Vorherige Person"
+                  aria-label={say("Vorherige Person", "Previous person")}
                   disabled={!current}
                   onClick={() => choose(current - 1)}
                 >
@@ -1206,7 +1224,7 @@ function PeopleIndex({ editable, binding: b }: InnerProps) {
                 </button>
                 <button
                   type="button"
-                  aria-label="Nächste Person"
+                  aria-label={say("Nächste Person", "Next person")}
                   disabled={current === items.length - 1}
                   onClick={() => choose(current + 1)}
                 >
@@ -1236,10 +1254,10 @@ function PeopleIndex({ editable, binding: b }: InnerProps) {
               </div>
               <div className="nr-person-direct">
                 {item.email && (
-                  <ContentLink href={`mailto:${item.email}`} editable={editable} label={teamEmailLabel(item)}>
+                  <ContentLink href={`mailto:${item.email}`} editable={editable} label={teamEmailLabel(item, language)}>
                     <Mail size={15} />
                     <span>
-                      {item.label === "Sekretariat" ? "Sekretariat: " : ""}
+                      {item.label === "Sekretariat" ? say("Sekretariat: ", "Office: ") : ""}
                       {b.itemText(item, current, "email", "span")}
                     </span>
                   </ContentLink>
@@ -1250,13 +1268,13 @@ function PeopleIndex({ editable, binding: b }: InnerProps) {
                     {b.itemText(item, current, "phone", "span")}
                   </ContentLink>
                 )}
-                {b.itemLink(item, current, "Zum Profil")}
+                {b.itemLink(item, current, say("Zum Profil", "View profile"))}
               </div>
             </div>
             {item.details?.length ? (
               <details className="nr-person-vita">
                 <summary>
-                  Vita und Qualifikationen
+                  {b.content.detailsLabel || say("Vita und Qualifikationen", "Background and qualifications")}
                   <ChevronDown size={18} />
                 </summary>
                 {b.details(item, current)}
@@ -1272,6 +1290,7 @@ function PeopleIndex({ editable, binding: b }: InnerProps) {
 }
 
 function ImageCurtain({ editable, binding: b }: InnerProps) {
+  const { say } = useSiteLanguage();
   const images = b.content.images?.length ? b.content.images : b.content.image ? [b.content.image] : [];
   const gallery = useGalleryLightbox(images);
   const [frontIndex, setFrontIndex] = useState(1);
@@ -1333,7 +1352,7 @@ function ImageCurtain({ editable, binding: b }: InnerProps) {
           <button
             type="button"
             className="ws-gallery-open-image ws-gallery-open-image--curtain"
-            aria-label={`${images[current].alt || "Bild"} – Großansicht öffnen`}
+            aria-label={`${images[current].alt || say("Bild", "Photo")} – ${say("Großansicht öffnen", "Open full size")}`}
             aria-haspopup="dialog"
             onClick={event => gallery.openImage(current, event.currentTarget)}
           >
@@ -1345,7 +1364,7 @@ function ImageCurtain({ editable, binding: b }: InnerProps) {
       </div>
       {!editable && images.length > 1 && (
         <div className="nr-curtain-controls">
-          <label htmlFor={`${id}-range`}>Bildansicht</label>
+          <label htmlFor={`${id}-range`}>{say("Bildansicht", "Photo comparison")}</label>
           <input
             type="range"
             id={`${id}-range`}
@@ -1353,14 +1372,18 @@ function ImageCurtain({ editable, binding: b }: InnerProps) {
             max={100}
             value={reveal}
             onChange={event => setReveal(Number(event.target.value))}
-            aria-valuetext={`${images[current].alt}: ${reveal} Prozent sichtbar`}
+            aria-valuetext={`${images[current].alt}: ${reveal} ${say("Prozent sichtbar", "percent visible")}`}
           />
-          <div className="nr-curtain-image-picker" role="group" aria-label="Fotografie auswählen">
+          <div
+            className="nr-curtain-image-picker"
+            role="group"
+            aria-label={say("Fotografie auswählen", "Choose a photo")}
+          >
             {images.map((image, index) => (
               <button
                 type="button"
                 key={index}
-                aria-label={`${serial(index + 1)} ${image.caption || image.alt || "Fotografie"}`}
+                aria-label={`${serial(index + 1)} ${image.caption || image.alt || say("Fotografie", "Photo")}`}
                 aria-pressed={current === index}
                 onClick={() => {
                   setFrontIndex(index);
@@ -1384,17 +1407,15 @@ function MeasuredProcess({ binding: b }: InnerProps) {
   return (
     <div className="nr-process nr-container">
       {b.intro()}
-      <ol className="nr-process-columns">
+      <ol className="nr-process-way">
         {(b.content.items || []).map((item, index) => (
           <li data-item-id={item.id} key={item.id}>
-            <div className="nr-process-measure">
-              <span>{serial(index + 1)}</span>
-              <ArrowDown size={28} strokeWidth={1} />
-            </div>
             {b.itemText(item, index, "title", "h3")}
-            {b.itemText(item, index, "text", "p", "nr-copy")}
-            {b.details(item, index)}
-            {b.itemLink(item, index)}
+            <div>
+              {b.itemText(item, index, "text", "p", "nr-copy")}
+              {b.details(item, index)}
+              {b.itemLink(item, index)}
+            </div>
           </li>
         ))}
       </ol>
@@ -1407,7 +1428,7 @@ function ContactPoster({ site, binding: b }: InnerProps) {
   return (
     <div className="nr-poster nr-container">
       <span className="nr-poster-mark" aria-hidden="true">
-        §
+        {siteInitial(site.name)}
       </span>
       {b.heading("nr-poster-heading")}
       <div className="nr-poster-bottom">
@@ -1431,7 +1452,12 @@ function NoirContact({ site, editable, binding: b }: InnerProps) {
     <div className="nr-contact nr-container">
       {b.intro()}
       <div className="nr-contact-layout">
-        <div className="nr-contact-details">
+        <div
+          className="nr-contact-details"
+          {...derivedFrom(editable, "Telefon, E-Mail, Anschrift und Öffnungszeiten kommen aus den Einstellungen.", {
+            settings: "contact",
+          })}
+        >
           {site.phone && (
             <ContentLink href={phoneHref(site.phone)} editable={editable} className="nr-contact-phone">
               {site.phone}
@@ -1455,7 +1481,7 @@ function NoirContact({ site, editable, binding: b }: InnerProps) {
             target="_blank"
             className="nr-link"
           >
-            Anfahrt planen
+            {contactDetailsCopy(b.content).routeLabel}
             <ArrowUpRight size={17} />
           </ContentLink>
           <div className="nr-contact-hours">
@@ -1466,11 +1492,15 @@ function NoirContact({ site, editable, binding: b }: InnerProps) {
               </p>
             ))}
           </div>
-          {site.fax && <p className="nr-contact-fax">Fax {site.fax}</p>}
+          {site.fax && (
+            <p className="nr-contact-fax">
+              {contactDetailsCopy(b.content).faxLabel} {site.fax}
+            </p>
+          )}
           {b.actions()}
         </div>
         <div className="nr-form-sheet">
-          <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} />
+          <ContactForm askPhone={Boolean(site.phone?.trim())} editable={editable} copy={b.content.form} />
         </div>
       </div>
     </div>
@@ -1546,6 +1576,7 @@ function NoirSplit({ section, editable, binding: b }: InnerProps) {
 }
 
 function QuietContent({ site, editable, type, binding: b }: InnerProps & { type: string }) {
+  const { say } = useSiteLanguage();
   const items = b.content.items || [];
   if (type === "richtext")
     return (
@@ -1580,7 +1611,7 @@ function QuietContent({ site, editable, type, binding: b }: InnerProps & { type:
                 {b.itemText(item, index, "text", "p", "nr-copy")}
                 {b.itemText(item, index, "meta", "span", "nr-download-meta")}
               </div>
-              {b.itemLink(item, index, "Herunterladen", "nr-download-link", true)}
+              {b.itemLink(item, index, say("Herunterladen", "Download"), "nr-download-link", true)}
             </article>
           ))}
         </div>

@@ -1,0 +1,56 @@
+/* Requests that wait for an answer (reservation-requests.tsx). */
+.requests h2 {
+  margin: 0 0 12px;
+}
+.name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.note {
+  display: block;
+  margin-top: 2px;
+  color: var(--a-ink);
+}
+.decision {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.problem {
+  display: block;
+  color: var(--cms-danger);
+  font-weight: 550;
+}
+/* The whole line around the name can be touched; the rows keep their height. */
+@media (max-width: 860px), (pointer: coarse) {
+  .name {
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+}
+/* Standing at the desk: the answer is as wide as the phone. */
+@media (max-width: 760px) {
+  .decision {
+    flex: 1;
+  }
+  .decision > :global(.cms-button) {
+    flex: 1 1 0;
+    min-height: 54px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .requests li strong {
+    font-size: 18px;
+    line-height: 24px;
+  }
+}

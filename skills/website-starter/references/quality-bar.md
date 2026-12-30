@@ -4,12 +4,20 @@ Dieser Maßstab ist die messbare Untergrenze jeder Website aus dem Starter. Er e
 
 ## Prüfablauf
 
-1. Lokale Vorschau starten (`npm run dev`) und in einem zweiten Terminal `npm run review:visual -- http://localhost:3000` ausführen. Ohne Pfade prüft das Skript die Startseite und bis zu vier verlinkte Unterseiten. `--design 1…5` wählt ein Ausgangslayout, `--tablet` ergänzt 834 px, `--pages <n>` ändert die Seitenzahl.
+1. Lokale Vorschau starten (`npm run dev`) und in einem zweiten Terminal `npm run review:visual -- http://localhost:3000` ausführen. Ohne Pfade prüft das Skript die Startseite und bis zu vier verlinkte Unterseiten. `--design 1…8` wählt einen Entwurf, `--tablet` ergänzt 834 px, `--pages <n>` ändert die Seitenzahl.
 2. In `.checks/visual/<zeitpunkt>/` die **Kontaktbögen** (`*-bogen-*.png`) für Desktop und Smartphone tatsächlich ansehen. Sie zeigen jede Bildschirmhöhe der Seite nebeneinander, auch Zwischenzustände von Scroll-Szenen. Dazu `*-0-mit-einwilligung.png` (erster Bildschirm mit Einwilligungsdialog), `*-desktop-0-laptop.png` (derselbe Einstieg bei 1366 × 700) und `*-mobile-ruhig.png` (reduzierte Bewegung).
 3. `report.md` lesen. **Fehler** vor jeder Abnahme beheben. Jeden **Hinweis** entweder beheben oder im Abschlussbericht begründen.
 4. Nach Korrekturen erneut prüfen. Vor dem Livegang dieselbe Prüfung gegen die echte Domain laufen lassen.
 
 Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhanden, nennt das Skript die einmalige Einrichtung.
+
+## Mobil-, Link- und Bildprüfung
+
+Die visuelle Abnahme nimmt Stichproben. Zwei weitere Prüfungen gehen jede Seite vollständig durch; beide lesen nur und finden die Seiten über `sitemap.xml`, sonst über die Navigation.
+
+1. `npm run review:mobile -- http://localhost:3000` scrollt jede Seite auf einem iPhone (WebKit) und einem Android-Gerät (Chromium) in kleinen Schritten bis zum Ende, nimmt jeden Bildschirm auf und scrollt in der Mitte zurück, damit eine ausgeblendete Kopfleiste wiederkommt. Automatische Befunde: durchsichtige Leisten über Inhalt, Überbreite, Elemente über dem Rand, Inhalte, die mitten im Bild nicht eingeblendet sind, Seitenfehler. `--se` ergänzt 320 px, `--engine webkit` prüft nur das iPhone, `--webkit-path` nennt ein eigenes WebKit-Binary. Ist WebKit nicht installiert, meldet der Bericht das und prüft nur Chromium; vor einer Abnahme `npx playwright install webkit` ausführen.
+2. `npm run review:links -- http://localhost:3000` crawlt alle erreichbaren Seiten bei 1440 und 390 px. Fehler: Ziel nicht erreichbar, fehlende Sprungmarke, leeres Linkziel, verdeckter Link, verdecktes Bedienelement (Button, Tab oder Auswahl im Inhalt), Karte nur teilweise klickbar, Scheinlink, ungültige Telefonnummer oder E-Mail, fehlende Datei, Bild doppelt auf einer Seite. Hinweis: dasselbe Einstiegsbild auf mehreren Seiten. `--external` ruft auch externe Links ab.
+3. Berichte und Kontaktbögen liegen in `.checks/mobile/<zeitpunkt>/` und `.checks/links/<zeitpunkt>/`. Jeden mobilen Kontaktbogen vollständig ansehen, auch das Bild „hoch“. Ein automatischer Befund ist immer ein Fehler; eine leere Liste ersetzt das Ansehen nicht.
 
 ## Messbare Untergrenzen
 
@@ -34,9 +42,14 @@ Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhan
 
 ### Erster Bildschirm
 
-- Desktop (1440 × 900) und Smartphone (390 × 844) zeigen ohne Scrollen: das Angebot in Klartext als H1, eine Hauptaktion als Button außerhalb der Navigation und das Hauptmotiv. Auf dem Smartphone mindestens H1 und Hauptaktion.
-- Der Einwilligungsdialog ist eine kompakte Karte: am Desktop höchstens 440 px breit in einer Ecke, auf dem Smartphone höchstens ein Drittel der Bildschirmhöhe. Er verdeckt weder H1 noch Hauptaktion; beide Antworten sind gleich groß und ohne Scrollen erreichbar. Die Karte der Grundstile steht links unten und wechselt am Desktop in die rechte Ecke, wenn sie links Überschrift, Aktion, Reiter oder Formularfeld der Seite berührt und rechts deutlich weniger verdeckt; Überschrift und erste Aktion zählen dabei voll, weitere Links und Knöpfe weniger, ein leeres Feld am wenigsten. Auf einem Laptop (1366 × 700) reicht die Karte bis in Einleitung und Hauptaktion; die visuelle Prüfung lädt den Einstieg deshalb auch in dieser Größe und meldet dieselbe Überdeckung als Fehler. Legt ein Auftritt die Ecke selbst fest, gilt seine Wahl für beide Größen. Die visuelle Prüfung misst Fläche und Überdeckung und nennt am Desktop Reiter, Schalter und Links, die zu mehr als der Hälfte unter der Karte liegen.
+- Desktop (1440 × 900) und Smartphone (390 × 844) zeigen ohne Scrollen: das Angebot in Klartext als H1, eine Hauptaktion als Button außerhalb der Navigation und das Hauptmotiv. Die erste sichtbare Bühne zeigt das Motiv auch auf dem Smartphone, nicht nur Text auf Farbe. Geprüft wird der Erstbesuch mit offener Einwilligungskarte, zusätzlich bei 390 × 660.
+- Der Einwilligungsdialog ist eine kompakte Karte: am Desktop höchstens 440 px breit in einer Ecke, auf dem Smartphone höchstens ein Drittel der Bildschirmhöhe. Er verdeckt weder H1 noch Hauptaktion; die Antworten sind gleich groß und ohne Scrollen erreichbar. Die Karte der Grundstile steht links unten und wechselt am Desktop in die rechte Ecke, wenn sie links Überschrift, Aktion, Reiter oder Formularfeld der Seite berührt und rechts deutlich weniger verdeckt; Überschrift und erste Aktion zählen dabei voll, weitere Links und Knöpfe weniger, ein leeres Feld am wenigsten. Auf dem Smartphone steht sie unten und rückt unter die Kopfleiste, wenn sie dort Überschrift oder Hauptaktion verdecken würde (`freePlace` in `src/components/site/consent.tsx`). Auf einem Laptop (1366 × 700) reicht die Karte bis in Einleitung und Hauptaktion; die visuelle Prüfung lädt den Einstieg deshalb auch in dieser Größe und meldet dieselbe Überdeckung als Fehler. Legt ein Auftritt die Ecke selbst fest, gilt seine Wahl für beide Größen. Die visuelle Prüfung misst Fläche und Überdeckung und nennt am Desktop Reiter, Schalter und Links, die zu mehr als der Hälfte unter der Karte liegen.
 - Ein Bedienelement im Header (etwa ein Theme-Schalter) verdrängt auf dem Smartphone nicht Logo oder Menü.
+
+### Einstieg und Abschnitte
+
+- Der Einstieg ist höchstens eine Bildschirmhöhe hoch; der nächste Abschnitt ist am Desktop im ersten Bildschirm zu ahnen. Bei Dienstleistung und Beratung stehen unter der Hauptaktion bis zu drei überprüfbare Belege.
+- Höchstens zwei Abschnitte aus Überschrift und Absatz folgen aufeinander; dazwischen ein Foto, eine UI-Karte, Schritte oder Kennzahlen.
 
 ### Inhalt und Belege
 
@@ -49,7 +62,9 @@ Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhan
 ### Bewegung und Scroll-Szenen
 
 - Jede Szene hat einen ruhigen, vollständig lesbaren Anfangs- und Endzustand. Kein Zwischenstand mit halb abgeschnittenen Überschriften, verzerrten Bildern oder leeren Flächen über mehr als eine halbe Bildschirmhöhe. Jede Stufe im Kontaktbogen prüfen.
-- Eine gepinnte Szene dauert höchstens etwa 2,5 Bildschirmhöhen und bietet einen Sprung zum nächsten Abschnitt.
+- Eine gepinnte Szene dauert höchstens etwa 2,5 Bildschirmhöhen und bietet einen Sprung zum nächsten Abschnitt. Alle Szenen einer Seite zusammen bleiben unter vier Bildschirmhöhen, dazu höchstens zwei Übergänge über die volle Fläche.
+- Kein Scrollen im Scrollen: Kein Bereich fängt das senkrechte Scrollen der Seite ab, nichts scrollt per Skript weich nach. Waagerechte Reihen sind auch ohne Wischen bedienbar.
+- Das größte Element im ersten Bildschirm wird nie eingeblendet, sonst verschiebt sich der LCP.
 - Bedienelemente einer Szene bleiben nicht über dem folgenden Abschnitt stehen.
 - Nach vollständigem Scrollen ist kein Inhalt mehr unsichtbar. Bei reduzierter Bewegung ist alles sofort sichtbar.
 
@@ -63,6 +78,27 @@ Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhan
 - Menü, Dialoge und Auswahllisten schließen mit Escape und geben den Fokus an ihren Auslöser zurück. Beschriftungen für Bildschirmleser folgen der Seitensprache.
 - Eingebettete Demos zeigen beim Laden ein Vorschaubild oder Skelett statt einer leeren Fläche.
 
+### Smartphone und WebKit
+
+- Prüfung auf iPhone (WebKit) und Android (Chromium) mit echter Bewegung über **jeden** Bildschirm jeder Seite, nicht stichprobenartig und nicht nur mit reduzierter Bewegung. Danach einmal mit reduzierter Bewegung.
+- Kopf-, Kapitel- und Anrufleisten, die über Inhalt liegen, sind deckend: Hintergrund-Alpha ≥ 0,97, oder `backdrop-filter` mit einer Tönung ≥ 0,85. Das gilt auch für den Hintergrund auf einem Pseudo-Element. Nur über dem eigenen Einstieg ganz oben darf die Kopfleiste durchsichtig sein.
+- Keine Überbreite bei 320–430 px und kein Element über dem Rand außerhalb eines bewusst scrollbaren Bereichs.
+- WebKit-Fallen prüfen: `backdrop-filter` nur in der Standardform schreiben, das Präfix ergänzt der Build (steht `-webkit-backdrop-filter` dahinter, verschwindet die Unschärfe in Chrome und Firefox); Höhen von Bühnen, Sheets und Paletten in `svh` oder `dvh` statt `vh`; `animation-timeline` nur hinter `@supports` und mit sichtbarem Endzustand ohne Unterstützung; Abstände in Flex-Layouts für ältere Safari-Versionen prüfen; `subgrid` nur mit brauchbarem Rückfall; `position: sticky` funktioniert nicht, wenn ein Elternelement `overflow: hidden` oder `auto` hat (dann `overflow: clip` oder die Struktur ändern); Rahmen und Radius verschachtelter Karten in WebKit ansehen.
+- Einblendungen sind nach 700 ms im Bild abgeschlossen. Nichts steht mitten im Bild mit Deckkraft unter 0,5, Zähler zeigen ihren Endwert.
+- Hover-Zustände bleiben auf Touch nicht hängen (`@media (hover: hover)`).
+- Eine Navigationspille am unteren Rand verdeckt weder Hauptaktion noch Einwilligung. Seitenende, Formulare und Dialoge lassen darunter Pillenhöhe + 16 px frei, zuzüglich `env(safe-area-inset-bottom)`.
+
+### Links und Karten
+
+- Jedes Element, das wie ein Link aussieht (Pfeil, Chevron, „Mehr“), ist ein Link oder Button mit gültigem Ziel. Interne Ziele antworten mit 200, Sprungmarken existieren auf der Zielseite.
+- Ein gestreckter Kartenlink (`::after` mit `inset: 0`) deckt die ganze Karte. Titel, Labels und Bilder darüber erhalten `pointer-events: none` oder liegen unter dem Link; kein positioniertes Element mit höherem `z-index` fängt den Klick ab. Weitere Links in derselben Karte liegen sichtbar darüber.
+- Telefonlinks im internationalen Format (`tel:+49…`), E-Mail-Links mit gültiger Adresse.
+
+### Bilder auf einer Seite
+
+- Kein Bild doppelt auf einer Seite, auch nicht in verschiedenen Größen. Ein Ausschnitt steht nie im selben Abschnitt wie sein Ausgangsbild.
+- Jedes Thema und jede Unterseite hat ein eigenes Einstiegsmotiv. Platzhalterporträts füllen keine Galerie. Runde Porträts zeigen ein Foto, Initialen oder eine Figur, nie einen leeren Kreis.
+
 ### Bilder und Ladezeit
 
 - Hauptmotiv als AVIF oder WebP, möglichst unter 250 KB, mit passenden `sizes`. Vorrang nur für das Hauptmotiv, alles darunter lädt verzögert.
@@ -73,9 +109,21 @@ Playwright wird nicht als Projektabhängigkeit mitgeliefert. Ist es nicht vorhan
 ### Technik und Auffindbarkeit
 
 - Keine Konsolenfehler, keine fehlgeschlagenen Anfragen.
-- Titel 15–65 Zeichen, Beschreibung 70–160 Zeichen, eigene kanonische Adresse, Vorschaubild und Sprachattribut je URL.
+- Titel vollständig sichtbar: höchstens 580 px in Arial 20 px, meist 55–65 Zeichen, mindestens 15 Zeichen. Beschreibung 70–155 Zeichen, ideal 120–155, das Wichtigste in den ersten 120. Eigene kanonische Adresse, Vorschaubild und Sprachattribut je URL. Jeder Titel und jede Beschreibung nur einmal.
+- Überschriften im Hauptinhalt ohne übersprungene Ebene (h2 → h4), die H1 steht vor allen anderen Überschriften des Hauptinhalts. Jedes `<img>` trägt ein `alt`, leer nur für Dekoration.
+- Strukturierte Daten lesbar und passend zur Seite: Organisation (bei Anschrift und Öffnungszeiten LocalBusiness oder ein zutreffender Untertyp), WebSite, WebPage oder Untertyp (ContactPage, AboutPage, CollectionPage), BreadcrumbList auf Unterseiten, FAQPage nur bei sichtbaren Fragen, BlogPosting für Beiträge.
+- `robots.txt` nennt die Sitemap und lässt Such- und KI-Crawler zu, soweit der Betreiber nichts anderes entschieden hat. Die Sitemap enthält nur indexierbare, erreichbare kanonische Adressen und bleibt in der Entwurfsphase leer. `llms.txt` nennt Kontakt und jede indexierbare Seite mit ihrer Beschreibung.
 - Keine unersetzten Platzhalter wie `{year}`, `{name}`, `undefined` oder Blindtext.
 - Genau ein `main`-Bereich. Bearbeitungselemente des CMS erscheinen nie im öffentlichen HTML.
+
+### CMS und Editor
+
+Gilt für eigene Abschnitte, Module und Umbauten am CMS. Für die ersten beiden Werte gibt es keinen automatischen Test, sie werden im Browser gemessen.
+
+- Auswählen verschiebt die Seite in der Arbeitsfläche um höchstens 1 px. Messen: `getBoundingClientRect()` eines Abschnitts vor und nach dem Antippen vergleichen.
+- Höchstens 25 sichtbare Bedienelemente im Editor bei geschlossenem Paneel. Zählen: sichtbare `button`, `a`, `input`, `select` und `[role="button"]` außerhalb der bearbeiteten Seite.
+- Auf dem Smartphone sind Kopf- und Werkzeugleiste zusammen höchstens 125 px hoch. Jeder Text, jedes Bild und jeder Link des Abschnitts lässt sich antippen.
+- `npm run verify:editor -- http://localhost:3000` läuft am Desktop und am Smartphone durch.
 
 ## Gestalterische Gegenprobe
 
@@ -109,4 +157,5 @@ Messwerte allein machen keine hervorragende Website. Bewerte nach der Prüfung j
 | Footer zeigt zwei gleiche Überschriften über der Navigation | `footer.navigationHeading` und den Titel der einzigen Spalte gleich benennen; die Spaltenüberschrift entfällt dann. |
 | Abschluss wiederholt eine frühere Überschrift | Abschluss als konkrete nächste Handlung formulieren, etwa „Termin für ein Erstgespräch wählen“. |
 | Demo-Iframe zeigt beim Laden nur „wird geöffnet …“ | Standbild der Demo als Platzhalter, danach austauschen. |
+| Unschärfe einer Leiste fehlt in Chrome oder Firefox | `-webkit-backdrop-filter` aus dem Quelltext entfernen und nur `backdrop-filter` schreiben. |
 | Großes Hauptmotiv als PNG oder JPEG über 500 KB | Als AVIF oder WebP in passenden Breiten ausliefern, `sizes` setzen. |

@@ -1,0 +1,852 @@
+/*
+ * Messages (inquiry-inbox.tsx). Two panes on one sheet: the list on the left, the opened letter on the right.
+ * On a phone the letter comes in from the right and covers the list.
+ */
+.inbox.inbox {
+  display: grid;
+  grid-template-columns: minmax(300px, 33%) minmax(0, 1fr);
+  height: var(--area-fill, calc(100dvh - 80px));
+  min-height: 460px;
+  max-width: none;
+  padding: 0;
+  overflow: clip;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.spacer {
+  flex: 1;
+}
+
+/* ---------- List ---------- */
+.list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  max-width: 440px;
+  border-right: 1px solid var(--a-line);
+}
+.listHead {
+  flex: none;
+  padding: 30px 16px 12px 28px;
+}
+.inbox.inbox .listHead h1 {
+  margin: 0;
+  font-size: calc(clamp(27px, 1.15vw + 13px, 32px) * var(--cms-title-scale, 1));
+  line-height: 1.08;
+}
+.inbox .state {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-3);
+}
+.state > button,
+.none > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 560;
+  color: var(--a-link);
+  cursor: pointer;
+}
+.state > button:hover,
+.none > button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tools {
+  margin-top: 18px;
+}
+.inbox .tools [role="group"] > button {
+  padding-inline: 11px;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--a-solid);
+  color: var(--a-on-solid);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.rows {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.rows ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inbox.inbox .day {
+  position: sticky;
+  z-index: 2;
+  top: -4px;
+  margin: 0;
+  padding: 14px 16px 6px 30px;
+  background: var(--a-sheet);
+  font: 550 13px/18px var(--cms-font);
+  letter-spacing: 0;
+  color: var(--a-ink-3);
+}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.rowInner {
+  position: relative;
+  min-height: 0;
+  overflow: clip;
+  border-radius: 14px;
+}
+.row[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms var(--a-ease),
+    opacity 160ms linear;
+}
+.open {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  column-gap: 10px;
+  width: 100%;
+  padding: 11px 14px 12px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--a-sheet);
+  color: var(--a-ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.open > :not(.dot) {
+  grid-column: 2;
+  min-width: 0;
+}
+.open:focus-visible {
+  outline-offset: -2px;
+}
+.dot {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.row[data-new] .dot {
+  background: var(--a-ink);
+}
+.rowTop {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.rowTop > strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 500;
+  color: var(--a-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row[data-new] .rowTop > strong {
+  font-weight: 650;
+}
+.rowTop > time {
+  flex: none;
+  font-size: 13px;
+  color: var(--a-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.rowSubject {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--a-ink);
+}
+.rowSubject > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowSubject > svg {
+  flex: none;
+  color: var(--a-ink-3);
+}
+.row[data-new] .rowSubject {
+  font-weight: 550;
+}
+.rowText,
+.rowNote > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.rowText {
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-3);
+}
+/* What you wrote yourself about a message in progress says more than its first line. */
+.rowNote {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-2);
+}
+.rowNote > svg {
+  flex: none;
+  margin-top: 2.5px;
+}
+.open[aria-current] {
+  background: var(--a-sunken);
+}
+.open[aria-current] ~ .rowDone {
+  background: var(--a-sunken);
+}
+.rowDone {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--a-sheet);
+  color: var(--a-ink-2);
+  opacity: 0;
+  cursor: pointer;
+}
+.rowDone:hover {
+  color: var(--a-ink);
+  box-shadow: inset 0 0 0 1px var(--a-line-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rowInner:hover .open:not([aria-current]) {
+    background: color-mix(in srgb, var(--a-sunken) 55%, var(--a-sheet));
+  }
+  .rowInner:hover .rowDone {
+    opacity: 1;
+  }
+  /* The button stands where the time does. */
+  .rowInner:hover:has(.rowDone) .rowTop > time {
+    visibility: hidden;
+  }
+}
+@media (pointer: coarse) {
+  .rowDone {
+    display: none;
+  }
+}
+/* Moving a row aside with a finger uncovers what will happen. */
+.swipe {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-right: 22px;
+  border-radius: 14px;
+  background: var(--a-sunken);
+  color: var(--a-ink-2);
+  font-weight: 600;
+  opacity: 0;
+}
+.row[data-swiping] .swipe {
+  opacity: 1;
+}
+.row[data-ready] .swipe {
+  background: var(--a-solid);
+  color: var(--a-on-solid);
+}
+.open {
+  translate: var(--swipe, 0) 0;
+  transition: translate 260ms var(--a-ease);
+  touch-action: pan-y;
+}
+.row[data-swiping] .open {
+  transition: none;
+}
+.none {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 26px 16px 26px 30px;
+  color: var(--a-ink-2);
+}
+.none > strong {
+  font-weight: 550;
+}
+.inbox .keys {
+  display: none;
+  flex: none;
+  margin: 0;
+  padding: 10px 28px 14px;
+  border-top: 1px solid var(--a-line);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--a-ink-3);
+}
+.keys > kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  border-radius: 6px;
+  background: var(--a-sunken);
+  color: var(--a-ink-2);
+  font: 550 12px/1 var(--cms-font);
+}
+.keys > kbd:first-child {
+  margin-left: 0;
+}
+.keys > kbd + kbd {
+  margin-left: 2px;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 1100px) and (min-height: 640px) {
+  .inbox .keys {
+    display: block;
+  }
+}
+
+/* ---------- Letter ---------- */
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--a-sheet);
+}
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 12px 20px 8px 44px;
+}
+.back {
+  display: none;
+}
+.steps {
+  display: inline-flex;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-bottom: 120px;
+}
+.letter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 48px;
+  max-width: 1000px;
+  padding: 18px 44px calc(48px + var(--cms-dock-space, 72px));
+}
+.letter > * {
+  min-width: 0;
+}
+.inbox.inbox .letterHead h2 {
+  margin: 0;
+  max-width: 24ch;
+  font-size: calc(clamp(27px, 1.9vw + 8px, 38px) * var(--cms-title-scale, 1));
+  line-height: 1.08;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.letterHead h2:focus {
+  outline: none;
+}
+.inbox .from {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--a-ink-3);
+}
+.inbox .from > strong {
+  margin-right: 6px;
+  font-weight: 600;
+  color: var(--a-ink);
+}
+.addresses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 2px;
+}
+.address {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.address > a {
+  overflow: hidden;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.address > a:hover {
+  color: var(--a-ink);
+  text-decoration: underline;
+}
+.address > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--a-ink-3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.address > button:hover {
+  background: var(--a-sunken);
+  color: var(--a-ink);
+}
+.address > button[data-copied] {
+  color: var(--cms-success);
+}
+/* Address and number stay small; the finger gets 44 px around them. */
+@media (pointer: coarse) {
+  .addresses {
+    row-gap: 14px;
+  }
+  .address > a {
+    padding-block: 12px;
+    margin-block: -12px;
+    line-height: 20px;
+  }
+  .address > button {
+    position: relative;
+  }
+  .address > button::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+.origin {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+}
+.originThumb {
+  flex: none;
+  width: 104px;
+  border-radius: 10px;
+}
+.origin strong {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 560;
+  color: var(--a-ink);
+}
+.origin strong > svg {
+  color: var(--a-ink-3);
+}
+@media (hover: hover) {
+  .origin:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.special {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 22px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--cms-warning-tint);
+  color: var(--a-ink);
+}
+.special > svg {
+  flex: none;
+  color: var(--cms-warning);
+}
+.special > span {
+  flex: 1;
+  min-width: 200px;
+}
+.special strong {
+  margin-right: 4px;
+  font-weight: 600;
+}
+
+/* The words of the visitor. A short message may speak up. */
+.text {
+  max-width: 62ch;
+  margin-top: 30px;
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--a-ink);
+  overflow-wrap: anywhere;
+}
+.text > p {
+  margin: 0;
+  white-space: pre-line;
+}
+.text > p + p {
+  margin-top: 16px;
+}
+.text a {
+  color: var(--a-link);
+}
+.text[data-size="medium"] {
+  max-width: 54ch;
+  font-size: 19px;
+  line-height: 31px;
+}
+.text[data-size="short"] {
+  max-width: 34ch;
+  font-size: 25px;
+  line-height: 36px;
+  letter-spacing: -0.012em;
+}
+
+/* Follows a long message to the lower edge, stands below a short one. */
+.answer {
+  position: sticky;
+  z-index: 3;
+  bottom: calc(12px + var(--cms-dock-space, 72px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 24px 0 0 -8px;
+  padding: 8px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--a-sheet) 94%, transparent);
+}
+
+.note {
+  max-width: 62ch;
+  margin-top: 26px;
+}
+.noteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+.noteHead > label {
+  font-weight: 560;
+}
+.note > textarea {
+  display: block;
+  width: 100%;
+  min-height: 66px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--a-line);
+  border-radius: 14px;
+  background: var(--a-sunken);
+  color: var(--a-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  resize: none;
+  field-sizing: content;
+  box-shadow: inset 0 -1px 0 var(--cms-edge);
+}
+.note > textarea::placeholder {
+  color: var(--a-ink-3);
+}
+.note > textarea:hover {
+  border-color: var(--a-line-strong);
+}
+.note > textarea:focus {
+  outline: none;
+  border-color: var(--cms-ring);
+  background: var(--a-raised);
+  box-shadow:
+    0 0 0 1px var(--cms-ring),
+    0 0 0 4px var(--cms-accent-glow);
+}
+.inbox .noteHint {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--a-ink-3);
+}
+.noteError {
+  color: var(--cms-danger);
+}
+.noteError > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.facts {
+  max-width: 62ch;
+  margin-top: 28px;
+}
+.facts dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.facts dl > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.5fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.facts dt {
+  color: var(--a-ink-3);
+}
+.facts dd {
+  margin: 0;
+  color: var(--a-ink-2);
+  overflow-wrap: anywhere;
+}
+.facts code {
+  font: inherit;
+}
+.nothing {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 40px;
+}
+.nothing > p {
+  margin: 0;
+  color: var(--a-ink-3);
+}
+
+/* Room for the page the message came from, next to the letter. */
+@media (min-width: 1280px) {
+  .letter[data-page] {
+    grid-template-columns: minmax(0, 1fr) clamp(180px, 15vw, 240px);
+  }
+  .letter[data-page] > * {
+    grid-column: 1;
+  }
+  .letter[data-page] > .letterHead {
+    grid-row: 1;
+  }
+  .letter[data-page] > .origin {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-self: start;
+    display: grid;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .letter[data-page] .originThumb {
+    width: 100%;
+    border-radius: 12px;
+  }
+}
+
+/* ---------- One pane ---------- */
+@media (max-width: 860px) {
+  .inbox.inbox {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .list {
+    max-width: none;
+    border: 0;
+    transition: translate 320ms var(--a-ease);
+  }
+  .inbox[data-open] .list {
+    translate: -18% 0;
+  }
+  .listHead {
+    padding: 22px 12px 8px 20px;
+  }
+  .rows {
+    padding: 0 8px calc(28px + var(--cms-dock-space, 84px));
+    overflow: visible;
+  }
+  .inbox.inbox .day {
+    top: 0;
+    padding-inline: 26px 12px;
+  }
+  .open {
+    padding: 13px 12px 14px 8px;
+  }
+  .rowTop > strong {
+    font-size: 16px;
+  }
+  .rowSubject {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .rowText,
+  .rowNote {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .detail {
+    position: fixed;
+    z-index: 80;
+    inset: 0;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    translate: 100% 0;
+    visibility: hidden;
+    box-shadow: 0 0 60px rgb(10 16 24 / 0.22);
+    transition:
+      translate 320ms var(--a-ease),
+      visibility 0s 320ms;
+  }
+  .inbox[data-open] .detail {
+    translate: 0 0;
+    visibility: visible;
+    transition: translate 320ms var(--a-ease);
+  }
+  .bar {
+    gap: 0;
+    min-height: 56px;
+    padding: 4px 6px 4px 8px;
+    border-bottom: 1px solid var(--a-line);
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 48px;
+    padding: 0 10px 0 8px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--a-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 560;
+    cursor: pointer;
+  }
+  .bar > .status {
+    display: none;
+  }
+  .letter {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 22px 20px 0;
+  }
+  .text {
+    margin-top: 24px;
+  }
+  .text[data-size="short"] {
+    font-size: 23px;
+    line-height: 32px;
+  }
+  .text[data-size="medium"] {
+    font-size: 18px;
+    line-height: 29px;
+  }
+  /* Under the thumb, whatever the length of the message. */
+  .answer {
+    order: 1;
+    bottom: 0;
+    flex-wrap: nowrap;
+    width: auto;
+    max-width: none;
+    margin: auto -20px 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--a-line);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--a-sheet) 95%, transparent);
+    backdrop-filter: blur(18px);
+  }
+  .answer > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 50px;
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+  .answer > [data-reply] {
+    flex-grow: 2;
+  }
+  .note > textarea {
+    font-size: 16px;
+    line-height: 23px;
+  }
+  .facts {
+    margin-bottom: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .list,
+  .detail,
+  .inbox[data-open] .detail,
+  .open,
+  .row[data-leaving] {
+    transition: none;
+  }
+  .inbox[data-open] .list {
+    translate: none;
+  }
+}

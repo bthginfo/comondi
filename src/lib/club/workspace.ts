@@ -19,6 +19,7 @@ import {
 } from "./data";
 import type { ClubActor, ClubWorkspace } from "./model";
 import { assignmentMatches, clubPlayAccess, managesClubPlay } from "./play-access";
+import { trainingTurnout } from "./records";
 
 export async function clubWorkspace(
   actor: ClubActor,
@@ -79,6 +80,10 @@ export async function clubWorkspace(
     ];
   });
   const assignable = new Set(plays.filter(play => play.canAssign).map(play => play.id));
+  const squad = (teamId: string) =>
+    directory.people
+      .filter(person => person.status === "active" && person.teamIds.includes(teamId))
+      .map(({ id }) => id);
   return {
     actor,
     teams,
@@ -90,6 +95,7 @@ export async function clubWorkspace(
       .map(({ responses, ...entry }) => ({
         ...entry,
         response: responses[actor.id] ?? null,
+        ...(!manage && actor.teamIds.includes(entry.teamId) ? trainingTurnout(responses, squad(entry.teamId)) : {}),
         ...(manage && canManageTeam(actor, entry.teamId)
           ? {
               attendance: Object.entries(responses).flatMap(([personId, response]) =>

@@ -18,6 +18,7 @@ import {
 import type { ContentItem } from "@/lib/types";
 import { demoWeek, parseDemoPosts, postPlannerCopy, toolDetail, type DemoPost } from "@/lib/creator/tools";
 import { EditableText } from "@/components/site/editable";
+import { useSiteLanguage } from "@/components/site/site-language";
 import styles from "./post-planner.module.css";
 
 type DemoStatus = "prepared" | "scheduled" | "processing" | "published" | "needs_review";
@@ -63,8 +64,9 @@ export function PostPlannerInfo({
 
 /** A self-contained public example: no admin, provider, media upload or network calls. */
 export function PostPlannerDemo({ item, editable = false }: { item: ContentItem; editable?: boolean }) {
+  const { language, say } = useSiteLanguage();
   const copy = postPlannerCopy(item),
-    week = demoWeek(copy("weekStart")),
+    week = demoWeek(copy("weekStart"), language),
     id = useId();
   const [posts, setPosts] = useState(() => seedPosts(item));
   const [selected, setSelected] = useState(() => posts[0]?.id ?? "");
@@ -246,7 +248,9 @@ export function PostPlannerDemo({ item, editable = false }: { item: ContentItem;
                     readOnly={busy || done}
                     onChange={event => update({ caption: event.target.value })}
                   />
-                  <span className={styles.counter}>{active.caption.length} / 2.200</span>
+                  <span className={styles.counter}>
+                    {active.caption.length} / {say("2.200", "2,200")}
+                  </span>
                 </label>
               </div>
               <fieldset className={styles.schedule} disabled={busy || done}>

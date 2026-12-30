@@ -1,0 +1,230 @@
+.bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* ---------- Computer: a lighter place on the dark frame ---------- */
+.wide {
+  --tool-hover: rgb(255 255 255 / 0.13);
+  --tool-line: rgb(255 255 255 / 0.2);
+  --tool-ring: var(--cms-on-ground);
+  height: 38px;
+  max-width: 100%;
+  padding: 0 4px;
+  gap: 1px;
+  border-radius: 12px;
+  background: var(--cms-ground-active);
+  color: var(--cms-on-ground);
+}
+.name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 5px 0 4px;
+  font: 500 14px/20px var(--cms-font);
+}
+.name > button {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 150px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cms-on-ground-2);
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.name > button {
+  display: block;
+}
+.name > button:hover {
+  background: var(--tool-hover);
+  color: var(--cms-on-ground);
+}
+.name > button:focus-visible {
+  outline: 2px solid var(--tool-ring);
+  outline-offset: -1px;
+}
+.name > button + strong::before {
+  content: "›";
+  margin-right: 7px;
+  font-weight: 400;
+  color: var(--cms-on-ground-2);
+}
+.name > strong {
+  max-width: 190px;
+  padding: 0 4px;
+  font-weight: 620;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.group,
+.wishes {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.wishMenu {
+  display: none;
+}
+.textMenu,
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 500 14px/20px var(--cms-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.textMenu:hover,
+.more:hover,
+.textMenu[aria-expanded="true"],
+.more[aria-expanded="true"] {
+  background: var(--tool-hover);
+}
+.textMenu:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--tool-ring);
+  outline-offset: -1px;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  max-width: 220px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 500 14px/20px var(--cms-font);
+  cursor: pointer;
+}
+.link:hover {
+  background: var(--tool-hover);
+}
+.link:focus-visible {
+  outline: 2px solid var(--tool-ring);
+  outline-offset: -1px;
+}
+.link > svg {
+  flex: 0 0 auto;
+}
+.link > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.message {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+  font: 500 14px/20px var(--cms-font);
+}
+.message > svg {
+  flex: 0 0 auto;
+}
+/* A picture without words for it: a dot at the tool that adds them. */
+.missing[data-missing]::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: var(--cms-warning);
+  vertical-align: 1px;
+}
+.wide .missing[data-missing]::after {
+  background: #f0b562;
+}
+@container cms-editor (max-width: 1399px) {
+  .wishes {
+    display: none;
+  }
+  .wishMenu {
+    display: inline-flex;
+  }
+}
+@container cms-editor (max-width: 1099px) {
+  .name > button,
+  .name > button + strong::before {
+    display: none;
+  }
+  .name > strong {
+    max-width: 120px;
+  }
+}
+
+/* ---------- Phone: one light bar at the lower edge, in reach of the thumb ---------- */
+.phone {
+  --tool-hover: var(--cms-fill);
+  --tool-line: var(--cms-line-strong);
+  --tool-ring: var(--cms-ring);
+  height: 56px;
+  padding: 0 6px;
+  gap: 0;
+  border-radius: 18px;
+  background: var(--cms-glass-strong);
+  backdrop-filter: var(--cms-blur);
+  color: var(--cms-ink);
+  box-shadow: var(--cms-shadow-2), var(--cms-specular);
+}
+.phone > button,
+.phone > span > button {
+  height: 44px;
+  min-width: 42px;
+  padding: 0 11px;
+  border-radius: 13px;
+  font-size: 15px;
+}
+.phone > button[data-symbol],
+.phone > .more {
+  width: 42px;
+  padding: 0;
+}
+.space {
+  flex: 1 1 auto;
+}
+.phone .message {
+  flex: 1 1 auto;
+  font-size: 15px;
+}
+.bigStep {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0 8px;
+}
+.bigStep > span {
+  gap: 10px;
+}
+.bigStep button {
+  height: 52px;
+  min-width: 64px;
+  border-radius: 14px;
+  background: var(--cms-fill);
+  font-size: 18px;
+}
+@media (forced-colors: active) {
+  .bar {
+    border: 1px solid CanvasText;
+  }
+}

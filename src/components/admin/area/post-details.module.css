@@ -1,0 +1,92 @@
+/* Address, name, date and the texts for search and sharing (post-details.tsx). */
+.details {
+  display: grid;
+  gap: 20px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.address {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--cms-line);
+  border-radius: var(--cms-r-sm);
+  background: var(--cms-sunken);
+  box-shadow: inset 0 -1px 0 var(--cms-edge);
+}
+.address > span {
+  flex: none;
+  max-width: 45%;
+  padding-left: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cms-muted);
+}
+.address.address > input {
+  flex: 1;
+  min-width: 0;
+  padding-left: 2px;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.address:focus-within {
+  box-shadow:
+    0 0 0 1px var(--cms-ring),
+    0 0 0 4px var(--cms-accent-glow);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--cms-muted);
+}
+.pair + .note {
+  margin-top: -10px;
+}
+.group {
+  display: grid;
+  gap: 16px;
+  padding-top: 22px;
+  border-top: 1px solid var(--cms-line);
+}
+.details .group h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+/* The way search engines show a result, in the colours of the workspace. */
+.result {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: var(--cms-sunken);
+}
+.result > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--cms-muted);
+}
+.result > strong {
+  font-size: 17px;
+  line-height: 23px;
+  font-weight: 500;
+  color: var(--cms-accent-text);
+}
+.details .result > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--cms-ink-2);
+}

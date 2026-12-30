@@ -91,6 +91,7 @@ test("published site consent skips private paths and cart content", () => {
     "en/account",
     "shop/cart",
     "en/projektfreigabe",
+    "en/project-approval",
   ]) {
     assert.equal(publicConsentScriptPage({ ...page, slug }), false, slug);
   }

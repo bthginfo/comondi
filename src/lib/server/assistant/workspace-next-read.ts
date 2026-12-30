@@ -1,8 +1,16 @@
 import "server-only";
-import { getDraftConfig, getRecord, getSettings, getState, listInquiries, listMedia } from "@/lib/db";
+import {
+  getDraftConfig,
+  getRecord,
+  getSettings,
+  getState,
+  listInquiries,
+  listMedia,
+  searchArchivedOrders,
+} from "@/lib/db";
 import { getBusinessSettings } from "@/lib/business/service";
 import type { CommerceStore, CommerceOrder } from "@/lib/commerce/model";
-import { commerceStatusLabel } from "@/lib/commerce/contracts";
+import { commerceStatusLabel, latestMail } from "@/lib/commerce/contracts";
 import { availableSectionLibrary } from "@/lib/section-library";
 import type { Inquiry, MediaAsset, SiteConfig } from "@/lib/types";
 import { agentTextTargets } from "@/lib/agents/text";
@@ -104,7 +112,8 @@ function orderView(order: CommerceOrder, detail: boolean) {
         field("Versand", workspaceMoney(order.shippingCents, order.currency)),
         field("Erstattet", workspaceMoney(order.refundedCents || 0, order.currency)),
         field("Auslieferung", order.fulfillment),
-        field("Mailstatus", order.mail.status),
+        field("Mailstatus", latestMail(order).status),
+        field("Abholung", order.pickup?.place),
         field("Versandland", order.shippingCountry),
         field(
           "Positionen",
@@ -133,8 +142,20 @@ function orderView(order: CommerceOrder, detail: boolean) {
   };
 }
 
-async function orders(): Promise<CommerceOrder[]> {
-  return (await getRecord<CommerceStore>("commerce", "state"))?.orders ?? [];
+/** The current orders and, when one is asked for by number or searched for, the matching ones from the archive. */
+async function orders({ id, search }: WorkspaceQuery): Promise<CommerceOrder[]> {
+  const store = await getRecord<CommerceStore>("commerce", "state");
+  const current = store?.orders ?? [];
+  if (!store?.archived?.count) return current;
+  if (id) {
+    const archived = current.some(order => order.id === id)
+      ? null
+      : await getRecord<CommerceOrder>("commerce-archive", id);
+    return archived ? [...current, archived] : current;
+  }
+  return search?.trim()
+    ? [...current, ...(await searchArchivedOrders<CommerceOrder>({ search: search.trim(), limit: 50 }))]
+    : current;
 }
 
 export async function readNextWorkspace(query: WorkspaceQuery): Promise<WorkspaceFacts> {
@@ -250,7 +271,7 @@ export async function readNextWorkspace(query: WorkspaceQuery): Promise<Workspac
       break;
     }
     case "orders": {
-      const all = (await orders()).slice().reverse();
+      const all = (await orders(query)).slice().reverse();
       records = all.map(order => orderView(order, query.id === order.id));
       if (query.search) {
         const search = query.search.trim().toLocaleLowerCase("de-DE");
@@ -307,7 +328,7 @@ export async function readNextWorkspace(query: WorkspaceQuery): Promise<Workspac
     }
     case "documents": {
       const settings = await getBusinessSettings();
-      const all = (await orders()).filter(order => ["paid", "refunded"].includes(order.status));
+      const all = (await orders(query)).filter(order => ["paid", "refunded"].includes(order.status));
       records = [
         entry("settings", "Dokumentvorlage", [
           field("Shop-Rechnungen aktiv", settings.invoiceEnabled),
@@ -324,12 +345,17 @@ export async function readNextWorkspace(query: WorkspaceQuery): Promise<Workspac
     }
     case "emails": {
       const settings = await getBusinessSettings();
-      records = ["contact", "order", "refund", "partialRefund"].map(key => {
+      records = ["contact", "order", "pickup", "refund", "partialRefund"].map(key => {
         const templates = settings.templates as Record<string, string | undefined>;
         return entry(
           key,
-          { contact: "Kontakt", order: "Bestellung", refund: "Erstattung", partialRefund: "Teilerstattung" }[key] ||
-            key,
+          {
+            contact: "Kontakt",
+            order: "Bestellung",
+            pickup: "Bereit zur Abholung",
+            refund: "Erstattung",
+            partialRefund: "Teilerstattung",
+          }[key] || key,
           [
             field("Betreff", templates[key + "Subject"]),
             field("Text", query.id === key ? templates[key + "Body"] : undefined),

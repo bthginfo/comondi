@@ -1,0 +1,595 @@
+/*
+ * Who works along (team-view.tsx) and the own access (own-access.tsx). One line per person; beside the list stands the
+ * rail of the CMS as the chosen person sees it. Everything else stays quiet.
+ */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  align-items: start;
+  gap: clamp(32px, 5vw, 80px);
+}
+.list {
+  min-width: 0;
+  max-width: 720px;
+}
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+
+/* ---------- One line per person ---------- */
+.people {
+  display: grid;
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+.person {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-right: 8px;
+  border-radius: var(--cms-r-sm);
+}
+.person + .person::before {
+  content: "";
+  position: absolute;
+  inset: 0 12px auto 72px;
+  height: 1px;
+  background: var(--a-line);
+}
+.person[data-current] {
+  background: var(--cms-accent-tint);
+}
+.person[data-current]::before,
+.person[data-current] + .person::before {
+  opacity: 0;
+}
+.choose {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 14px 8px 14px 12px;
+  border: 0;
+  border-radius: var(--cms-r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .person:not([data-current]) > .choose:hover .face:not([data-owner]) {
+    background: var(--cms-accent-tint-strong);
+  }
+}
+.choose:focus-visible {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: -2px;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cms-accent-tint);
+  color: var(--cms-accent-text);
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: 0.01em;
+  transition: background-color var(--cms-fast) linear;
+}
+/* The person reading this carries the sign of the website, as in the rail. */
+.face[data-owner] {
+  border-radius: 13px;
+  background: var(--cms-ground-live);
+  color: var(--cms-on-ground-live);
+  font-family: var(--cms-title-font);
+  font-size: 21px;
+  font-weight: 700;
+}
+.person[data-current] .face:not([data-owner]) {
+  background: var(--cms-ground);
+  color: var(--cms-on-ground);
+}
+.person[data-closed] .face {
+  background: var(--cms-fill);
+  color: var(--a-ink-2);
+}
+.words {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.words > strong {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.words > span {
+  color: var(--a-ink-2);
+  text-wrap: pretty;
+}
+.begin.begin {
+  margin-top: 20px;
+}
+
+/* ---------- What that person sees ---------- */
+.beside {
+  position: sticky;
+  top: calc(var(--cms-sticky, 8px) + 24px);
+  min-width: 0;
+}
+.look {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.look > * {
+  width: 100%;
+}
+.look > button {
+  width: auto;
+}
+.look > p {
+  margin: 0;
+  color: var(--a-ink-2);
+  text-wrap: pretty;
+}
+.look > .otherTask {
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 19px;
+}
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  min-height: 404px;
+  padding: 8px 0;
+  border-radius: var(--cms-r-sheet) 0 0 var(--cms-r-sheet);
+  background: var(--cms-ground);
+  color: var(--cms-on-ground);
+  /* The frame goes on to the right. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  user-select: none;
+}
+.slice {
+  border-radius: 16px 0 0 16px;
+  background: var(--cms-sheet);
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 4px 14px;
+}
+.brand > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--cms-ground-live);
+  color: var(--cms-on-ground-live);
+  font-family: var(--cms-title-font);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+.brand > strong {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The navigation of the frame itself; at every width it lies here the way it does on a wide screen. */
+.rail.rail.rail > nav {
+  flex: 1 0 auto;
+  padding: 0;
+  overflow: visible;
+  mask-image: none;
+}
+.rail.rail.rail [role="group"] {
+  display: block;
+}
+.rail.rail.rail [role="group"] + [role="group"] {
+  margin-top: 12px;
+}
+.rail.rail.rail button,
+.railFoot > span {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: start;
+  hyphens: manual;
+}
+.rail.rail.rail button:not([aria-current]) {
+  background: none;
+  color: var(--cms-on-ground-2);
+}
+.rail.rail.rail button > svg {
+  width: 17px;
+  height: 17px;
+}
+.rail.rail.rail button > span:first-of-type {
+  flex: 1;
+  white-space: nowrap;
+}
+.railFoot {
+  margin-top: 16px;
+}
+.railFoot > span {
+  overflow: hidden;
+  color: var(--cms-on-ground-2);
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+}
+.railFoot svg {
+  flex: none;
+}
+/* Another task, other areas: what was not there before comes in softly. */
+.rail button,
+.railFoot > span {
+  transition: opacity var(--cms-slow) var(--cms-ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.view[data-closed] .rail > :not(.brand) {
+  opacity: 0.34;
+}
+.view[data-small] .window {
+  grid-template-columns: minmax(0, 1fr) 22px;
+  min-height: 312px;
+  padding: 6px 0;
+  border-radius: 18px 0 0 18px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+}
+.view[data-small] .slice {
+  border-radius: 13px 0 0 13px;
+}
+.view[data-small] .rail {
+  padding: 2px 6px;
+}
+.view[data-small] .rail.rail.rail button,
+.view[data-small] .railFoot > span {
+  gap: 9px;
+  min-height: 30px;
+  padding: 0 7px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.view[data-small] .brand {
+  padding-bottom: 10px;
+}
+.view[data-small] .brand > strong {
+  font-size: 13px;
+}
+
+/* ---------- What somebody did lately ---------- */
+.works {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.works > li {
+  display: grid;
+  gap: 1px;
+  padding: 10px 0;
+  border-top: 1px solid var(--a-line);
+}
+.works time {
+  color: var(--a-ink-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+.list .history {
+  margin: 40px 0 0;
+  overflow: visible;
+}
+.list details.history > summary {
+  margin: 0;
+  padding: 0;
+}
+.history > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 24px;
+  padding: 7px 0;
+}
+.history li > strong {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  font-weight: 620;
+}
+.history li:first-child > strong {
+  margin-top: 0;
+}
+.history li > span:last-child {
+  color: var(--a-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- A new access ---------- */
+.form {
+  display: grid;
+  gap: 22px;
+}
+.form > p,
+.slip > p {
+  margin: 0;
+  color: var(--cms-ink-2);
+  text-wrap: pretty;
+}
+.form :global(.cms-field) {
+  margin: 0;
+}
+.task {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.task > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+}
+.task > p {
+  margin: 0;
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+.taskPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 186px;
+  gap: 14px;
+}
+.taskPair > .choices:only-child {
+  grid-column: 1 / -1;
+}
+.choices {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.choices > label {
+  position: relative;
+  padding: 12px;
+  border-radius: var(--cms-r-sm);
+  cursor: pointer;
+}
+.choices > label:has(:checked) {
+  background: var(--cms-accent-tint);
+  box-shadow: inset 0 0 0 1.5px var(--cms-ink);
+}
+.choices > label:has(:focus-visible) {
+  outline: 2px solid var(--cms-ring);
+  outline-offset: 2px;
+}
+.choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choices span {
+  display: grid;
+  gap: 3px;
+}
+.choices strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 620;
+}
+.choices span > span {
+  color: var(--cms-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  hyphens: auto;
+}
+.problem.problem {
+  margin: 0;
+  color: var(--cms-danger);
+  font-size: 14px;
+  line-height: 20px;
+}
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Access data, once ---------- */
+.slip {
+  display: grid;
+  gap: 20px;
+}
+.slip dl {
+  margin: 0;
+}
+.slip dl > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--cms-line);
+}
+.slip dl > div:last-child {
+  border-bottom: 1px solid var(--cms-line);
+}
+.slip dt {
+  color: var(--cms-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.slip dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+/* Letters and digits that look alike are told apart. */
+.slip dd[data-password] {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: 0.03em;
+  font-feature-settings: "zero", "ss02";
+}
+
+/* ---------- The own access ---------- */
+.ownBlock {
+  display: grid;
+  gap: 20px;
+  max-width: 560px;
+  padding: 26px 0;
+  border-top: 1px solid var(--a-line);
+}
+.own h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.own .ownBlock > p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--a-ink-2);
+}
+.own .ownBlock > h3 + p {
+  margin-top: -12px;
+}
+.own .ownBlock :global(.cms-field) {
+  margin: 0;
+}
+/* The parts from the settings lie flat here as well: one line above each, no box. */
+.device {
+  max-width: 760px;
+}
+.own .device > :global(.cms-form-section) {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  margin: 0;
+  padding: 26px 0;
+  border: 0;
+  border-top: 1px solid var(--a-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.own .device > :global(.cms-workspace-app-settings) > * {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.own .device > :global(.cms-form-section) > p {
+  margin: -12px 0 0;
+  max-width: 60ch;
+  color: var(--a-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---------- On the way ---------- */
+.waiting.waiting {
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 32px 16px;
+  max-width: 720px;
+  padding: 16px 0;
+}
+.waiting.waiting > .waitingFace {
+  height: 44px;
+  border-radius: 50%;
+}
+
+@media (max-width: 940px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beside {
+    position: static;
+    max-width: 304px;
+  }
+}
+@media (max-width: 480px) {
+  .choose {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .face {
+    width: 40px;
+    height: 40px;
+  }
+  .person + .person::before {
+    left: 66px;
+  }
+  .history li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 359px) {
+  .taskPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail button,
+  .railFoot > span,
+  .face {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .person[data-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -19,6 +19,7 @@ export function workspaceContentSecurityPolicy(nonce: string, development = fals
     "worker-src 'self' blob:",
     "base-uri 'self'",
     "object-src 'none'",
+    // co:mondi: forms of the CMS and the members area only post to this origin.
     "form-action 'self'",
     "frame-ancestors 'none'",
   ].join("; ");

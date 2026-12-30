@@ -1,120 +1,103 @@
 "use client";
 
 import Link from "next/link";
+import { X } from "lucide-react";
 import {
-  ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
-  CircleEllipsis,
-  Download,
-  House,
-  Layers3,
-  LogOut,
-  MessageCircle,
-  Newspaper,
-  Palette,
-  Pin,
-  Settings2,
-  Shield,
-  Trophy,
-  UserRound,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { useAdminLanguage } from "@/components/admin/admin-language";
-import { ClubMessages } from "@/components/club/messages/club-messages";
-import { WorkspaceAppSettings } from "@/components/workspace-app/workspace-app-settings";
+import { closeTopLayer } from "@/components/admin/sheet-gesture";
+import { useClubMailbox } from "@/components/club/messages/club-mailbox";
+import { clubEvents, upcomingEvents, type ClubEvent } from "@/lib/club/agenda";
 import { DEFAULT_CLUB_APPEARANCE, type ClubHomeBlock } from "@/lib/club/appearance-model";
-import type {
-  ClubAssignment,
-  ClubNews,
-  ClubPerson,
-  ClubPlayItem,
-  ClubRole,
-  ClubRsvp,
-  ClubTeam,
-  ClubTraining,
-  ClubWorkspace,
-} from "@/lib/club/model";
+import { CLUB_TIME_ZONE, clubFormat } from "@/lib/club/clock";
+import {
+  deliverAnswer,
+  heldAnswersKey,
+  readHeldAnswers,
+  worthRetrying,
+  type AnswerOnItsWay,
+} from "@/lib/club/held-answers";
+import { clubMoment } from "@/lib/club/moment";
+import type { ClubPerson, ClubRsvp, ClubTraining, ClubWorkspace } from "@/lib/club/model";
+import { firstName } from "@/lib/club/names";
+import { clubRecordHref } from "@/lib/club/records";
+import { teamSquad } from "@/lib/club/roster";
+import { tapGuard } from "@/lib/club/taps";
+import { clubTransition, floodFrom, tick, type ClubMotion } from "../club-motion";
+import { useClubScheme } from "../club-scheme";
+import { useWideClub } from "../club-viewport";
 import { MemberHomeGrid, memberCoverSource, memberThemeStyle, memberWelcomeTitle } from "./member-appearance";
-import { MatchCard, MatchList, MemberCalendar, memberTeamStyle, TrainingCard } from "./member-calendar";
+import {
+  EventRow,
+  MatchCard,
+  MatchList,
+  MemberCalendar,
+  memberTeamStyle,
+  responseText,
+  type CalendarLook,
+  type EventContext,
+} from "./member-calendar";
+import { dayStage, EventScreen, turnoutText } from "./member-day";
+import { MemberMessages } from "./member-messages";
+import {
+  memberLabels,
+  memberViewHref,
+  memberViews,
+  MemberDock,
+  MemberRail,
+  type MemberNavigationProps,
+  type MemberView,
+} from "./member-navigation";
+import { NewsList, sortedNews, TacticList } from "./member-news";
 import { MemberOnboarding, memberTourSteps, memberTourStorageKey } from "./member-onboarding";
-import { MemberProfile, type ProfileUpdate } from "./member-profile";
+import { MemberProfile, useMemberProfile, type ProfileUpdate } from "./member-profile";
+import { MemberScreen, MemberScreenProvider, MemberSection, paintBrowser } from "./member-screen";
+import { MemberSettings } from "./member-settings";
 import {
   MemberAvatar,
   MemberBrand,
   MemberEmpty,
-  MemberLanguageToggle,
   MemberRequestError,
-  clubDate,
+  MemberShirt,
+  MemberTimeZoneProvider,
+  MemberUnsentProvider,
   memberRequest,
   memberWrite,
-  useMemberTimeZone,
-  type MemberLanguage,
 } from "./member-shared";
-
-const views = [
-  "overview",
-  "calendar",
-  "teams",
-  "scores",
-  "messages",
-  "news",
-  "tactics",
-  "profile",
-  "settings",
-] as const;
-type MemberView = (typeof views)[number];
-const labels: Record<MemberView, { de: string; en: string; icon: LucideIcon }> = {
-  overview: { de: "Übersicht", en: "Overview", icon: House },
-  calendar: { de: "Kalender", en: "Calendar", icon: CalendarDays },
-  teams: { de: "Teams", en: "Teams", icon: UsersRound },
-  scores: { de: "Spiele", en: "Matches", icon: Trophy },
-  messages: { de: "Nachrichten", en: "Messages", icon: MessageCircle },
-  news: { de: "Vereinsnews", en: "Club news", icon: Newspaper },
-  tactics: { de: "Taktiken", en: "Tactics", icon: Layers3 },
-  profile: { de: "Profil", en: "Profile", icon: UserRound },
-  settings: { de: "Einstellungen", en: "Settings", icon: Settings2 },
-};
-const roleLabels: Record<ClubRole, Record<MemberLanguage, string>> = {
-  member: { de: "Mitglied", en: "Member" },
-  coach: { de: "Coach", en: "Coach" },
-  board: { de: "Vorstand", en: "Board member" },
-  admin: { de: "Administration", en: "Administrator" },
-};
+import { MemberTeams } from "./member-team";
 
 const messages = {
   de: {
-    response: "Deine Rückmeldung wurde gespeichert.",
-    profile: "Dein Profil wurde gespeichert.",
-    avatar: "Dein Profilfoto wurde aktualisiert.",
-    refresh: "Die Änderung wurde gespeichert. Lade die Ansicht für den aktuellen Stand neu.",
-    conflict: "Die Daten wurden inzwischen geändert. Lade die Ansicht vor dem nächsten Speichern neu.",
-    responseClosed: "Für dieses Training sind Rückmeldungen geschlossen.",
-    invalid: "Prüfe deine Eingaben und versuche es erneut.",
-    forbidden: "Die Aktion ist für deinen Zugang nicht verfügbar.",
-    limit: "Warte kurz und versuche es erneut.",
-    error: "Die Aktion konnte gerade nicht abgeschlossen werden. Versuche es erneut.",
+    refresh: "Gesichert. Lade die Ansicht neu, um den aktuellen Stand zu sehen.",
+    conflict: "Jemand hat das inzwischen geändert. Lade neu, bevor du weiter sicherst.",
+    responseClosed: "Das Training hat schon begonnen. Deine Antwort zählt nicht mehr.",
+    responseLate: "Eine Antwort kam nicht mehr rechtzeitig an. Sag deinem Team direkt Bescheid.",
+    invalid: "Prüfe deine Eingaben und versuch es noch einmal.",
+    forbidden: "Dafür reicht dein Zugang nicht.",
+    limit: "Das war gerade zu oft. Warte kurz und versuch es noch einmal.",
+    error: "Das hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.",
   },
   en: {
-    response: "Your response was saved.",
-    profile: "Your profile was saved.",
-    avatar: "Your profile photo was updated.",
-    refresh: "Your change was saved. Reload the page to get the latest information.",
-    conflict: "The details have changed. Reload before saving again.",
-    responseClosed: "Responses for this training are closed.",
+    refresh: "Saved. Reload to see the latest state.",
+    conflict: "Someone has changed this in the meantime. Reload before you save again.",
+    responseClosed: "This training has already started. Your reply no longer counts.",
+    responseLate: "A reply didn’t arrive in time. Let your team know directly.",
     invalid: "Check your details and try again.",
-    forbidden: "This action is unavailable for your account.",
-    limit: "Wait a moment and try again.",
-    error: "The action could not be completed. Try again in a moment.",
+    forbidden: "Your account can’t do this.",
+    limit: "That was too often. Wait a moment and try again.",
+    error: "That didn’t work. Check your connection and try again.",
   },
 } as const;
 type Notice = keyof typeof messages.de;
-type Success = "response" | "profile" | "avatar";
-const validView = (value: string, coachStudio: boolean): value is MemberView =>
-  views.includes(value as MemberView) && (value !== "tactics" || coachStudio);
-const viewHref = (view: MemberView) => (view === "overview" ? "/members" : `/members#${view}`);
 
 function errorNotice(error: unknown): Notice {
   const status = error instanceof MemberRequestError ? error.status : 0;
@@ -125,281 +108,414 @@ function errorNotice(error: unknown): Notice {
   return "error";
 }
 
-function NewsList({
-  items,
-  language,
-  preview = false,
+/**
+ * Where the member is. Entries open over the view they were found in, so the way back leads there; the address only
+ * names the entry (`/members#training-<id>`), which also works as a link in a message.
+ */
+type Place = { view: MemberView; event?: { kind: ClubEvent["kind"]; id: string }; talk?: string };
+const placeHref = ({ view, event, talk }: Place) =>
+  event ? `/members#${event.kind}-${event.id}` : memberViewHref(view) + (talk ? "/" + encodeURIComponent(talk) : "");
+
+function readPlace(coachStudio: boolean, previous?: Place): Place {
+  let fragment = "";
+  try {
+    fragment = decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    /* A damaged address opens the first screen. */
+  }
+  const entry = /^(training|match)-([\w-]{1,80})$/u.exec(fragment);
+  if (entry)
+    return {
+      view: previous?.view ?? "calendar",
+      event: { kind: entry[1] as ClubEvent["kind"], id: entry[2] },
+    };
+  const [name, ...rest] = fragment.split("/");
+  if (!memberViews.includes(name as MemberView) || (name === "tactics" && !coachStudio)) return { view: "overview" };
+  return { view: name as MemberView, talk: name === "messages" ? rest.join("/") || undefined : undefined };
+}
+
+function signedOut(error: unknown) {
+  if (!(error instanceof MemberRequestError) || error.status !== 401) return false;
+  window.location.replace("/members/login");
+  return true;
+}
+
+/** The answer is on the screen at once; the squad number follows if the member belongs to the squad. */
+function withAnswer(workspace: ClubWorkspace, trainingId: string, response: ClubRsvp | null): ClubWorkspace {
+  const own = workspace.people.find(person => person.id === workspace.actor.id);
+  return {
+    ...workspace,
+    trainings: workspace.trainings.map(training => {
+      if (training.id !== trainingId) return training;
+      const counted = training.going !== undefined && own?.teamIds.includes(training.teamId);
+      const change = Number(response === "yes") - Number(training.response === "yes");
+      return { ...training, response, ...(counted ? { going: training.going! + change } : {}) };
+    }),
+  };
+}
+
+type Answer = AnswerOnItsWay & {
+  running: boolean;
+  /** An attempt did not get through; the next one follows. */
+  failed: boolean;
+  startsAt: string;
+};
+
+/** Coming back to an app that stayed open for a while: what it shows may be from yesterday. */
+const STALE_AFTER = 5 * 60_000;
+
+export function MemberPortal({
+  initial,
+  timeZone = CLUB_TIME_ZONE,
+  logo,
 }: {
-  items: ClubNews[];
-  language: MemberLanguage;
-  preview?: boolean;
+  initial: ClubWorkspace;
+  timeZone?: string;
+  logo?: string;
 }) {
-  const english = language === "en";
-  const zone = useMemberTimeZone();
-  const Heading = preview ? "h3" : "h2";
-  if (!items.length)
-    return (
-      <MemberEmpty
-        icon={<Newspaper size={19} />}
-        title={english ? "No news yet" : "Noch keine Meldungen"}
-        description={
-          english
-            ? "Club updates for you and your teams will appear here."
-            : "Hier erscheinen Neuigkeiten für dich und deine Teams."
-        }
-      />
-    );
-  return (
-    <div className={`club-member-news-list${preview ? " club-member-list-preview" : ""}`}>
-      {items.map(item => (
-        <article className="club-member-news-item" key={item.id}>
-          <div className="club-member-news-meta">
-            <time dateTime={item.updatedAt}>
-              {clubDate(item.updatedAt, language, { day: "numeric", month: "short" }, zone)}
-            </time>
-            {item.pinned && (
-              <span>
-                <Pin size={14} aria-hidden="true" />
-                {english ? "Pinned" : "Angepinnt"}
-              </span>
-            )}
-          </div>
-          <Heading lang={english && item.titleEn ? "en" : "de"}>
-            {english && item.titleEn ? item.titleEn : item.title}
-          </Heading>
-          <p lang={english && item.bodyEn ? "en" : "de"}>{english && item.bodyEn ? item.bodyEn : item.body}</p>
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function TeamList({ teams, people, language }: { teams: ClubTeam[]; people: ClubPerson[]; language: MemberLanguage }) {
-  const english = language === "en";
-  if (!teams.length)
-    return (
-      <section className="club-member-card">
-        <MemberEmpty
-          icon={<UsersRound size={20} />}
-          title={english ? "No team assigned yet" : "Noch keinem Team zugeordnet"}
-          description={
-            english
-              ? "Ask your club’s team manager about joining a squad."
-              : "Wende dich an die Teamleitung, wenn du einer Mannschaft beitreten möchtest."
-          }
-        />
-      </section>
-    );
-  return (
-    <div className="club-member-team-list">
-      {teams.map(team => {
-        const roster = people.filter(person => person.status === "active" && person.teamIds.includes(team.id));
-        const badge = Array.from(team.shortName || team.name)
-          .slice(0, 3)
-          .join("")
-          .toLocaleUpperCase(language);
-        return (
-          <section className="club-member-card club-member-team-card" key={team.id} style={memberTeamStyle(team.color)}>
-            <div className="club-member-team-heading">
-              <span className="club-member-team-badge" aria-hidden="true">
-                {badge}
-              </span>
-              <div>
-                <h2>{team.name}</h2>
-                {team.description && <p>{team.description}</p>}
-              </div>
-            </div>
-            {roster.length ? (
-              <ul className="club-member-roster" role="list">
-                {roster.map(person => (
-                  <li key={person.id}>
-                    <MemberAvatar person={person} name={person.name} size={36} lazy />
-                    <div>
-                      <strong>{person.name}</strong>
-                      <span>{person.position || roleLabels[person.role][language]}</span>
-                    </div>
-                    {person.jersey !== null && (
-                      <span
-                        className="club-member-jersey"
-                        aria-label={english ? `Shirt number ${person.jersey}` : `Trikotnummer ${person.jersey}`}
-                      >
-                        {person.jersey}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <MemberEmpty
-                icon={<UsersRound size={19} />}
-                title={english ? "No roster yet" : "Noch kein Kader"}
-                description={
-                  english
-                    ? "The roster appears here when the club adds active members."
-                    : "Der Kader erscheint hier, sobald der Verein aktive Mitglieder hinzufügt."
-                }
-              />
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function TacticList({
-  plays,
-  assignments,
-  actor,
-  language,
-  preview = false,
-}: {
-  plays: ClubPlayItem[];
-  assignments: ClubAssignment[];
-  actor: ClubWorkspace["actor"];
-  language: MemberLanguage;
-  preview?: boolean;
-}) {
-  const english = language === "en";
-  const Heading = preview ? "h3" : "h2";
-  if (!plays.length)
-    return (
-      <MemberEmpty
-        icon={<Layers3 size={20} />}
-        title={english ? "No tactics assigned yet" : "Noch keine Taktiken zugewiesen"}
-        description={
-          english
-            ? "Plays shared with you or your squad appear here."
-            : "Hier erscheinen Spielzüge, die für dich oder dein Team freigegeben sind."
-        }
-      />
-    );
-  return (
-    <div className="club-member-tactic-list">
-      {plays.map(play => {
-        const { title, description } = play.copy?.[language] ?? play;
-        const instructions = assignments
-          .filter(
-            assignment =>
-              assignment.playId === play.id &&
-              (assignment.targetType === "person"
-                ? assignment.targetId === actor.id
-                : actor.teamIds.includes(assignment.targetId)),
-          )
-          .map(assignment => assignment.instructions)
-          .filter(Boolean);
-        return (
-          <article className="club-member-tactic" key={play.id}>
-            <div className="club-member-play-symbol" aria-hidden="true">
-              <Layers3 size={21} />
-            </div>
-            <div className="club-member-tactic-copy">
-              <Heading>{title}</Heading>
-              <p>
-                {english
-                  ? `${play.phaseCount} ${play.phaseCount === 1 ? "phase" : "phases"}`
-                  : `${play.phaseCount} ${play.phaseCount === 1 ? "Phase" : "Phasen"}`}{" "}
-                ·{" "}
-                {play.access === "edit"
-                  ? english
-                    ? "Can edit"
-                    : "Bearbeitbar"
-                  : english
-                    ? "View only"
-                    : "Zum Ansehen"}
-              </p>
-              {!preview && description && <p className="club-member-play-detail">{description}</p>}
-              {!preview &&
-                [...new Set(instructions)].map(instruction => (
-                  <p className="club-member-play-instructions" key={instruction}>
-                    {instruction}
-                  </p>
-                ))}
-            </div>
-            <Link
-              href={play.href}
-              className="club-member-text-button club-member-open-tactic"
-              aria-label={english ? `Open ${title}` : `${title} öffnen`}
-            >
-              <span>{english ? "Open" : "Öffnen"}</span>
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-          </article>
-        );
-      })}
-    </div>
-  );
-}
-
-export function MemberPortal({ initial }: { initial: ClubWorkspace }) {
   const { language } = useAdminLanguage();
-  const zone = useMemberTimeZone();
-  const english = language === "en";
-  const t = (de: string, en: string) => (english ? en : de);
+  const { scheme } = useClubScheme();
+  const t = (de: string, en: string) => (language === "en" ? en : de);
   const [workspace, setWorkspace] = useState(initial);
-  const [selectedView, setSelectedView] = useState<MemberView>("overview");
-  const [more, setMore] = useState(false);
+  const [place, setPlace] = useState<Place>({ view: "overview" });
+  const [look, setLook] = useState<CalendarLook>({ mode: "agenda", scope: "mine" });
+  const [teamId, setTeamId] = useState<string>();
   const [now, setNow] = useState(Date.now);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ notice: Notice; view: MemberView; language: MemberLanguage } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [unsent, setUnsent] = useState<ReadonlySet<string>>(new Set());
+  const [spoken, setSpoken] = useState("");
+  const [focus, setFocus] = useState<string>();
   const [avatarStamp, setAvatarStamp] = useState(0);
   const [tourStep, setTourStep] = useState<number | null>(null);
   const activeWrite = useRef<string | null>(null);
-  const moreButton = useRef<HTMLButtonElement>(null);
-  const moreMenu = useRef<HTMLElement>(null);
-  const mobileNavigation = useRef<HTMLDivElement>(null);
+  const answers = useRef(new Map<string, Answer>());
+  const [taps] = useState(() => tapGuard());
+  const loadedAt = useRef(0);
   const main = useRef<HTMLElement>(null);
-  const tourReturnView = useRef<MemberView>("overview");
+  const placeNow = useRef(place);
+  const openedHere = useRef(false);
+  const scrolls = useRef(new Map<string, number>());
+  const scrollTo = useRef(0);
+  const tourReturn = useRef<Place>({ view: "overview" });
+
   const { brandName, actor, teams, people, trainings, matches, plays, assignments, capabilities } = workspace;
-  const coachStudio = capabilities.coachStudio;
-  const canOpenStudio = coachStudio && capabilities.assign;
-  const showTools = capabilities.manage || canOpenStudio;
-  const availableViews = coachStudio ? views : views.filter(destination => destination !== "tactics");
-  const view = selectedView === "tactics" && !coachStudio ? "overview" : selectedView;
-  const tour = memberTourSteps(coachStudio);
+  const { coachStudio } = capabilities;
   const appearance = workspace.appearance ?? DEFAULT_CLUB_APPEARANCE;
   const person = people.find(entry => entry.id === actor.id);
   const memberName = person?.name || actor.name;
-  const welcomeCopy = appearance.copy[language];
-  const homeCover = view === "overview" ? memberCoverSource(appearance) : undefined;
-  const homeBlocks = appearance.home
-    .filter(block => block.enabled && (block.id !== "tactics" || coachStudio))
-    .map(block => block.id);
-  const news = workspace.news
-    .filter(item => item.published)
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
-  const nextTraining = trainings
-    .filter(training => Date.parse(training.startsAt) > now)
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
-  const nextMatch = matches
-    .filter(match => match.status === "scheduled" && Date.parse(match.startsAt) >= now)
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
-  const latestMatch = matches
-    .filter(match => match.status === "final")
-    .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))[0];
-  const featuredMatch = nextMatch ?? latestMatch;
-  const findTeam = (id: string) => teams.find(team => team.id === id);
-  const notice = feedback?.view === view && feedback.language === language ? feedback.notice : null;
-  const showNotice = (nextNotice: Notice) => setFeedback({ notice: nextNotice, view, language });
+  const welcome = memberWelcomeTitle(appearance.copy[language].title, memberName, language);
+  const enabled = new Set(appearance.home.filter(block => block.enabled).map(block => block.id));
+  const events = useMemo(() => clubEvents({ trainings, matches }), [trainings, matches]);
+  const event = place.event && events.find(entry => entry.kind === place.event!.kind && entry.id === place.event!.id);
+  const view: MemberView = place.view === "tactics" && !coachStudio ? "overview" : place.view;
+  const tour = memberTourSteps(coachStudio);
+  const wide = useWideClub();
+  const mailbox = useClubMailbox({
+    owner: false,
+    ownName: memberName,
+    teamNames: teams.map(team => team.name),
+    language,
+    open: view === "messages" && !event,
+  });
+  const { freshen } = mailbox;
+  const heldKey = heldAnswersKey(actor.id);
+  const room = view === "messages" && !place.event && Boolean(place.talk) && !wide;
+
+  /* ---------- Places ---------- */
+
+  const show = useCallback((next: Place, kind: ClubMotion, scroll = 0) => {
+    scrolls.current.set(placeHref(placeNow.current), window.scrollY);
+    placeNow.current = next;
+    scrollTo.current = scroll;
+    setNotice(null);
+    if (next.view !== "overview" || next.event) setFocus(undefined);
+    clubTransition(kind, () => setPlace(next));
+    requestAnimationFrame(() => {
+      // An open conversation already has the cursor in its own line.
+      if (!(document.activeElement instanceof HTMLTextAreaElement)) main.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  function go(next: Place, kind: ClubMotion = "club-view") {
+    if (placeHref(next) === placeHref(placeNow.current)) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    history.pushState(null, "", placeHref(next));
+    openedHere.current = Boolean(next.event || next.talk);
+    show(next, kind);
+  }
+  const goView = (next: MemberView) => go({ view: next });
+  const openEvent = (entry: ClubEvent) => go({ view, event: { kind: entry.kind, id: entry.id } }, "club-open");
+  const write = (personId: string) => go({ view: "messages", talk: "person:" + personId }, "club-open");
+  /** Back to where the entry or the conversation was opened, or to its list if the visit began here. */
+  function back() {
+    if (openedHere.current) history.back();
+    else {
+      history.replaceState(null, "", memberViewHref(view));
+      show({ view }, "club-close");
+    }
+  }
+  function openTalk(talk: string | undefined) {
+    if (!wide) return talk ? go({ view: "messages", talk }, "club-open") : back();
+    // Next to the list a conversation is a choice, not a new page.
+    const next: Place = { view: "messages", talk };
+    history.replaceState(null, "", placeHref(next));
+    placeNow.current = next;
+    setPlace(next);
+  }
 
   useEffect(() => {
-    const readView = () => {
-      const fragment = window.location.hash.slice(1);
-      if (fragment === "tactics" && !coachStudio) history.replaceState(null, "", "/members");
-      setSelectedView(validView(fragment, coachStudio) ? fragment : "overview");
-      setMore(false);
-      setFeedback(null);
+    const first = readPlace(coachStudio);
+    placeNow.current = first;
+    setPlace(first);
+    const follow = ({ type }: Event) => {
+      const previous = placeNow.current;
+      // One step back closes one thing: the dialog first, and it asks if something is typed in it.
+      if (type === "popstate" && closeTopLayer()) {
+        history.pushState(null, "", placeHref(previous));
+        return;
+      }
+      const next = readPlace(coachStudio, previous);
+      if (placeHref(next) === placeHref(previous)) return;
+      openedHere.current = false;
+      const closed = (previous.event && !next.event) || (previous.talk && !next.talk);
+      show(next, closed ? "club-close" : "club-view", scrolls.current.get(placeHref(next)) ?? 0);
     };
-    readView();
-    window.addEventListener("hashchange", readView);
-    window.addEventListener("popstate", readView);
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    window.addEventListener("hashchange", follow);
+    window.addEventListener("popstate", follow);
     return () => {
-      window.removeEventListener("hashchange", readView);
-      window.removeEventListener("popstate", readView);
-      window.clearInterval(timer);
+      window.removeEventListener("hashchange", follow);
+      window.removeEventListener("popstate", follow);
     };
-  }, [coachStudio]);
+  }, [coachStudio, show]);
+
+  // Runs with the change of the page, so a transition already photographs the new view at its place.
+  const address = placeHref(place);
+  const settled = useRef(address);
+  useLayoutEffect(() => {
+    if (settled.current === address) return;
+    settled.current = address;
+    window.scrollTo({ top: scrollTo.current, behavior: "instant" });
+  }, [address]);
+
+  /* ---------- Data ---------- */
+
+  const refresh = useCallback(async () => {
+    const next = await memberRequest<{ workspace: ClubWorkspace }>("/workspace?mode=member");
+    if (!next.workspace) throw new MemberRequestError(500);
+    loadedAt.current = Date.now();
+    // An answer that is still on its way is newer than what the server just sent.
+    setWorkspace(
+      [...answers.current].reduce((state, [id, { wanted }]) => withAnswer(state, id, wanted), next.workspace),
+    );
+    return next.workspace;
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    loadedAt.current = Date.now();
+  }, []);
+  useEffect(() => {
+    const returned = () => {
+      if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
+      freshen(60_000);
+      if (Date.now() - loadedAt.current > STALE_AFTER && !activeWrite.current)
+        void refresh().catch(() => {
+          /* offline: the last state stays */
+        });
+    };
+    document.addEventListener("visibilitychange", returned);
+    return () => document.removeEventListener("visibilitychange", returned);
+  }, [refresh, freshen]);
+
+  /** Whatever has not arrived stays on the device as well, so it survives closing the app. */
+  const shareAnswers = useCallback(() => {
+    const waiting = [...answers.current].filter(([, answer]) => answer.failed);
+    try {
+      if (waiting.length)
+        localStorage.setItem(
+          heldKey,
+          JSON.stringify(
+            Object.fromEntries(waiting.map(([id, { wanted, startsAt }]) => [id, { response: wanted, startsAt }])),
+          ),
+        );
+      else localStorage.removeItem(heldKey);
+    } catch {
+      /* Without storage the answer waits as long as the app is open. */
+    }
+    setUnsent(new Set(waiting.map(([id]) => id)));
+  }, [heldKey]);
+
+  const sendAnswer = useCallback(
+    async (trainingId: string) => {
+      const answer = answers.current.get(trainingId);
+      if (!answer || answer.running) return;
+      answer.running = true;
+      try {
+        await deliverAnswer(answer, response =>
+          memberWrite(`/trainings/${encodeURIComponent(trainingId)}/rsvp`, "POST", { response }),
+        );
+        answers.current.delete(trainingId);
+        shareAnswers();
+      } catch (error) {
+        answer.running = false;
+        const { status, wait } = error instanceof MemberRequestError ? error : { status: 0, wait: 0 };
+        const again = status === 401 || worthRetrying(status);
+        if (again && Date.parse(answer.startsAt) > Date.now()) {
+          answer.failed = true;
+          shareAnswers();
+          if (!signedOut(error)) window.setTimeout(() => void sendAnswer(trainingId), Math.max(15, wait) * 1000);
+          return;
+        }
+        answers.current.delete(trainingId);
+        shareAnswers();
+        setWorkspace(current => withAnswer(current, trainingId, answer.sent));
+        setNow(Date.now());
+        setSpoken("");
+        setNotice(again ? "responseLate" : status === 409 ? "responseClosed" : errorNotice(error));
+        if (answer.unsure)
+          void refresh().catch(() => {
+            /* offline: what the server has shows with the next visit */
+          });
+        return;
+      }
+      if (!answers.current.size)
+        await refresh().catch(() => {
+          /* The answer is stored. The numbers follow with the next visit. */
+        });
+    },
+    [refresh, shareAnswers],
+  );
+
+  // Answers from the last visit that never got through, and everything that waits for the connection.
+  useEffect(() => {
+    let kept: string | null = null;
+    try {
+      kept = localStorage.getItem(heldKey);
+    } catch {
+      /* nothing was kept */
+    }
+    const { held, late } = readHeldAnswers(kept, Date.now());
+    for (const [id, { response, startsAt }] of Object.entries(held)) {
+      const training = initial.trainings.find(entry => entry.id === id);
+      if (training && !answers.current.has(id))
+        answers.current.set(id, {
+          wanted: response,
+          sent: training.response ?? null,
+          running: false,
+          failed: true,
+          startsAt,
+        });
+    }
+    if (late) setNotice("responseLate");
+    if (kept) {
+      setWorkspace(current =>
+        [...answers.current].reduce((state, [id, { wanted }]) => withAnswer(state, id, wanted), current),
+      );
+      shareAnswers();
+    }
+    const send = () => {
+      for (const id of answers.current.keys()) void sendAnswer(id);
+    };
+    send();
+    window.addEventListener("online", send);
+    return () => window.removeEventListener("online", send);
+  }, [heldKey, initial, sendAnswer, shareAnswers]);
+
+  function rsvp(training: ClubTraining, response: ClubRsvp | null, from?: DOMRect) {
+    // After the first tap another button stands under the finger. The second half of a double tap must not hit it.
+    if (!taps(training.id)) return false;
+    const answer: Answer = answers.current.get(training.id) ?? {
+      wanted: training.response ?? null,
+      sent: training.response ?? null,
+      running: false,
+      failed: false,
+      startsAt: training.startsAt,
+    };
+    answer.wanted = response;
+    answers.current.set(training.id, answer);
+    const next = withAnswer(workspace, training.id, response).trainings.find(entry => entry.id === training.id)!;
+    setNotice(null);
+    setSpoken(
+      response
+        ? [responseText(response, language) + ".", turnoutText(next, language)].join(" ").trim()
+        : t("Antwort zurückgenommen.", "Reply taken back."),
+    );
+    tick();
+    const change = () => {
+      if (from && !place.event) setFocus(training.id);
+      setWorkspace(current => withAnswer(current, training.id, response));
+    };
+    if (from) {
+      floodFrom(from, main.current?.querySelector(".club-member-stage"));
+      clubTransition("club-answer", change);
+    } else change();
+    void sendAnswer(training.id);
+    return true;
+  }
+
+  async function commit(key: string, action: () => Promise<void>) {
+    if (activeWrite.current) return undefined;
+    activeWrite.current = key;
+    setPendingKey(key);
+    setNotice(null);
+    let committed = false;
+    try {
+      await action();
+      committed = true;
+      return await refresh();
+    } catch (error) {
+      if (!signedOut(error)) setNotice(committed ? "refresh" : errorNotice(error));
+      return undefined;
+    } finally {
+      activeWrite.current = null;
+      setPendingKey(null);
+    }
+  }
+
+  async function saveProfile(entry: ClubPerson, update: ProfileUpdate) {
+    const next = await commit("profile", () => memberWrite(`/people/${encodeURIComponent(entry.id)}`, "PATCH", update));
+    return next?.people.find(row => row.id === entry.id);
+  }
+
+  async function uploadAvatar(entry: ClubPerson, file: File) {
+    const next = await commit("avatar", async () => {
+      const body = new FormData();
+      body.set("file", file);
+      const result = await memberRequest<{ ok?: boolean }>(`/avatar/${encodeURIComponent(entry.id)}`, {
+        method: "POST",
+        body,
+      });
+      if (result.ok !== true) throw new MemberRequestError(500);
+    });
+    if (next) setAvatarStamp(value => value + 1);
+    return next?.people.find(row => row.id === entry.id);
+  }
+
+  async function logout() {
+    if (activeWrite.current) return;
+    activeWrite.current = "logout";
+    setPendingKey("logout");
+    setNotice(null);
+    try {
+      await memberWrite("/logout", "POST", {});
+      window.location.replace("/members/login");
+    } catch (error) {
+      if (!signedOut(error)) setNotice(errorNotice(error));
+      activeWrite.current = null;
+      setPendingKey(null);
+    }
+  }
+
+  const profile = useMemberProfile({ person, pendingKey, onSave: saveProfile, onUpload: uploadAvatar });
+
+  /* ---------- Tour ---------- */
 
   useEffect(() => {
     try {
@@ -407,58 +523,25 @@ export function MemberPortal({ initial }: { initial: ClubWorkspace }) {
     } catch {
       /* The tour still works if storage is disabled. */
     }
-    const fragment = window.location.hash.slice(1);
-    tourReturnView.current = validView(fragment, coachStudio) ? fragment : "overview";
-    setSelectedView("overview");
+    tourReturn.current = readPlace(coachStudio);
     setTourStep(0);
+    placeNow.current = { view: "overview" };
+    setPlace({ view: "overview" });
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [coachStudio]);
-
-  useEffect(() => {
-    if (!more) return;
-    moreMenu.current?.querySelector<HTMLAnchorElement>("a")?.focus();
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMore(false);
-        moreButton.current?.focus();
-      }
-    };
-    const dismissOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !mobileNavigation.current?.contains(event.target)) setMore(false);
-    };
-    window.addEventListener("keydown", close);
-    window.addEventListener("pointerdown", dismissOutside);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("pointerdown", dismissOutside);
-    };
-  }, [more]);
-
-  function navigate(event: MouseEvent<HTMLAnchorElement>, destination: MemberView) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    setSelectedView(destination);
-    setMore(false);
-    if (view !== destination) {
-      setFeedback(null);
-      history.pushState(null, "", viewHref(destination));
-    }
-    window.scrollTo({ top: 0, behavior: "instant" });
-    requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
-  }
 
   function showTourStep(index: number) {
     const step = tour[index];
     if (!step) return;
     setTourStep(index);
-    setSelectedView(step.view);
-    setMore(false);
-    setFeedback(null);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    placeNow.current = { view: step.view };
+    scrollTo.current = 0;
+    setPlace({ view: step.view });
+    setNotice(null);
   }
 
   function restartTour() {
-    tourReturnView.current = view;
+    tourReturn.current = place;
     showTourStep(0);
   }
 
@@ -468,527 +551,435 @@ export function MemberPortal({ initial }: { initial: ClubWorkspace }) {
     } catch {
       /* The current tour still closes. */
     }
-    const destination = openSettings ? "settings" : tourReturnView.current;
+    const destination: Place = openSettings ? { view: "settings" } : tourReturn.current;
     setTourStep(null);
-    setSelectedView(destination);
-    const href = viewHref(destination);
+    placeNow.current = destination;
+    scrollTo.current = 0;
+    setPlace(destination);
+    const href = placeHref(destination);
     if (window.location.pathname + window.location.hash !== href) history.pushState(null, "", href);
-    window.scrollTo({ top: 0, behavior: "instant" });
     requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
   }
 
-  async function commit(key: string, write: () => Promise<void>, success: Success) {
-    if (activeWrite.current) return undefined;
-    activeWrite.current = key;
-    setPendingKey(key);
-    setFeedback(null);
-    let committed = false;
-    try {
-      await write();
-      committed = true;
-      const next = await memberRequest<{ workspace: ClubWorkspace }>("/workspace?mode=member");
-      if (!next.workspace) throw new MemberRequestError(500);
-      setWorkspace(next.workspace);
-      showNotice(success);
-      return next.workspace;
-    } catch (error) {
-      if (error instanceof MemberRequestError && error.status === 401) window.location.replace("/members/login");
-      else if (success === "response" && error instanceof MemberRequestError && error.status === 409) {
-        setNow(Date.now());
-        showNotice("responseClosed");
-      } else showNotice(committed ? "refresh" : errorNotice(error));
-      return undefined;
-    } finally {
-      activeWrite.current = null;
-      setPendingKey(null);
-    }
-  }
+  /* ---------- Screens ---------- */
 
-  function rsvp(training: ClubTraining, response: ClubRsvp | null) {
-    void commit(
-      `rsvp:${training.id}`,
-      () => memberWrite(`/trainings/${encodeURIComponent(training.id)}/rsvp`, "POST", { response }),
-      "response",
-    );
-  }
-
-  async function saveProfile(person: ClubPerson, update: ProfileUpdate) {
-    const next = await commit(
-      "profile",
-      () => memberWrite(`/people/${encodeURIComponent(person.id)}`, "PATCH", update),
-      "profile",
-    );
-    return next?.people.find(entry => entry.id === person.id);
-  }
-
-  async function uploadAvatar(person: ClubPerson, file: File) {
-    const next = await commit(
-      "avatar",
-      async () => {
-        const body = new FormData();
-        body.set("file", file);
-        const result = await memberRequest<{ ok?: boolean }>(`/avatar/${encodeURIComponent(person.id)}`, {
-          method: "POST",
-          body,
-        });
-        if (result.ok !== true) throw new MemberRequestError(500);
-      },
-      "avatar",
-    );
-    if (next) setAvatarStamp(value => value + 1);
-    return next?.people.find(entry => entry.id === person.id);
-  }
-
-  async function logout() {
-    if (activeWrite.current) return;
-    activeWrite.current = "logout";
-    setPendingKey("logout");
-    setFeedback(null);
-    try {
-      await memberWrite("/logout", "POST", {});
-      window.location.replace("/members/login");
-    } catch (error) {
-      if (error instanceof MemberRequestError && error.status === 401) window.location.replace("/members/login");
-      else showNotice(errorNotice(error));
-      activeWrite.current = null;
-      setPendingKey(null);
-    }
-  }
-
-  const link = (destination: MemberView, className: string, children?: ReactNode) => {
-    const Icon = labels[destination].icon;
-    return (
-      <a
-        key={destination}
-        href={viewHref(destination)}
-        onClick={event => navigate(event, destination)}
-        className={className}
-        aria-current={view === destination ? "page" : undefined}
-      >
-        {children ?? (
-          <>
-            <Icon size={19} aria-hidden="true" />
-            <span>{labels[destination][language]}</span>
-          </>
-        )}
-      </a>
-    );
+  const context: EventContext = {
+    teams,
+    teamIds: actor.teamIds,
+    now,
+    language,
+    onRsvp: rsvp,
+    onOpen: openEvent,
   };
-  const tools = (
-    <>
-      {capabilities.manage && (
-        <Link href="/members/manage">
-          <Settings2 size={18} aria-hidden="true" />
-          {t("Verein verwalten", "Manage club")}
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
-      )}
-      {canOpenStudio && (
-        <Link href="/members/coach">
-          <Layers3 size={18} aria-hidden="true" />
-          Coach Studio
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
-      )}
-      {capabilities.design && (
-        <Link href="/members/manage?view=appearance">
-          <Palette size={18} aria-hidden="true" />
-          {t("Mitgliederdesign", "Member design")}
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>
-      )}
-    </>
+  const coachFor = (id: string) => {
+    const coach = teams
+      .find(team => team.id === id)
+      ?.managerIds.filter(entry => entry !== actor.id)
+      .flatMap(entry => people.filter(row => row.id === entry && row.status === "active"))[0];
+    return coach && { name: firstName(coach.name), onWrite: () => write(coach.id) };
+  };
+  /** Whoever runs the team gets from the poster straight to the names behind the numbers. */
+  const manageHref = (kind: ClubEvent["kind"], entry: { id: string; teamId: string }) => {
+    const runs =
+      actor.role === "admin" ||
+      actor.role === "board" ||
+      teams.some(team => team.id === entry.teamId && team.managerIds.includes(actor.id));
+    return capabilities.manage && runs
+      ? clubRecordHref(false, { kind: kind === "training" ? "trainings" : "matches", id: entry.id })
+      : undefined;
+  };
+  const link = (target: MemberView, label: string) => (
+    <a
+      href={memberViewHref(target)}
+      className="club-member-more-link"
+      onClick={(click: MouseEvent) => {
+        if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
+        click.preventDefault();
+        goView(target);
+      }}
+    >
+      {label}
+    </a>
   );
-  const summary: Record<MemberView, string> = {
-    overview: welcomeCopy.subtitle || clubDate(now, language, { weekday: "long", day: "numeric", month: "long" }, zone),
-    calendar: t("Training und Spiele deiner Mannschaften.", "Training and matches for your squads."),
-    teams: t("Kader und Positionen deiner Mannschaften.", "Squad lists and player positions."),
-    scores: t("Kommende Spiele und Ergebnisse deiner Teams.", "Upcoming fixtures and results for your squads."),
-    messages: t("Deine privaten Unterhaltungen im Verein.", "Your private conversations in the club."),
-    news: t("Meldungen für dich und deine Mannschaften.", "Updates for you and your squads."),
-    tactics: t("Spielzüge, die dein Verein mit dir geteilt hat.", "Plays your club has shared with you."),
-    profile: t("Dein Foto und deine Angaben im Verein.", "Your photo and details in the club."),
-    settings: t("Installation und Mitteilungen für dieses Gerät.", "Installation and notifications for this device."),
-  };
-  const primaryMobile: MemberView[] = ["overview", "calendar", "teams", "messages"];
-  const otherMobile: MemberView[] = coachStudio
-    ? ["scores", "news", "tactics", "profile", "settings"]
-    : ["scores", "news", "profile", "settings"];
-  const successNotice = notice === "response" || notice === "profile" || notice === "avatar" || notice === "refresh";
 
-  function homeBlock(block: ClubHomeBlock) {
-    switch (block) {
-      case "training":
-        return nextTraining ? (
-          <TrainingCard
-            training={nextTraining}
-            team={findTeam(nextTraining.teamId)}
-            language={language}
-            featured
-            teamMember={actor.teamIds.includes(nextTraining.teamId)}
-            now={now}
-            pendingKey={pendingKey}
-            onRsvp={rsvp}
-          />
-        ) : (
-          <section className="club-member-card">
-            <MemberEmpty
-              icon={<CalendarDays size={21} />}
-              title={t("Kein kommendes Training", "No upcoming training")}
-              description={t(
-                "Neue Trainingstermine deiner Teams erscheinen im Kalender.",
-                "New sessions for your squads will appear in the calendar.",
-              )}
-              action={link(
-                "calendar",
-                "club-member-text-button",
-                <>
-                  {t("Zum Kalender", "Open calendar")}
-                  <ArrowRight size={17} aria-hidden="true" />
-                </>,
-              )}
-            />
-          </section>
-        );
-      case "news":
+  function overview() {
+    // Switched off in the design of the member area means: not on the first screen, also not on the stage.
+    const shown = events.filter(entry => enabled.has(entry.kind === "training" ? "training" : "fixtures"));
+    const moment = clubMoment(shown, { teamIds: actor.teamIds, now, timeZone, focus });
+    const { title, stage, tone, greets } = dayStage({
+      moment,
+      teams,
+      teamIds: actor.teamIds,
+      now,
+      language,
+      zone: timeZone,
+      welcome,
+      onRsvp: rsvp,
+      onDetails: training => go({ view, event: { kind: "training", id: training.id } }, "club-open"),
+      coachFor,
+    });
+    const staged = moment.kind === "training" ? moment.training : moment.kind === "quiet" ? undefined : moment.match;
+    const manage = staged && manageHref(moment.kind === "training" ? "training" : "match", staged);
+    const own = shown.some(entry => actor.teamIds.includes(entry.teamId));
+    const ahead = upcomingEvents(shown, now).filter(
+      entry => entry.id !== staged?.id && (!own || actor.teamIds.includes(entry.teamId)),
+    );
+    const soon = ahead.filter(entry => Date.parse(entry.startsAt) < now + 10 * 86_400_000);
+    const next = (soon.length > 2 ? soon : ahead.slice(0, 3)).slice(0, 5);
+    const byTime = [...matches].sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
+    const results = byTime.filter(
+      match => match.status === "final" && match.id !== staged?.id && (!own || actor.teamIds.includes(match.teamId)),
+    );
+    const news = sortedNews(workspace.news);
+
+    const block = (id: ClubHomeBlock): ReactNode => {
+      if (id === "training")
         return (
-          <section className="club-member-card club-member-news-card">
-            <div className="club-member-card-heading">
-              <h2>{labels.news[language]}</h2>
-              {link(
-                "news",
-                "club-member-text-button",
-                <>
-                  {t("Alle Meldungen", "All news")}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </>,
-              )}
-            </div>
-            <NewsList items={news.slice(0, 2)} language={language} preview />
-          </section>
-        );
-      case "fixtures":
-        return (
-          <section className="club-member-card club-member-side-card">
-            <div className="club-member-card-heading">
-              <h2>{nextMatch ? t("Nächstes Spiel", "Next match") : t("Letztes Spiel", "Latest match")}</h2>
-              {link(
-                "scores",
-                "club-member-text-button",
-                <>
-                  {t("Spiele", "Matches")}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </>,
-              )}
-            </div>
-            {featuredMatch ? (
-              <MatchCard
-                now={now}
-                match={featuredMatch}
-                team={findTeam(featuredMatch.teamId)}
-                language={language}
-                compact
-              />
+          <MemberSection
+            title={t("Als Nächstes", "Coming up")}
+            action={next.length > 0 && link("calendar", t("Alle Termine", "All dates"))}
+          >
+            {next.length ? (
+              <div className="club-member-next">
+                {next.map(entry => (
+                  <EventRow key={entry.kind + entry.id} event={entry} day {...context} />
+                ))}
+              </div>
             ) : (
               <MemberEmpty
-                icon={<Trophy size={19} />}
-                title={t("Keine Spiele eingetragen", "No matches listed")}
+                title={staged ? t("Sonst steht nichts an", "Nothing else planned") : t("Keine Termine", "No dates")}
                 description={t(
-                  "Spieltermine und Ergebnisse erscheinen hier.",
-                  "Fixtures and results will appear here.",
+                  "Neue Trainings und Spiele deiner Teams erscheinen hier von selbst.",
+                  "New trainings and matches of your teams appear here on their own.",
                 )}
               />
             )}
-          </section>
+          </MemberSection>
         );
-      case "tactics":
-        return (
-          <section className="club-member-card club-member-side-card">
-            <div className="club-member-card-heading">
-              <h2>{labels.tactics[language]}</h2>
-              {link(
-                "tactics",
-                "club-member-text-button",
-                <>
-                  {t("Alle", "All")}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </>,
-              )}
-            </div>
-            <TacticList plays={plays.slice(0, 2)} assignments={assignments} actor={actor} language={language} preview />
-          </section>
-        );
-      case "teams":
-        return (
-          <section className="club-member-card">
-            <div className="club-member-card-heading">
-              <h2>{labels.teams[language]}</h2>
-              {link(
-                "teams",
-                "club-member-text-button",
-                <>
-                  {t("Zu den Teams", "View teams")}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </>,
-              )}
-            </div>
-            {teams.length ? (
-              <ul className="club-member-home-team-list">
-                {teams.slice(0, 4).map(team => {
-                  const members = people.filter(
-                    person => person.status === "active" && person.teamIds.includes(team.id),
-                  ).length;
-                  return (
-                    <li key={team.id} style={memberTeamStyle(team.color)}>
-                      <span className="club-member-home-team-dot" aria-hidden="true" />
-                      <strong>{team.name}</strong>
-                      <span>
-                        {members} {members === 1 ? t("Mitglied", "member") : t("Mitglieder", "members")}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <MemberEmpty
-                icon={<UsersRound size={19} />}
-                title={t("Noch keinem Team zugeordnet", "No team assigned yet")}
-                description={t("Deine Mannschaften erscheinen hier.", "Your squads will appear here.")}
-              />
-            )}
-          </section>
-        );
-    }
-  }
-
-  return (
-    <div
-      className="club-member club-member-portal"
-      lang={language}
-      data-theme={appearance.theme}
-      style={memberThemeStyle(appearance.theme)}
-    >
-      <a
-        href="#club-member-content"
-        className="club-member-skip"
-        onClick={event => {
-          event.preventDefault();
-          main.current?.focus();
-        }}
-      >
-        {t("Zum Inhalt", "Skip to content")}
-      </a>
-      <header className="club-member-header">
-        <div className="club-member-header-inner">
-          <MemberBrand
-            brandName={brandName}
-            subtitle={t("Mitgliederbereich", "Member area")}
-            onClick={event => navigate(event, "overview")}
-          />
-          <div className="club-member-header-actions">
-            <MemberLanguageToggle onChange={() => setFeedback(null)} />
-            {link(
-              "profile",
-              "club-member-profile-link",
-              <>
-                <MemberAvatar person={person} name={memberName} stamp={avatarStamp} size={36} />
-                <span>
-                  <strong>{memberName}</strong>
-                  <small>{roleLabels[actor.role][language]}</small>
-                </span>
-              </>,
-            )}
-          </div>
-        </div>
-      </header>
-      <div className="club-member-shell">
-        <aside className="club-member-sidebar">
-          <nav aria-label={t("Mitgliederbereich", "Member area")}>
-            {availableViews.map(destination => link(destination, "club-member-nav-link"))}
-          </nav>
-          {showTools && <div className="club-member-sidebar-tools">{tools}</div>}
-          <div className="club-member-sidebar-bottom">
-            <Link href="/">
-              <ArrowUpRight size={17} aria-hidden="true" />
-              {t("Vereinswebsite", "Club website")}
-            </Link>
-            <button
-              type="button"
-              className="club-member-text-button"
-              disabled={pendingKey !== null}
-              onClick={() => void logout()}
-            >
-              <LogOut size={17} aria-hidden="true" />
-              {t("Abmelden", "Sign out")}
-            </button>
-          </div>
-        </aside>
-        <main id="club-member-content" ref={main} tabIndex={-1} className="club-member-main">
-          <div
-            className="club-member-page-heading"
-            data-cover={homeCover ? true : undefined}
-            data-member-tour-target={view}
+      if (id === "news")
+        return news.length ? (
+          <MemberSection
+            title={t("Neues aus dem Verein", "News from the club")}
+            action={news.length > 2 && link("news", t("Alle", "All"))}
           >
-            {homeCover && <img className="club-member-welcome-cover" src={homeCover} alt="" decoding="async" />}
-            <div className="club-member-heading-copy">
-              <h1>
-                {view === "overview"
-                  ? memberWelcomeTitle(welcomeCopy.title, memberName, language)
-                  : labels[view][language]}
-              </h1>
-              <p>{summary[view]}</p>
+            <NewsList items={news.slice(0, 2)} teams={teams} now={now} language={language} preview />
+          </MemberSection>
+        ) : null;
+      if (id === "fixtures") {
+        const upcoming = enabled.has("training")
+          ? []
+          : byTime.filter(
+              match => match.status === "scheduled" && Date.parse(match.startsAt) > now && match.id !== staged?.id,
+            );
+        const list = [...upcoming.slice(-1), ...results.slice(0, upcoming.length ? 1 : 2)];
+        return list.length ? (
+          <MemberSection
+            title={upcoming.length ? t("Spiele", "Matches") : t("Zuletzt gespielt", "Latest results")}
+            action={link("scores", t("Alle Spiele", "All matches"))}
+          >
+            <div className="club-member-matches">
+              {list.map(match => (
+                <MatchCard
+                  key={match.id}
+                  match={match}
+                  team={teams.find(team => team.id === match.teamId)}
+                  language={language}
+                  now={now}
+                  onOpen={openEvent}
+                />
+              ))}
             </div>
-            {view === "overview" && capabilities.manage && (
-              <Link
-                href="/members/manage"
-                className="club-member-button club-member-button-neutral club-member-overview-manage"
-              >
-                <Settings2 size={17} aria-hidden="true" />
-                {t("Verein verwalten", "Manage club")}
+          </MemberSection>
+        ) : null;
+      }
+      if (id === "tactics")
+        return coachStudio && plays.length ? (
+          <MemberSection
+            title={t("Spielzüge für dich", "Plays for you")}
+            action={plays.length > 2 && link("tactics", t("Alle", "All"))}
+          >
+            <TacticList plays={plays.slice(0, 2)} assignments={assignments} actor={actor} language={language} preview />
+          </MemberSection>
+        ) : null;
+      return teams.length ? (
+        <MemberSection title={t("Teams", "Teams")}>
+          <ul className="club-member-team-links" role="list">
+            {teams.slice(0, 6).map(team => {
+              const squad = teamSquad(people, team.id).length;
+              return (
+                <li key={team.id} data-team-paint style={memberTeamStyle(team.color)}>
+                  <a
+                    href={memberViewHref("teams")}
+                    onClick={click => {
+                      if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
+                      click.preventDefault();
+                      setTeamId(team.id);
+                      goView("teams");
+                    }}
+                  >
+                    <MemberShirt />
+                    <strong>{team.name}</strong>
+                    <span>{squad === 1 ? t("1 Person", "1 person") : squad + t(" Personen", " people")}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </MemberSection>
+      ) : null;
+    };
+    const blocks = appearance.home.flatMap(({ id, enabled: on }) => {
+      const node = on ? block(id) : null;
+      return node ? [{ id, node }] : [];
+    });
+    const { subtitle } = appearance.copy[language];
+    return (
+      <MemberScreen
+        view="overview"
+        size="day"
+        tone={tone}
+        title={title}
+        stage={
+          <>
+            <p className="club-member-greeting" data-greeted={greets}>
+              {!greets && welcome}
+              <span>{clubFormat(now, language, { weekday: "long", day: "numeric", month: "long" }, timeZone)}</span>
+            </p>
+            {stage}
+            {(manage || (capabilities.manage && !actor.teamIds.length)) && (
+              <Link href={manage ?? "/members/manage"} className="club-member-button club-member-stage-manage">
+                {manage && moment.kind === "training"
+                  ? t("Wer kommt?", "Who’s coming?")
+                  : manage && moment.kind === "match" && Date.parse(moment.match.startsAt) <= now
+                    ? t("Ergebnis eintragen", "Enter the result")
+                    : t("Verein verwalten", "Manage the club")}
               </Link>
             )}
-            {view === "calendar" && (
-              <a
-                href="/api/club/calendar"
-                download
-                className="club-member-button club-member-button-neutral club-member-calendar-download"
-              >
-                <Download size={17} aria-hidden="true" />
-                {t("Kalender laden", "Download calendar")}
-              </a>
-            )}
-          </div>
-          {notice && (
-            <div
-              className={`club-member-alert${successNotice ? " club-member-alert-success" : ""}`}
-              role={successNotice ? "status" : "alert"}
-            >
-              <span>{messages[language][notice]}</span>
-              {(notice === "refresh" || notice === "conflict") && (
-                <button type="button" className="club-member-text-button" onClick={() => window.location.reload()}>
-                  {t("Neu laden", "Reload")}
-                </button>
-              )}
-              <button type="button" className="club-member-text-button" onClick={() => setFeedback(null)}>
-                {t("Schließen", "Dismiss")}
-              </button>
-            </div>
-          )}
-          {view === "overview" &&
-            (homeBlocks.length > 0 ? (
-              <MemberHomeGrid layout={appearance.layout} blocks={homeBlocks} render={homeBlock} />
-            ) : (
-              <section className="club-member-card">
-                <MemberEmpty
-                  icon={<House size={21} />}
-                  title={t("Willkommen im Mitgliederbereich", "Welcome to the member area")}
-                  description={t(
-                    "Im Kalender findest du die nächsten Termine deines Vereins.",
-                    "Find your club’s upcoming events in the calendar.",
-                  )}
-                  action={link(
-                    "calendar",
-                    "club-member-text-button",
-                    <>
-                      {t("Zum Kalender", "Open calendar")}
-                      <ArrowRight size={17} aria-hidden="true" />
-                    </>,
-                  )}
-                />
-              </section>
-            ))}
-          {view === "calendar" && (
-            <MemberCalendar
-              trainings={trainings}
-              matches={matches}
-              teams={teams}
-              teamIds={actor.teamIds}
-              now={now}
-              language={language}
-              pendingKey={pendingKey}
-              onRsvp={rsvp}
-            />
-          )}
-          {view === "teams" && <TeamList teams={teams} people={people} language={language} />}
-          {view === "scores" && <MatchList now={now} matches={matches} teams={teams} language={language} />}
-          {view === "messages" && <ClubMessages owner={false} actorId={actor.id} language={language} />}
-          {view === "news" && (
-            <section className="club-member-card club-member-news-card">
-              <NewsList items={news} language={language} />
-            </section>
-          )}
-          {coachStudio && view === "tactics" && (
-            <section className="club-member-card club-member-tactics-card">
-              <TacticList plays={plays} assignments={assignments} actor={actor} language={language} />
-            </section>
-          )}
-          {view === "settings" && (
-            <WorkspaceAppSettings scope="member" language={language} onRestartTour={restartTour} />
-          )}
-          <div hidden={view !== "profile"}>
-            <MemberProfile
-              person={person}
-              teams={teams}
-              language={language}
-              pendingKey={pendingKey}
-              stamp={avatarStamp}
-              onSave={saveProfile}
-              onUpload={uploadAvatar}
-              onLogout={() => void logout()}
-            />
-          </div>
-        </main>
-      </div>
-      <div className="club-member-mobile-navigation" ref={mobileNavigation}>
-        <nav
-          id="club-member-more"
-          ref={moreMenu}
-          className="club-member-more-menu"
-          aria-label={t("Weitere Bereiche", "More areas")}
-          hidden={!more}
-        >
-          {otherMobile.map(destination => link(destination, "club-member-nav-link"))}
-          {showTools && <div className="club-member-sidebar-tools">{tools}</div>}
-          <button
-            type="button"
-            className="club-member-text-button"
-            disabled={pendingKey !== null}
-            onClick={() => void logout()}
-          >
-            <LogOut size={17} aria-hidden="true" />
-            {t("Abmelden", "Sign out")}
-          </button>
-        </nav>
-        <nav className="club-member-mobile-tabs" aria-label={t("Mitgliedernavigation", "Member navigation")}>
-          {primaryMobile.map(destination => link(destination, "club-member-mobile-tab"))}
-          <button
-            ref={moreButton}
-            type="button"
-            className="club-member-mobile-tab"
-            data-current={otherMobile.includes(view)}
-            aria-controls="club-member-more"
-            aria-expanded={more}
-            onClick={() => setMore(value => !value)}
-          >
-            <CircleEllipsis size={20} aria-hidden="true" />
-            <span>{t("Mehr", "More")}</span>
-          </button>
-        </nav>
-      </div>
-      <span className="club-member-private">
-        <Shield size={14} aria-hidden="true" />
-        {t("Privater Vereinsbereich", "Private club area")}
-      </span>
-      {tourStep !== null && (
-        <MemberOnboarding
-          index={tourStep}
-          steps={tour}
-          language={language}
-          onStep={showTourStep}
-          onSkip={() => finishTour(false)}
-          onDone={() => finishTour(true)}
+          </>
+        }
+      >
+        {subtitle.trim() && <p className="club-member-welcome">{subtitle}</p>}
+        {blocks.length > 0 && (
+          <MemberHomeGrid
+            layout={appearance.layout}
+            blocks={blocks.map(entry => entry.id)}
+            render={id => blocks.find(entry => entry.id === id)?.node}
+          />
+        )}
+      </MemberScreen>
+    );
+  }
+
+  function screen() {
+    if (event)
+      return (
+        <EventScreen
+          event={event}
+          {...context}
+          onBack={back}
+          backLabel={memberLabels[view][language]}
+          coachFor={coachFor}
+          manageHref={manageHref(event.kind, event)}
         />
-      )}
-    </div>
+      );
+    if (view === "calendar" || place.event)
+      return <MemberCalendar trainings={trainings} matches={matches} look={look} onLook={setLook} {...context} />;
+    if (view === "messages")
+      return (
+        <MemberMessages
+          mailbox={mailbox}
+          talk={place.talk}
+          onTalk={openTalk}
+          onBack={back}
+          workspace={workspace}
+          logo={logo}
+          now={now}
+          language={language}
+        />
+      );
+    if (view === "teams")
+      return (
+        <MemberTeams
+          workspace={workspace}
+          now={now}
+          language={language}
+          chosen={teamId}
+          onChoose={setTeamId}
+          onOpen={openEvent}
+          onWrite={write}
+        />
+      );
+    if (view === "scores")
+      return <MatchList now={now} matches={matches} teams={teams} language={language} onOpen={openEvent} />;
+    if (view === "news")
+      return (
+        <MemberScreen view="news" title={t("Neues aus dem Verein", "News from the club")}>
+          <NewsList items={sortedNews(workspace.news)} teams={teams} now={now} language={language} />
+        </MemberScreen>
+      );
+    if (view === "tactics")
+      return (
+        <MemberScreen view="tactics" title={t("Spielzüge für dich", "Plays for you")}>
+          <TacticList plays={plays} assignments={assignments} actor={actor} language={language} />
+        </MemberScreen>
+      );
+    if (view === "profile")
+      return (
+        <MemberProfile
+          person={person}
+          profile={profile}
+          teams={teams}
+          language={language}
+          pendingKey={pendingKey}
+          stamp={avatarStamp}
+          onLogout={() => void logout()}
+        />
+      );
+    if (view === "settings")
+      return (
+        <MemberScreen
+          view="settings"
+          title={t("Einstellungen", "Settings")}
+          intro={t("Gelten nur auf diesem Gerät.", "Only for this device.")}
+        >
+          <MemberSettings language={language} onRestartTour={restartTour} />
+        </MemberScreen>
+      );
+    return overview();
+  }
+
+  const navigation: MemberNavigationProps = {
+    view,
+    inside: Boolean(event),
+    language,
+    coachStudio,
+    unread: mailbox.unread,
+    tools: { manage: capabilities.manage, studio: coachStudio && capabilities.assign, design: capabilities.design },
+    profile: (
+      <>
+        <MemberAvatar person={person} name={memberName} stamp={avatarStamp} size={36} />
+        <span>{memberName}</span>
+      </>
+    ),
+    busy: pendingKey !== null,
+    onNavigate: goView,
+    onLogout: () => void logout(),
+  };
+  const home = (click: MouseEvent<HTMLAnchorElement>) => {
+    if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
+    click.preventDefault();
+    goView("overview");
+  };
+  const placeName = event
+    ? event.kind === "training"
+      ? event.value.title
+      : t("Spiel gegen ", "Match vs ") + event.value.opponent
+    : view === "overview"
+      ? ""
+      : memberLabels[view][language];
+  useEffect(() => {
+    document.title = (mailbox.unread ? `(${mailbox.unread}) ` : "") + (placeName ? placeName + ", " : "") + brandName;
+  }, [placeName, brandName, mailbox.unread]);
+  const coverImage = memberCoverSource(appearance);
+  const screenContext = useMemo(
+    () => ({
+      header: (
+        <>
+          <MemberBrand
+            brandName={brandName}
+            logo={logo}
+            subtitle={view === "overview" ? welcome : undefined}
+            onClick={home}
+          />
+          <a
+            href={memberViewHref("profile")}
+            className="club-member-me"
+            aria-label={t("Dein Profil", "Your profile")}
+            onClick={click => {
+              if (click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
+              click.preventDefault();
+              goView("profile");
+            }}
+          >
+            <MemberAvatar person={person} name={memberName} stamp={avatarStamp} size={40} />
+          </a>
+        </>
+      ),
+      cover: { image: coverImage, lines: appearance.imageMode === "default" },
+      onStage: paintBrowser,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigation functions read refs and may stay the same
+    [brandName, logo, view, welcome, language, person, memberName, avatarStamp, coverImage, appearance.imageMode],
+  );
+
+  return (
+    <MemberTimeZoneProvider value={timeZone}>
+      <div
+        className="club-member club-member-portal club-tokens"
+        lang={language}
+        data-scheme={scheme}
+        data-theme={appearance.theme}
+        data-room={room || undefined}
+        style={memberThemeStyle(appearance.theme)}
+      >
+        <a
+          href="#club-member-content"
+          className="club-member-skip"
+          onClick={click => {
+            click.preventDefault();
+            main.current?.focus();
+          }}
+        >
+          {t("Zum Inhalt", "Skip to content")}
+        </a>
+        <MemberRail {...navigation} brand={<MemberBrand brandName={brandName} logo={logo} onClick={home} />} />
+        <main
+          id="club-member-content"
+          ref={main}
+          tabIndex={-1}
+          className="club-member-main"
+          data-view={event ? "event" : view}
+        >
+          <MemberUnsentProvider value={unsent}>
+            <MemberScreenProvider value={screenContext}>
+              {/* Every screen is a new one, so the stage always travels from the old to the new. */}
+              <Fragment key={event ? event.kind + event.id : room ? "talk" : view}>{screen()}</Fragment>
+            </MemberScreenProvider>
+          </MemberUnsentProvider>
+        </main>
+        <MemberDock {...navigation} />
+        <p className="club-member-sr" role="status">
+          {spoken}
+        </p>
+        {notice && (
+          <div className="club-member-alert" role="alert">
+            <span>{messages[language][notice]}</span>
+            {(notice === "refresh" || notice === "conflict") && (
+              <button type="button" className="club-member-button" onClick={() => window.location.reload()}>
+                {t("Neu laden", "Reload")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="club-member-icon-button"
+              aria-label={t("Meldung schließen", "Dismiss message")}
+              onClick={() => setNotice(null)}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {tourStep !== null && (
+          <MemberOnboarding
+            index={tourStep}
+            steps={tour}
+            language={language}
+            onStep={showTourStep}
+            onSkip={() => finishTour(false)}
+            onDone={() => finishTour(true)}
+          />
+        )}
+      </div>
+    </MemberTimeZoneProvider>
   );
 }

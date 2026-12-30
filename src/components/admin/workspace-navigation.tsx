@@ -1,71 +1,32 @@
 "use client";
 
-import { CalendarDays, ChevronDown, type LucideIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./workspace-navigation.module.css";
 import { preloadWorkspaceArea } from "./workspace-areas";
 
-export const workspaceShellClass = styles.workspaceShell;
+export type NavigationItem<View extends string> = { id: View; label: string; icon: LucideIcon };
 
-type NavigationItem<View extends string> = { id: View; label: string; icon: LucideIcon };
-
+/**
+ * The order of the navigation: what the website shows, what comes in from people, the tools of the enabled modules.
+ * The groups are set apart by space; their names are for screen readers. Settings and Help stand at the foot of the
+ * rail (workspace-frame.tsx), design and page layouts inside "Website" (src/lib/workspace-views.ts).
+ */
 const groups = [
+  { name: ["Inhalte", "Content"], ids: ["dashboard", "pages", "blog", "media", "restaurant-menu"] },
   {
-    title: ["Website", "Website"],
-    ids: ["editor", "design", "pages", "blog", "media", "brand-kit", "restaurant-menu", "templates"],
-    expanded: true,
+    name: ["Menschen", "People"],
+    ids: ["inquiries", "appointments", "reservations", "commerce", "newsletter", "analytics"],
   },
   {
-    title: ["Tagesgeschäft", "Daily work"],
-    ids: ["inquiries", "appointments", "reservations", "commerce", "orders", "presentations", "cards"],
-    expanded: true,
+    name: ["Werkzeuge", "Tools"],
+    ids: ["flyers", "presentations", "social", "planner", "documents", "club", "coach"],
   },
-  { title: ["Verein & Training", "Club & training"], ids: ["club", "coach"], expanded: true },
-  { title: ["Kommunikation", "Communications"], ids: ["social", "planner"], expanded: false },
-  {
-    title: ["Einstellungen & Hilfe", "Settings & help"],
-    ids: ["settings", "account", "team", "agents", "security", "help"],
-    expanded: false,
-  },
-];
-
-function NavigationGroup({
-  title,
-  initiallyOpen,
-  active,
-  tourOpen,
-  children,
-}: {
-  title: string;
-  initiallyOpen: boolean;
-  active: boolean;
-  tourOpen: boolean;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const [open, setOpen] = useState(initiallyOpen || active);
-  useEffect(() => {
-    if (active) setOpen(true);
-  }, [active]);
-  const expanded = open || tourOpen;
-  return (
-    <div className={styles.group}>
-      <button
-        className={styles.disclosure}
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={id}
-        onClick={() => setOpen(!expanded)}
-      >
-        <span>{title}</span>
-        <ChevronDown size={15} aria-hidden="true" />
-      </button>
-      <div id={id} className={styles.links} hidden={!expanded}>
-        {children}
-      </div>
-    </div>
-  );
-}
+] as const;
+/** More tools than this fold up behind "Mehr"; the one that is open always shows. */
+const TOOLS_AT_ONCE = 5;
+/** The list fades out over 28 px at its lower edge (workspace-navigation.module.css); the current entry stays above. */
+const FADE = 36;
 
 export function WorkspaceNavigation<View extends string>({
   items,
@@ -73,23 +34,18 @@ export function WorkspaceNavigation<View extends string>({
   onNavigate,
   language = "de",
   newInquiries = 0,
-  channels,
-  tourOpen = false,
-  darkSidebar = false,
 }: {
   items: readonly NavigationItem<View>[];
   view: View;
   onNavigate: (id: View) => void;
   language?: string;
   newInquiries?: number;
-  channels?: { label: string; open: () => void };
-  tourOpen?: boolean;
-  darkSidebar?: boolean;
 }) {
   const locale = language === "en" ? 1 : 0;
-  const overview = ["dashboard", "analytics", "statistics"];
   const navigation = useRef<HTMLElement>(null);
-  // Keep the current area visible in a long, scrollable navigation.
+  const [allTools, setAllTools] = useState(false);
+  // Keep the current area visible in a long, scrollable navigation, clear of the edge where the list fades out. The
+  // entries arrive in two steps: the frame shows them before the draft is there.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const list = navigation.current,
@@ -97,15 +53,13 @@ export function WorkspaceNavigation<View extends string>({
       if (!list || !current || list.scrollHeight <= list.clientHeight) return;
       const outer = list.getBoundingClientRect(),
         inner = current.getBoundingClientRect();
-      if (inner.bottom > outer.bottom) list.scrollTop += inner.bottom - outer.bottom + 12;
+      if (inner.bottom > outer.bottom - FADE) list.scrollTop += inner.bottom - outer.bottom + FADE;
       else if (inner.top < outer.top) list.scrollTop -= outer.top - inner.top + 12;
     });
     return () => cancelAnimationFrame(frame);
-  }, [view]);
-  const ungrouped = items.filter(
-    item => !overview.includes(item.id) && !groups.some(group => group.ids.includes(item.id)),
-  );
+  }, [view, items.length]);
   function button(item: NavigationItem<View>) {
+    const waiting = item.id === "inquiries" ? newInquiries : 0;
     return (
       <button
         key={item.id}
@@ -118,51 +72,45 @@ export function WorkspaceNavigation<View extends string>({
         onPointerEnter={() => preloadWorkspaceArea(item.id)}
         onFocus={() => preloadWorkspaceArea(item.id)}
       >
-        <item.icon size={18} strokeWidth={1.8} aria-hidden="true" />
+        <item.icon size={17} strokeWidth={1.7} aria-hidden="true" />
         <span>{item.label}</span>
-        {item.id === "inquiries" && newInquiries > 0 && <span className="cms-nav-badge">{newInquiries}</span>}
+        {waiting > 0 && (
+          <span className="cms-nav-badge">
+            {waiting > 99 ? "99+" : waiting}
+            <span className={styles.unseen}>{locale ? " new" : " neu"}</span>
+          </span>
+        )}
       </button>
     );
   }
   return (
-    <nav
-      ref={navigation}
-      className={styles.navigation}
-      data-dark-sidebar={darkSidebar || undefined}
-      aria-label={locale ? "Workspace" : "Arbeitsbereich"}
-    >
-      {overview.map(id => items.find(item => id === item.id)).map(item => item && button(item))}
-      {groups.map(group => {
-        const entries = group.ids.flatMap(id => items.filter(item => item.id === id));
+    <nav ref={navigation} className={styles.navigation} aria-label={locale ? "Workspace" : "Arbeitsbereich"}>
+      {groups.map((group, index) => {
+        const entries = (group.ids as readonly string[]).flatMap(id => items.filter(item => item.id === id));
         if (!entries.length) return null;
+        const folds = index === 2 && entries.length > TOOLS_AT_ONCE + 1;
+        const shown =
+          folds && !allTools
+            ? entries.filter((item, position) => position < TOOLS_AT_ONCE || item.id === view)
+            : entries;
         return (
-          <NavigationGroup
-            key={group.ids[0]}
-            title={group.title[locale]}
-            initiallyOpen={group.expanded}
-            active={entries.some(item => item.id === view)}
-            tourOpen={tourOpen}
-          >
-            {entries.map(button)}
-            {channels && group.ids.includes("planner") && entries.some(item => item.id === "planner") && (
-              <button className={styles.link} type="button" onClick={channels.open}>
-                <CalendarDays size={18} aria-hidden="true" />
-                <span>{channels.label}</span>
+          <div key={group.ids[0]} className={styles.group} role="group" aria-label={group.name[locale]}>
+            {shown.map(button)}
+            {folds && (
+              <button
+                type="button"
+                className={styles.link}
+                aria-expanded={allTools}
+                data-navigation-more=""
+                onClick={() => setAllTools(!allTools)}
+              >
+                <ChevronDown size={17} strokeWidth={1.7} aria-hidden="true" />
+                <span>{allTools ? (locale ? "Fewer" : "Weniger") : locale ? "More" : "Mehr"}</span>
               </button>
             )}
-          </NavigationGroup>
+          </div>
         );
       })}
-      {ungrouped.length > 0 && (
-        <NavigationGroup
-          title={locale ? "More areas" : "Weitere Bereiche"}
-          initiallyOpen
-          active={ungrouped.some(item => item.id === view)}
-          tourOpen={tourOpen}
-        >
-          {ungrouped.map(button)}
-        </NavigationGroup>
-      )}
     </nav>
   );
 }

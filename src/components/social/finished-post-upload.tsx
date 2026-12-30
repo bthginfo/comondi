@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileImage, LoaderCircle, Upload, Video } from "lucide-react";
+import { Upload } from "lucide-react";
 import { api, Button, Field, Input, Modal, Notice } from "@/components/admin/admin-ui";
+import { localeOf } from "@/components/admin/area/words";
 import type { PublicationRecord } from "@/lib/social/publishing/model";
 import { useAdminLanguage } from "@/components/admin/admin-language";
+import styles from "./planner.module.css";
 
 export type UploadTarget = { id: string; baseRevision: number; title: string };
 export function FinishedPostUpload({
@@ -18,7 +20,7 @@ export function FinishedPostUpload({
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const { t } = useAdminLanguage();
+  const { t, language } = useAdminLanguage();
   const [file, setFile] = useState<File | null>(null),
     [title, setTitle] = useState(target.title),
     [key, setKey] = useState(() => crypto.randomUUID()),
@@ -38,12 +40,6 @@ export function FinishedPostUpload({
     return () => URL.revokeObjectURL(url);
   }, [file]);
   useEffect(() => () => abort.current?.abort(), []);
-  function close() {
-    if (busy) return;
-    if ((file || title !== target.title) && !window.confirm(t("Diese noch nicht gespeicherte Dateiauswahl verwerfen?")))
-      return;
-    onClose();
-  }
   function choose(next: File | undefined) {
     if (!next || busy) return;
     setFile(next);
@@ -51,12 +47,9 @@ export function FinishedPostUpload({
     setError("");
     if (!title || title === file?.name.replace(/\.[^.]+$/, ""))
       setTitle(next.name.replace(/\.[^.]+$/, "").slice(0, 140));
-    if (next.size > 4 * 1024 * 1024)
-      setError(
-        "Diese Datei ist größer als 4 MB. Bitte einen kleineren Export wählen; Videos werden hier nicht automatisch komprimiert.",
-      );
+    if (next.size > 4 * 1024 * 1024) setError("Diese Datei ist größer als 4 MB. Bitte eine kleinere Fassung wählen.");
     else if (!["image/jpeg", "image/png", "video/mp4"].includes(next.type))
-      setError("Bitte JPEG, PNG oder ein H.264-MP4 auswählen. WebM, HEIC und MOV werden hier nicht umgewandelt.");
+      setError("Bitte JPEG, PNG oder MP4 wählen. Andere Formate wandelt der Planer nicht um.");
   }
   async function save() {
     if (!file || !title.trim() || busy) return;
@@ -84,7 +77,7 @@ export function FinishedPostUpload({
     } catch (reason) {
       setError(
         controller.signal.aborted
-          ? "Die Anfrage wurde abgebrochen. Datei und Titel bleiben erhalten. Erneut versuchen prüft denselben Upload, ohne einen zweiten Beitrag anzulegen."
+          ? "Abgebrochen. Datei und Titel sind noch da, Sie können es erneut versuchen."
           : reason instanceof Error
             ? reason.message
             : "Die Datei konnte nicht gespeichert werden. Bitte erneut versuchen.",
@@ -96,56 +89,53 @@ export function FinishedPostUpload({
   }
   return (
     <Modal
-      title={replacement ? t("Datei ersetzen") : t("Fertigen Beitrag hochladen")}
+      title={replacement ? t("Datei ersetzen") : t("Datei planen")}
       description={
         replacement
-          ? t(
-              "Gespeicherte Caption und Termine bleiben erhalten. Die neue Datei braucht anschließend eine neue Freigabe.",
-            )
-          : t(
-              "Eine fertige Bilddatei oder ein kurzes Reel wird als privater Entwurf gespeichert. Es wird nichts gesendet.",
-            )
+          ? t("Text und Termin bleiben. Eine Freigabe gilt danach nicht mehr.")
+          : t("Ein fertiges Bild oder ein kurzes Video. Gesendet wird dabei nichts.")
       }
-      onClose={close}
+      dirty={Boolean(file || title !== target.title)}
+      busy={busy}
+      onClose={onClose}
       footer={
         <>
-          <Button disabled={busy} onClick={close}>
-            {t("Schließen")}
+          <Button onClick={() => (busy ? abort.current?.abort() : onClose())}>{t("Abbrechen")}</Button>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={
+              busy ||
+              !file ||
+              !title.trim() ||
+              file.size > 4 * 1024 * 1024 ||
+              !["image/jpeg", "image/png", "video/mp4"].includes(file.type)
+            }
+            onClick={() => void save()}
+          >
+            {replacement ? t("Ersetzen") : t("Weiter")}
           </Button>
-          {busy ? (
-            <Button onClick={() => abort.current?.abort()}>{t("Anfrage abbrechen")}</Button>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={
-                !file ||
-                !title.trim() ||
-                file.size > 4 * 1024 * 1024 ||
-                !["image/jpeg", "image/png", "video/mp4"].includes(file.type)
-              }
-              onClick={() => void save()}
-            >
-              <Upload size={16} />
-              {replacement ? t("Datei prüfen und ersetzen") : t("Prüfen und als Entwurf speichern")}
-            </Button>
-          )}
         </>
       }
     >
-      <div className="planner-upload-dialog">
+      <div className={styles.upload}>
         {error && <Notice tone="error">{t(error)}</Notice>}
-        <p>
-          {t("JPEG oder PNG: 4:5, quadratisch bis 1,91:1. Reel: H.264-MP4, 9:16, 3–90 Sekunden.") + " "}
-          <strong>{t("Maximal 4 MB pro Datei.")}</strong>
-          {" " +
-            t(
-              "Bilder werden als JPEG vorbereitet, ohne Zuschnitt. Eine fertige Videodatei wird nicht neu komprimiert.",
-            )}
-        </p>
-        <label className={`planner-file-picker${busy ? " planner-file-picker--busy" : ""}`}>
-          <Upload size={24} />
-          <strong>{file ? t("Andere Datei wählen") : t("Datei vom Gerät auswählen")}</strong>
-          <span>{t("JPEG · PNG · MP4 · bis 4 MB")}</span>
+        <label className={styles.dropFile}>
+          {file && preview ? (
+            file.type.startsWith("image/") ? (
+              <img src={preview} alt={t("Ausgewählte Datei")} />
+            ) : (
+              <video src={preview} muted playsInline preload="metadata" />
+            )
+          ) : (
+            <Upload size={26} strokeWidth={1.5} aria-hidden="true" />
+          )}
+          <strong>{file ? t("Andere Datei wählen") : t("Datei wählen")}</strong>
+          <span>
+            {file
+              ? `${file.name}, ${(file.size / 1024 / 1024).toLocaleString(localeOf(language), { maximumFractionDigits: 1 })} MB`
+              : t("JPEG, PNG oder MP4, bis 4 MB")}
+          </span>
           <input
             type="file"
             aria-label={t("Fertigen Beitrag auswählen")}
@@ -154,29 +144,7 @@ export function FinishedPostUpload({
             onChange={event => choose(event.target.files?.[0])}
           />
         </label>
-        {file && (
-          <div className="planner-selected-file">
-            {file.type === "video/mp4" ? <Video size={19} /> : <FileImage size={19} />}
-            <span>
-              <strong>{file.name}</strong>
-              <small>
-                {(file.size / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 2 })}
-                {" " + t("MB · wird erst nach Serverprüfung übernommen")}
-              </small>
-            </span>
-          </div>
-        )}
-        {file &&
-          preview &&
-          (file.type === "image/jpeg" || file.type === "image/png" ? (
-            <img className="planner-upload-local-preview" src={preview} alt={t("Ausgewählte Datei vor der Prüfung")} />
-          ) : file.type === "video/mp4" ? (
-            <video className="planner-upload-local-preview" src={preview} controls preload="metadata" />
-          ) : null)}
-        <Field
-          label={t("Titel im Planer")}
-          hint={t("Hilft Ihnen, den Beitrag später wiederzufinden. Der Titel ist kein Instagram-Text.")}
-        >
+        <Field label={t("Titel im Planer")} hint={t("Nur für Sie, zum Wiederfinden.")}>
           <Input
             maxLength={140}
             value={title}
@@ -188,12 +156,13 @@ export function FinishedPostUpload({
             placeholder={t("Zum Beispiel: Neues Angebot im November")}
           />
         </Field>
-        {busy && (
-          <p className="planner-upload-progress" role="status">
-            <LoaderCircle size={17} className="cms-spin" />
-            {t("Datei hochladen, prüfen und geschützt speichern …")}
+        <details className="cms-details">
+          <summary>{t("Welche Maße passen?")}</summary>
+          <p>
+            {t("Bilder von 4:5 über quadratisch bis 1,91:1, Videos im Format 9:16 mit 3 bis 90 Sekunden.") + " "}
+            {t("Bilder speichert der Planer als JPEG, ohne sie zuzuschneiden. Videos bleiben unverändert.")}
           </p>
-        )}
+        </details>
       </div>
     </Modal>
   );

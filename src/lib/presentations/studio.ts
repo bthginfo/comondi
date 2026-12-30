@@ -111,13 +111,13 @@ function siteExtras(): Partial<BrandInput> | null {
 }
 
 /**
- * The start deck of the project brand package (`deck` in brands/site/brand.json, e.g. co:mondi's four worlds) for a new
- * presentation in the package's language; null without one, then the generic start deck of the store applies.
+ * The start deck of the project brand package (`deck` in brands/site/brand.json) for a new presentation in the package's
+ * language (`lang`, default German); null without one, then the generic start deck of the store applies.
  */
 export function siteStartDeck(lang: "de" | "en"): string | null {
   const brand = siteExtras();
   const deck = typeof brand?.deck === "string" ? brand.deck.trim() : "";
-  return deck && (brand?.lang ?? "de") === lang ? deck : null;
+  return deck && (brand?.lang ?? "de") === lang ? `${deck}\n` : null;
 }
 
 function withSiteExtras<T extends BrandInput>(brand: T): T {

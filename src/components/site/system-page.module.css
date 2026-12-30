@@ -1,0 +1,333 @@
+/*
+ * "Not found" and "could not be loaded" in the look of each design (src/lib/system-look.ts). One layout: a sentence,
+ * the ways on in large type, one picture. Typeface, type size and the place of the picture come from the design.
+ */
+.page {
+  --gutter: clamp(20px, 4vw, 64px);
+  --title: clamp(2.5rem, 5.4vw, 6rem);
+  --entry: clamp(1.6rem, 3vw, 3rem);
+  --weight: 600;
+  --stretch: 100%;
+  --leading: 1.03;
+  --tracking: -0.035em;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1.3fr) minmax(0, 1fr);
+  column-gap: clamp(24px, 5vw, 88px);
+  min-height: 100svh;
+  overflow: clip;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--face, var(--font-body, "DM Sans", sans-serif));
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.page :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.bar {
+  grid-column: 1 / -1;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: clamp(12px, 1.6vw, 24px) var(--gutter);
+}
+.brand,
+.mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.brand {
+  font-family: var(--display, var(--font-display, sans-serif));
+  font-size: 1.25rem;
+  font-weight: var(--weight);
+  font-stretch: var(--stretch);
+  line-height: 1.15;
+}
+.brand img {
+  width: auto;
+  height: 34px;
+}
+.mail {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  overflow-wrap: anywhere;
+}
+.words {
+  z-index: 1;
+  align-self: end;
+  padding: clamp(28px, 7svh, 96px) 0 clamp(32px, 6svh, 72px) var(--gutter);
+}
+.page .title {
+  margin: 0;
+  font-family: var(--display, var(--font-display, sans-serif));
+  font-size: var(--title);
+  font-weight: var(--weight);
+  font-stretch: var(--stretch);
+  line-height: var(--leading);
+  letter-spacing: var(--tracking);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.list {
+  margin-top: clamp(24px, 5svh, 56px);
+}
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list a {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 48px;
+  padding-block: 0.16em;
+  color: inherit;
+  font-family: var(--display, var(--font-display, sans-serif));
+  font-size: var(--entry);
+  font-weight: var(--weight);
+  font-stretch: var(--stretch);
+  line-height: 1.12;
+  letter-spacing: calc(var(--tracking) * 0.7);
+  text-decoration: none;
+}
+/* The first way on is the home page: it is marked before anybody points at it. */
+.list li:first-child a,
+.list a:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.16em;
+}
+@media (hover: hover) {
+  .list ul:hover a {
+    text-decoration-color: transparent;
+  }
+  .list ul a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--mark);
+    text-decoration-thickness: 0.09em;
+    text-underline-offset: 0.16em;
+  }
+}
+/* The picture takes the room the words leave; its own format never makes the page longer. */
+.picture {
+  contain: size;
+  align-self: stretch;
+  width: 100%;
+  height: calc(100% - var(--gutter));
+  min-height: 0;
+  object-fit: cover;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: clamp(24px, 5svh, 48px);
+}
+.actions button,
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  font: inherit;
+  font-weight: 600;
+}
+.actions button {
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--ground);
+  cursor: pointer;
+}
+.actions a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+
+/* 1 Panorama: the picture sits in the page with soft corners. */
+@media (min-width: 801px) {
+  .page[data-design="1"] .picture {
+    width: calc(100% - var(--gutter));
+    border-radius: clamp(16px, 2.4vw, 36px);
+  }
+}
+/* 2 Magazin: the sentence crosses the page, the picture carries it. */
+.page[data-design="2"] {
+  --title: clamp(2.6rem, 6.2vw, 7rem);
+  --weight: 500;
+}
+/* 3 Fotobühne: one photo from edge to edge, the words lie on its dark side. */
+.page[data-design="3"] {
+  --display: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
+  --title: clamp(3.3rem, 7.6vw, 8.6rem);
+  --entry: clamp(1.9rem, 3.4vw, 3.6rem);
+  --leading: 0.92;
+  --tracking: -0.015em;
+}
+.page[data-design="3"] .picture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  height: 100%;
+}
+.page[data-design="3"][data-picture]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ground) 94%, transparent) 34%,
+    color-mix(in srgb, var(--ground) 30%, transparent)
+  );
+}
+/* 4 Noir: quiet lines, a narrow upright picture. */
+.page[data-design="4"] {
+  --weight: 500;
+}
+.page[data-design="4"] .list li {
+  border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+@media (min-width: 801px) {
+  .page[data-design="4"] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .page[data-design="4"] .picture {
+    width: calc(100% - var(--gutter));
+  }
+}
+/* 5 Navy: the picture runs from top to bottom along the right edge. */
+.page[data-design="5"] {
+  --weight: 700;
+}
+@media (min-width: 801px) {
+  .page[data-design="5"] .bar {
+    grid-column: 1;
+  }
+  .page[data-design="5"] .picture {
+    grid-area: 1 / 2 / -1 / 3;
+    height: 100%;
+  }
+}
+/* 6 Schaufenster: a lit window in the night wall. */
+.page[data-design="6"] {
+  --stretch: 82%;
+  --title: clamp(2.9rem, 6.6vw, 7.4rem);
+  --entry: clamp(1.8rem, 3.3vw, 3.4rem);
+  --leading: 0.96;
+  --tracking: -0.02em;
+}
+.page[data-design="6"] .picture {
+  box-shadow: 0 0 clamp(60px, 11vw, 190px) color-mix(in oklab, var(--mark) 62%, transparent);
+}
+@media (min-width: 801px) {
+  .page[data-design="6"] .picture {
+    height: calc(100% - 2 * var(--gutter));
+  }
+}
+/* 7 Verzeichnis: the row somebody points at grows wide, as in the list of works. */
+.page[data-design="7"] {
+  --weight: 500;
+  --title: clamp(2.3rem, 4.7vw, 5.2rem);
+  --entry: clamp(1.55rem, 3.4vw, 3.5rem);
+  --tracking: -0.03em;
+}
+.page[data-design="7"] .list a {
+  text-decoration: none;
+}
+.page[data-design="7"] .list :is(li:first-child a, a:focus-visible) {
+  font-stretch: 180%;
+  color: var(--mark);
+}
+@media (hover: hover) {
+  .page[data-design="7"] .list ul:hover li a:not(:hover) {
+    font-stretch: 100%;
+    color: inherit;
+  }
+  .page[data-design="7"] .list li a:hover {
+    font-stretch: 180%;
+    color: var(--mark);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page[data-design="7"] .list a {
+    transition:
+      font-stretch 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      color 0.2s;
+  }
+}
+/* 8 Ausgabe: black ink on coloured paper; a cut-out grows over the type, a photo is printed in one colour. */
+.page[data-design="8"] {
+  --weight: 900;
+  --title: clamp(2.9rem, 7vw, 8rem);
+  --entry: clamp(1.7rem, 3.2vw, 3.3rem);
+  --leading: 0.9;
+  --tracking: -0.02em;
+}
+.page[data-design="8"] .list li:first-child a,
+.page[data-design="8"] .list a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+.page[data-design="8"] .picture {
+  height: 100%;
+  filter: grayscale(1) contrast(1.06) brightness(1.2);
+  mix-blend-mode: multiply;
+}
+.page[data-design="8"][data-picture="cutout"] .picture {
+  position: absolute;
+  inset: auto 0 0 auto;
+  z-index: 2;
+  contain: none;
+  width: min(58vw, 110svh);
+  height: auto;
+  max-height: 86svh;
+  object-fit: contain;
+  filter: none;
+  mix-blend-mode: normal;
+  pointer-events: none;
+}
+
+@media (max-width: 800px) {
+  .page {
+    grid-template: auto auto minmax(180px, 1fr) / minmax(0, 1fr);
+  }
+  .words {
+    align-self: start;
+    padding: clamp(20px, 5svh, 56px) var(--gutter) 28px;
+  }
+  .picture {
+    height: 100%;
+    max-height: 60svh;
+  }
+  .page[data-design="3"] .picture {
+    max-height: none;
+  }
+  .page[data-design="3"][data-picture]::before {
+    background: linear-gradient(
+      color-mix(in srgb, var(--ground) 92%, transparent) 62%,
+      color-mix(in srgb, var(--ground) 24%, transparent)
+    );
+  }
+  .page[data-design="8"][data-picture="cutout"] .picture {
+    position: relative;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    align-self: end;
+  }
+}

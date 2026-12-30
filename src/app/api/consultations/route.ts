@@ -6,7 +6,10 @@ import { newBooking } from "@/lib/consultations/model";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-export const GET = handler(async () => json({ slots: await cachedAvailability() }));
+// The cached list can be older than the first slots on it.
+export const GET = handler(async () =>
+  json({ slots: (await cachedAvailability()).filter(slot => Date.parse(slot.start) > Date.now()) }),
+);
 export const POST = handler(async (request: Request) => {
   sameOrigin(request);
   await rateLimit(ipKey(request, "appointment"), 8, 60 * 15);

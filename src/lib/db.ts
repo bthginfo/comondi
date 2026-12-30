@@ -7,12 +7,12 @@ import type { AnalyticsSession } from "./analytics/model";
 import { projectLiveSession, type LiveSession } from "./analytics/live";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { replaceLocalFile } from "./server/atomic-file";
+import { replaceLocalFile, withFileLock } from "./server/atomic-file";
 import path from "node:path";
 import type { CmsState, Inquiry, MediaAsset, Revision, SiteConfig, SiteSettings, WebsiteContent } from "./types";
 import { seedContent, seedFirstPartyAnalytics, seedMedia } from "@/data/seed";
 import { initialAnalyticsSettings } from "./server/analytics/settings";
-import { previewWithoutDatabase, useRemoteDatabase } from "./database-policy";
+import { localDataDirectory, previewWithoutDatabase, useRemoteDatabase } from "./database-policy";
 import { commercePageRoutes } from "./commerce/pages";
 import { projectPublicContent, projectPublicSiteConfig } from "./public-projection";
 import { hasLocalMediaReference, hasRemoteMediaReference, type MediaReferenceAsset } from "./media-references";
@@ -24,10 +24,20 @@ export class AppError extends Error {
     message: string,
     public status = 400,
     public messages?: readonly AdminMessage[],
+    /** Seconds until a refused attempt (429) may be repeated. */
+    public retryAfter?: number,
   ) {
     super(message);
   }
 }
+/** A limit is used up. The answer says when the window ends, so a page can tell people when it goes on. */
+const limitReached = (reset: number) =>
+  new AppError(
+    "Bitte versuchen Sie es in einigen Minuten erneut.",
+    429,
+    undefined,
+    Math.max(1, Math.ceil((reset - Date.now()) / 1000)),
+  );
 type Row = Record<string, unknown>;
 type RecordData = Record<string, unknown>;
 interface LocalStore {
@@ -38,9 +48,9 @@ let initialized: Promise<void> | undefined;
 let migration: Promise<void> | undefined;
 const metrics = globalThis as typeof globalThis & { wsQueryCount?: number; wsQueryBytes?: number };
 const blockedUntil = new Map<string, number>();
-let localQueue: Promise<unknown> = Promise.resolve();
-// Local data (content, admin access) is read at runtime only and must never be traced into build output.
-const directory = path.join(/* turbopackIgnore: true */ process.cwd(), ".data");
+// Shared by all copies of this module in one process (route bundles, hot reload); other processes wait at the lock file.
+const localWrites = globalThis as typeof globalThis & { wsLocalQueue?: Promise<unknown> };
+const directory = localDataDirectory();
 const localPath = path.join(directory, "cms.json");
 const sql = useRemoteDatabase(process.env) ? neon(process.env.DATABASE_URL!) : null;
 const databaseIdentity = sql ? new URL(process.env.DATABASE_URL!) : null;
@@ -105,6 +115,18 @@ function newState(): CmsState {
 function firstPartyAnalyticsSeed() {
   return seedFirstPartyAnalytics && seedContent.config.consent.enabled ? initialAnalyticsSettings(true) : null;
 }
+async function readLocalFile(): Promise<LocalStore | null> {
+  try {
+    return JSON.parse(await readFile(localPath, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return null;
+  }
+}
+function newLocalStore(): LocalStore {
+  const analytics = firstPartyAnalyticsSeed();
+  return { state: newState(), records: analytics ? { "analytics-settings:main": analytics } : {} };
+}
 async function readLocal(): Promise<LocalStore> {
   // No file system either: the seed is held in memory, and every reader gets its own copy.
   if (previewSeed)
@@ -114,29 +136,23 @@ async function readLocal(): Promise<LocalStore> {
         records: Object.fromEntries(seedMedia.map(asset => ["media:" + asset.id, asset])),
       }),
     );
-  try {
-    return JSON.parse(await readFile(localPath, "utf8"));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    const analytics = firstPartyAnalyticsSeed();
-    const store: LocalStore = { state: newState(), records: analytics ? { "analytics-settings:main": analytics } : {} };
-    await mkdir(directory, { recursive: true });
-    await writeFile(localPath, JSON.stringify(store), { mode: 0o600 });
-    return store;
-  }
+  // A missing file is created under the write lock, so that no reader ever sees it half written.
+  return (await readLocalFile()) ?? withLocal(store => store);
 }
 async function withLocal<T>(action: (store: LocalStore) => T | Promise<T>): Promise<T> {
   if (previewSeed) throw new AppError(PREVIEW_READ_ONLY_MESSAGE, 503);
-  const next = localQueue.then(async () => {
-    const store = await readLocal();
-    const result = await action(store);
+  const next = (localWrites.wsLocalQueue ?? Promise.resolve()).then(async () => {
     await mkdir(directory, { recursive: true });
-    const tmp = localPath + "." + randomUUID() + ".tmp";
-    await writeFile(tmp, JSON.stringify(store), { mode: 0o600 });
-    await replaceLocalFile(tmp, localPath);
-    return result;
+    return withFileLock(localPath, async () => {
+      const store = (await readLocalFile()) ?? newLocalStore();
+      const result = await action(store);
+      const tmp = localPath + "." + randomUUID() + ".tmp";
+      await writeFile(tmp, JSON.stringify(store), { mode: 0o600 });
+      await replaceLocalFile(tmp, localPath);
+      return result;
+    });
   });
-  localQueue = next.catch(() => undefined);
+  localWrites.wsLocalQueue = next.catch(() => undefined);
   return next;
 }
 export async function initialize(): Promise<void> {
@@ -145,9 +161,11 @@ export async function initialize(): Promise<void> {
     if (!sql) {
       if (previewSeed) return;
       if (process.env.VERCEL) throw new AppError("Für die veröffentlichte Website ist DATABASE_URL erforderlich.", 503);
-      await withLocal(store => {
-        for (const asset of seedMedia) store.records["media:" + asset.id] ??= asset;
-      });
+      const { records } = await readLocal();
+      if (seedMedia.some(asset => !records["media:" + asset.id]))
+        await withLocal(store => {
+          for (const asset of seedMedia) store.records["media:" + asset.id] ??= asset;
+        });
       return;
     }
   })().catch(error => {
@@ -342,6 +360,12 @@ export async function saveDraft(content: WebsiteContent, revision: number): Prom
   }
   return getState();
 }
+/** Housekeeping after a committed publication: a failure must not make the publication look failed. */
+async function pruneRevisions(): Promise<void> {
+  await query(
+    `DELETE FROM ws_revisions WHERE id NOT IN (SELECT id FROM ws_revisions ORDER BY created_at DESC LIMIT 30)`,
+  ).catch(() => console.warn("Old revisions could not be removed"));
+}
 export async function publish(revision: number): Promise<CmsState> {
   await initialize();
   const id = randomUUID();
@@ -369,9 +393,7 @@ export async function publish(revision: number): Promise<CmsState> {
       "admin.publish",
     );
     if (!rows.length) throw new AppError("Bitte speichern oder laden Sie zunächst den aktuellen Entwurf.", 409);
-    await query(
-      `DELETE FROM ws_revisions WHERE id NOT IN (SELECT id FROM ws_revisions ORDER BY created_at DESC LIMIT 30)`,
-    );
+    await pruneRevisions();
   }
   return getState();
 }
@@ -578,7 +600,7 @@ export async function rateLimit(key: string, max: number, windowSeconds: number)
 export async function consumeQuota(key: string, amount: number, max: number, windowSeconds: number): Promise<void> {
   const units = Math.max(1, Math.ceil(amount));
   const blocked = blockedUntil.get(key);
-  if (blocked && blocked > Date.now()) throw new AppError("Bitte versuchen Sie es in einigen Minuten erneut.", 429);
+  if (blocked && blocked > Date.now()) throw limitReached(blocked);
   if (blocked) blockedUntil.delete(key);
   await initialize();
   if (!sql) {
@@ -587,10 +609,10 @@ export async function consumeQuota(key: string, amount: number, max: number, win
       const now = Date.now();
       if (!entry || entry.reset < now) {
         store.records["limit:" + key] = { count: units, reset: now + windowSeconds * 1000 };
-        if (units > max) throw new AppError("Bitte versuchen Sie es in einigen Minuten erneut.", 429);
+        if (units > max) throw limitReached(now + windowSeconds * 1000);
       } else {
         entry.count += units;
-        if (entry.count > max) throw new AppError("Bitte versuchen Sie es in einigen Minuten erneut.", 429);
+        if (entry.count > max) throw limitReached(entry.reset);
       }
     });
     return;
@@ -601,8 +623,9 @@ export async function consumeQuota(key: string, amount: number, max: number, win
   );
   if (Number(rows[0].count) > max) {
     if (blockedUntil.size >= 2048) blockedUntil.delete(blockedUntil.keys().next().value!);
-    blockedUntil.set(key, new Date(rows[0].reset_at as string).getTime());
-    throw new AppError("Bitte versuchen Sie es in einigen Minuten erneut.", 429);
+    const reset = new Date(rows[0].reset_at as string).getTime();
+    blockedUntil.set(key, reset);
+    throw limitReached(reset);
   }
 }
 /**
@@ -614,13 +637,11 @@ export async function failureLimit(key: string, max: number): Promise<void> {
   await initialize();
   if (!sql) {
     const entry = (await readLocal()).records["limit:" + key] as { count: number; reset: number } | undefined;
-    if (entry && entry.reset >= Date.now() && entry.count >= max)
-      throw new AppError("Bitte versuchen Sie es in einigen Minuten erneut.", 429);
+    if (entry && entry.reset >= Date.now() && entry.count >= max) throw limitReached(entry.reset);
     return;
   }
-  const rows = await query(`SELECT count FROM ws_limits WHERE key=$1 AND reset_at>=now()`, [key]);
-  if (rows[0] && Number(rows[0].count) >= max)
-    throw new AppError("Bitte versuchen Sie es in einigen Minuten erneut.", 429);
+  const rows = await query(`SELECT count, reset_at FROM ws_limits WHERE key=$1 AND reset_at>=now()`, [key]);
+  if (rows[0] && Number(rows[0].count) >= max) throw limitReached(new Date(rows[0].reset_at as string).getTime());
 }
 export async function recordFailure(key: string, windowSeconds: number): Promise<void> {
   await initialize();
@@ -642,7 +663,11 @@ export async function getSettings(): Promise<SiteSettings> {
   return (await getRecord<SiteSettings>("settings", "site")) ?? structuredClone(defaultSettings);
 }
 export function publicSettings(settings: SiteSettings): SiteSettings {
-  return { ...settings, smtp: { ...settings.smtp, password: undefined, passwordSet: Boolean(settings.smtp.password) } };
+  return {
+    ...settings,
+    revision: settings.revision ?? 0,
+    smtp: { ...settings.smtp, password: undefined, passwordSet: Boolean(settings.smtp.password) },
+  };
 }
 export async function listInquiries(): Promise<Inquiry[]> {
   const settings = await getSettings();
@@ -758,9 +783,7 @@ export async function saveSnapshots(
   );
   if (!rows.length)
     throw new AppError("Der Entwurf wurde inzwischen geändert. Bitte laden Sie die aktuelle Version neu.", 409);
-  await query(
-    `DELETE FROM ws_revisions WHERE id NOT IN (SELECT id FROM ws_revisions ORDER BY created_at DESC LIMIT 30)`,
-  );
+  await pruneRevisions();
   return getState();
 }
 
@@ -813,6 +836,8 @@ export async function mutateRecord<T>(
     const rows = await query("SELECT data FROM ws_records WHERE collection=$1 AND id=$2", [collection, id]);
     const previous = rows[0]?.data as T | undefined;
     const next = update(structuredClone(previous ?? initial));
+    // Nothing to change: a repeated webhook or an unknown link must not write the whole record again.
+    if (previous !== undefined && isDeepStrictEqual(previous, next)) return previous;
     const saved =
       previous === undefined
         ? await query(
@@ -826,6 +851,125 @@ export async function mutateRecord<T>(
     if (saved.length) return saved[0].data as T;
   }
   throw new AppError("Die Daten wurden gleichzeitig geändert. Bitte versuchen Sie es erneut.", 409);
+}
+
+/**
+ * Moves entries between a record and a collection of their own. The record and all entries change in one database
+ * statement, so an entry is never in both places and never lost. `update` returns null when there is nothing to move.
+ */
+export async function moveRecords<T, E>(
+  collection: string,
+  id: string,
+  entries: string,
+  update: (
+    current: T,
+    read: (id: string) => Promise<E | null>,
+  ) => Promise<{ next: T; put?: Record<string, E>; remove?: string[] } | null>,
+): Promise<T | null> {
+  await initialize();
+  if (!sql)
+    return withLocal(async store => {
+      const current = store.records[collection + ":" + id] as T | undefined;
+      if (!current) return null;
+      const move = await update(structuredClone(current), async entry =>
+        structuredClone((store.records[entries + ":" + entry] as E | undefined) ?? null),
+      );
+      if (!move) return structuredClone(current);
+      store.records[collection + ":" + id] = move.next;
+      for (const [entry, data] of Object.entries(move.put ?? {})) store.records[entries + ":" + entry] = data;
+      for (const entry of move.remove ?? []) delete store.records[entries + ":" + entry];
+      return structuredClone(move.next);
+    });
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const rows = await query("SELECT data FROM ws_records WHERE collection=$1 AND id=$2", [collection, id]);
+    if (!rows.length) return null;
+    const current = rows[0].data as T;
+    const move = await update(structuredClone(current), entry => getRecord<E>(entries, entry));
+    if (!move) return current;
+    const [saved] = await query(
+      `WITH changed AS (UPDATE ws_records SET data=$3::jsonb WHERE collection=$1 AND id=$2 AND data=$4::jsonb RETURNING id), stored AS (INSERT INTO ws_records(collection,id,data) SELECT $5,entry.key,entry.value FROM jsonb_each($6::jsonb) entry WHERE EXISTS(SELECT 1 FROM changed) ON CONFLICT(collection,id) DO UPDATE SET data=EXCLUDED.data), removed AS (DELETE FROM ws_records WHERE collection=$5 AND id=ANY($7::text[]) AND EXISTS(SELECT 1 FROM changed)) SELECT count(*)::int AS n FROM changed`,
+      [
+        collection,
+        id,
+        JSON.stringify(move.next),
+        JSON.stringify(current),
+        entries,
+        JSON.stringify(move.put ?? {}),
+        move.remove ?? [],
+      ],
+    );
+    if (Number(saved.n)) return move.next;
+  }
+  throw new AppError("Die Daten wurden gleichzeitig geändert. Bitte versuchen Sie es erneut.", 409);
+}
+
+type ArchivedOrder = {
+  id: string;
+  createdAt: string;
+  status: string;
+  requestKey: string;
+  email?: string;
+  documentNumber?: string;
+  items: { title: string }[];
+};
+export async function findArchivedOrder<T extends ArchivedOrder>(requestKey: string): Promise<T | null> {
+  await initialize();
+  if (!sql) {
+    const { records } = await readLocal();
+    return (
+      (Object.entries(records).find(
+        ([key, value]) => key.startsWith("commerce-archive:") && (value as T).requestKey === requestKey,
+      )?.[1] as T | undefined) ?? null
+    );
+  }
+  const rows = await query(
+    "SELECT data FROM ws_records WHERE collection='commerce-archive' AND data->>'requestKey'=$1 LIMIT 1",
+    [requestKey],
+  );
+  return rows.length ? (rows[0].data as T) : null;
+}
+/** Archived orders, newest first, from the one after `before` on. */
+export async function searchArchivedOrders<T extends ArchivedOrder>({
+  search = "",
+  status,
+  before,
+  limit,
+}: {
+  search?: string;
+  status?: string;
+  before?: { id: string; createdAt: string };
+  limit: number;
+}): Promise<T[]> {
+  await initialize();
+  if (!sql) {
+    const { records } = await readLocal();
+    const wanted = search.toLowerCase();
+    return Object.entries(records)
+      .filter(([key]) => key.startsWith("commerce-archive:"))
+      .map(([, value]) => value as T)
+      .filter(
+        order =>
+          (!status || order.status === status) &&
+          [order.id, order.email, order.documentNumber, ...order.items.map(item => item.title)]
+            .join(" ")
+            .toLowerCase()
+            .includes(wanted) &&
+          (!before ||
+            order.createdAt < before.createdAt ||
+            (order.createdAt === before.createdAt && order.id < before.id)),
+      )
+      .sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1))
+      .slice(0, limit);
+  }
+  const rows = await query(
+    `SELECT data FROM ws_records WHERE collection='commerce-archive'
+    AND ($1='' OR strpos(lower(concat_ws(' ',id,data->>'email',data->>'documentNumber',jsonb_path_query_array(data,'$.items[*].title')::text)),lower($1))>0)
+    AND ($2::text IS NULL OR data->>'status'=$2)
+    AND ($3::text IS NULL OR (data->>'createdAt' COLLATE "C",id COLLATE "C")<($3::text,$4::text))
+    ORDER BY data->>'createdAt' COLLATE "C" DESC,id COLLATE "C" DESC LIMIT $5`,
+    [search, status ?? null, before?.createdAt ?? null, before?.id ?? null, limit],
+  );
+  return rows.map(row => row.data as T);
 }
 
 /** Private module CAS: a revocation/settings update fences the write in the same DB statement. */

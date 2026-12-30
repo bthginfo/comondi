@@ -18,22 +18,23 @@ export const loginStylesheetFile = 'src/styles/admin-login.css';
 const workspaceLayout = 'src/app/admin/layout.tsx';
 
 /**
- * Every class the sign-in page can render (src/components/admin/admin-login.tsx with Field, Input, Button, IconButton
- * and Notice from admin-ui.tsx and the language switch). The test renders the page in each of its states and compares.
+ * Every class the sign-in page can render: src/components/admin/admin-login.tsx with sign-in-code.tsx and
+ * sign-in-pause.tsx, Field, Input, Button, IconButton and Notice from admin-ui.tsx and the language switch. The test
+ * renders the page in each of its states and compares.
  */
 export const loginClasses = [
   'cms-root',
   'cms-app--glass',
   'cms-login',
+  'cms-login-site',
   'cms-login-brand',
-  'cms-brand-sub',
+  'cms-login-panel',
   'cms-login-language',
   'cms-language-switch',
-  'cms-login-panel',
-  'cms-login-mark',
-  'cms-login-note',
+  'cms-login-code',
   'cms-field',
   'cms-label',
+  'cms-hint',
   'cms-input',
   'cms-password',
   'cms-icon-button',
@@ -43,6 +44,7 @@ export const loginClasses = [
   'cms-notice',
   'cms-notice--info',
   'cms-notice--error',
+  'cms-notice--warning',
   'cms-text-link',
 ];
 

@@ -101,7 +101,10 @@ test("the workspace frame holds no area: each one is fetched when it is opened",
     "src/components/admin/section-library-dialog.tsx",
     "src/components/admin/help-guide-viewer.tsx",
     "src/components/assistant/assistant.tsx",
-    "src/components/admin/cms-assistant.tsx",
+    // The command field fetches its pictures, the section library and the conversation when they are needed.
+    "src/components/admin/command/command-preview.tsx",
+    "src/components/admin/command/library.ts",
+    "src/components/admin/command/talk.tsx",
     "src/lib/section-library.ts",
     "src/lib/help-guides.ts",
     "src/lib/assistant/pages.ts",
@@ -118,7 +121,9 @@ test("the workspace frame holds no area: each one is fetched when it is opened",
     const file = `src/components/admin/${loader}-loader.tsx`;
     if (existsSync(path.join(root, file))) assert(files.has(file), loader);
   }
-  assert.match(read("src/components/admin/cms-assistant-loader.tsx"), /import\("\.\/cms-assistant"\)/);
+  const panel = read("src/components/admin/command/command-panel.tsx");
+  for (const part of ["command-preview", "library", "talk"])
+    assert.match(panel, new RegExp(`import\\("\\./${part}"\\)`), part);
 });
 
 test("an area that is loading or cannot be fetched says so, with another try", () => {
@@ -200,9 +205,10 @@ test("the English dictionaries are reached through import() only", () => {
   for (const file of dictionaries)
     assert(lazy.has(file) || bundled.includes(file), `${file} is not requested anywhere`);
   assert(lazy.has(catalogue));
-  // The provider of CMS, sign-in page and members area, and the Presentation Studio with its own dictionary.
+  // The provider of CMS, sign-in page and members area, and the two studios with their own dictionary.
   for (const [file, specifier] of [
     ["src/components/admin/admin-language-provider.tsx", "@/lib/admin-i18n/workspace.en"],
+    ["src/components/admin/flyers/i18n.ts", "@/lib/admin-i18n/flyers.en"],
     ["src/components/admin/presentations/i18n.ts", "@/lib/admin-i18n/presentations.en"],
   ]) {
     if (!existsSync(path.join(root, file))) continue;
@@ -222,7 +228,8 @@ test("the English dictionaries are reached through import() only", () => {
   assert.match(provider, /startLanguageChange\(\(\) => \{\s*setPreferredLanguage\(nextLanguage\);/);
   assert.match(
     read("src/lib/admin-i18n/catalogue.ts"),
-    /return catalogue\.loaded \?\? use\(catalogue\.load\(\)\) \?\? undefined;/,
+    /return use\(catalogue\.load\(\)\) \?\? undefined;/,
+    "use() runs on every render in English, so a replayed render keeps its hooks in order",
   );
 });
 
@@ -254,12 +261,18 @@ test("the sign-in page loads its form and its own stylesheet, nothing of the wor
       "src/components/admin/admin-language.tsx",
       "src/components/admin/admin-login.tsx",
       "src/components/admin/admin-ui.tsx",
+      // The swipe that closes a sheet on a phone, for the shared dialog in admin-ui.
+      "src/components/admin/sheet-gesture.ts",
+      // The second step and the pause after too many attempts, shared with the sign-in dialog of the workspace.
+      "src/components/admin/sign-in-code.tsx",
+      "src/components/admin/sign-in-pause.tsx",
       "src/components/workspace-app/worker-registration.tsx",
       "src/lib/admin-i18n/catalogue.ts",
       "src/lib/admin-i18n/locale.ts",
       "src/lib/admin-request.ts",
       // Where a dialog starts and what its focus returns to: two small functions of the shared dialog in admin-ui.
       "src/lib/dialog-focus.ts",
+      "src/lib/sign-in-wait.ts",
       "src/lib/workspace-push/model.ts",
     ],
     "a new import of the sign-in page reaches every person who signs in",
@@ -270,7 +283,7 @@ test("the sign-in page loads its form and its own stylesheet, nothing of the wor
   for (const part of [
     /cmsMetadata\("\/admin\/login"\)/,
     /export const dynamic = "force-dynamic";/,
-    /preloadWorkspaceFont\(\);/,
+    /import "\.\.\/\.\.\/\.\.\/cms-font";/,
     /<WorkspaceWorkerRegistration scope="cms" \/>/,
   ])
     assert.match(source, part);
@@ -303,8 +316,14 @@ test("the sign-in stylesheet is the current extract of the CMS stylesheets", asy
   const rendered = new Set(
     [...markup.matchAll(/class="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/).filter(Boolean)),
   );
-  // Shown after an interaction: the error message and the busy button.
-  for (const name of ["cms-notice--error", "cms-spin"]) rendered.add(name);
+  // Shown after an interaction: the messages, the busy button and the second step.
+  for (const name of ["cms-notice--error", "cms-notice--warning", "cms-spin", "cms-login-code", "cms-hint"])
+    rendered.add(name);
+  // The website behind the sheet comes with the published content.
+  assert.match(
+    render({ scene: { heading: "Raum für Neues.", image: { src: "/a.webp", position: "50% 50%" } } }),
+    /<img src="\/a\.webp"/,
+  );
   // Icons carry the class names of lucide-react, which no CMS stylesheet uses.
   const own = [...rendered].filter(name => !name.startsWith("lucide"));
   assert.deepEqual(own.sort(), [...(loginClasses as string[])].sort());
@@ -314,6 +333,7 @@ test("the sign-in stylesheet is the current extract of the CMS stylesheets", asy
   // The extract leaves the workspace behind.
   const css = read(loginStylesheetFile);
   assert.match(css, /\.cms-login-panel \{/);
+  for (const name of ["cms-login-code", "cms-hint", "cms-notice--warning"]) assert(css.includes("." + name), name);
   assert.match(css, /@keyframes cms-spin/);
   assert.doesNotMatch(css, /\.cms-(sidebar|editor|toast|dialog|table|canvas)/);
   assert(css.length < 40_000, `the extract grew to ${css.length} bytes`);

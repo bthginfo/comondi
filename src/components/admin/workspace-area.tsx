@@ -3,14 +3,15 @@
 // Parts every on-demand area of the workspace shares (workspace-areas.tsx): the loading state, the message when an
 // area's file cannot be fetched, and the helpers that fetch a likely next area ahead of the click.
 import { useEffect, useReducer, useState, type ComponentType, type ReactNode } from "react";
+import { Opening } from "./admin-kit";
 import { Button, IconButton, LoaderCircle, RefreshCw, X } from "./admin-ui";
 import { useAdminLanguage } from "./admin-language";
 
 type AreaComponent<Props> = ComponentType<Props>;
 type FailureProps<Props> = { props: Props; busy: boolean; onRetry: () => void };
 
-/** Most areas arrive faster than this; the loading text appears only for the slower ones. */
-const loadingDelay = 300;
+/** Most areas arrive long before this; the loading text appears only for the slower ones. */
+const loadingDelay = 1500;
 
 function useLoadingVisible() {
   const [visible, setVisible] = useState(false);
@@ -23,19 +24,17 @@ function useLoadingVisible() {
 
 /**
  * Shown while an area's code is fetched. The placeholder fills the area at once, so nothing jumps when the area
- * appears; spinner and text follow after a short delay and are announced through the status region.
+ * appears; its outlines and the text follow after a short delay, the text is announced through the status region.
  */
 export function AreaLoading({ label }: { label: string }) {
   const { t } = useAdminLanguage();
   const visible = useLoadingVisible();
   return (
     <section className="cms-empty" style={{ flex: 1 }} role="status" aria-live="polite" data-area-loading="">
-      {visible && (
-        <>
-          <LoaderCircle className="cms-spin" size={24} aria-hidden="true" />
-          <p>{t("Der Bereich „{panel}“ wird geladen …", { panel: t(label) })}</p>
-        </>
-      )}
+      <Opening shape={label === "Heute" ? "start" : undefined}>
+        <h1 className="cms-visually-hidden">{t(label)}</h1>
+        {visible && <p>{t("Der Bereich „{panel}“ wird geladen …", { panel: t(label) })}</p>}
+      </Opening>
     </section>
   );
 }

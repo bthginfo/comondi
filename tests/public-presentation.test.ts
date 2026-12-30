@@ -30,6 +30,7 @@ test("public stylesheets keep a legibility floor of 11 px", () => {
   const offenders: string[] = [];
   for (const file of [
     "site.css",
+    "design-shells.css",
     "variant-navy.css",
     "variant-noir.css",
     "variant-immersive.css",

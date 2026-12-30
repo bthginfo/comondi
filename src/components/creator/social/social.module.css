@@ -1004,7 +1004,7 @@
 }
 
 .social .intro .heading {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-weight: 800;
 }
 .social .communityButton {
@@ -1094,7 +1094,7 @@
 }
 .videoHub .hubHeading h1,
 .videoHub .hubHeading h2 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-weight: 700;
   font-size: clamp(70px, 9.2vw, 132px);
   line-height: 0.87;
@@ -1177,7 +1177,7 @@
   font-weight: 700;
 }
 .videoHub .featuredCopy h3 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-size: 42px;
   line-height: 0.98;
   font-weight: 700;
@@ -1324,7 +1324,7 @@
   margin-bottom: 28px;
 }
 .videoHub .shortHub h3 {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: "Barlow Condensed", "Barlow Condensed Fallback", sans-serif;
   font-weight: 700;
   font-size: 58px;
   line-height: 0.92;

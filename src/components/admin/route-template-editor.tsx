@@ -9,6 +9,7 @@ import { PageEditor, type EditorProps } from "./page-editor";
 type Props = Pick<
   EditorProps,
   | "privateCanvasTools"
+  | "siteUrl"
   | "content"
   | "cmsState"
   | "onChange"
@@ -24,7 +25,8 @@ type Props = Pick<
   | "canUndo"
   | "canRedo"
   | "initialPageId"
-  | "siteUrl"
+  | "publishStatus"
+  | "onShowAllPages"
 >;
 
 export function RouteTemplateEditor({ content, onChange, ...props }: Props) {

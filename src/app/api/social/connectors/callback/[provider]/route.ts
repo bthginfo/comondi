@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { rateLimit } from "@/lib/db";
 import { ipKey } from "@/lib/http";
+import type { ConnectorProvider } from "@/lib/social/connectors/model";
 import { connectorService } from "@/lib/server/social/connectors/runtime";
 import { callbackDocument, callbackProvider } from "@/lib/server/social/connectors/callback-document";
 
@@ -8,9 +9,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export async function GET(request: Request) {
-  const url = new URL(request.url),
-    provider = callbackProvider(url.pathname.split("/").at(-1)!),
-    jar = await cookies(),
+  const url = new URL(request.url);
+  let provider: ConnectorProvider;
+  try {
+    provider = callbackProvider(url.pathname.split("/").at(-1)!);
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+  const jar = await cookies(),
     name = "kq_connector_" + provider;
   let result: { id: string; success: boolean } | null = null;
   try {

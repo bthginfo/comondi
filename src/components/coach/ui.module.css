@@ -1,0 +1,680 @@
+/*
+ * Coach Studio · controls
+ * Buttons, menus, dialogs and panels of the studio. The studio also runs without the stylesheet of the CMS (shared
+ * links, members' area), so it brings its own; colours and measures are the ones of the workspace (studio.module.css).
+ */
+
+/* ---------- Buttons ------------------------------------------------------------------------------ */
+.button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--cs-ink);
+  background: var(--cs-fill);
+  font: 600 15px/1.2 var(--cs-font);
+  letter-spacing: -0.006em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    transform 120ms var(--cs-press);
+}
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.button svg {
+  flex: none;
+}
+.primary {
+  color: var(--cs-on-ink);
+  background: var(--cs-ink);
+}
+.live {
+  color: var(--cs-on-live);
+  background: var(--cs-live);
+  box-shadow: inset 0 -1px 0 var(--cs-live-edge);
+}
+.ghost {
+  background: transparent;
+}
+.danger {
+  color: var(--cs-danger);
+  background: var(--cs-danger-tint);
+}
+.button:disabled {
+  color: var(--cs-ink-3);
+  background: var(--cs-fill);
+  box-shadow: none;
+  cursor: default;
+}
+.ghost:disabled {
+  background: transparent;
+}
+.iconButton,
+.menuTrigger {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  color: var(--cs-ink);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    transform 120ms var(--cs-press);
+}
+.menuTrigger {
+  display: inline-flex;
+  width: auto;
+  min-width: 40px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 12px;
+  font: 600 15px/1.2 var(--cs-font);
+}
+.iconButton:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.iconButton:disabled {
+  color: color-mix(in srgb, var(--cs-ink) 34%, transparent);
+  cursor: default;
+}
+.iconButton[aria-expanded="true"],
+.menuTrigger[aria-expanded="true"],
+.iconButton[aria-pressed="true"] {
+  color: var(--cs-on-ink);
+  background: var(--cs-ink);
+}
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    background: var(--cs-fill-2);
+  }
+  .primary:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--cs-ink) 86%, var(--cs-sheet));
+  }
+  .live:hover:not(:disabled) {
+    background: var(--cs-live-hover);
+  }
+  .danger:hover:not(:disabled) {
+    color: #fff;
+    background: var(--cs-danger-solid);
+  }
+  .iconButton:hover:not(:disabled, [aria-expanded="true"], [aria-pressed="true"]),
+  .menuTrigger:hover:not([aria-expanded="true"]) {
+    background: var(--cs-fill);
+  }
+}
+.art {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+/* ---------- One of a few ------------------------------------------------------------------------- */
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--cs-fill);
+}
+.segments button {
+  display: inline-flex;
+  min-height: 36px;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--cs-ink-2);
+  background: transparent;
+  font: 600 14px/1.2 var(--cs-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segments button[aria-checked="true"] {
+  color: var(--cs-ink);
+  background: var(--cs-raised);
+  box-shadow: var(--cs-shadow-1);
+}
+.switch {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--cs-ink);
+  background: transparent;
+  font: 500 15px/1.35 var(--cs-font);
+  text-align: start;
+  cursor: pointer;
+}
+.switch small {
+  display: block;
+  color: var(--cs-ink-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.switch i {
+  position: relative;
+  width: 42px;
+  height: 26px;
+  flex: none;
+  border-radius: 13px;
+  background: var(--cs-edge);
+  transition: background-color 160ms;
+}
+.switch i::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  content: "";
+  transition: transform 180ms var(--cs-ease);
+}
+.switch[aria-checked="true"] i {
+  background: var(--cs-ink);
+}
+.switch[aria-checked="true"] i::after {
+  background: var(--cs-sheet);
+  transform: translateX(16px);
+}
+
+/* ---------- Menu --------------------------------------------------------------------------------- */
+.menu {
+  position: relative;
+  display: inline-flex;
+}
+.menuPanel {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  min-width: 264px;
+  max-width: min(360px, calc(100vw - 32px));
+  max-height: min(560px, 80dvh);
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--cs-ink);
+  background: var(--cs-raised);
+  box-shadow: var(--cs-shadow-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: menuIn 150ms var(--cs-ease-out);
+}
+.menuPanel::backdrop {
+  background: transparent;
+}
+.menuPanel[data-wide] {
+  width: 344px;
+}
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.menuTitle {
+  margin: 0;
+  padding: 8px 10px 6px;
+  color: var(--cs-ink-2);
+  font: 600 14px/1.3 var(--cs-font);
+}
+.menuItem {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--cs-ink);
+  background: transparent;
+  font: 500 15px/1.3 var(--cs-font);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menuItem > svg {
+  flex: none;
+  color: var(--cs-ink-2);
+}
+.menuItem > span {
+  flex: 1;
+}
+.menuItem small {
+  display: block;
+  margin-top: 1px;
+  color: var(--cs-ink-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.menuItem kbd {
+  color: var(--cs-ink-3);
+  font: 500 13px/1 var(--cs-font);
+  font-variant-numeric: tabular-nums;
+}
+.menuItem[data-danger] {
+  color: var(--cs-danger);
+}
+.menuItem[data-danger] > svg {
+  color: inherit;
+}
+.menuItem:disabled {
+  color: var(--cs-ink-3);
+  cursor: default;
+}
+.menuItem:focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .menuItem:hover:not(:disabled) {
+    background: var(--cs-fill);
+  }
+  .switch:hover {
+    background: var(--cs-fill);
+  }
+}
+.menuLine {
+  height: 1px;
+  margin: 6px 10px;
+  border: 0;
+  background: var(--cs-line);
+}
+
+/* ---------- Head of a page ------------------------------------------------------------------------ */
+.back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  margin-left: -10px;
+  padding: 0 12px 0 10px;
+  border-radius: 12px;
+  color: var(--cs-on-ground-2);
+  font: 550 15px/1.2 var(--cs-font);
+  text-decoration: none;
+}
+.topbarActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The switch comes from the CMS and brings its own light look; on the dark frame it is two words. */
+.language.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  color: var(--cs-on-ground-2);
+  background: transparent;
+  box-shadow: none;
+}
+.language.language button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--cs-on-ground-2);
+  background: transparent;
+  box-shadow: none;
+  font: 600 14px/1 var(--cs-font);
+  cursor: pointer;
+}
+.language.language button[aria-pressed="true"] {
+  color: var(--cs-on-ground);
+  background: rgb(255 255 255 / 0.13);
+}
+@media (hover: hover) {
+  .back:hover,
+  .language.language button:hover {
+    color: var(--cs-on-ground);
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+/* ---------- Dialog and panel --------------------------------------------------------------------- */
+.sheetHead {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 16px 12px 24px;
+}
+.sheetHead h2 {
+  margin: 0;
+  color: var(--cs-ink);
+  font: 640 20px/1.25 var(--cs-font);
+  letter-spacing: -0.016em;
+  text-wrap: balance;
+}
+.sheetHead p {
+  margin: 4px 0 0;
+  color: var(--cs-ink-2);
+  font: 400 15px/1.45 var(--cs-font);
+}
+.sheetHead > div {
+  min-width: 0;
+  padding-top: 4px;
+}
+.close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--cs-ink-2);
+  background: var(--cs-fill);
+  cursor: pointer;
+}
+.grabber {
+  display: none;
+}
+.sheetScroll {
+  min-height: 0;
+  padding: 4px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  color: var(--cs-ink);
+  background: var(--cs-sheet);
+  box-shadow: var(--cs-shadow-3);
+  font: 400 15px/1.5 var(--cs-font);
+  overflow: visible;
+}
+.dialog[open] {
+  animation: dialogIn 240ms var(--cs-ease-out);
+}
+.dialog::backdrop {
+  background: rgb(6 10 9 / 0.52);
+  animation: fadeIn 200ms;
+}
+.dialogBody {
+  display: flex;
+  max-height: min(860px, calc(100dvh - 48px));
+  flex-direction: column;
+  border-radius: inherit;
+  overflow: clip;
+}
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(100%);
+  }
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  color: var(--cs-ink);
+  background: var(--cs-float);
+  box-shadow: var(--cs-shadow-3);
+  font: 400 15px/1.5 var(--cs-font);
+  overflow: clip;
+  animation: panelIn 260ms var(--cs-ease-out);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+.panel .sheetHead {
+  padding: 16px 12px 8px 20px;
+}
+.panel .sheetHead h2 {
+  font-size: 17px;
+}
+.panel .sheetScroll {
+  padding: 4px 20px 20px;
+}
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+/* ---------- Bits ----------------------------------------------------------------------------------- */
+.pitch {
+  display: block;
+  border-radius: inherit;
+  overflow: clip;
+}
+.pitch > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--cs-ink-2);
+  font: 500 14px/1.3 var(--cs-font);
+  list-style: none;
+}
+.legend li {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+  .iconButton,
+  .menuTrigger {
+    min-width: 44px;
+    height: 44px;
+  }
+  .segments button {
+    min-height: 40px;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 760px) {
+  .back {
+    margin-left: -4px;
+  }
+  .button {
+    min-height: 48px;
+    border-radius: 14px;
+  }
+  .menuPanel,
+  .menuPanel[data-wide] {
+    inset: auto 0 0;
+    width: auto;
+    max-width: none;
+    max-height: 82dvh;
+    padding: 14px 10px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-radius: 28px 28px 0 0;
+    animation: sheetIn 300ms var(--cs-ease);
+  }
+  .menuPanel::backdrop {
+    background: rgb(6 10 9 / 0.44);
+    animation: fadeIn 180ms;
+  }
+  .menuTitle {
+    padding: 6px 14px 10px;
+    color: var(--cs-ink);
+    font-size: 17px;
+  }
+  .menuItem {
+    min-height: 52px;
+    gap: 14px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    font-size: 16px;
+  }
+  .menuItem kbd {
+    display: none;
+  }
+  .switch {
+    min-height: 52px;
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+  .grabber {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: block;
+    width: 96px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    translate: -50% 0;
+    touch-action: none;
+  }
+  .grabber::after {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--cs-line-2);
+    content: "";
+    translate: -50% 0;
+  }
+  .sheetHead {
+    touch-action: none;
+  }
+  .sheetHead,
+  .panel .sheetHead {
+    padding: 26px 16px 10px 20px;
+  }
+  .sheetScroll,
+  .panel .sheetScroll {
+    padding: 4px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .dialog {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .dialog[open] {
+    animation: sheetIn 340ms var(--cs-ease);
+  }
+  .dialogBody {
+    max-height: 88dvh;
+    border-radius: 28px 28px 0 0;
+    background: var(--cs-sheet);
+    box-shadow: var(--cs-shadow-3);
+    transition: transform 260ms var(--cs-ease);
+  }
+  .dialogBody[data-detent="large"] {
+    height: 96dvh;
+    max-height: 96dvh;
+  }
+  .panel {
+    border-radius: 28px 28px 0 0;
+    background: var(--cs-raised);
+    animation: sheetIn 320ms var(--cs-ease);
+    transition: transform 260ms var(--cs-ease);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuPanel,
+  .dialog[open],
+  .panel {
+    animation: fadeIn 120ms !important;
+  }
+  .button,
+  .iconButton,
+  .switch i::after,
+  .dialogBody,
+  .panel {
+    transition: none;
+  }
+  .button:active:not(:disabled),
+  .iconButton:active:not(:disabled) {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .panel {
+    background: var(--cs-raised);
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .button,
+  .iconButton,
+  .menuTrigger,
+  .menuPanel,
+  .dialog,
+  .panel,
+  .segments {
+    border: 1px solid ButtonText;
+  }
+  .segments button[aria-checked="true"],
+  .iconButton[aria-pressed="true"],
+  .iconButton[aria-expanded="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+  .switch i {
+    border: 1px solid ButtonText;
+  }
+}

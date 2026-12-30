@@ -1,0 +1,67 @@
+/* One reservation (reservation-detail.tsx). */
+.detail {
+  display: grid;
+  gap: 18px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.detail p {
+  margin: 0;
+}
+.table {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.table strong {
+  display: block;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 620;
+}
+.detail blockquote {
+  margin: 0;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--cms-line-strong);
+  font-size: 16px;
+  line-height: 24px;
+}
+.mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 28px;
+  color: var(--cms-accent-text);
+  font-weight: 550;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mail > svg {
+  flex: none;
+}
+.mail:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.detail .state {
+  color: var(--cms-ink-2);
+}
+.detail .problem {
+  color: var(--cms-danger);
+  font-weight: 550;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .mail {
+    min-height: 44px;
+  }
+  .actions > :global(.cms-button) {
+    flex: 1 1 0;
+    min-height: 52px;
+    font-size: 16px;
+  }
+}

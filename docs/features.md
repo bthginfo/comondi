@@ -1,272 +1,276 @@
 # Funktionskatalog
 
-„Enthalten“ bedeutet: Der Starter besitzt ausführbaren Code. „Bauanleitung“ bedeutet: Codex muss die Funktion bei einem entsprechenden Auftrag noch implementieren, einrichten und prüfen.
+Stand 1.62.0. „Enthalten“ bedeutet: Der Starter besitzt ausführbaren Code. „Bauanleitung“ bedeutet: Codex muss die Funktion bei einem entsprechenden Auftrag noch implementieren, einrichten und prüfen.
 
-| Funktion | Stand | Konfiguration / Einstieg |
+Zuschaltbare Bereiche sind aus, bis sie jemand einschaltet: im CMS unter **Einstellungen → Funktionen**, beim Anlegen mit `--features` oder im Briefing unter `modules`. Beim Abschalten verschwindet der Bereich, die Daten bleiben. Keine leeren Menüpunkte und keine scheinbar aktiven Schalter anlegen; der Skill verwendet den vorhandenen Kern und ergänzt nur, was das Briefing verlangt.
+
+- [CMS](#cms): Heute, Website, Editor, Design, Beiträge, Medien, Anfragen, Besuche, Einstellungen, Zugänge
+- [Zuschaltbare Bereiche](#zuschaltbare-bereiche): Termine, Gastronomie, Shop, Newsletter, Studios, Verein, Coach Studio, KI
+- [Öffentliche Website](#öffentliche-website), [Visuelle Abschnitte](#visuelle-abschnitte), [Animierter Hero](#animierter-hero)
+- [Prüfen und Betrieb](#prüfen-und-betrieb), [Bauanleitungen](#bauanleitungen)
+- [Hinweise beim Aktualisieren](#hinweise-beim-aktualisieren): was eine bestehende Website je Version beachten muss
+
+## CMS
+
+Wie das CMS gedacht ist, warum es so aussieht und in welcher Datei jede Regel steckt, steht in [CMS-Gestaltung](cms-design.md). Alles hier gehört zum Kern jeder Website. Wer welchen Bereich sieht, entscheidet `src/lib/team/permissions.ts`; die Übersicht je Rolle steht in [Admin-Arbeitsbereich](admin-workspace.md).
+
+| Bereich | Umfang |
+| --- | --- |
+| Anmeldung (`/admin/login`) | Bild und erster Satz der eigenen Startseite, ein Passwortfeld, mit Teamzugang dazu der Benutzername. Fehlversuche zählen je Zugang und Netzwerk (5 in 15 Minuten, `tests/admin-login-limits.test.ts`); richtige Passwörter verbrauchen nichts, fremde Netze sperren niemanden aus. Je Zugang wahlweise ein zweiter Schritt mit Authenticator-App (TOTP) und zehn einmaligen Notfallcodes (`src/lib/second-factor.ts`). Das Geheimnis liegt mit `AUTH_SECRET` verschlüsselt am Zugang, Notfallcodes nur als Hash. |
+| Heute (`/admin`) | Der Stand der Website als Überschrift, die echte Startseite, ein nächster Schritt. Darunter neue Anfragen, Seiten zum Weiterarbeiten, Besuche und was ansteht. **Vor dem Start** führt durch alle Punkte bis zur Freigabe (Anbieter, Platzhalter, Rechtstexte, eigene Adresse, Suchmaschinen), jeder mit dem Weg zur Stelle. **Technik** zeigt Verbindungen, den Betriebscheck (E-Mail-Versand, Bestellungen, Social-Kanäle) und Texte für Google. |
+| „Was möchten Sie ändern?“ (Strg/⌘ K) | Findet Angaben, Texte, Seiten, Abschnitte, Beiträge, Anfragen, Bereiche und Einstellungen, auch mit anderen Wörtern und auf Englisch. Name, Zusatzzeile, Telefon, Fax, E-Mail, Anschrift und Öffnungszeiten ändert man dort sofort und sieht dabei die Stelle auf der Website. Von hier geht es auch zum Assistenten. |
+| Website (`/admin?view=pages`) | Alle Seiten als Miniaturen der echten Seiten, die Startseite groß für Computer und Handy. Suche, Filter „Mit Änderungen“ und „Noch nicht sichtbar“, Reihenfolge durch Ziehen. Je Seite: Name, Adresse und Google-Texte, verdoppeln, Unterseite anlegen, andere Sprachfassung, löschen. Ändert sich eine Adresse oder Sprungmarke, folgen die internen Links im Entwurf. |
+| Editor (`/admin?view=editor&page=ID`) | Schreiben direkt auf der Seite, eine Leiste mit den Werkzeugen der Auswahl, alles Weitere hinter „Alle Einstellungen“. Computer und Handy nebeneinander ab 1360 px. Aufbau zum Sortieren, Bibliothek mit den eigenen Farben und Bildern, Rückgängig und lesbarer Verlauf, frühere Fassungen. Einträge in Listen lassen sich hinzufügen, verdoppeln, sortieren und löschen. Teile, die aus den Einstellungen kommen (Kontakt, Öffnungszeiten), führen dorthin; eigene Abschnitte kennzeichnen sie mit `derivedFrom()` (`src/components/site/derived.ts`). |
+| Sichern und veröffentlichen | Der Entwurf wird bewusst gesichert, eine Kopie im Browser schützt vor Verlust, nach abgelaufener Sitzung geht es im selben Fenster weiter. Zwei Personen oder Fenster werden Teil für Teil zusammengeführt; nur derselbe Teil ist ein Konflikt, und das CMS lässt die Fassung wählen (`src/lib/draft-merge.ts`, [Architektur](architecture.md#gleichzeitiges-speichern)). Vor dem Veröffentlichen stehen die Änderungen als Sätze neben der echten Seite. Fehlende Pflichtangaben sperren und haben einen Weg zur Stelle. Bis zu 30 veröffentlichte Fassungen lassen sich zurückholen. |
+| „Bearbeiten“ auf der Live-Seite | Wer in diesem Browser angemeldet ist, kommt von jeder öffentlichen Seite zu dem Abschnitt, den er gerade sieht. Besucher laden davon nur die Prüfung, die Seiten bleiben statisch (`src/components/site/edit-link.tsx`). |
+| Design (`/admin?view=design`) | Acht Entwürfe und Liquid Glass, Farben mit Kontrastprüfung, Farben aus eigenen Bildern, Schriftpaare, Ecken, Knöpfe, Abstände, Bilder, Logo und Symbol im Browser-Tab. Die eigene Seite ist die Vorschau. |
+| Seitenvorlagen (`/admin?view=templates`) | Aufbau der Beitragsübersicht und einzelner Beiträge, bei eingerichtetem Shop auch Produkt, Kategorie und Suche. Die Vorschau nutzt echte Daten, veröffentlicht wird mit dem Website-Entwurf. |
+| Beiträge (`/admin?view=blog`) | Schreiben in den Schriften und Farben der Website, eigener Stand und eigene Veröffentlichung je Beitrag, Angaben für Adresse, Datum und Google. Auf der Website drei Darstellungen zum Einsetzen. Die öffentliche Übersicht ist aus, bis „Blog auf der Website zeigen“ eingeschaltet ist. |
+| Medien (`/admin?view=media`) | Bilderwand, Ablegen überall, Mehrfachauswahl, Beschreibung, freier Bildausschnitt, „Wird verwendet auf“; benutzte Bilder lassen sich nicht löschen. Der Browser verkleinert Fotos vor dem Hochladen (längste Kante 2560 px, `src/lib/media-upload-prepare.ts`), auch AVIF und, soweit er es öffnen kann, HEIC. Live mit eigenem Blob-Store, lokal in `.data/media`. |
+| Motivwerkstatt | **Medien → Motiv gestalten** und jeder Bildwähler: Materialstudien aus Name, Markenfarben und einer von sieben Motivarten, ohne Dienst und ohne Lizenzfragen. Jedes neue Projekt beginnt mit einem eigenen Satz, `npm run motifs` zeichnet nach einer Farbänderung neu. [Motivwerkstatt](motifs.md) |
+| Anfragen (`/admin?view=inquiries`) | Postfach des Kontaktformulars mit Stand, Notiz, Antworten, Spam, Kooperationen, Widerrufen und CSV. Neue Nachrichten zeigen die Seite, auf der geschrieben wurde (nur den Pfad). Auf Wunsch E-Mail an den Betrieb und Bestätigung an die absendende Person. |
+| Besuche (`/admin/analytics`) | Eigene Statistik nach Einwilligung: eine Kurve mit Fazit, Seiten, Herkunft, Geräte, Länder, Kampagnen, Ziele, „Gerade jetzt“, CSV. [Webanalyse](native-analytics.md) |
+| Vorlagen (`/admin/vorlagen`) | Beleg als PDF und automatische E-Mails mit Logo, Farben, Absender und Texten, mit echter Vorschau. [Vorlagen, Sortiment und Belege](business-studio.md) |
+| Einstellungen (`/admin?view=settings`) | Zehn Themen: Allgemein, Kontakt & Öffnungszeiten, Navigation & Fußbereich, Gestaltung, Funktionen, Cookies & Statistik, E-Mail-Versand, App & Benachrichtigungen, Daten & Sicherung, Zugang. Die Suche findet einzelne Felder, daneben steht die echte Stelle der Website. |
+| Team & Zugänge | Eigene Zugänge für Redaktion (Entwürfe) und Shop-Team (Bestellungen) mit der Ansicht, die diese Person sehen wird. Zugangsdaten stehen einmal da; sperren und neues Passwort jederzeit. |
+| KI & Agenten (`/admin/agents`) | Claude, ChatGPT, Gemini, Copilot und eigene Programme über MCP mit OAuth oder Schlüssel. Aus, bis der Inhaber den Zugang einschaltet; jede Verbindung mit ihren Rechten und einzeln trennbar. [KI verbinden](mcp-agent-access.md) |
+| Sicherheit (`/admin/sicherheit`) | Bekannte Schwachstellen der verwendeten Bausteine, verschlüsselte Verbindung, eigene Anmeldung mit zweitem Schritt, Sicherung. Eine ausgefallene Prüfung ist nie grün. |
+| Hilfe, Rundgang, App | Bebilderte Anleitungen je Rolle und eingeschaltetem Bereich ([Anleitung](help-guides.md)), ein Rundgang in vier Schritten, das CMS als installierbare App mit freiwilligen Mitteilungen und eigenen Symbolen ([App](workspace-apps.md)). |
+| Sprache des CMS | Deutsch und Englisch, je Person im Menü unter dem Namen der Website, Vorgabe unter Einstellungen → Allgemein. Neue Projekte mit englischem CMS über `--cms-language en` oder `"cmsLanguage": "en"` im Briefing. |
+
+Ohne Smartphone und Notfallcodes: Teamzugänge bekommen vom Inhaber ein neues Passwort; beim Inhaber-Zugang die Felder `totp` und `totpSetup` im Datensatz `auth`/`admin` (`ws_records`) entfernen.
+
+## Zuschaltbare Bereiche
+
+| Bereich | Umfang | Einschalten |
 | --- | --- | --- |
-| Zentrale Speisen- und Getränkekarte | Enthalten, optional | Kategorien, Einträge und Portionspreise zentral oder aus der Vorschau pflegen. Drei Kartenlayouts in der Abschnittsbibliothek. [Anleitung](hospitality.md) |
-| Tischreservierungen | Enthalten, optional | Tische, Kapazitäten, Buchungsfenster und Schließtage, manuelle Zusagen und Absagen, drei Widget-Layouts. [Anleitung](hospitality.md) |
-| Visuelles CMS, Seiten und Abschnittsbibliothek | Enthalten | `/admin`, `src/components/admin/`. Seit 1.47.0 im Liquid-Glass-Look mit Akzent aus der Markenfarbe. [CMS-Gestaltung](cms-design.md) |
-| Design-Bereich: Markenfarbe, Farbvorschläge, Schriften, Stil, Logo | Enthalten seit 1.47.0 | CMS → Design. Live-Vorschau, Kontrastprüfung, Veröffentlichung über die gewohnte Prüfung. [CMS-Gestaltung](cms-design.md) |
-| Karten, FAQ und andere Listen pflegen | Enthalten | Im Abschnitt hinzufügen, duplizieren, suchen, sortieren oder mehrere Titel einfügen. Das Raster passt sich der Anzahl an. |
-| Interne Links bei Adressänderungen | Enthalten | Wird eine Seitenadresse oder Sprungmarke im Entwurf geändert, folgen passende interne Links. |
-| Einstellungen suchen | Enthalten | Im Einstellungsbereich nach Begriffen wie SMTP, Schriften oder Consent suchen. |
-| Speichern, Vergleich mit der Live-Fassung, Veröffentlichen, Konflikte, Versionen, Undo/Redo | Enthalten | CMS und `src/lib/db.ts`. Seit 1.46.0 mit Neuanmeldung ohne Datenverlust, Tab-Abgleich, lokaler Sicherungskopie und Vorschau aus der Veröffentlichungsprüfung. Gleichzeitiges Speichern wird Teil für Teil zusammengeführt (Einstellungen je Feld, Seiten, Beiträge, Reihenfolge, Vorlagen): Nur derselbe Teil ist ein Konflikt, das CMS nennt ihn und lässt die Fassung wählen; Veröffentlichen bleibt an die geprüfte Revision gebunden (`src/lib/draft-merge.ts`, [Architektur](architecture.md#gleichzeitiges-speichern)). |
-| Gemeinsame öffentliche Schriftskala | Enthalten seit 1.45.0 | Tokens `--ws-text-xs` bis `--ws-heading-xl` auf `.ws-site`; das Basislayout nutzt sie für Fließtext, Einstieg, Bildunterschriften, Fußbereich und Formularhilfen. [Öffentliche Typografie](../DESIGN.md) |
-| Farben, Typografie, Navigation, Footer, fünf Ausgangslayouts | Enthalten | CMS, profilspezifischer Einstieg bei neuen Projekten und [Designstandard](../skills/website-starter/references/design-and-content.md) für die individuelle Gestaltung |
-| Vollständige Startseiten je Profil | Enthalten seit 1.45.0 | `services`, `portfolio`, `consulting` und `editorial` starten mit sieben bis acht bearbeitbaren Abschnitten: Angebot, Beleg (als Beispiel gekennzeichnet), Ablauf, Ansprechperson, FAQ zu Preislogik, Dauer und Ablauf sowie Abschlussaufruf; `editorial` mit drei Beispielbeiträgen. Jedes Profil hat einen eigenen Rhythmus. |
-| Ausführbare Frontend-Beispiele | Eigenständige Beispielprojekte für Objektstudio, Musikprogramm und Feldjournal | `--example` im neutralen Generator. [Komposition und Beispiele](../skills/website-starter/references/frontend-directions.md) |
-| Visuelle Abnahme und Qualitätsmaßstab | Enthalten; nutzt eine vorhandene Playwright-Installation | `npm run review:visual -- http://localhost:3000`: Bildschirmfolgen, Kontaktbögen, axe, Schriftgrößen, Schrift-Fallbacks und nicht geladene Schriftfamilien, Überlauf, Platzhalter, Hauptaktion, Ladewerte. [Qualitätsmaßstab](../skills/website-starter/references/quality-bar.md) |
-| Liquid Glass · iOS mit räumlicher Tiefe | Enthalten, ausdrückliche Gestaltungsoption für die vier Standardprofile | CMS Gestaltung oder `--aesthetic liquid-glass`; [Anleitung](recipes/liquid-glass.md). Schwebende Glaskapsel als Navigation, geschichtete Glasflächen, Lichtfeld; deckend bei „Transparenz reduzieren“. Bisherige Vorgaben bleiben erhalten. |
-| Medienbibliothek, Alt-Text, Fokus, Rasterbild-Upload | Enthalten; live mit eigenem Blob-Store, lokal ohne Blob-Store in `.data/media` | CMS Medien. Zeigt, wo ein Bild verwendet wird, und fragt nach dem Hochladen die Bildbeschreibung ab. Fotos direkt von Handy oder Kamera (auch über 4 MB, AVIF und – wo der Browser es öffnen kann, etwa Safari – HEIC) bereitet der Browser vor dem Hochladen vor: längste Kante höchstens 2560 px, WebP (ohne WebP-Encoder JPEG, mit Transparenz PNG), unter 3,5 MB. Die Anzeige „Bild wird vorbereitet …“ erscheint in Medien, in der Bildauswahl der Inspektoren und im Bilddialog der Vorschau. Kann der Browser ein Format nicht öffnen, nennt die Meldung den Weg (als JPG exportieren). |
-| Galerien, Lightbox, Team, Leistungen, FAQ, Abläufe, Downloads | Enthalten | Abschnittsbibliothek; Downloads verlinken eigene Dateien |
-| Blog, Beitragsstatus und drei Teaser-Layouts | Enthalten, standardmäßig aus | Beiträge, Abschnittsbibliothek und Seitenvorlagen |
-| Seitenvorlagen für Blogübersicht, Beitragsdetail, Produktdetail, Kategorie und Suche | Enthalten | CMS Seitenvorlagen. Shop-Vorlagen erscheinen nach Einrichtung des Shops. |
-| Ankündigung mit Zeitraum und Link | Enthalten | Abschnittsbibliothek |
-| Animierter Hero mit 3D-Szene | Enthalten, einzeln hinzufügbar | Abschnittsbibliothek → Cinematic |
-| Anfrageformular, Postfach, Notizen, Status, CSV | Enthalten | `/api/contact`, CMS Anfragen |
-| SMTP-Benachrichtigungen | Enthalten, standardmäßig aus | Eigene SMTP-Verbindung im CMS |
-| Karten, Videos und Einwilligungen | Enthalten | Externe Medien erst nach Zustimmung |
-| GA4 / Matomo | Enthalten, ohne vorkonfigurierte IDs | CMS; Einwilligung und tatsächliche Einrichtung nötig |
-| SEO, Sitemap, Robots, Open Graph, JSON-LD, `llms.txt` | Enthalten | Seiten-/Site-Einstellungen; Open Graph nutzt die Suchtexte oder optional eigene Teilen-Texte (`seo.share`), Seiten ohne eigenes Bild das Standard-Vorschaubild (`config.seo.shareImage`); JSON-LD passend zum Betrieb erweitern |
-| Suchergebnis-Titel und Meta-Beschreibungen prüfen | Enthalten | Übersicht → Startcheck. Hinweise zu fehlenden und wiederholten Angaben. |
-| Inhaber-Zugang und persönliche Teamzugänge | Enthalten | Team & Zugänge. Redaktion bearbeitet Entwürfe, das Shop-Team wickelt Bestellungen ab. |
-| Schutz der CMS-Anmeldung | Enthalten | Fehlversuche zählen pro Zugang und Netzwerk (5 in 15 Minuten, `tests/admin-login-limits.test.ts`); richtige Passwörter verbrauchen nichts, fremde Netze sperren niemanden aus. Optional pro Zugang: Anmeldung in zwei Schritten mit Authenticator-App (TOTP) und zehn einmaligen Notfallcodes unter Einstellungen → Zugang bzw. „Mein Zugang“ (`src/lib/second-factor.ts`, `tests/second-factor.test.ts`). Das Geheimnis liegt mit `AUTH_SECRET` verschlüsselt am Zugang, Notfallcodes nur als Hash. Ohne Smartphone und Notfallcodes: Teamzugänge setzt der Inhaber über „Passwort zurücksetzen“ zurück; beim Inhaber-Zugang die Felder `totp` und `totpSetup` im Datensatz `auth`/`admin` (`ws_records`) entfernen. |
-| Betriebscheck mit letzten gespeicherten Bestätigungen | Enthalten | Übersicht. E-Mail-Test, Zahlungsstand und Zustand aktiver Social-Kanäle. |
-| Kontrollierte Starter-Updates und verschlüsselte Sicherung | Enthalten | [Wartung und Wiederherstellung](maintenance.md) |
-| Newsletter mit Design-Editor, Empfängergruppen, Double-Opt-in, Abmeldelink und Versandstatus | Enthalten, optional und standardmäßig aus | [Newsletter einrichten](newsletter.md) |
-| Social-Studio für Beiträge, Bildfolgen und kurze Reels | Enthalten, optional und standardmäßig aus; unabhängig vom Profil | [Social-Studio](social-studio.md), CMS Einstellungen → Allgemein. Formatkopie, Mediensuche und Austausch im Rahmen. |
-| Post-Planer und native Kanal-Connectoren | Optional enthalten, standardmäßig aus; benötigt Social-Studio, eigene Kanal-/App-Einrichtung und Queue | [Post-Planer](social-publishing.md), [Connectoren](social-connectors.md); Planung funktioniert auch unkonfiguriert |
-| KI verbinden (MCP): Claude, ChatGPT, Gemini, Copilot und eigene Agenten | Enthalten, standardmäßig aus; OAuth seit dem Abschnitt [KI verbinden per OAuth](#ki-verbinden-per-oauth) | KI & Agenten (`/admin/agents`): Schalter, Anbieter-Anleitungen, verbundene KIs, API-Schlüssel und OAuth-Apps. [KI verbinden](mcp-agent-access.md) |
-| CMS-Assistent für gespeicherte Daten und bestätigte Aktionen, Texte, Seitenaufbau und Social-Entwürfe | Arbeitsbereich im Admin enthalten. Modellgestützte Vorschläge mit eigenem Anbieter. | [CMS-Assistent](ai-assistant.md); eigene bearbeitbare Nutzen-Section, öffentliche Beispiele ausschließlich lokal simuliert |
-| Angebots- und Terminvorschläge mit persönlichem Freigabelink | Optional enthalten | Einstellungen → Projektfreigaben. Annahme oder Ablehnung wird auf der Freigabeseite einmal bestätigt und erscheint mit Preis oder Termin in der Anfrage. Kalender, Kundenportal und Rechnungsprozess sind eigene Erweiterungen. |
-| Podcast-RSS, Archiv, redaktionelle Overrides, Sync | Bauanleitung aus Amélie | [Podcast](recipes/podcast.md) |
-| Bewertungen von externem Anbieter | Bauanleitung | [Bewertungen](recipes/reviews.md) |
-| Visitenkarten / Druckstudio mit PDF-Ausgabe | Bauanleitung aus Amélie | [Druckstudio](recipes/print-studio.md) |
-| Einzeltermine und Erstgespräche | Enthalten, optional | CMS Termine. Freie Zeitfenster, Buchung, Umbuchung, Absage, E-Mail und optionaler Push. [Anleitung](recipes/consultations.md) |
-| Kundenportal, CRM, Angebote, Rechnungen, Outbox | Bauanleitung; Kantiq vor Wiederverwendung erneut prüfen | [Portal und CRM](recipes/portal-crm.md) |
-| Creator-Profil, optionale Creator-Abschnitte, isoliertes echtes Demo-CMS | Enthalten, nur ausdruecklich aktiviert | [Creator-Module](creator-modules.md) |
-| Creator Media Kit mit Kooperationsanfragen | Enthalten im Creator-Profil | Seite „Media Kit“ oder Startlayout im Editor. Kennzahlen und Zeitraum redaktionell pflegen. |
-| Shop mit Stripe Checkout, optionalem PayPal über Stripe, privaten Downloads und Bestellungen | Optionaler Kern enthalten. Händlerkonto, Webhook und Testkauf pro Projekt prüfen. | Shop und [Einrichtung](recipes/commerce.md) |
-| Shop-Vorschauen und Partnerlinks | Enthalten | Shop sofort ein- oder ausblenden. Kasse, Status, PDF und E-Mails mit Beispielprodukten prüfen. Partnerlinks im Editor kennzeichnen. |
-| Elektronischer Widerruf mit Bestätigung per E-Mail | Optional im Shop. Das Formular legt eine Nachricht im Anfragepostfach ab. | Einstellungen → Shop. Testwiderruf vor dem Start durchführen. |
-| Offizielle Social-Quellen | Adaptervertrag vorhanden; Anbieteradapter je Kunde gesondert implementieren | [Creator-Module](creator-modules.md) |
-| Deutsch und Englisch für Website und CMS | Enthalten. Beide Standardsprachen sind separat im CMS einstellbar | [Mehrsprachigkeit](recipes/multilingual.md) |
-| Coach Studio für Rugby-Taktiken | Enthalten als eigenständiges Opt-in | [Coach Studio](coach-studio.md) |
-| Vereinsverwaltung und privater Mitgliederbereich | Enthalten als eigenes Opt-in, unabhängig vom Coach Studio | [Club management](club-management.md): Rollen, Einladungen, Teams, Detailseiten, Termine, Ergebnisse, News, Nachrichten, Darstellung, App und Push |
-| Interaktive 3D-Scroll-Story | Ausdrückliches Opt-in in jedem Profil | [3D-Scroll-Story](recipes/3d-scroll-story.md) mit kontinuierlicher GLB-Animation, Kapitelgestaltung und Browser-Abnahme |
-| CMS als installierbare App, geführte Tour und Favicon/Appsymbole | Im Kern enthalten, Push je Gerät freiwillig. Die Tour zeigt fünf Kernaufgaben; optionale Bereiche erklärt die Hilfe. | [App & notifications](workspace-apps.md) |
+| Terminbuchung | Zeiten freigeben, Buchung, Verlegung und Absage durch den Gast über einen persönlichen Link, E-Mail an beide Seiten, Benachrichtigung aufs Gerät. [Anleitung](recipes/consultations.md) | Einstellungen → Funktionen |
+| Speisen & Getränke | Eine Karte mit Rubriken, Größen, Preisen und Kennzeichen, „Heute aus“ mit einem Klick, drei Darstellungen auf der Website. [Anleitung](hospitality.md) | `--features restaurant-menu` |
+| Reservierungen | Tische, Zeiten, Schließtage und Regeln, Anfragen zusagen oder ablehnen, Belegung des Abends, drei Formulare. [Anleitung](hospitality.md) | `--features reservations` |
+| Shop | Produkte, private Downloads und Dienstleistungen, Gruppen, Varianten, Bestand, Steuerregeln, Liefergebiete, Versand oder Abholung je Produkt, Grundpreis und weitere Angaben am Preis, Stripe Checkout (auch mit PayPal) oder PayPal direkt ohne Stripe, Bestellungen mit Beleg, Erstattung und Korrekturbeleg, Widerrufsformular (deutsch und englisch). Ältere abgeschlossene Bestellungen wandern ins Archiv und bleiben suchbar. Händlerkonto, Webhook und Testkauf je Projekt prüfen. [Einrichtung](recipes/commerce.md) | Einstellungen → Funktionen → Shop → Einrichten; im Profil `creator` enthalten |
+| Newsletter | Ausgabe als Brief schreiben, Test an die eigene Adresse, Empfänger ansehen, senden, anhalten und fortsetzen; Gruppen, doppelte Bestätigung, Abmeldelink. Keine Öffnungs- oder Klickmessung je Person. [Newsletter](newsletter.md) | Newsletter → Einrichtung |
+| Projektfreigaben | Aus einer Anfrage ein Angebot oder einen Terminvorschlag mit persönlichem Link schicken; Annahme oder Ablehnung wird einmal bestätigt und steht in der Anfrage. Kalender, Kundenportal und Rechnungsprozess sind eigene Erweiterungen. | Einstellungen → Funktionen |
+| Design Studio | Social Posts, Storys, Reels und Videos, Präsentationsfolien, Flyer, Plakate und Drucksachen in 94 Formaten, mit Vorlagen aus den Website-Daten. Export als PNG, JPG, WebP, SVG, PDF, MP4, WebM und GIF. [Design Studio](flyer-studio.md) | `--features flyer-studio` |
+| Präsentationen | Folien im Look der Website, gemeinsam bearbeiten, kommentieren, über ablaufende Links teilen, Versionen, Import aus PowerPoint, Export als PDF, PowerPoint, Offline-Datei und Folienskript, mit KI über MCP. [Präsentations-Studio](presentation-studio.md) | `--features presentation-studio` |
+| Social-Studio | Beiträge, Bildfolgen und kurze Reels im Markenlook, unabhängig vom Profil. [Social-Studio](social-studio.md) | `--features social-studio` |
+| Post-Planer | Kalender, Texte je Kanal, Freigabe und Versand für acht Kanäle; Planung funktioniert ohne verbundenes Konto. Braucht das Social-Studio. [Post-Planer](social-publishing.md), [Kanäle verbinden](social-connectors.md) | `--features social-publishing` |
+| Vereinsverwaltung | Teams, Personen, Trainings, Spiele, Ergebnisse, Neuigkeiten, Nachrichten und ein privater Mitgliederbereich als eigene App. [Vereinsverwaltung](club-management.md) | `--features club-management` |
+| Coach Studio | Taktiktafel für zwölf Sportarten mit Wegen, Phasen, Teilen-Link und Export, unabhängig vom Verein. [Coach Studio](coach-studio.md) | `--features coach-studio` |
+| KI-Assistent | Texte umschreiben, Seiten entwerfen, Social-Beiträge und Ideen, immer als Vorschlag zum Übernehmen. Braucht einen eigenen KI-Anbieter. Fragen zum CMS und zum gespeicherten Stand beantwortet das Feld auch ohne. [CMS-Assistent](ai-assistant.md) | `--features ai-assistant` |
+| 3D-Scroll-Stories | Ein weiterer Abschnitt mit GLB-Szene, die sich beim Scrollen bewegt. [3D-Scroll-Story](recipes/3d-scroll-story.md) | `--features scroll-3d` |
+| Creator-Profil | Eigene Abschnitte, Media Kit mit Kooperationsanfragen, Partnerlinks, Beispielwebsite mit eigenem Demo-CMS. Offizielle Social-Quellen sind ein Adaptervertrag, der Anbieteradapter wird je Kunde gebaut. [Creator-Module](creator-modules.md) | `--profile creator` |
 
-Ein Briefing kann jede dieser Funktionen anfordern. Der Skill verwendet den vorhandenen Kern und ergänzt nur die konkret benötigten Erweiterungen. Keine leeren Menüpunkte oder scheinbar aktiven Funktionsschalter anlegen.
+## Öffentliche Website
 
-Die gemeinsame Verwaltung und der visuelle Wochenplaner sind in [Admin-Arbeitsbereich](admin-workspace.md) beschrieben. Die Einrichtungshilfe ist bei Bedarf erreichbar; bestehende Modul- und Veröffentlichungsgrenzen bleiben erhalten.
-
-Für Upgrades und neue Websites die [gemeinsamen Modulabläufe](../skills/website-starter/references/admin-modules.md) als Abnahmematrix nutzen.
-
-### Admin-Usability · 1.12.2
-
-Gemeinsamer Schutz vor dem Verwerfen lokaler Dialogeingaben, mobile Studio-Werkzeuge ohne überlagernde globale Navigation und Zahlenbearbeitung mit erlaubten Zwischenständen. Details und Prüfgrenzen stehen in [Admin-Arbeitsbereich](admin-workspace.md). Kunden-/Finanzabläufe bleiben eine gesonderte Umsetzung nach [Portal-/CRM-Rezept](recipes/portal-crm.md), kein automatisch aktiviertes Starter-Modul.
+| Funktion | Umfang |
+| --- | --- |
+| Acht Entwürfe | Panorama, Magazin, Fotobühne, Noir und Navy, dazu Schaufenster, Verzeichnis und Ausgabe mit eigenen Schriften und eigener Bewegung. Beim Anlegen mit `--design` wählbar, im CMS unter **Design** wechselbar; Inhalte und Feldadressen bleiben gleich. [Die drei Entwürfe von 1.61.0](recipes/designs-2027.md) |
+| Startseite je Profil | `services` beginnt mit Schaufenster (Leistungen, Schritte, Arbeiten, Ansprechperson, Fragen), `portfolio` mit Verzeichnis (Arbeiten zuerst), `consulting` mit Verzeichnis (Themensuche als Satz zum Ausfüllen, Szenen, Angebote, Gesichter), `editorial` mit Ausgabe (neuester Beitrag als Titel, fünf Beispielbeiträge). Unterseiten haben je Profil einen eigenen Aufbau, Beispiele sind gekennzeichnet. |
+| Liquid Glass und Fotoatlas | Zwei Stile auf dem Entwurf Panorama, nur auf ausdrücklichen Wunsch: `--aesthetic liquid-glass` ([Anleitung](recipes/liquid-glass.md)) und `--aesthetic photo-atlas`. |
+| Fehlerseiten | „Diese Seite gibt es nicht, diese schon.“ mit den Seiten der Website als großer Liste, in Schrift, Farben und mit dem ersten Bild der Website, deutsch und englisch, statisch. |
+| Einstieg mit Belegen und Erreichbarkeit | Bis zu drei Belege unter der Hauptaktion und auf Wunsch „Jetzt geöffnet“ aus den eigenen Öffnungszeiten, im Browser berechnet. |
+| Lesbarkeit | Gemeinsame Schriftskala (`--ws-text-xs` bis `--ws-heading-xl`), Farben mit geprüftem Kontrast, Knöpfe mit lesbarem Farbpaar in jedem Entwurf (`src/lib/theme.ts`, `src/lib/design-tones.ts`). |
+| Zwei Sprachen | Deutsch und Englisch für Seiten, Menüs, Rechtstexte, Shop, Termine, Newsletter und Fehlerseiten; Sprachfassungen werden je Seite verknüpft. [Mehrsprachigkeit](recipes/multilingual.md) |
+| Suche und Teilen | Titel und Beschreibung je Seite mit Längenregel nach sichtbarer Breite (580 px, 120 bis 155 Zeichen), eigene Texte und Bild fürs Teilen, strukturierte Daten je Seitentyp, Sitemap, Robots mit KI-Crawlern und `llms.txt`. Eine Quelle für CMS, Prüfung und Tests: `src/lib/search-readiness.mjs`. |
+| Einwilligung | Kompakte Karte mit drei gleichwertigen Antworten; Karten, Videos, Google Analytics und Matomo laden erst nach Zustimmung. Einstellungen → Cookies & Statistik. |
+| Formulare | Kontakt, Terminbuchung, Reservierung, Newsletter, Widerruf. Jede Nachricht wird zuerst gespeichert, dann verschickt. |
+| Ladezeit | Öffentliche Seiten sind statisch und kommen aus dem CDN. Stile, Schriften und Skripte laden je Entwurf und Abschnitt, Fotos in passender Breite als AVIF oder WebP. „Originaldatei ausliefern“ lässt feine Grafiken unverändert. |
+| Unterlagen und Downloads | Der Abschnitt „Dateien zum Herunterladen“ verlinkt eigene Dateien; geschützte Dateien gehören zu einem Produkt im Shop. |
 
 ## Visuelle Abschnitte
 
-Unter **Abschnitt hinzufügen** stehen diese visuellen Bausteine für alle Profile bereit.
+Die Bibliothek (**Abschnitt einfügen** im Editor) enthält 68 Abschnitte, mit Shop, Gastronomie, Creator und 3D-Szene 85 (`src/lib/section-library.ts`). Sie sind nach dem geordnet, was man sagen möchte: Einstieg, Angebot, Ablauf und Zahlen, Menschen, Bilder, Texte, Fragen und Hinweise, Kontakt, Beiträge. Diese Bausteine tragen eine Seite:
 
-- **Bildbühne** mit großer Überschrift, einem eigenen Motiv und bis zu zwei Aktionen. Unter **Gestaltung** stehen Panorama, Porträtfokus und eine Anordnung nebeneinander zur Wahl.
-- **Fotogeschichte** mit einem Motiv, das auf breiten Bildschirmen stehen bleibt und beim nächsten Kapitel sanft wechselt. Auf schmalen Bildschirmen und bei reduzierter Bewegung stehen die Kapitel mit ihrem jeweiligen Bild untereinander.
-- **Szenenwechsel beim Scrollen** mit großflächigen Bildern und Texten. Beim Scrollen schieben sich die Szenen seitlich aus der Bühne. Auf kleinen Bildschirmen und bei reduzierter Bewegung sind die Szenen direkt untereinander lesbar.
-- **Animierter Ablauf** für eine Beispielanfrage, Freigabe oder Übergabe. Besucher können zu einem Schritt springen, den Ablauf pausieren und weiterschalten. Die automatische Wiedergabe läuft im sichtbaren Bereich bei aktivierter Bewegung.
-- **Projektgalerie** mit einem großen Motiv, Beschreibung und optionalem Link je Eintrag. Mit den Pfeilen lässt sich auch auf dem Smartphone zwischen Einträgen wechseln.
-- **Filterbare Projektübersicht** mit einem großen Auftaktprojekt und einer Übersicht der weiteren Arbeiten. Projekte derselben Kategorie erscheinen unter einem Filter.
-- **Themenverzeichnis** mit übersichtlichen Zeilen für Titel, Erklärung, kleines Bild und Link. Es eignet sich für Leistungen, Themen und redaktionelle Empfehlungen.
+- **Bildbühne** mit großer Überschrift, einem eigenen Motiv und bis zu zwei Aktionen, als Panorama, Porträtfokus oder nebeneinander.
+- **Fotogeschichte:** Das Motiv bleibt auf breiten Bildschirmen stehen und wechselt beim nächsten Kapitel. Schmal und bei reduzierter Bewegung stehen die Kapitel mit ihrem Bild untereinander.
+- **Szenenwechsel** mit großflächigen Bildern, die sich beim Scrollen ablösen; schmal und bei reduzierter Bewegung untereinander lesbar.
+- **Ablauf in Bewegung** für eine Beispielanfrage, Freigabe oder Übergabe. Besucher springen zu einem Schritt, halten an oder schalten weiter.
+- **Projekte in groß** mit Motiv, Beschreibung und Link je Eintrag, auch am Handy mit Pfeilen zu blättern.
+- **Projekte zum Filtern** mit einem großen Auftakt und allen weiteren Arbeiten nach Kategorie.
+- **Themenverzeichnis** mit Zeilen für Titel, Erklärung, Bild und Link.
+- **Suche nach Themen** ab etwa acht Themen: Suchfeld, Kategorien, Suchbegriffe und Synonyme je Thema, ein Kontaktweg, wenn nichts passt.
+- **Gesichterreihe** mit den Personen einer verlinkten Seite.
+- **Ankündigung** mit Zeitraum, Hinweis und Link, etwa unter dem Einstieg.
 
-Die Startseiten der vier Standardprofile setzen diese Bausteine zu einer vollständigen Seite zusammen; Personen, Projekte, Kennzahlen und Beiträge sind bis zum Austausch als Beispiel gekennzeichnet. Die Kennzeichnung „Beispielmotiv“ liegt als kleines Etikett auf dem Bild. Das Profil `services` verwendet auf der Leistungsseite die klickbare **Leistungen**-Übersicht. Beim Wechsel passt sich das Bild zusammen mit der Beschreibung an. `consulting` startet mit einem Szenenwechsel und zeigt einen animierten Ablauf unter `/ablauf`. `portfolio` zeigt auf der Projektseite die filterbare Übersicht.
+Dieselben Abschnitte sehen in jedem Entwurf anders aus: In „Schaufenster“ werden Leistungen zu Fenstern, in „Verzeichnis“ zu Zeilen, in „Ausgabe“ zu Papierbögen.
 
-Im Seiteneditor sind Kapitel und Galerieeinträge direkt zugänglich. Unter **Gestaltung** lassen sich Farben, Abstände, Bildseite und Bewegung einstellen. Ersetzen Sie die lokalen, generierten Beispielmotive und Texte vor dem öffentlichen Start.
+Im Editor sind Kapitel und Einträge direkt zugänglich. Farbe, Abstände, Bildseite und Bewegung stehen unter „Alle Einstellungen“. „Keine Animation“ und die Systemeinstellung für reduzierte Bewegung schalten Einblendungen ab; der fertige Zustand ist immer der Ausgangspunkt.
 
-Sanfte Einstiege sind Bestandteil der Ausgangsgestaltung. Ausgewählte Texte und Karten erscheinen einmal beim Eintritt in den Sichtbereich. Bedienbare Karten und Buttons geben Feedback für Zeiger und Tastatur. Die Einstellung „Sanft einblenden“ liegt im Abschnitt; „Keine Animation“ und die Systemeinstellung für reduzierte Bewegung deaktivieren sie. Scroll-Szenen behalten eigene Bewegungsabläufe.
+Vor dem Start die Beispiele ersetzen. Fünf Grundmotive wurden für den Starter generiert, sechzehn neutrale Fotos stammen von Unsplash (kommerzielle Nutzung ohne Namensnennung), dazu kommen drei daraus freigestellte Motive. Herkunft, Lizenz und Verarbeitung stehen in `project/design/visual-starter-assets.json`. Die gerechneten Motive der [Motivwerkstatt](motifs.md) gehören der Website und dürfen bleiben.
 
 ## Animierter Hero
 
-Wählen Sie **Abschnitt hinzufügen → Cinematic → Animierter Hero**. Die mitgelieferte 3D-Szene zeigt den Aufbau eines Sideboards aus Nussbaum. Über **Animation startet** wählen Sie die automatische Schleife oder die Kamerafahrt beim Scrollen. **Animation testen** zeigt die Bewegung schon im Entwurf. Überschrift, Text, Links und Standbild bleiben bearbeitbar.
+**Abschnitt einfügen → Einstieg → Auftakt in Bewegung.** Die mitgelieferte 3D-Szene zeigt den Aufbau eines Sideboards aus Nussbaum. **Animation startet** wählt die automatische Schleife oder die Kamerafahrt beim Scrollen. Überschrift, Text, Links und Standbild bleiben bearbeitbar.
 
-Für eine eigene Szene legt das Projektteam eine GLB-Datei unter `public/assets/motion-story/models/` ab. Sie enthält Geometrie, Texturen und mindestens einen Animationsclip. Der Hero spielt den ersten Clip und übernimmt eine eingebettete Perspektivkamera, falls vorhanden. Hinterlegen Sie den öffentlichen Modellpfad und das Standbild im Editor. Das Standbild erscheint auch bei reduzierter Bewegung oder wenn der Browser WebGL nicht bereitstellt. Die Render-Schleife pausiert außerhalb des Sichtbereichs.
+Für eine eigene Szene legt das Projektteam eine GLB-Datei unter `public/assets/motion-story/models/` ab. Sie enthält Geometrie, Texturen und mindestens einen Animationsclip. Der Hero spielt den ersten Clip und übernimmt eine eingebettete Perspektivkamera, falls vorhanden. Modellpfad und Standbild im Editor hinterlegen. Das Standbild erscheint auch bei reduzierter Bewegung oder ohne WebGL; außerhalb des Sichtbereichs pausiert die Szene. Vorgaben für Kamerafahrt und Material: [Filmischer Hero](recipes/cinematic-hero.md).
 
-Die Modi **Material verwandeln** und **Elemente zusammenführen** stehen weiterhin für freigestellte PNG- und WebP-Motive zur Verfügung. Vorhandene Abschnitte behalten ihre gewählte Darstellung.
+**Material verwandeln** und **Elemente zusammenführen** stehen für freigestellte PNG- und WebP-Motive zur Verfügung.
 
-## Vorlagen und Sortiment (1.13.0)
+## Prüfen und Betrieb
 
-[Dokument-Studio, E-Mail-Vorlagen und Sortiment](business-studio.md): echte PDF-Vorschau, Logo und Layout, bearbeitbare automatische Mails, Produktgruppen, Dienstleistungen, feste Steuerregeln und Liefergebiete. Shop-Rechnungen und private Originale sind ausdrücklich konfigurierbar.
+| Funktion | Einstieg |
+| --- | --- |
+| Quelltext | `npm run check` (Format, ESLint, Typen, Tests, Build). |
+| Gestaltung öffentlicher Seiten | `npm run review:visual -- http://localhost:3000`: Bildschirmfolgen, Kontaktbögen, Barrierefreiheit, Schriftgrößen, Überlauf, Platzhalter, Hauptaktion, Ladewerte. Braucht eine vorhandene Playwright-Installation. [Qualitätsmaßstab](../skills/website-starter/references/quality-bar.md) |
+| Handy, Links und Bilder | `npm run review:mobile` (jeder Bildschirm auf iPhone und Android mit echter Bewegung) und `npm run review:links` (Linkziele, Sprungmarken, verdeckte und zu kleine Trefferflächen, doppelte Bilder), jeweils `-- http://localhost:3000`. |
+| CMS-Ablauf | `npm run verify:local` und im Browser auf Computer und Handy `npm run verify:editor`, jeweils `-- http://localhost:3000`, nur gegen lokale Testdaten. |
+| Vor dem Start | `npm run preflight`, im CMS **Heute → Vor dem Start**, dazu [Veröffentlichung](launch.md). |
+| Hilfebilder der eigenen Website | `npm run help:capture` nach dem Build. [Bebilderte Anleitungen](help-guides.md) |
+| Sicherung | `npm run backup:create` und `backup:restore`, verschlüsselt. [Wartung und Wiederherstellung](maintenance.md) |
+| Starter-Update | [Starter-Version übernehmen](starter-update.md) |
+| Schwachstellen | Wöchentlicher Workflow im eigenen Repository und der Bereich **Sicherheit** im CMS. |
+| Beispielprojekte | `--example material-studio`, `night-programme`, `field-notes` oder `tax-office`. [Komposition und Beispiele](../skills/website-starter/references/frontend-directions.md) |
 
-## Mehrkanal-Versand · 1.14.0
+## Bauanleitungen
 
-Der native Versand ist für Instagram, Facebook-Seiten, Threads, LinkedIn, Pinterest, YouTube und Bluesky enthalten. Alle verwenden die vorhandene dauerhafte Queue, ausdrückliche Inhaltsfreigabe und ein eigens autorisiertes Ziel. TikTok verwendet eine terminierte Inbox-Übergabe über eine beim Anbieter verifizierte HTTPS-Domain; der letzte Veröffentlichungsschritt erfolgt in TikTok. Einrichtung unter **Post-Planer → Kanäle verbinden**. [Prüfbericht und Funktionsmatrix](social-connectors-verification-2026-11-04.md). Ohne eigene Anbieterfreigaben, Konto und Queue wird nichts automatisch gesendet.
+Ein Briefing kann diese Funktionen anfordern; sie sind nicht enthalten.
 
-Die **Webanalyse** bündelt Besucher, Besuche, Aufrufe, aktive Zeit, Zielseiten und erfasste Geschäftsergebnisse. Zeiträume lassen sich vergleichen und nach Seite, Gerät, Land, Herkunft und Kampagne eingrenzen. Die geschützte Live-Ansicht nutzt die vorhandenen Statistik-Signale der letzten fünf Minuten. Der Consent-Bereich und der dynamische Datenschutzhinweis erläutern diese Auswertung. Bei neuen Starter-Installationen ist die Webanalyse eingeschaltet und misst erst nach ausdrücklicher Statistik-Einwilligung. Unter **Webanalyse → Einrichten** lässt sie sich ausschalten. Gespeicherte Aus-Einstellungen bestehender Projekte bleiben erhalten.
+| Funktion | Anleitung |
+| --- | --- |
+| Podcast mit RSS, Archiv, redaktionellen Ergänzungen und Abgleich | [Podcast](recipes/podcast.md) |
+| Bewertungen eines externen Anbieters | [Bewertungen](recipes/reviews.md) |
+| Visitenkarten und Druckstudio mit PDF | [Druckstudio](recipes/print-studio.md); einfache Drucksachen kann schon das Design Studio |
+| Kundenportal, CRM, Angebote, Rechnungen, Postausgang | [Portal und CRM](recipes/portal-crm.md) |
 
-## CMS-Bedienung · 1.46.0
+## Hinweise beim Aktualisieren
 
-Dieses Update macht die tägliche Arbeit im CMS verlässlicher und übersichtlicher. Inhalte, Datenbankschema und öffentliche Gestaltung bleiben unverändert; es ist keine Migration nötig.
+Für bestehende Websites, je Version nur, was beim Übernehmen zu tun oder zu prüfen ist. **Seit 1.46.0 braucht keine Version eine Migration, eine Schemaänderung oder eine neue Pflicht-Variable.** Neue Bereiche bleiben aus, bis sie jemand einschaltet. Wer Versionen überspringt, liest von der eigenen Version nach oben.
 
-- **Übersicht mit nächstem Schritt.** Die Karte „Website-Stand“ nennt, wie viele gespeicherte Änderungen auf die Veröffentlichung warten und welche Seiten betroffen sind, und öffnet direkt „Prüfen und veröffentlichen“. Darunter sammelt „Zu erledigen“ Bilder ohne Bildbeschreibung, Hinweise des Startchecks und einen fehlenden E-Mail-Versand – jeweils mit Sprung an die richtige Stelle.
-- **Veröffentlichung prüfen.** Die Prüfung zeigt fehlende Pflichtangaben vor dem Veröffentlichen, zählt die Änderungen und öffnet den Entwurf als Desktop-, Tablet- oder Smartphone-Vorschau oder eine bestimmte Seite im Editor.
-- **Sicher speichern.** Der Speicherstatus zeigt „Ungespeicherte Änderungen“, „Entwurf gespeichert um …“ oder „Nicht gespeichert“. Fehlgeschlagenes Speichern oder Veröffentlichen bietet „Erneut versuchen“, die Eingaben bleiben erhalten.
-- **Abgelaufene Sitzung.** Statt zur Anmeldeseite zu wechseln, öffnet sich eine Anmeldung im Fenster. Danach wird das Speichern fortgesetzt; die Änderungen lassen sich vorher auch als Datei sichern.
-- **Zwei Tabs oder zwei Personen.** Beim Zurückkehren in einen Tab prüft das CMS einmal die gespeicherte Fassung. Ein Tab ohne eigene Änderungen zeigt dann den neuen Stand, ein Tab mit eigenen Änderungen wird sofort gewarnt. Überschreiben ohne Rückfrage ist weiterhin ausgeschlossen.
-- **Lokale Sicherungskopie.** Ungespeicherte Änderungen liegen zusätzlich im Browser. Nach einem Absturz oder versehentlichen Neuladen bietet das CMS sie zum Wiederherstellen an. Wurde der Entwurf inzwischen an anderer Stelle gespeichert, führt das Wiederherstellen beide Stände wie beim Speichern Teil für Teil zusammen; nur für Teile, die an beiden Stellen geändert wurden, wählt man danach eine Fassung. Eine Kopie aus einer älteren Version ohne Ausgangsstand gibt es in diesem Fall nur als Datei.
-- **Medien.** Format und Größe werden vor dem Hochladen geprüft, mehrere Dateien zeigen „Bild 2 von 5 …“. Nach dem Hochladen öffnet sich die Bildbeschreibung. Der Dialog nennt, wo ein Bild verwendet wird, und sperrt das Löschen verwendeter Bilder. Der Filter „Ohne Bildbeschreibung“ findet fehlende Alt-Texte. Lokal ohne Blob-Store speichert das CMS Bilder in `.data/media`, damit die Mediathek auch in der Testumgebung vollständig funktioniert; der Startcheck meldet solche Bilder vor dem Livegang.
-- **Anfragen.** „Per E-Mail antworten“ und „Als erledigt markieren“ direkt in der Anfrage; ein leeres Postfach erklärt, wie Nachrichten ankommen.
-- **Suche (Strg/⌘ K).** Findet neben Bereichen auch Seiten und Einstellungen, etwa „SMTP“, „Passwort“ oder „Impressum“.
-- **Smartphone und Barrierefreiheit.** Keine Verwaltungsschrift unter 12 px, größere Bedienziele, Einstellungsbereiche als umbrechende Auswahl, mehr Platz für die Vorschau, Hinweise und Speichern-Leisten über der unteren Navigation, kompakter KI-Assistent. Der Sprachschalter erfüllt die Namensregel für Screenreader.
-- **Neue Projekte** starten mit einem deutschen CMS. Bestehende Projekte behalten ihre gespeicherte Spracheinstellung.
+Bei jeder Version: `npm install`, danach `npm run check`. Eigene Änderungen an gemeinsamen Dateien meldet das [Update-Skript](starter-update.md) als Konflikt.
 
-Beim Übernehmen mit `npm run upgrade:site` sind keine Datenänderungen nötig. Projekte mit eigenen Anpassungen an `admin-app.tsx`, `media-manager.tsx`, `dashboard-help.tsx` oder `cms-saas.css` prüfen die zusammengeführten Stellen. Eigene Admin-Stylesheets mit Schriftgrößen unter 12 px sollten nachgezogen werden. Die neue Route `/api/media/local/…` liefert nur lokal ohne Blob-Store Bilder aus; auf Vercel antwortet sie mit 404.
+### 1.62.0
 
-## Korrekturen · 1.46.1
+Der Shop kann Zahlungen direkt über PayPal annehmen und Bestellungen zur Abholung anbieten. Ohne Änderung an Produkten und Variablen bleiben Zahlungsanbieter und Versand wie bisher.
 
-- **Fehler beim Veröffentlichen im Prüfdialog.** Schlägt „Jetzt veröffentlichen“ fehl, erscheint die Meldung jetzt direkt im Dialog „Veröffentlichung prüfen“ statt als Hinweis dahinter. Bei Verbindungs-, Server- oder Anmeldefehlern heißt der Hauptknopf „Erneut versuchen“, der gespeicherte Entwurf bleibt unverändert. Wurde der Entwurf inzwischen an anderer Stelle geändert, sperrt der Dialog das Veröffentlichen und bietet „Aktuellen Stand laden“ an.
-- **Ausgeblendete Abschnitte gut lesbar.** Im Seitenaufbau wird bei ausgeblendeten Abschnitten nur noch das Abschnittssymbol abgeschwächt. Der Name behält den vollen Kontrast (mindestens 4,5:1), dazu kommen ein gestrichelter Rahmen und der Hinweis „Ausgeblendet“.
+- **PayPal ohne Stripe:** `COMMERCE_PAYMENT_PROVIDER=paypal` mit eigenem Zugang für Test und Echtbetrieb. Variablen, Webhook und Testkauf: [Shop und Zahlungen](recipes/commerce.md#paypal-anbinden). Ohne den Schalter gilt Stripe.
+- **Versand, Abholung oder beides:** je Produkt wählbar, Abholort und Hinweis unter **Shop → Versand und Steuern**. „Als abholbereit markieren“ schickt eine eigene Mail mit eigener Vorlage. Produkte ohne Angabe werden verschickt.
+- **Nach dem Update sichtbar:** Am Preis stehen Umsatzsteuer und Versandkosten, der Bestellknopf heißt „Zahlungspflichtig bestellen“, und Shops für Verbraucher zeigen im Warenkorb die EU-Mitteilung zur gesetzlichen Gewährleistung. Bitte Steuerregeln und Liefergebiete prüfen, bevor das Update live geht.
+- **Neue freiwillige Angaben:** Inhalt für den Grundpreis, Hersteller und Lieferzeit.
+- **Fehlermeldungen:** Antwortet der Server nicht oder unerwartet, sagt der Shop in Worten, was los ist und dass nichts doppelt bestellt wird.
+- **Eigene Shop-Ansichten:** Wer `commerce-storefront.tsx` oder `commerce-receipt.tsx` ersetzt hat, übernimmt Auswahl, Angaben und Knopftext selbst.
 
-Keine Daten- oder Schemaänderung. Projekte mit eigenen Anpassungen an `admin-app.tsx` oder `publication-review.tsx` prüfen beim `npm run upgrade:site` die zusammengeführte Fehlerbehandlung von `confirmPublication`; `PublicationReview` nimmt weiterhin einen einfachen Fehlertext an.
+### 1.61.3
 
-## Korrekturen · 1.46.2
+Eine Korrektur für ältere Browser, nichts einzurichten.
 
-- **Kontakt nur per E-Mail möglich.** Bleibt das Feld „Telefon“ in den Einstellungen leer, verschwinden alle Telefon-Links der Website (Kopfzeile, Menü, Hero, Kontaktbereich, Standort, Fußzeile) in allen Layout-Varianten, statt einen leeren `tel:`-Link zu zeigen. Auch `llms.txt` und die strukturierten Daten nennen dann keine Telefonnummer.
-- **Kein Rückruf-Feld ohne eigenes Telefon.** Das Kontaktformular fragt die optionale Telefonnummer für einen Rückruf nur noch ab, wenn die Website selbst eine Telefonnummer angibt. Das Feld „Anliegen“ nimmt dann die ganze Zeile ein.
+- **Ältere iPhones:** Bis iOS 18.3 (Safari vor 18.4), in Chrome vor 129 und in Firefox aus derselben Zeit hing alles Fixierte der Website am Seitenende statt am Bildschirmrand: Cookie-Hinweis, Kontaktleiste, Menüs, Bildansicht. Betroffen sind alle Websites aus dem Starter in allen acht Entwürfen. `src/components/site/fixed-parts.tsx` erkennt diese Browser und stellt die Seite dort auf Fensterabfragen um (`window-queries.ts`). Andere Browser laden davon nichts.
+- **Eigene Stylesheets:** Container-Abfragen der Website brauchen den Namen und fragen nur nach der Breite: `@container ws-site (max-width: 700px)`. Regeln für `.ws-site` selbst gehören nicht hinein, sie wirken dort nie. `tests/stylesheets.test.ts` nennt die Stellen, die eine Website noch anpassen muss.
 
-Keine Daten- oder Schemaänderung. Projekte mit eigenen Layout-Varianten prüfen, dass Telefon-Links an `site.phone &&` gebunden sind; `tests/optional-phone.test.ts` prüft das für alle Dateien unter `src/components/site/variants` und dass jedes `ContactForm` der Website `askPhone` aus `site.phone` erhält.
+### 1.61.2
 
-## CMS im Liquid-Glass-Look · 1.47.0
+Eine Korrektur, nichts einzurichten.
 
-Die Verwaltung ist neu gestaltet: Sie sehen Ihre echte Seite, tippen an, was sich ändern soll, und veröffentlichen mit einem Knopf. Inhalte, Datenbankschema und bestehende Website-Gestaltung bleiben unverändert; es ist keine Migration nötig.
+- **Mehrere Builds im selben Ordner:** `next build` übernahm die zwischengespeicherten Inhalte des vorigen Builds. Betroffen sind eigene Server, CI-Läufe mit behaltenem `.next/cache` und die lokale Abnahme: Wer dazwischen etwas veröffentlicht hatte, sah nach dem nächsten Build wieder den alten Stand. `scripts/fresh-content.mjs` leert diesen Ordner jetzt vor jedem `npm run build`; eigene Build-Befehle rufen deshalb `npm run build` auf und nicht `next build`. Auf Vercel ändert sich nichts, dort liegen die Inhalte im Data Cache der Plattform, den jede Veröffentlichung erneuert.
 
-- **Farbe aus Ihrer Marke.** Die Verwaltung übernimmt automatisch die Hauptfarbe Ihrer Website, in hellen und dunklen Varianten mit geprüftem Kontrast. Sehr helle, sehr dunkle oder graue Markenfarben ergeben ein ruhiges Blau.
-- **Glas statt Kästen.** Leisten, Bereiche und Dialoge schweben als durchscheinende Flächen über der Seite. Bei „Transparenz reduzieren“ oder „Kontrast erhöhen“ werden sie deckend. Hell, Dunkel oder Automatisch unter **Einstellungen → App & Benachrichtigungen**.
-- **Mehr Platz für die Seite.** „Seiten bearbeiten“ und „Design“ öffnen sich im Vollbild; das Menü liegt hinter „Menü“. Oben eine schwebende Leiste mit Seite, Handy/Tablet/Desktop, Speicherstand, Versionen, Rückgängig und „Veröffentlichen“.
-- **Antippen, ändern, Fertig.** Ein Tipp auf einen Abschnitt öffnet rechts den Bereich „Bearbeiten“, auf dem Handy als Blatt von unten (größer ziehen, nach unten wischen schließt). „Fertig“ oder Esc schließt ihn. Selten gebrauchte Einstellungen liegen unter „Mehr Gestaltung“.
-- **Abschnitt einfügen, wo er hin soll.** Ein „+“ an der Unterkante des gewählten Abschnitts öffnet die Abschnittsgalerie mit Suche und zuletzt verwendeten Bausteinen.
-- **Ein Knopf zum Veröffentlichen.** Ungespeicherte Änderungen werden vorher gespeichert. Die Prüfung zeigt „Design geändert: Farben, Schrift“ mit Vorher/Nachher-Miniaturen und für jede Seite eine Miniatur mit den neuen oder geänderten Abschnitten.
-- **Neuer Bereich „Design“.** Markenfarbe per Farbrad, Farbcode, Pipette oder aus Logo und Bild; vier Farbvorschläge mit Kontrastprüfung und automatischer Korrektur. Neun geprüfte Schriftkombinationen mit Ihrer echten Überschrift, Schriftgröße „Kompakt · Ausgewogen · Großzügig“. Stil-Kacheln für Design, Ecken, Schaltflächen, Abstände und Bilder. Logo mit Beschreibung, Favicon aus dem Logo. Alles mit Live-Vorschau und Rückgängig.
-- **Einführung in 30 Sekunden.** Drei Schritte: antippen, ändern, veröffentlichen. Überspringen jederzeit möglich, wiederholen unter Hilfe.
-- **Handy.** Tab-Leiste mit Übersicht, Website, Design, Medien und Mehr; im Editor liegt die Aktionsleiste im Daumenbereich, Bild-Knöpfe sind am gewählten Abschnitt sichtbar.
+### 1.61.1
 
-Beim Übernehmen mit `npm run upgrade:site` sind keine Datenänderungen nötig. Die neuen Felder in `config.theme` sind optional; ohne Auswahl bleibt jede Website wie bisher. Projekte mit eigenen Anpassungen an `admin-app.tsx`, `page-editor.tsx`, `canvas-editor-tools.tsx`, `publication-review.tsx`, `section-inspector-controls.tsx`, `guided-tour.tsx`, `site-view.tsx` oder `validation.ts` prüfen die zusammengeführten Stellen. Eigene Admin-Stylesheets mit festen Farben sollten Tokens wie `var(--cms-surface)` und `var(--cms-ink)` verwenden, damit der dunkle Modus lesbar bleibt. Details und Tokens: [CMS-Gestaltung](cms-design.md).
+Feinschliff zu 1.61.0, nichts einzurichten. Wer von einer älteren Version kommt, liest den Abschnitt 1.61.0 mit.
 
-## Korrekturen · 1.47.1
+- **Newsletter:** Steht ein Versand still, meldet das CMS das auch nach dem Neuladen; „Jetzt weitersenden“ setzt ihn fort.
+- **Design Studio:** Herunterladen, Video und Bildwahl stehen im gemeinsamen Ausgabeblatt; Seltenes liegt unter „Genauer einstellen“. Eigene Änderungen an `flyers/export-dialog.tsx`, `flyers/image-picker.tsx` und `flyers/video/` von Hand abgleichen.
+- **Speisekarte:** „Erster Eintrag“ reagiert auch direkt nach dem Tippen.
+- **Tastatur und Windows-Kontrast:** Der Fokusring ist überall sichtbar, nach einem Ansichtswechsel steht der Fokus im neuen Inhalt. Aktueller Bereich, Gerätewahl und Hauptknöpfe bleiben im hohen Kontrast erkennbar.
+- **Auf der Website sichtbar:** Entwurf 3 zeigt im Ablauf nur dort einen Pfeil, wo ein Ziel hinterlegt ist.
 
-- **Hilfe: Anleitungen und Tastenkürzel gut lesbar.** Die Anleitungen unter „Hilfe“ sind ruhige Karten mit Innenabstand, Titel in Schriftfarbe und einem Pfeil zum Aufklappen. „Gut zu wissen“ zeigt Tastenkürzel als Tasten neben ihrer Beschreibung. Vorher klebte der Titel am Kartenrand und war im dunklen Modus in Linkfarbe gesetzt.
+### 1.61.0
 
-Nur `src/styles/cms-glass.css`; keine Daten- oder Schemaänderung.
+**Für die Menschen im CMS.** Die Verwaltung ist neu aufgebaut: Heute, Website, Editor, Design und alle Bereiche. Inhalte und Entwurf bleiben. Kurz ansagen, wo jetzt was liegt:
 
-## Korrekturen · 1.47.2
+| Bisher | Jetzt |
+| --- | --- |
+| Übersicht | Heute |
+| Startcheck, Zu erledigen | Heute → Vor dem Start, „Als Nächstes“ |
+| Betriebscheck | Heute → Technik |
+| Seiten bearbeiten | Website |
+| Webanalyse | Besuche |
+| Einführung | Rundgang (Menü unter dem Namen der Website) |
+| Schnellsuche, schwebender KI-Knopf | „Was möchten Sie ändern?“ (Strg/⌘ K) |
+| Module unter Einstellungen → Allgemein | Einstellungen → Funktionen |
+| Newsletter → Empfänger & Gruppen | Newsletter → Leser |
+| Vorlagen → Dokumente, E-Mails, Absender | Vorlagen, ein Blatt je Vorlage |
 
-- **KI-Assistent immer unten rechts.** Der Assistent ist ein runder Knopf, fest in der rechten unteren Bildschirmecke (Desktop 24 px Abstand, Handy über der Tab-Leiste, über einer offenen Speicherleiste). Vorher hing er am Ende des scrollenden Seitenbereichs und tauchte je nach Seite mitten im Inhalt auf. Der Bereich öffnet sich aus derselben Ecke; ein Tooltip nennt „KI-Assistent“.
+**Wer darf was.** „Design“ gehört nicht mehr zur Rolle Redaktion; Farben, Schriften, Logo und Entwurf ändert nur der Inhaber. Neue Seiten der Redaktion kommen ohne Menüeintrag. Die Adresse einer Seite oder die Sprungmarke eines Abschnitts, auf die Menü oder Fußbereich zeigen, ist für die Redaktion gesperrt. Vor dem Update mit allen absprechen, die mit einem Redaktionszugang arbeiten.
 
-Nur `src/styles/cms-glass.css` und ein `title` in `assistant.tsx`; keine Daten- oder Schemaänderung. Eingebettete, Inline- und Demo-Assistenten behalten ihren Platz.
+**Auf der Website sichtbar.** Der Entwurf bleibt, wie er ist; „Schaufenster“, „Verzeichnis“ und „Ausgabe“ gelten erst nach einer Auswahl unter Design. Ohne Zutun ändern sich die Fehlerseiten, die Einwilligungskarte am Handy (sie weicht nach oben aus, wenn sie sonst Überschrift oder Hauptaktion verdeckt) und Knöpfe, deren Farbpaar bisher schlecht lesbar war (`buttonPairs` in `src/lib/theme.ts`). Angemeldete sehen auf der Live-Seite den Knopf „Bearbeiten“.
 
-## Präsentations-Studio (co:mondi, aus Starter 1.56)
+**Prüfen**
 
-- **Optionales Modul `presentation-studio`** aus dem Website-Starter 1.56 übernommen: Präsentationen im co:mondi-Look online erstellen, gemeinsam bearbeiten (Präsenz, folienweises Zusammenführen, Konfliktdialog), kommentieren, über ablaufende Links teilen, Versionen, Export als PDF, PowerPoint, Offline-HTML, Folienskript und Folienbild, MCP-Werkzeuge für KI-Agenten. Anleitung: [Präsentations-Studio](presentation-studio.md), dort auch „Mit KI nutzen“ (MCP mit Claude, „Mit KI erstellen“, offline).
-- **Unterschiede zum Starter:** kein Flyer Studio (die TrueType-Dateien der elf CMS-Schriftarten liegen dafür allein in `src/assets/flyer-fonts/`), Navigation ohne `workspaceViewVisible` (Sichtbarkeit in `admin-app.tsx`), Testdaten über `process.chdir` statt `WS_LOCAL_DATA_DIR`, Hilfe-Anleitung im co:mondi-Format.
+- **Pakete:** keine neuen, 32 aktualisiert, darunter Next.js 16.5.3 (bisher 16.4.6).
+- **Datenschutzerklärung ergänzen:** Das Kontaktformular speichert jetzt den Pfad der Seite, von der eine Nachricht kam, ohne Suchparameter (`sentFrom` in `src/app/api/contact/route.ts`). Er steht im Postfach neben der Nachricht und wird mit ihr gelöscht. Den Abschnitt zum Kontaktformular um diese Angabe erweitern.
+- **Zurück auf 1.60:** Ein Entwurf mit freiem Bildausschnitt (`"40% 25%"`), mit Design 6, 7 oder 8 oder mit einer Sportart im Coach Studio lässt sich dort nicht mehr speichern. Freigestellte Motive (`cutout`), die Ecken (`theme.corners`) und die Farben zu Design 6 bis 8 fallen beim Speichern ohne Meldung weg. Vor dem Update eine Sicherung anlegen ([Wartung](maintenance.md)), sonst vor dem Rückweg diese Angaben im CMS zurücknehmen.
+- **Vereinsverwaltung:** „Auf der Website zeigen“ bleibt bei einem neuen Spiel aus, solange die Mannschaft dort kein Spiel zeigt. Neu: Hat sie schon ein öffentliches Spiel, steht der Schalter bei jedem weiteren gleich an; bisher war er immer aus. Eingetragene Spiele behalten ihre Einstellung. Den Vereinen vor der nächsten Eintragung sagen, vor allem bei Kinder- und Jugendmannschaften.
+- **Bilder fremder Blob-Stores:** Die Bildoptimierung nimmt nur noch den eigenen Store an (`src/lib/blob-host.ts`). Bilder aus einem früheren Store neu hochladen.
+- **Eigene Admin-Stile:** Rund 480 der 650 globalen CMS-Klassen sind entfallen: alle `.cm-*`, `.cms-inquiry-*`, `.cms-footer-*`, `.cms-status-*`, `.cms-preview-*` und `.cms-upload-*`, die meisten `.cms-settings-*` und `.cms-blog-*`, dazu `.cms-tabs` und `.cms-muted`. Eigene CMS-Bereiche danach durchsuchen und im Browser ansehen. Der Rahmen hat neue Klassen, siehe unten. Feste Farben auf Tokens umstellen ([CMS-Gestaltung](cms-design.md#für-abgeleitete-websites)).
+- **Eigene Website-Stile:** Am Wurzelelement stehen neu `--ws-on-accent`, `--ws-night`, `--ws-night-type`, `--ws-button-night`, `--ws-type` und `--ws-heading-breadth`; `theme.corners` („square“ oder „round“) setzt `data-ws-corners`. Ein eigenes Stylesheet, das Schleier oder Knopffarben selbst festlegt, nutzt besser diese Werte.
+- **Eigene Abschnitte:** Der Editor findet Stellen an `data-section-id`, `data-item-id`, `EditableText` und `EditableImage`. Eigene Werkzeuge in der Seite entfallen.
+- **Eigene Motive:** `public/media/`, `src/data/content.json` und `src/data/media.json` bleiben beim Update unangetastet; einen Bildsatz in den eigenen Farben zeichnet danach `npm run motifs` ([Motivwerkstatt](motifs.md)).
+- **Hilfebilder:** neu aufnehmen mit `npm run build && npm run help:capture && npm run build`.
 
-**Bestehende Daten:** keine Schemaänderung, keine Migration, keine Pflicht-Umgebungsvariable; das Modul bleibt aus, bis es eingeschaltet wird. Neue Collections in `ws_records`: `presentations`, `presentation-revs`, `presentation-versions`, `presentation-presence`, `presentation-comments`, `presentation-thumbnails`, `presentation-assets` (ohne privaten Blob-Store dazu `presentation-asset-data` und `presentation-asset-usage`). Optional `PRIVATE_PRESENTATION_BLOB_READ_WRITE_TOKEN` (privater Blob-Store für Bilder), sonst `PRIVATE_SOCIAL_BLOB_READ_WRITE_TOKEN`, ohne beide auf Vercel in der Datenbank (25 MB je Präsentation, 100 MB für alle).
+**Weitere Neuerungen:** Newsletter-Test an die eigene Adresse; Stornorechnung und Rechnungskorrektur, Liefer- und Zahlungsdatum auf Rechnungen, Archiv für ältere Bestellungen; englische Seiten für Widerruf, Bestellergebnis, Projektfreigabe und Fehler; vollständigere Sicherungen einschließlich Studios, Teamzugängen ohne Passwort und Statistik; englisches CMS schon beim Anlegen (`--cms-language en`).
 
-**Nachgezogen aus dem Starter:** sicheres gleichzeitiges Speichern (keine fremde Revision als gespeichert), Uploads überstehen fremdes Speichern, Speicherquote mit Aufräumen, Konfliktentscheidungen nur für ihre Revision, Version vor dem Überschreiben, Antworten unter 4,3 MB mit einzeln geladenen Vorschaubildern, Iframe-Brücke mit Schlüssel (`?k=`, `kn:bye`, `kn:reload`), Gäste ohne CMS-Anmeldenamen, Kopien behalten die Zugriffe, MCP-Werkzeugliste erst nach Anmeldung und Ratenbegrenzung.
+**Neue Websites:** `--design 1` bis `8` oder der Name („Noir“) wählt beim Anlegen den Entwurf, im Briefing `design`. Ohne Angabe gilt der Entwurf des Profils. `aesthetic` und das Creator-Profil haben ihre eigene Gestaltung und schließen `design` aus. Die Beispieltexte sprechen auf allen Seiten die Besucher an, jede Seite hat eine eigene Beschreibung für Suchmaschinen. Als Platzhalter markiert bleiben Anbieterangaben, Rechtstexte und die Beschreibung der Startseite; **Heute → Vor dem Start** fragt danach. Das Creator-Profil beginnt mit Start, Zusammenarbeit, Media Kit und Kontakt.
 
-**„Mit KI“ in beiden Dialogen gleich (aus dem Starter):** „Neue Präsentation → Mit KI“ und der Studio-Dialog „Mit KI erstellen oder überarbeiten“ zeigen dieselben drei Wege wie die Hinweiskarte „Mit KI arbeiten – drei Wege“, in derselben Reihenfolge: **Verbundene KI** (kopierbare Beispielsätze mit dem Website-Namen, ohne Verbindung „KI verbinden“ für die Inhaberin bzw. den Inhaber – öffnet „KI & Agenten“ wie die Hinweiskarte, aus dem Studio über `kn:navigate`), **Im Studio** (ein freies Feld „Worum geht es?“, „Anleitung kopieren“, „Antwort einfügen“; Titel und Sprache kommen aus der Antwort) und **Offline-Datei** (im Neu-Dialog derselbe Download `/api/admin/presentations/offline` wie in der Übersicht, im Studio der Export der Seite über `kn:download`, auf Teilen-Seiten nicht). Verbunden heißt: KI-Zugang an und mindestens eine nicht widerrufene, nicht abgelaufene Verbindung mit `presentations:write` (`src/lib/presentations/connection.ts`, im Studio-Dokument als `host.ai`). Die Übersicht lädt beim Zurückkehren in den Tab neu (höchstens alle 15 s, kein Polling). Die deutsche Oberfläche des Studios spricht durchgehend mit „Sie“ oder neutral.
+**Klassen im Rahmen des CMS**
 
-## KI verbinden per OAuth
+| Bisher | Jetzt |
+| --- | --- |
+| `cms-sidebar*` | `cms-rail` |
+| `cms-app-header*` | `cms-topbar`, `cms-command-line` |
+| `cms-mobile-dock*` | `cms-dock` |
+| `cms-loading*` | `cms-opening`, `cms-skeleton` |
+| `cms-login-mark`, `cms-login-note`, `cms-second-factor-*` | `cms-login-site`, `cms-login-code` |
+| `cms-embedded-*`, `cms-onboarding*`, `data-cms-fab` | entfallen |
 
-Aus dem Website-Starter übernommen (auf Basis von 1.56), ohne Versionssprung. Unterschiede in co:mondi:
+Neu sind außerdem `cms-title`, `cms-state`, `cms-menu`, `cms-kbd`, `cms-ring`, `cms-family`, `cms-layer-backdrop`, `cms-announcements` und `cms-button--live`, `--small`, `--large`.
 
-- **Eigenes Konto:** co:mondi verbindet das eigene Claude-, ChatGPT-, Gemini- oder Copilot-Konto der Inhaberin bzw. des Inhabers. „KI & Agenten“, die Freigabeseite, die Hinweiskarte „Mit KI arbeiten – drei Wege“ und der Dialog „Neue Präsentation → Mit KI“ sagen das ausdrücklich: Die Inhaberin oder der Inhaber schaltet den Zugang frei und bestätigt jede Verbindung im CMS. Es gibt keine vorkonfigurierten Verbindungen, Schlüssel oder OAuth-Apps; „KI-Verbindungen erlauben“ ist standardmäßig aus.
-- **Präsentations-Studio:** Rechte `presentations:read`/`presentations:write` werden nur angeboten, solange das Modul an ist. Die Hinweiskarte nennt die Connectoren nicht mehr als „folgen in Kürze“, sondern verlinkt wie der Dialog „Verbundene KI“ direkt auf die Anleitungen (`/admin/agents#claude`, `#chatgpt`, `#gemini`, `#copilot`); `openAgents(anchor)` in `admin-app.tsx` meldet den Anker auch einer schon geöffneten Seite. Eine OAuth-Verbindung mit `presentations:write` zählt in beiden „Mit KI“-Dialogen als verbundene KI.
-- **Kein Newsletter-Recht**, Anmeldeseite mit co:mondi-Branding; die Rückkehr zur Freigabe (`/admin/login?next=…`) gilt nur für `/admin/agents/authorize`. Die Content-Security-Policy des CMS (`src/proxy.ts`, `frame-ancestors 'none'`, `form-action 'self'`) gilt auch für die Freigabeseite; die Weiterleitung an den Client erfolgt per Navigation, nicht per Formular.
+**Entfallene Dateien.** Eigene Importe darauf ersetzen:
 
-- **claude.ai, ChatGPT, Gemini und Copilot ohne festen Schlüssel.** Der MCP-Zugang `/api/mcp` ist jetzt zusätzlich ein OAuth-2.1-geschützter Endpunkt nach MCP-Autorisierung 2026-07-28: `401` mit `resource_metadata`, Metadaten unter `/.well-known/oauth-protected-resource/api/mcp` und `/.well-known/oauth-authorization-server`, Freigabeseite `/admin/agents/authorize`, Token-, Registrierungs- und Widerrufs-Endpunkt unter `/api/mcp/oauth/…`. PKCE S256 ist Pflicht, `iss` steht in jeder Antwort, Tokens gelten nur für `<Website>/api/mcp`. Bearer-Schlüssel funktionieren unverändert.
-- **Drei Wege der Client-Registrierung:** Client ID Metadata Documents (claude.ai, ChatGPT; SSRF-geschützt geladen), Dynamic Client Registration (begrenzt, mit Aufräumen) und OAuth-Apps mit Client-ID und Secret, die der Inhaber unter „KI & Agenten“ anlegt (Gemini Enterprise, Copilot Studio). `token_endpoint_auth_methods`: `none`, `client_secret_post`, `client_secret_basic`.
-- **Jede Freigabe ist eine normale Verbindung** in „KI & Agenten“ mit Rechten, Gültigkeit (1–365 Tage, für OAuth kein Endless), Audit und sofortigem Trennen. Zugriffstokens 1 h; Refresh-Tokens öffentlicher Clients rotieren mit Wiederverwendungserkennung (jeder ersetzte Token widerruft, Wiederholung binnen 60 s idempotent), vertrauliche Clients behalten ihren Refresh-Token.
-- **Freigabeseite geschützt:** geprüfter Host zuerst, nicht bestätigte Namen markiert, Warnung bei Herstellernamen auf fremden Hosts, nur „Seiten lesen“ vorgewählt, „Zugriff erlauben“ erst nach 1 s sichtbarer Nutzung mit echter Interaktion, „Ich kenne diese Anwendung“ für selbst registrierte Clients; Fehler fremder Clients ohne automatische Weiterleitung.
-- **„KI & Agenten“ neu für Nicht-Techniker:** „KI verbinden“ mit Schalter „KI-Verbindungen erlauben“, Kacheln je Anbieter mit Schritt-für-Schritt-Anleitung und kopierbarer Adresse (Deep-Links `/admin/agents#claude`, `#chatgpt`, `#gemini`, `#copilot`, `#entwickler`), „Verbundene KIs“ mit Rechten in Klartext, „zuletzt genutzt“ und „Trennen“. Schlüssel, Befehle und JSON-Vorlage stehen unter „Für Entwickler“; der Assistent im CMS erscheint nur, wenn er eingerichtet ist. Rechte heißen jetzt „Seiten lesen“, „Texte und Seiten als Entwurf ändern“, „Social-Entwürfe anlegen“, „Webanalyse lesen“, „Präsentationen lesen“ und „Präsentationen erstellen und ändern“. Alle Texte auf Deutsch und Englisch.
-- **Anleitungen:** [KI verbinden](mcp-agent-access.md) je Anbieter (ChatGPT, Gemini, Copilot und OpenAI-/Gemini-API als „nicht live verifiziert“ gekennzeichnet) und [Präsentations-Studio → Mit KI nutzen](presentation-studio.md#mit-ki-nutzen).
+- `src/components/admin/`: `business-pdf-preview.tsx`, `canvas-editor-tools.tsx`, `canvas-format-controls.*`, `cms-assistant.tsx`, `cms-assistant-loader.tsx`, `commerce-module-settings.tsx`, `consent-settings.css`, `dashboard-clarity.module.css`, `dashboard-disclosure.tsx`, `editor-feedback.*`, `footer-editor.tsx`, `localized-navigation-editor.tsx`, `preview-frame.tsx`, `private-canvas-tools.*`, `reservation-tabs.module.css`, `settings-area-nav.*`, `flyers/format-picker.tsx`, `flyers/gallery.module.css`, `flyers/home.module.css`, `presentations/menu-keys.ts`
+- `src/components/`: `club/admin/club-admin-views.tsx`, `coach/coach-focus.ts`
+- `src/lib/`: `assistant/section-search.ts`, `launcher-tuck.ts`, `workspace/agents-panel.ts`, `workspace/analytics-panel.ts`, `workspace/newsletter-panel.ts`, `workspace/{agents,analytics,modules,newsletter}.css`
+- `src/styles/`: `business-studio.css`, `commerce-admin.css`, `planner-board.css`, `post-planner.css`, `security-center.css`, `social-studio.css`, `social-workflow.css`, `studio-workflow.css`
 
-**Bestehende Daten:** Keine Schemaänderung, keine Migration, keine neue Umgebungsvariable. Neue Collections in `ws_records`: `mcp-oauth-clients`, `mcp-oauth-codes`, `mcp-oauth-grants`; Verbindungen stehen in `mcp-control` (optionales Feld `oauth`). Der tägliche Cleanup räumt Codes, beendete Token-Sätze und ungenutzte Registrierungen auf. Die Website-Adresse in den Einstellungen ist der OAuth-Aussteller: Sie muss die öffentliche https-Domain sein (Vorschau-Domains antworten mit 404). Projekte mit Anpassungen an `src/lib/server/agents/*`, `src/lib/agents/*`, `src/lib/workspace/agents-panel.ts`, `src/app/admin/login/page.tsx`, `src/components/admin/admin-login.tsx` oder `src/app/api/internal/cleanup/route.ts` prüfen beim `npm run upgrade:site` die zusammengeführten Stellen. Tests: `tests/agent-oauth.test.ts`.
+### 1.60.0
 
-## Betrieb und Ladezeit · 1.58.6
+- Aus dem Flyer Studio wird das Design Studio; Kennung `flyer-studio`, Schalter und gespeicherte Flyer bleiben.
+- Videos und Musik brauchen einen privaten Blob-Store: `PRIVATE_DESIGN_BLOB_READ_WRITE_TOKEN`, ersatzweise `PRIVATE_SOCIAL_BLOB_READ_WRITE_TOKEN`.
+- Neue Collections `flyer-templates` und `flyer-media`.
 
-- **Starter-Version übernehmen:** `scripts/apply-starter-release.mjs` führt die Änderungen einer oder mehrerer Versionen im Repository der Website dreifach zusammen, lässt Inhalte, `project/`, `public/media/`, `.env`-Dateien und `.data/` unberührt, behält Name und Version in `package.json`/`package-lock.json` und listet übernommene Dateien und Konflikte. Anleitung: [Starter-Version übernehmen](starter-update.md).
-- **Vorschau ohne Datenbank:** Eine Vercel-Vorschau ohne `DATABASE_URL` baut und zeigt die Startinhalte schreibgeschützt; die CMS-Anmeldung ist dort geschlossen ([Einrichtung](setup.md)). Production ist unverändert.
-- **Schriften nach Gestaltung:** Jede öffentliche Seite lädt nur die Schriften ihrer Gestaltung vor (Fließtext und Überschrift, auch gewählte Schriftpaare). Bisher lud jede Seite DM Sans vor, auch wenn die Website in Manrope gesetzt ist, und fand Manrope erst nach den Stylesheets. DM Sans und Manrope kommen jetzt wie die übrigen CMS-Schriften aus `public/cms-fonts` (dieselben Dateien wie bisher). CMS, Mitgliederbereich, Coach Studio, geteilte Präsentationen, Bestell- und Terminseiten laden weiter DM Sans vor.
-- **Bilder in Bildschirmbreite:** Fotos aus `public/` und dem eigenen Blob-Store bekommen auf der öffentlichen Seite ein `srcset` über die Bildoptimierung von Next.js (640, 828, 1200, 1920 Pixel, AVIF/WebP). `src` bleibt die Originaldatei, eigene `srcSet`-Angaben, SVG, GIF und Adressen unter `/api/` bleiben unverändert, der Editor sieht diese Adressen nicht.
-- **KI-Freigabe in der Entwicklung:** Der Ersatzschlüssel für ein fehlendes `AUTH_SECRET` gilt je Prozess (`globalThis`), sodass Freigabeseite und Entscheidung im Dev-Server denselben Wert verwenden. Auf Vercel bleibt ein fehlendes oder zu kurzes `AUTH_SECRET` ein Fehler.
+### 1.59
 
-**Bestehende Websites:** Keine Schemaänderung, keine Migration. Optionale Variable `WS_RESPONSIVE_IMAGES=0` schaltet das `srcset` ab; nötig bei eigenem Bild-Loader, `images.unoptimized` oder geänderten `images.deviceSizes`. Die Bildoptimierung zählt auf Vercel als Transformation je Bild, Breite und Format; bei sehr vielen Bildern das Kontingent des Tarifs prüfen. Projekte mit eigenem `next/font`-Vorladen in `src/app/layout.tsx` oder eigenen Schriften prüfen nach dem Übernehmen den Kopf der Startseite: Vorgeladen wird nur, was die Seite oben zeigt. Messwerte in [Prüfung](verification.md).
+- **1.59.2:** Eigene Anpassungen an Tests, die Startinhalte lasen, können entfallen (`--take starter tests/<datei>`). Die Skript-Richtlinie des CMS erlaubt Worker aus `blob:`.
+- **1.59.1:** `/admin` und `/members` senden eine Skript-Richtlinie mit Nonce. Fremdskripte dort brauchen das `nonce`-Attribut, Client-Einstiege mit zod importieren zuerst `@/lib/zod-csp`. Eine eigene `proxy.ts` oder `middleware.ts` mit `src/proxy.ts` zusammenführen und den Matcher auf die beiden Bereiche begrenzt lassen.
+- **1.59.0:** Der Quelltext ist mit Prettier formatiert. Das Update-Skript gleicht das aus, eigene Dateien danach mit `npm run format` formatieren. Stylesheets, die `.ws-blog-feed h3` ansprechen, wechseln auf `.ws-blog-title`.
 
-## Weniger JavaScript, Bildbreiten, Starter-Update · 1.58.7
+### 1.58
 
-- **Bearbeitungscode nur im CMS:** Textfelder, Bilddialog mit Upload und Medienbibliothek und der Link-Chip der direkten Bearbeitung liegen in `src/components/site/editing-fields.tsx` und werden von Besuchern nicht mehr geladen. `page-editor.tsx`, `blog-manager.tsx` und `design-studio.tsx` importieren `@/components/site/editing`; die Vorschau rendert damit wie bisher ohne Ladeschritt.
-- **Abschnittsteile bei Bedarf:** Kontaktformular, Terminbuchung, Newsletter-Anmeldung, Beitragsliste, Themensuche, eingebettete Medien, Bildbühne, Fotogeschichte, Projektgalerie, Ablauf-Demo, Hero-Kompositionen, Gesichterreihe und Öffnungsstatus sind eigene Dateien, die nur Seiten mit diesem Abschnitt laden (`sectionPart` in `src/components/site/section-parts.tsx`). Der Server rendert sie weiter mit, das HTML ist unverändert.
-- **Symbole je Seite:** Die öffentliche Seite bekommt nur die Zeichnungen der Symbole, die ihre Abschnitte verwenden (`src/lib/page-icons.ts`). Die ganze Symbolliste lädt erst, wenn ein Symbol fehlt, und im CMS.
-- **Einwilligung und Design-Umschalter nach dem Start:** Der Einwilligungsdialog lädt nach der Hydration, wenn die Website einwilligungspflichtige Dienste nutzt oder jemand die Einstellungen öffnet (`consent-loader.tsx`); der Design-Umschalter der Vorschau ebenso.
-- **zod:** Nur die deutsche Sprachdatei (`zod/v4/locales/de.js`); Client-Einstiege mit Formularprüfung laden zuerst `@/lib/zod-csp` (`jitless`, kein `new Function` unter CSP). Die Startseite enthielt zod schon vorher nicht.
-- **Originaldatei ausliefern:** Schalter im Bilddialog der Medienauswahl (`original` am Bild). Das Bild bekommt kein `srcset` und wird nicht umgerechnet; gedacht für Bildschirmfotos und Grafiken mit feinen Linien, die als schmale AVIF-Fassung weich werden. Der Renderer kann dasselbe je Stelle mit `responsive={false}` an `EditableImage` festlegen.
-- **`sizes` je Platz:** Raster, zweispaltige Abschnitte, Kennzahlen-Foto, Galerie, Porträts, Logos und Zeitachse nennen ihre Spaltenbreite (`gridSizes`, `SIZES_HALF`, `slotSizes` in `src/lib/responsive-image.ts`). Auf breiten Bildschirmen lädt eine Drittelspalte damit 828 statt 1920 Pixel. Eigene `sizes` am Bild gehen vor.
-- **Schriften dauerhaft im Cache:** Die Schriftdateien werden mit `?v=<Inhaltsversion>` angefragt (`CMS_FONT_VERSION`) und mit `immutable` ausgeliefert. Adressen ohne `?v=` gelten weiter und behalten einen Tag Cache.
-- **Starter-Version übernehmen:** `--check`, `--continue`, `--abort`, `--diff`, `--json`; Konflikte stehen als Stufen 1–3 im Index; Dateien mit CRLF werden zeilenweise zusammengeführt; die Version in `template.manifest.json` und `project/origin.json` wird erst ohne offene Konflikte eingetragen. Anleitung: [Starter-Version übernehmen](starter-update.md).
+- **1.58.8:** Code, der `CreatorPublicSiteView` direkt rendert, übergibt `View={SiteView}` oder verwendet `PublicSiteClient`.
+- **1.58.7:** Eigene Editoren importieren `@/components/site/editing`, sonst erscheinen Felder verzögert. Wer eine Schriftdatei in `public/cms-fonts` austauscht, ändert `CMS_FONT_VERSION` und die `?v=`-Angaben mit (`tests/public-loading.test.ts`).
+- **1.58.6:** Fotos bekommen ein `srcset` über die Bildoptimierung von Next.js. Sie zählt auf Vercel je Bild, Breite und Format; `WS_RESPONSIVE_IMAGES=0` schaltet sie ab, nötig bei eigenem Bild-Loader oder geänderten `images.deviceSizes`.
 
-**Bestehende Websites:** Keine Schemaänderung, keine Migration, keine neue Umgebungsvariable. Eigene Abschnitte, die `EditableText`, `EditableImage` oder `ContentLink` verwenden, bleiben unverändert. Eigene Editoren außerhalb der drei genannten Dateien importieren `@/components/site/editing`, sonst erscheinen die Felder einen Moment später. Wer `src/components/site/site-view.tsx` oder `editable.tsx` angepasst hat, bekommt dort beim Übernehmen Konflikte; `--dry-run --diff` zeigt sie vorab. Tauscht ein Projekt eine Schriftdatei in `public/cms-fonts` aus, `CMS_FONT_VERSION` und die `?v=`-Angaben in `src/app/globals.css` und `src/styles/cms-typefaces.css` gemeinsam ändern (`tests/public-loading.test.ts` prüft den Wert). Messwerte in [Prüfung](verification.md).
+### 1.57
 
-## Starter-Update: Konflikte lesen und lösen, Creator-Stylesheets getrennt · 1.58.8
+- `npm install` ist nötig. Neue Collections `mcp-oauth-clients`, `mcp-oauth-codes`, `mcp-oauth-grants`.
+- Die Website-Adresse in den Einstellungen ist der OAuth-Aussteller und muss die öffentliche https-Domain sein. Vorhandene Schlüssel funktionieren weiter.
 
-- **Scheinkonflikte:** Unterscheiden sich die Zeilen der Website an einer Konfliktstelle von denen des Starters (oder von dessen vorherigem Stand) nur in ganzen Kommentarzeilen, Einrückung, Leerzeilen, Anführungszeichen oder dem Semikolon hinter `import "…"`, übernimmt `scripts/apply-starter-release.mjs` die Zeilen des Starters und listet die Datei eigens auf. Gilt für JS, TS und CSS; alles andere bleibt ein Konflikt.
-- **Fehlende Importe und aufgeteilte Dateien:** Sauber übernommene Dateien, die eine Starter-Datei importieren, die der Website fehlt, stehen als „importiert X, das es in der Website nicht gibt“ in der Ausgabe. Verschiebt der Starter Code in eine neue Datei und hat die Website die alte verändert, heißt es „Eigene Änderungen in X können in die neue Datei Y gehören“.
-- **`--diff`:** Übersicht je Datei vorweg, lange Zeilen auf den ersten Unterschied gekürzt, bei einzeiligen Stellen die geänderten Wörter je Seite. `--diff <Datei>` zeigt eine Datei ungekürzt, auch nach dem Lauf ohne Starter-Angabe.
-- **`--take starter|website <Datei>[:n]`:** löst eine Datei oder einzelne Konfliktstellen mit einer Seite und lässt alles sauber Zusammengeführte stehen. `git checkout --theirs <Datei>` ersetzt dagegen die ganze Datei.
-- **`--check`:** je offener Datei eine Zeile mit dem Befehl, der sie löst, auch für Dateien, die eine Seite gelöscht hat. `--continue` merkt `template.manifest.json` und `project/origin.json` selbst vor und nennt alten und neuen Stand von `project/origin.json`.
-- **`--remove-old-copy`:** löscht eine alte Kopie des Skripts und seines Tests aus der Website.
-- **Tests mit Starter-Vorgaben:** `tests/public-bundle-boundaries.test.ts` ist gekennzeichnet; Dateien der Website, die `@/lib/zod-csp` importieren und in der Liste des Tests fehlen, nennt der Lauf (`// starter-defaults-entries: <Modul>`).
-- **Creator-Stylesheets nur für Creator-Seiten:** `src/components/creator/creator-public-site.tsx` importiert den Seiten-Renderer nicht mehr, sondern bekommt ihn von `public-site-client.tsx` als `View`; die Creator-Demo rendert über `PublicSiteClient`. Vorher gehörte jedes Stylesheet, das eine Website in oder unter `site-view.tsx` importiert, auch zum Creator-Einstieg und stand dort direkt hinter den Creator-Styles. Turbopack legt solche Nachbarn in eine gemeinsame Datei, und jede Seite einer Website ohne Creator-Modul lud Shop-, Social- und Commerce-Styles mit. Der Starter selbst war nicht betroffen, weil sein Renderer keine eigenen Stylesheets importiert.
+### 1.56
 
-**Bestehende Websites:** Keine Schemaänderung, keine Migration, keine neue Umgebungsvariable. Websites mit eigenen Abschnitts-Stylesheets (CSS-Module in oder unter `site-view.tsx`) prüfen nach dem Übernehmen im Build, welche Stylesheets eine Seite lädt (Chrome DevTools, Coverage); die Creator-Dateien gehören nicht mehr dazu. Eigener Code, der `CreatorPublicSiteView` direkt rendert, übergibt `View={SiteView}` oder verwendet `PublicSiteClient`. Anleitung zum Skript: [Starter-Version übernehmen](starter-update.md). Messwerte in [Prüfung](verification.md).
+- Neue Collections `presentations`, `presentation-revs`, `presentation-versions`, `presentation-presence`, `presentation-comments`, `presentation-thumbnails`, `presentation-assets`, ohne privaten Blob-Store dazu `presentation-asset-data` und `presentation-asset-usage`. Optional `PRIVATE_PRESENTATION_BLOB_READ_WRITE_TOKEN`.
+- Eine eigene `next.config.ts` übernimmt die Ausnahme der Studio-Route von der globalen CSP und `outputFileTracingIncludes`.
 
-## Bedienung, Formatierung und Prüfwerkzeuge · 1.59.0
+### 1.53 bis 1.55
 
-- **Quelltext formatiert und geprüft:** Prettier (`npm run format`, `format:check`) und ESLint (`npm run lint`: Hook-Regeln, ungenutzte Variablen und Importe) gehören zu `npm run check` und zur CI. Dependabot öffnet wöchentlich gruppierte Updates. `scripts/apply-starter-release.mjs` formatiert bei einem Konflikt Starter vorher, Website und Starter nachher gleich und führt erneut zusammen; die Umformatierung selbst erzeugt damit keine Konflikte. Anleitung: [Starter-Version übernehmen](starter-update.md).
-- **Bilder vom Handy hochladen:** Der Browser dreht, verkleinert (längste Kante 2560 px) und wandelt Fotos vor dem Upload um (`src/lib/media-upload-prepare.ts`); HEIC und AVIF, soweit der Browser sie öffnen kann. Die Regeln des Servers sind unverändert.
-- **Gleichzeitig arbeiten:** `PUT /api/admin/content` nimmt je Teil (Einstellungsfeld, Modul, Seite, Beitrag, Seitenvorlagen) einen Ausgangsstand entgegen und führt auf dem Server dreifach zusammen (`src/lib/draft-merge.ts`, `src/lib/server/draft-save.ts`). Abgelehnt wird nur, was beide Seiten geändert haben; die Meldung nennt den Teil. Die Sicherungskopie im Browser trägt ihren Ausgangsstand mit und wird auf demselben Weg wiederhergestellt. Veröffentlichen, Wiederherstellen und Agenten-Zugriffe prüfen weiter die Revision.
-- **CMS lädt je Bildschirm:** Bereiche, der Prüfdialog und die Tour kommen beim Öffnen (`workspace-areas.tsx`), der englische Katalog nur für Englisch (`src/lib/admin-i18n/catalogue.ts`), die Anmeldeseite hat eigenes Layout und Stylesheet (`src/styles/admin-login.css`, erzeugt mit `npm run styles:login`). `tests/admin-bundle-boundaries.test.ts` hält die Grenzen fest. Die Panel-Stile des CMS laden nicht mehr auf öffentlichen Seiten.
-- **CMS-Kern:** Dialoge beginnen im ersten sinnvollen Feld und geben den Fokus an den Auslöser zurück; dunkles Schema in Postfach, Blog-Editor, Linkauswahl und App-Einstellungen lesbar; Tippflächen am Smartphone ab 44 px; der Assistent-Knopf weicht beim Scrollen und Tippen aus; der Speichern-Knopf des Editors zeigt am Smartphone sein Symbol; fehlende englische Texte ergänzt.
-- **Reservierungen:** Das öffentliche Formular bietet wieder Zeiten an. `GET /api/reservations` las die Einstellungen aus der öffentlichen Projektion, die nur `enabled` enthält; jetzt aus einem eigenen Cache mit dem Tag `ws-published` (`cachedReservationSettings`). Einstellungen, Termine und Newsletter zeigen Fehler am Feld; entfernte Termine und Newsletter-Blöcke lassen sich zurückholen.
-- **Shop und Angebote:** Shop-Texte auf Standard-Websites lesbar (`--shop-button-ink` statt `--ws-ink`); Mengenfeld im Warenkorb löscht die Zeile nicht mehr beim Tippen; Angebotspreis versteht `1.250,50`; Annahme und Ablehnung auf der Freigabeseite fragen einmal nach; „Als ausgeliefert markieren“ lässt sich zurücknehmen (`reopen`); Bestellung zeigt Zwischensumme, Versand und Steuer je Satz.
-- **Studios:** Präsentations-Studio sichert getippten Folientext beim Verlassen und beginnt in der Sprache der Website; Kartenmenü vollständig erreichbar. Flyer-Studio speichert und benennt mit Revisionsprüfung im Schreibvorgang; abgelegte Bilder werden platziert. Social Studio zeigt lokal gespeicherte Website-Bilder und exportiert in der Serie nur gespeicherte Designs.
-- **Öffentliche Seiten:** Einwilligung als kompakte Karte (440 px am Desktop, höchstens ein Drittel der Höhe am Smartphone), die am Desktop die Ecke wählt, in der sie weniger verdeckt; mit „Cookie-Einstellungen“ im Footer entfällt der zweite Eintrag unter der Seite. Silbentrennung nur für lange Wörter. Fokusrahmen auf gefüllten Bedienelementen in der Textfarbe des Abschnitts. Footer-Links 32 px hoch, am Smartphone 44 px. Formularfelder zeigen Fehler mit `:user-invalid`. `theme-color` folgt dem Hintergrund der Website (`publishedViewport`). Beitragstitel unter einer h1 sind h2. Bei offenem Handy-Menü bleibt die Seite dahinter stehen. Profile setzen auf allen Seiten dieselbe Überschriftenschrift; runde Porträts ohne Foto zeigen ein Symbol.
-- **Beispiele und Ästhetiken:** `material-studio`, `night-programme`, `field-notes`, `tax-office`, `--profile creator`, Liquid Glass und Photo Atlas überarbeitet (Bildunterschriften, Kennzahlen, Schriftgrößen ab 11–12 px, Fokus, Creator-Schrift vorgeladen).
-- **Prüfwerkzeuge:** `npm run verify:editor` prüft Text ändern, Entwurf speichern, Prüfdialog und Veröffentlichung im Browser auf Desktop und Smartphone, auch in der CI. `review:visual` misst die Einwilligungskarte (auch bei 1366 × 700), meldet Fokusrahmen unter 3:1 und eine zweite Überschriftenschrift; `review:links` meldet überdeckte Bedienelemente. Die Grenzwerte stehen in `skills/website-starter/references/quality-bar.md`.
+- **1.55:** Im CMS gepflegte Formulartexte gelten jetzt auch in Magazin, Fotobühne, Noir und Navy.
+- **1.54:** Eigene Abschnitte, die Inhalte aus Einstellungen oder anderen Abschnitten zeigen, markieren sie mit `derivedFrom()`.
+- **1.53:** Die Sitemap ist leer, bis `NEXT_PUBLIC_DESIGN_REVIEW=false` gesetzt ist. Seiten ohne eigenen SEO-Titel, deren „Seitenname | Website-Name“ zu breit ist, tragen nur den Seitennamen.
 
-**Bestehende Websites:** Keine Schemaänderung, keine Migration, keine neue Umgebungsvariable. Die Version formatiert fast jede Quelldatei neu; das Übernahme-Skript gleicht das aus, eigene Dateien der Website formatiert danach `npm run format`. Sichtbar ändern sich auf öffentlichen Seiten die Einwilligungskarte, die Silbentrennung, Fokusrahmen und die Höhe der Footer-Links; Layout, Farben und Schriften der Abschnitte bleiben. Wer `src/components/admin/admin-app.tsx` angepasst hat, bekommt dort Konflikte (Bereiche sind in `workspace-areas.tsx` gezogen). Eigene Stylesheets, die `.ws-blog-feed h3` ansprechen, wechseln auf `.ws-blog-title`. Messwerte und offene Punkte in [Prüfung](verification.md).
+### 1.46 bis 1.52
 
-## Skript-Richtlinie und Schutz der Anmeldung, Fehlerprotokolle, Paket-Updates · 1.59.1
-
-- **Nonce je Aufruf:** `/admin` und `/members` senden `Content-Security-Policy: script-src 'self' 'nonce-…' 'strict-dynamic'; worker-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'`. Skripte laufen nur mit dem Nonce ihres Aufrufs; eingeschleuste Inline-Skripte, `on…`-Attribute und `eval` werden blockiert. `'unsafe-eval'` steht nur im Entwicklungsmodus in der Richtlinie (React braucht es dort für Fehlerstapel).
-- **`src/proxy.ts`:** erzeugt den Nonce (128 Zufallsbits) und reicht die Richtlinie an Next.js weiter, das ihn auf seine Skript-Tags setzt. Der Matcher ist fest `['/admin/:path*', '/members/:path*']`; die Richtlinie selbst steht in `src/lib/workspace-csp.ts`.
-- **Öffentliche Seiten unverändert:** Sie laufen nicht durch den Proxy, bleiben statisch im CDN und behalten die bisherige Richtlinie aus `next.config.ts`. `tests/static-public-pages.test.ts` hält den Matcher fest, `tests/workspace-csp.test.ts` Richtlinie, Nonce und Abgrenzung.
-- **Nicht eingeschränkt:** Styles (`style-src`), weil Editor und Studios Inline-Styles setzen. `/coach/…`, `/praesentation/…` und das Studio-Dokument behalten ihre bisherigen Richtlinien.
-- **Schutz der CMS-Anmeldung:** Fehlversuche zählen pro Zugang und Netzwerk (5 in 15 Minuten). Jeder Zugang kann die Anmeldung in zwei Schritten einschalten: Code aus einer Authenticator-App (TOTP) und zehn einmalige Notfallcodes, unter Einstellungen → Zugang bzw. „Mein Zugang“. Einzelheiten in der Tabelle oben („Schutz der CMS-Anmeldung“) und in `docs/launch.md`.
-- **Fehlerprotokolle:** Unerwartete Fehler stehen mit Name, Meldung, Stack und Ursachenkette im Serverprotokoll (`src/lib/error-log.ts`, `src/instrumentation.ts`, `apiError` in `src/lib/http.ts`). Zugangsdaten aus der Umgebung, Kennwörter in Adressen, Bearer-Token und E-Mail-Adressen werden vorher entfernt; die Abfragezeichenkette des Aufrufs wird nicht protokolliert.
-- **Paket-Updates:** Dependabot öffnet sie nur im Starter (`.github/dependabot.yml`, wöchentlich, Minor- und Patch-Versionen gesammelt). Der Generator und `apply-starter-release.mjs` geben die Datei nicht an Websites weiter; sie erhalten neue Versionen über Starter-Releases. Die Actions der Workflows sind auf Commit-SHAs festgelegt.
-- **Bildcache:** Optimierte Bilder bleiben 31 Tage im Cache (`minimumCacheTTL`).
-
-**Bestehende Websites:** Keine Schemaänderung, keine Migration, keine neue Umgebungsvariable. Eigene Skripte von Drittanbietern im CMS oder Mitgliederbereich brauchen das `nonce`-Attribut (`headers().get('content-security-policy')` im Server-Teil) oder müssen von einem Skript mit Nonce geladen werden; Client-Einstiege mit zod importieren zuerst `@/lib/zod-csp`. Eine eigene `proxy.ts` oder `middleware.ts` der Website mit der neuen Datei zusammenführen und den Matcher auf die beiden Bereiche begrenzt lassen. Messwerte in [Prüfung](verification.md).
-
-## Prüfungen in Websites mit eigenen Inhalten, Handy-Menü, Formularfelder, Mitglieder-Anmeldung · 1.59.2
-
-- **Tests unabhängig vom Inhalt der Website:** Die Tests zu Entwurf und Zusammenführung, Seitenübersicht, Änderungen vor der Veröffentlichung, Suchhinweisen, Suchstandard, Teilen-Vorschau und Präsentations-Studio lesen `tests/fixtures/starter-content.json` statt `src/data/content.json`. Sie bestehen damit auch, wenn eine Website ihren Erstimport ersetzt hat. Die beiden Generator-Tests in `tests/starter-feature-policy.test.ts` laufen nur im Starter (ohne `project/origin.json`). Der Linktest in `tests/content.test.ts` lässt eigene Routen unter `src/app/` und Dateien in `public/` als Ziel gelten.
-- **ESLint:** Skripte unter `project/` gelten als Node-Skripte (`console`, `process`).
-- **`npm run verify:editor`:** findet die erste bearbeitbare Überschrift auch in einem eigenen Einstieg (Text in einem Kindelement, eigene Abschnittstypen) und prüft die Veröffentlichung am Text der öffentlichen Startseite.
-- **Handy-Menü:** Ein offenes Menü hält die Seite nur, solange die Menü-Schaltfläche sichtbar ist. Wird das Handy gedreht oder das Fenster verbreitert und erscheint die volle Navigation, scrollt die Seite wieder (`src/components/site/smart-header.ts`).
-- **Worker im CMS:** Die Skript-Richtlinie von `/admin` und `/members` erlaubt Worker aus `blob:`-Adressen (`worker-src 'self' blob:`). Der Video-Export des Social Studios (mediabunny) startet solche Hilfs-Worker, etwa bei Clips mit Transparenz; mit `worker-src 'self'` aus 1.59.1 wurden sie blockiert. Skripte bleiben auf den Nonce beschränkt.
-- **Tests und entfernte Module:** `tests/admin-bundle-boundaries.test.ts` und `tests/media-upload-prepare.test.ts` prüfen Dateien des Flyer Studios und der Studio-Lader nur, wenn sie vorhanden sind.
-- **Starter-Update:** `apply-starter-release.mjs` legt `.prettierrc` und `.prettierignore` an, wenn die Website sie noch nicht hat (Meldung „neu · fehlte in der Website“). Eigene Fassungen bleiben unverändert.
-- **Kontaktformular:** Die Markierung ungültiger Felder mischt sich mit der Textfarbe des Abschnitts (`--ws-invalid`) und bleibt auf dunklen und farbigen Abschnitten lesbar; das fokussierte ungültige Feld behält die kräftigere Linie.
-- **Mitglieder-Anmeldung:** Die Schaltfläche „Passwort anzeigen“ verdeckt auf dem Handy den Rahmen des Feldes nicht mehr; die Hover-Rückmeldung gibt es nur mit Maus.
-
-**Bestehende Websites:** Keine Schemaänderung, keine Migration, keine neue Umgebungsvariable. Eigene Anpassungen an den genannten Tests können entfallen (`--take starter tests/<datei>`). Messwerte in [Prüfung](verification.md).
+- **1.52:** Eigene Texte fürs Teilen (`seo.share`) und Standard-Vorschaubild (`config.seo.shareImage`) sind freiwillig.
+- **1.51:** Neue Collection `flyers`.
+- **1.50:** Lokale Daten lassen sich mit `WS_LOCAL_DATA_DIR` auf einen anderen Ordner lenken.
+- **1.48:** Öffentliche Seiten sind statisch. Eigener Code in Root-Layout und öffentlichen Seiten liest weder `headers()` noch `cookies()` (`tests/static-public-pages.test.ts`).
+- **1.47.7:** Stile laden je Entwurf und Abschnitt (`tests/public-bundle-boundaries.test.ts`). Dateien mit `-vN` oder `?v=` im Namen werden ein Jahr unveränderlich gecacht, bei Änderungen also neu benennen.
+- **1.47.4:** Öffentliche Aufrufe wecken die Datenbank nicht. Eigene öffentliche Daten über getaggte Caches lesen (`tests/database-sleep.test.ts`).
+- **1.46.2:** Telefon-Links in eigenen Entwürfen an `site.phone &&` binden, `ContactForm` bekommt `askPhone` (`tests/optional-phone.test.ts`).
+- **1.46.0:** Bilder ohne Blob-Store liegen lokal unter `/api/media/local/…`; auf Vercel antwortet die Adresse mit 404.

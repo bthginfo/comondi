@@ -1,32 +1,147 @@
-Fonts of the CMS typefaces / Schriften der CMS-Schriftarten
-==========================================================
+Fonts of the Flyer Studio / Schriften des Flyer Studios
+=======================================================
 
 The files in this folder are subsets of the static Google Fonts releases published in the npm
 packages @expo-google-fonts/* (Basic Latin, Latin-1, Latin Extended-A, Romanian comma letters,
-typographic quotes, dashes and the euro sign; no hinting), one file per normal weight of the eleven
-typefaces of CMS → Design. The Presentation Studio embeds them in its studio document and in exported
-PowerPoint and PDF files when a presentation uses the website's CMS typeface (src/lib/presentations/studio.ts,
-src/lib/presentation-studio/kit-files.mjs). They are only read on the server and are not served from public/.
-The folder name and the files are the same as in the Flyer Studio of the website starter.
+typographic quotes, dashes and the euro sign; no hinting). They are shown in the Flyer Studio
+editor and embedded in the PDF files it creates. preview/ holds one tiny WOFF2 subset per family
+with only the letters of its name for the font picker. The fonts were not renamed; they are only
+served to signed-in CMS users for display in the Flyer Studio and for embedding in PDF documents.
+Rebuild: scripts/fonts/subset-fonts.py.
 
-Die Dateien sind Teilmengen der statischen Google-Fonts-Ausgaben aus @expo-google-fonts/*. Das
-Präsentations-Studio bettet sie ein, wenn eine Präsentation die CMS-Schrift der Website verwendet.
+Die Dateien sind Teilmengen der statischen Google-Fonts-Ausgaben aus @expo-google-fonts/*. Sie
+werden im Editor angezeigt und in die erzeugten PDF-Dateien eingebettet.
 
 All fonts are licensed under the SIL Open Font License 1.1 (text below).
 Alle Schriften stehen unter der SIL Open Font License 1.1 (Text unten).
 
+- Cinzel: Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+- Poppins: Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
 - Manrope: Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 - DM Sans: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+- Bodoni Moda: Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+- Barlow Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 - Cormorant Garamond: Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+- Atkinson Hyperlegible: Copyright 2020 Braille Institute of America, Inc.
+- Source Serif: Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif)
 - Inter: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+- Montserrat: Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+- Open Sans: Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
+- Lato: Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name "Lato"
+- Raleway: Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway"
+- Work Sans: Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+- Nunito: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+- IBM Plex Sans, IBM Plex Serif: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 - Space Grotesk: Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 - Playfair Display: Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
+- Lora: Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora"
+- Libre Baskerville: Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
+- EB Garamond: Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
 - Fraunces: Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+- Abril Fatface: Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+- DM Serif Display: Copyright 2014-2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.
+- Bebas Neue: Copyright © 2010 by Dharma Type (https://github.com/dharmatype/Bebas-Neue)
+- Anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont)
 - Oswald: Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+- Archivo Narrow: Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)
+- Caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+- Dancing Script: Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name "Dancing Script"
+- Kalam: Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com)
+- Great Vibes: Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
 - Outfit: Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 - Archivo: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 - Fira Code: Copyright 2014-2020 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)
+- Roboto: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+- Inter Tight: Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)
+- Rubik: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+- Mulish: Copyright 2016 The Mulish Project Authors (https://github.com/googlefonts/mulish)
+- Karla: Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)
+- Figtree: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+- Plus Jakarta Sans: Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+- Sora: Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+- Lexend: Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
+- Urbanist: Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
+- Josefin Sans: Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
+- Quicksand: Copyright 2019 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily.git), with Reserved Font Name "Quicksand"
+- Comfortaa: Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name "Comfortaa".
+- Varela Round: Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and 'Varela Round'.
+- Nunito Sans: Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)
+- Kanit: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)
+- Barlow: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+- Fira Sans: Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+- Source Sans 3: © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’
+- PT Sans: Copyright © 2009 ParaType Ltd. All rights reserved.
+- Red Hat Display: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+- League Spartan: Copyright 2020 The League Spartan Project Authors (https://github.com/theleagueof/league-spartan)
+- Jost: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+- Cabin: Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin)
+- Heebo: Copyright 2014 The Heebo Project Authors (https://github.com/OdedEzer/heebo)
+- Hind: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+- Exo 2: Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)
+- Titillium Web: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved.
+- Syne: Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)
+- Unbounded: Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+- Merriweather: Copyright 2024 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name "Merriweather".
+- Playfair: Copyright 2005 The Playfair Project Authors (https://github.com/clauseggers/Playfair)
+- Crimson Text: Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson)
+- Spectral: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
+- Noto Serif: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+- Alegreya: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+- Cormorant: Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+- Libre Caslon Text: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)
+- Old Standard TT: Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com)
+- Cardo: Copyright (c) 2002-2011, David J. Perry (hospes02@scholarsfonts.net)
+- Bitter: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+- Zilla Slab: Copyright 2017, The Mozilla Foundation
+- Young Serif: Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)
+- Gloock: Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+- Yeseva One: Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
+- Righteous: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Righteous"
+- Lobster: Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+- Alfa Slab One: Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+- Archivo Black: Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+- Bowlby One: Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Names "Bowlby" "Bowlby One" and "Bowlby One SC".
+- Staatliches: Copyright 2018 The Staatliches Project Authors (https://github.com/googlefonts/staatliches)
+- Big Shoulders Display: Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+- Teko: Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)
+- Bungee: Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+- Passion One: Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Passion"
+- Paytone One: Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont)
+- Fredoka: Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+- Baloo 2: Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+- Titan One: Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com), with Reserved Font Name "Titan One"
+- Chango: Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Chango"
+- Shrikhand: Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
+- Monoton: Copyright (c) 2011 by vernon adams. All rights reserved.
+- Black Ops One: Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Black-Ops)
+- Roboto Condensed: Copyright 2011 Google Inc. All Rights Reserved.
+- Fjalla One: Copyright 2012 The Fjalla Project Authors (https://github.com/SorkinType/FjallaOne)
+- Antonio: Copyright 2013 The Antonio Project Authors (https://github.com/googlefonts/antonioFont)
+- Saira Condensed: Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+- Pathway Gothic One: Copyright 2013 The Pathway Gothic Project Authors (https://github.com/etunni/pathway-gothic), with Reserved Font Name 'Pathway'
+- Pacifico: Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+- Kaushan Script: Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2011, Igino Marini. (www.ikern.com|mail@iginomarini.com), with Reserved Font Name Kaushan Script.
+- Courgette: Copyright (c) 2012, Sorkin Type Co (www.sorkintype.com) with Reserved Font Name "Courgette".
+- Cookie: Copyright (c) 2011 by Ania Kruk (hello@aniakruk.com), with Reserved Font Name Cookie.
+- Sacramento: Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Sacramento"
+- Allura: Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+- Parisienne: Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Parisienne"
+- Alex Brush: Copyright 2011 The Alex Brush Project Authors (https://github.com/googlefonts/alex-brush)
+- Pinyon Script: Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Pinyon)
+- Tangerine: Copyright (c) 2010 by Toshi Omagari. All rights reserved.
+- Mr Dafoe: Copyright (c) 2004 Alejandro Paul (sudtipos@sudtipos.com), with Reserved Font Name "Mr Dafoe"
+- Nothing You Could Do: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com).
+- Shadows Into Light: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+- Indie Flower: Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+- Patrick Hand: Copyright (c) 2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+- Gochi Hand: Copyright (c) 2011, Huerta Tipografica (www.huertatipografica.com.ar), with Reserved Font Names "Gochi" and "Gochi Hand"
+- Amatic SC: Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC)
+- JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+- IBM Plex Mono: Copyright 2017 IBM Corp. All rights reserved.
+- Space Mono: Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+- Courier Prime: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
 
+-----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------
 

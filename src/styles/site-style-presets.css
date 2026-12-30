@@ -32,7 +32,8 @@
   --iv-heading-font: var(--ws-heading-font);
   --nr-heading-font: var(--ws-heading-font);
 }
-.ws-site[data-ws-heading-font] :is(h1, h2, h3, h4, [data-cms-role="heading"]) {
+/* An opening that draws its heading twice (an outline behind it) uses one typeface for both. */
+.ws-site[data-ws-heading-font] :is(h1, h2, h3, h4, [data-cms-role="heading"], .iv-cinema-heading-outline) {
   font-family: var(--ws-heading-font);
 }
 .ws-site[data-ws-body-font] {
@@ -43,12 +44,17 @@
   font-family: var(--ws-body-font);
 }
 
-/* Type size: compact reduces headings only, so small print never drops below 12 px. */
-.ws-site[data-ws-type-scale="compact"] :is(h1, h2, h3, [data-cms-role="heading"]) {
-  zoom: 0.9;
+/* Type size: compact reduces headings only, so small print never drops below 12 px. The heading of Panorama crosses the
+   edge of its picture, so its size grows by `--ws-type` together with everything that is measured from it. */
+.ws-site[data-ws-type-scale="compact"] {
+  --ws-type: 0.9;
 }
-.ws-site[data-ws-type-scale="generous"] :is(h1, h2, h3, [data-cms-role="heading"]) {
-  zoom: 1.08;
+.ws-site[data-ws-type-scale="generous"] {
+  --ws-type: 1.08;
+}
+.ws-site[data-ws-type-scale]
+  :is(h1, h2, h3, [data-cms-role="heading"], .iv-cinema-heading-outline):not(.ws-panorama-heading) {
+  zoom: var(--ws-type);
 }
 .ws-site[data-ws-type-scale="generous"]
   :is(p, li, figcaption, blockquote, dd):not(:is(p, li, figcaption, blockquote, dd) *) {
@@ -68,7 +74,9 @@
     .ne-button,
     .ed-button,
     .ws-panorama-appointment,
-    .ws-panorama-secondary
+    .ws-panorama-mobile-appointment,
+    .ws-panorama-secondary,
+    .ws-header-contact
   ) {
   border-radius: 999px !important;
 }
@@ -84,9 +92,24 @@
     .ne-button,
     .ed-button,
     .ws-panorama-appointment,
-    .ws-panorama-secondary
+    .ws-panorama-mobile-appointment,
+    .ws-panorama-secondary,
+    .ws-header-contact
   ) {
   border-radius: 2px !important;
+}
+
+/* Corners. Designs 6–8 follow the radius of the website anyway; in design 1 a choice takes the place of the corners
+   each section brings, and the buttons go along unless they have a shape of their own. */
+.ws-design-1[data-ws-corners] [data-section-id] {
+  --section-radius: var(--ws-radius) !important;
+}
+.ws-design-1[data-ws-corners="square"] {
+  --ws-panel-radius: 0px !important;
+}
+.ws-design-1[data-ws-corners]:not([data-ws-buttons])
+  :is(.ws-button, .ws-header-contact, .ws-panorama-appointment, .ws-panorama-mobile-appointment) {
+  border-radius: min(var(--ws-radius), 14px) !important;
 }
 
 /* Spacing between sections (design 1). Sections with their own spacing keep it. */

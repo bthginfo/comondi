@@ -1,21 +1,21 @@
 ---
 name: Website Starter Admin workspace
-description: Extracted neutral admin tokens; public websites keep their project-specific design.
+description: Admin tokens (Liquid Glass since 1.47; the accent derives from the website brand colour, values below are the neutral fallback); public websites keep their project-specific design.
 colors:
-  admin-accent: "#315f4d"
-  admin-accent-hover: "#264c3d"
-  admin-accent-base: "#e7efe9"
-  admin-ink: "#243545"
-  admin-muted-base: "#697887"
+  admin-accent: "#2b64c3"
+  admin-accent-hover: "#2457ad"
+  admin-accent-base: "#e8f1ff"
+  admin-ink: "#1d1d1f"
+  admin-muted-base: "#5e6068"
   admin-secondary: "#5c6875"
-  admin-workspace: "#f5f6f8"
+  admin-workspace: "#f4f5f7"
   admin-surface-base: "#f5f7f9"
   admin-card: "#fff"
   admin-line: "#e4e9ef"
   admin-panel-line: "#e3e9ef"
   admin-nav-ink: "#5d6e7d"
-  admin-nav-active-background: "#e8f0eb"
-  admin-nav-active-ink: "#315e4b"
+  admin-nav-active-background: "#e8f1ff"
+  admin-nav-active-ink: "#1d1d1f"
   admin-field-ink: "#30495c"
   admin-field-line: "#dfe5ec"
   admin-segment: "#e9edf2"
@@ -56,7 +56,7 @@ typography:
     lineHeight: 1.65
   admin-calendar-status:
     fontFamily: "-apple-system,BlinkMacSystemFont,'Inter Variable','DM Sans Variable',sans-serif"
-    fontSize: "9px"
+    fontSize: "12px"
     lineHeight: 1.5
 rounded:
   admin-navigation: "9px"
@@ -120,17 +120,34 @@ components:
 
 # Gestalterische Grundlage
 
-Die sichtbare Website wird aus Zielgruppe, Angebot, Inhalt und Stilbriefing entwickelt. Der [Designstandard](skills/website-starter/references/design-and-content.md) leitet Komposition, Typografie, Medien und Interaktion aus den Referenzen Kantiq, Creators und den Mario-Bewerbungsseiten ab. Die fünf vorhandenen Layouts liefern funktionierende Ausgangspunkte für die CMS-Anbindung. Ein neuer Auftrag verlangt nur die bestellte Anzahl an Entwürfen.
+Die sichtbare Website wird aus Zielgruppe, Angebot, Inhalt und Stilbriefing entwickelt. Der [Designstandard](skills/website-starter/references/design-and-content.md) leitet Komposition, Typografie, Medien und Interaktion aus den Referenzen Kantiq, Creators und den Mario-Bewerbungsseiten ab. Die acht Entwürfe des Starters liefern funktionierende Ausgangspunkte für die CMS-Anbindung. Ein neuer Auftrag verlangt nur die bestellte Anzahl an Entwürfen.
 
-Neue Dienstleistungsseiten starten mit einer gerahmten Split-Bühne, Portfolios mit einem großformatigen Projektmotiv, Beratung mit einer hellen zweiteiligen Bühne und Magazine mit einer leichter gesetzten Bild-Text-Komposition. Das Creator-Profil hat einen eigenen Renderer. Die gestalterischen Profile werden beim Erzeugen gesetzt. Bestehende Projekte können ihren bisherigen Aufbau weiter verwenden. Farben, Schriften, Texte und Bilder werden für die jeweilige Marke ausgearbeitet.
+Neue Dienstleistungsseiten beginnen mit dem Entwurf Schaufenster, Portfolio und Beratung mit Verzeichnis, Magazine mit Ausgabe; Idee, nötige Inhalte, Farben und Bewegung stehen in [designs-2027.md](docs/recipes/designs-2027.md). Fehlen Fotos, zeichnet die [Motivwerkstatt](docs/motifs.md) eigene Bilder aus Name und Farben. Fotos wechseln mit UI-Karten (Schritte, Kennzahlen als Bento, Personenkarte), und jedes Bild erscheint auf einer Seite nur einmal. Muster und Anti-Muster stehen in [design-patterns.md](skills/website-starter/references/design-patterns.md). Das Creator-Profil hat einen eigenen Renderer. Die gestalterischen Profile werden beim Erzeugen gesetzt. Bestehende Projekte können ihren bisherigen Aufbau weiter verwenden. Farben, Schriften, Texte und Bilder werden für die jeweilige Marke ausgearbeitet.
 
-Die Verwaltung bleibt ruhig und verständlich. Alltagsbegriffe des jeweiligen Betriebs, klare Speicherzustände, nachvollziehbare Fehlermeldungen, Tastaturbedienung und mobile Erreichbarkeit sind wichtiger als zusätzliche Layoutregler.
+Die Verwaltung bleibt ruhig und verständlich. Seit 1.61.0 gilt [docs/cms-design.md](docs/cms-design.md): ein Rahmen in der dunklen Markenfarbe der Website, darauf ein helles oder dunkles Blatt, Glas nur für das, was schwebt. Alltagsbegriffe des jeweiligen Betriebs, klare Speicherzustände, nachvollziehbare Fehlermeldungen, Tastaturbedienung und mobile Erreichbarkeit sind wichtiger als zusätzliche Layoutregler.
 
 Inhalt und Darstellung bleiben getrennt. Text, Bild, Alt-Text, Bildfokus, Listen, Links, Sichtbarkeit und Reihenfolge müssen auch in einem neu entwickelten Frontend weiterhin aus dem CMS stammen. Keine sichtbaren Kundentexte ausschließlich in Komponenten festschreiben.
 
 Für jedes Projekt Typografie, Farbwelt, Bildsprache, Flächen und Bewegung bewusst festlegen. Die neutralen SVGs sind ausdrücklich Platzhalter. Nur eigene oder freigegebene Motive verwenden. Reduzierte Bewegung, Touch und kleine Bildschirme berücksichtigen.
 
+## Öffentliche Typografie
+
+Öffentliche Layouts setzen Schriftgrößen über eine gemeinsame Skala auf `.ws-site` (`src/styles/site.css`). Neue Layouts und Abschnitte verwenden diese Tokens statt fester Pixelwerte. Das Basislayout (Entwurf 1) nutzt sie für Fließtext, Einstiegstext, Bildunterschriften, Fußbereich, rechtliche Links und Formularhilfen; die Entwürfe 2–5 behalten vorerst ihre eigenen Werte und können die Tokens schrittweise übernehmen.
+
+| Token | Wert | Einsatz |
+| --- | --- | --- |
+| `--ws-text-xs` | 12 px | Bildunterschrift, Beispielkennzeichnung, rechtliche Links, Metadaten |
+| `--ws-text-sm` | 14 px | Sekundärtext, Fußbereich, Formularhilfe, Labels |
+| `--ws-text-base` | 16 px | Fließtext, Listen, FAQ-Antworten |
+| `--ws-text-read` | 17 px | Längere Lesetexte auf breiten Bildschirmen |
+| `--ws-text-lede` | 18–20 px | Einstiegstext unter der Hauptüberschrift |
+| `--ws-heading-s` … `--ws-heading-xl` | fließend | Eintragstitel, Abschnittsüberschrift, große Aussage, Abschlussaufruf |
+
+Abschnittsweise Skalierung bleibt über `--section-scale` möglich. Kleiner als `--ws-text-xs` wird kein öffentlicher Text gesetzt.
+
 # Admin workspace — implemented contract
+
+Stand vor 1.61.0. Farben, Maße und Aufbau der heutigen Verwaltung stehen in [docs/cms-design.md](docs/cms-design.md).
 
 ## Overview
 
@@ -141,7 +158,7 @@ Dieser Vertrag erfasst ausschließlich die implementierte neutrale Verwaltung. D
 Produktionsnachtrag: Offene Ideen bleiben von erledigten oder abgebrochenen Planungen ohne Termin getrennt. Der neutrale Adminvertrag und die getrennten Modulfreigaben bleiben erhalten.
 
 Stand: 3. November 2026. Quellen: `src/styles/cms-saas.css` und `planner-board.css`; `src/components/admin/admin-app.tsx`, `dashboard-help.tsx`, `src/components/social/post-planner.tsx` und `planner-board.tsx`. Basiskomponenten und native Dialoge stammen aus `admin-ui.tsx`.
-Die Frontmatter-Namen sind Dokumentationsbezeichner für vorhandene CSS-Werte; sie führen keine neuen CSS-Variablen ein. Die Werte beschreiben den implementierten Stand. Der Oberflächenablauf und sein FINISH-Nachweis stehen in [admin-workspace.md](.impeccable/surfaces/admin-workspace.md).
+Die Frontmatter-Namen sind Dokumentationsbezeichner für vorhandene CSS-Werte; sie führen keine neuen CSS-Variablen ein. Die Werte beschreiben den implementierten Stand. Der Oberflächenablauf und seine Abnahme liegen im Starter unter `.impeccable/surfaces/admin-workspace.md`; in neue Websites gehen sie nicht mit.
 
 **Key Characteristics:**
 
@@ -172,7 +189,7 @@ Die achtstufigen Farbrampen im Sidecar sind synthetische Vorschau-Metadaten, kei
 
 Die native Systemschrift steht zuerst in `admin-body`; die vorhandenen variablen Inter- und DM-Sans-Schriften sind Fallbacks. Adminüberschriften erben diese Familie. Allgemeine Seitenüberschriften folgen `admin-page-title`; der Planer verwendet den etwas kräftigeren `admin-planner-title`. Unterüberschriften folgen `admin-section-title`, Dashboardkarten nutzen lokal 18 px. Auf kleinen Bildschirmen sinkt die Seitenüberschrift auf 27 px. Diese lokalen Rollen sind vorhandene Varianten, keine neue universelle Skala.
 
-Fließtext, Hilfstext und Buttons folgen den dokumentierten Rollen. Eingaben werden auf kleinen Bildschirmen auf 16 px gesetzt. Kalender-Metadaten und Statuslabels sind bewusst kompakt; in der mobilen Wochenansicht wird das Statuslabel auf 11 px vergrößert. Die öffentliche Typografie wird daraus nicht abgeleitet.
+Fließtext, Hilfstext und Buttons folgen den dokumentierten Rollen. Eingaben werden auf kleinen Bildschirmen auf 16 px gesetzt. Seit 1.46.0 ist 12 px die Untergrenze für jede Verwaltungsschrift, auch für Kalender-Metadaten, Statuslabels, Zähler und Hinweise; Sekundärtext auf hellen Flächen erreicht mindestens 4,5:1. Die öffentliche Typografie wird daraus nicht abgeleitet.
 
 ## Layout
 
