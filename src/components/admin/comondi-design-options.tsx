@@ -1,12 +1,13 @@
 "use client";
 
 import { Check } from "lucide-react";
-import type { ColorPalette, ComondiDesign, SiteConfig } from "@/lib/types";
-import { comondiDesignNames, comondiMotion } from "@/lib/comondi-motion";
+import type { ColorPalette, SiteConfig } from "@/lib/types";
+import { COMONDI_DESIGNS, comondiDesigns } from "@/lib/comondi-designs";
+import { comondiMotion } from "@/lib/comondi-motion";
 import { useAdminLanguage } from "./admin-language";
 
 /**
- * co:mondi renders its own two designs (Kosmos, Atlas) instead of the starter layouts. The design area
+ * co:mondi renders its own designs (src/lib/comondi-designs.ts) instead of the starter layouts. The design area
  * offers them in “Stil” and restores the co:mondi colours instead of a starter palette.
  */
 export const isComondiSite = (config: SiteConfig) => Boolean(config.comondiMotion);
@@ -35,11 +36,6 @@ export function comondiOriginalColors(config: SiteConfig): SiteConfig {
   };
 }
 
-const tileColors: Record<ComondiDesign, string[]> = {
-  kosmos: ["#060a15", "#131b30", "#ed62b9", "#f4f5fa"],
-  atlas: ["#f2f4f9", "#ffffff", "#e4559f", "#1a1640"],
-};
-
 export function ComondiDesignTiles({
   config,
   onChange,
@@ -54,14 +50,14 @@ export function ComondiDesignTiles({
     <section className="cms-design-group" aria-labelledby="cms-variant-heading">
       <h3 id="cms-variant-heading">{t("Design")}</h3>
       <p className="cms-hint">
-        {t("Kosmos zeigt die dunkle Weltraumszene, Atlas den hellen Kartenentwurf. Texte und Bilder bleiben erhalten.")}
+        {t(comondiDesigns[current].note)} {t("Texte und Bilder bleiben beim Wechsel erhalten.")}
       </p>
       <div
         className="cms-design-tiles cms-design-tiles--variants"
         role="radiogroup"
         aria-labelledby="cms-variant-heading"
       >
-        {(Object.keys(comondiDesignNames) as ComondiDesign[]).map(value => (
+        {COMONDI_DESIGNS.map(value => (
           <button
             key={value}
             type="button"
@@ -71,12 +67,12 @@ export function ComondiDesignTiles({
             onClick={() => onChange({ ...config, comondiMotion: { ...settings, design: value } })}
           >
             <span className="cms-design-tile-art" aria-hidden="true">
-              {tileColors[value].map(color => (
+              {comondiDesigns[value].colors.map(color => (
                 <i key={color} style={{ background: color }} />
               ))}
             </span>
             <span className="cms-design-tile-label">
-              {comondiDesignNames[value]}
+              {comondiDesigns[value].name}
               {current === value && <Check size={15} aria-hidden="true" />}
             </span>
           </button>

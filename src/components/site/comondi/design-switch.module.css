@@ -1,0 +1,133 @@
+/*
+ * Design switch, shown while the site is in review. It belongs to none of the designs: dark glass that stays readable
+ * on every ground. The bar names the current design and steps to the next one; the list compares all of them.
+ */
+.switch {
+  --sw-ink: #f5f6fb;
+  position: fixed;
+  z-index: 70;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  color: var(--sw-ink);
+  font:
+    600 13px/1.25 "Manrope Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid #ffffff2b;
+  border-radius: 999px;
+  background: #12101ceb;
+  box-shadow: 0 10px 26px #0000003d;
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bar .current {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 128px;
+  padding: 0 12px;
+  justify-content: center;
+}
+.bar button:hover,
+.bar .current[aria-expanded="true"] {
+  background: #ffffff1c;
+}
+.switch button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+.colors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #ffffff40;
+}
+.list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(340px, calc(100vw - 28px));
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid #ffffff2b;
+  border-radius: 20px;
+  background: #12101cf7;
+  box-shadow: 0 18px 48px #00000052;
+}
+.list p {
+  margin: 4px 10px 8px;
+  color: #c3c5d6;
+  font-weight: 500;
+}
+.list button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.list button:hover {
+  background: #ffffff14;
+}
+.list button[aria-pressed="true"] {
+  background: #ffffff24;
+}
+.list .colors {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.list strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+.list small {
+  display: block;
+  margin-top: 2px;
+  color: #c3c5d6;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+@media (max-width: 760px) {
+  .switch {
+    right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@media print {
+  .switch {
+    display: none;
+  }
+}

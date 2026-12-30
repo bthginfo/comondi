@@ -17,9 +17,7 @@ import type { ContentItem, SectionContent } from "@/lib/types";
 import { comondiMotion } from "@/lib/comondi-motion";
 import { ContentLink, EditableChoice, EditableImage, EditableText } from "../editable";
 import { SectionHeadingProvider, useSectionHeadingLevel } from "../heading-level";
-import dynamic from "next/dynamic";
 import { consentEvent } from "../consent-event";
-import { sectionPart } from "../section-parts";
 import type { VariantSectionProps, VariantSiteProps } from "../variants/types";
 import { ComondiLogo, ComondiNavigation } from "./comondi-navigation";
 import { ProcessExplorer, WorldExplorer, worldIndex } from "./comondi-explorers";
@@ -32,6 +30,9 @@ import { AtlasMap } from "./atlas-map";
 import { AtlasPlanet } from "./atlas-planet";
 import { atlasDisplay, atlasText } from "./atlas-fonts";
 import { DesignSwitch, designReview, useComondiDesign } from "./design-switch";
+import { DesignSection, DesignSite, pageType as typeOfPage } from "./designs/design-site";
+import { ContactForm } from "./contact-part";
+import { isStageDesign } from "@/lib/comondi-designs";
 import type { ComondiDesign } from "@/lib/types";
 import { styles } from "./styles";
 import { ComondiPageSection, hasComondiPageSection } from "./comondi-pages";
@@ -42,13 +43,38 @@ import { derivedFrom } from "../derived";
  * the ?v= with CMS_FONT_VERSION (src/lib/font-preload.ts).
  * The file globals.css names for 'Manrope Variable' (latin), the same address the starter preloads (src/lib/font-preload.ts). */
 const manropeLatin = "/cms-fonts/manrope-latin-wght-normal.woff2?v=a4566175";
-// Only the contact page shows the form: it loads with that page. The CMS has it in its own bundle (../editing.tsx).
-const ContactForm = sectionPart(
-  "ContactForm",
-  dynamic(() => import("../contact-form").then(module => module.ContactForm)),
-);
 
-export function ComondiSite({
+/** The website in the design chosen in the CMS or, while the site is in review, with the design switch. */
+export function ComondiSite(props: VariantSiteProps) {
+  const { site, editable } = props;
+  const [design, setDesign] = useComondiDesign(site.comondiMotion?.design, editable);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    try {
+      setPaused(sessionStorage.getItem("comondi-space-paused") === "1");
+    } catch {}
+  }, []);
+  const toggleMotion = () => {
+    setPaused(!paused);
+    try {
+      sessionStorage.setItem("comondi-space-paused", paused ? "0" : "1");
+    } catch {}
+  };
+  const common = { ...props, paused, onToggleMotion: toggleMotion };
+  return (
+    <>
+      {isStageDesign(design) ? (
+        <DesignSite key={design} {...common} design={design} />
+      ) : (
+        <ClassicSite {...common} design={design} />
+      )}
+      {!editable && designReview && <DesignSwitch design={design} onChange={setDesign} />}
+    </>
+  );
+}
+
+/** Kosmos and Atlas: one markup, two sets of stylesheets. The other designs live in ./designs. */
+function ClassicSite({
   page,
   site,
   editable,
@@ -56,26 +82,16 @@ export function ComondiSite({
   onSectionSelect,
   onSectionChange,
   fallback,
-}: VariantSiteProps) {
+  design,
+  paused,
+  onToggleMotion: toggleMotion,
+}: VariantSiteProps & { design: ComondiDesign; paused: boolean; onToggleMotion: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
   const settings = useMemo(() => comondiMotion(site.comondiMotion), [site.comondiMotion]);
-  const [design, setDesign] = useComondiDesign(settings.design, editable);
   const atlas = design === "atlas";
-  useEffect(() => {
-    try {
-      setPaused(sessionStorage.getItem("comondi-space-paused") === "1");
-    } catch {}
-  }, []);
   useEffect(() => {
     if (!editable && root.current) return installComondiMotion(root.current, settings);
   }, [editable, page.id, settings]);
-  const toggleMotion = () => {
-    setPaused(!paused);
-    try {
-      sessionStorage.setItem("comondi-space-paused", paused ? "0" : "1");
-    } catch {}
-  };
   const palette = site.theme.palettes?.[site.designVariant || 1];
   const style = {
     "--cm-space-visibility": String(0.3 + settings.intensity / 100),
@@ -108,11 +124,7 @@ export function ComondiSite({
     .replaceAll("{year}", String(year))
     .replaceAll("{name}", site.legalName);
   const parent = site.navigation.find(link => link.href !== "/" && `/${page.slug}`.startsWith(`${link.href}/`));
-  const pageType = page.slug.startsWith("leistungen/")
-    ? "service"
-    : page.slug.startsWith("aktuelles/")
-      ? "article"
-      : page.slug || "home";
+  const pageType = typeOfPage(page.slug);
   // A service page takes the colour of its planet; every section below the opening picks it up.
   const planetHero = page.sections.find(
     section => section.type === "comondi-planet-hero" && (section.visible || editable),
@@ -157,7 +169,6 @@ export function ComondiSite({
       data-cm-editable={editable ? "true" : undefined}
     >
       {!atlas && <SpaceBackground settings={settings} paused={paused} editable={editable} />}
-      {!editable && designReview && <DesignSwitch design={design} onChange={setDesign} />}
       <ComondiNavigation
         site={site}
         slug={page.slug}
@@ -185,7 +196,7 @@ export function ComondiSite({
         {sections.map(section =>
           section.type.startsWith("comondi-") ? (
             <SectionHeadingProvider key={`${page.id}-${section.id}`} sectionId={section.id}>
-              <ComondiSection
+              <ClassicSection
                 ambientPaused={paused}
                 design={design}
                 worldPins={worldPins}
@@ -277,7 +288,14 @@ export function ComondiSite({
   );
 }
 
-export function ComondiSection({
+/** One co:mondi section outside its page (section library of the CMS), in the design of the website. The rules of Atlas
+ * need the page around a section, so its samples show the common markup of Kosmos and Atlas. */
+export function ComondiSection(props: VariantSectionProps) {
+  const design = props.site.comondiMotion?.design ?? "kosmos";
+  return isStageDesign(design) ? <DesignSection {...props} design={design} /> : <ClassicSection {...props} />;
+}
+
+function ClassicSection({
   section,
   site,
   editable = false,

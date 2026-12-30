@@ -9,6 +9,7 @@ import { reservationPlacementSchema, reservationsSchema } from "./reservations/s
 import { consentConfigSchema } from "./consent/validation";
 import { CREATOR_HERO_PRESETS, CREATOR_PLATFORMS } from "./creator/types";
 import { CREATOR_REMIX_MODULES, CREATOR_TOOLS, SECTION_TYPES } from "./types";
+import { COMONDI_DESIGNS } from "./comondi-designs";
 import { COMONDI_PLANETS, comondiSectionGuides } from "./comondi-sections";
 import { languageForSlug } from "./site-languages";
 import { isReservedPageSlug } from "./slug";
@@ -419,7 +420,7 @@ export const comondiMotionSchema = z
     parallaxStrength: z.number().min(0).max(100),
     revealDuration: z.number().int().min(350).max(1400),
     starDensity: z.enum(["sparse", "balanced", "dense"]),
-    design: z.enum(["kosmos", "atlas"]).optional(),
+    design: z.enum(COMONDI_DESIGNS).optional(),
   })
   .strict();
 export const liquidGlassSchema = z

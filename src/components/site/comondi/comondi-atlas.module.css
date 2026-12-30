@@ -2,53 +2,9 @@
  * co:mondi · Atlas
  * The daylight design: two worlds drawn like a map, connected in the brand colour.
  * Indigo ink on morning white, Syne for headings, Archivo for text. Everything below
- * the site root only applies while data-cm-design="atlas" is set; the design switch
- * and the map elements are used by Atlas alone or by both designs.
+ * the site root only applies while data-cm-design="atlas" is set; the map elements are
+ * used by Atlas alone.
  */
-
-/* Design switch, shown while the site is in review. Works on both designs. */
-.designSwitch {
-  position: fixed;
-  z-index: 60;
-  right: max(14px, env(safe-area-inset-right, 0px));
-  bottom: max(14px, env(safe-area-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid #ffffff26;
-  background: #0d1222d9;
-  color: #f2f3f8;
-  font:
-    600 13px/1 var(--cm-atlas-text, "Manrope Variable"),
-    sans-serif;
-  box-shadow: 0 12px 30px #0006;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-.designSwitch > span {
-  padding: 0 8px 0 10px;
-  color: #b9c2d8;
-  font-weight: 500;
-}
-.designSwitch button {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.designSwitch button:hover {
-  background: #ffffff14;
-}
-.designSwitch button[aria-pressed="true"] {
-  background: #f2f3f8;
-  color: #0d1222;
-}
 
 .site[data-cm-design="atlas"] {
   --at-paper: #f2f4f9;
@@ -84,24 +40,6 @@
 .site[data-cm-design="atlas"] :is(a, button, summary, input, textarea, [tabindex]):focus-visible {
   outline-color: var(--at-pink-ink);
 }
-.site[data-cm-design="atlas"] .designSwitch {
-  border-color: var(--at-line);
-  background: #ffffffe0;
-  color: var(--at-ink);
-  box-shadow: 0 12px 30px #1a164026;
-}
-.site[data-cm-design="atlas"] .designSwitch > span {
-  color: var(--at-ink-3);
-}
-.site[data-cm-design="atlas"] .designSwitch button:hover {
-  background: #1a16400d;
-}
-.site[data-cm-design="atlas"] .designSwitch button[aria-pressed="true"] {
-  background: var(--at-ink);
-  color: #fff;
-}
-
-/* Type: wide geometric headings, a sturdy grotesk for reading. */
 .site[data-cm-design="atlas"] .section :is(h1, h2, h3) {
   font-family: var(--at-display);
   font-weight: 700;
@@ -736,24 +674,6 @@
   }
   .site[data-cm-design="atlas"] .processSteps::before {
     display: none;
-  }
-  .designSwitch {
-    right: max(10px, env(safe-area-inset-right, 0px));
-    bottom: max(10px, env(safe-area-inset-bottom, 0px));
-    padding: 3px;
-    font-size: 12px;
-  }
-  .designSwitch > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .designSwitch button {
-    min-height: 34px;
-    padding: 0 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

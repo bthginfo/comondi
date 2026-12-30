@@ -1,7 +1,8 @@
 "use client";
 
 import type { ComondiDesign, ComondiMotionSettings, SiteConfig } from "@/lib/types";
-import { comondiDesignNames, comondiMotion } from "@/lib/comondi-motion";
+import { COMONDI_DESIGNS, comondiDesigns } from "@/lib/comondi-designs";
+import { comondiMotion } from "@/lib/comondi-motion";
 import { Field, Select, Toggle } from "./admin-ui";
 
 export function ComondiMotionEditor({
@@ -39,16 +40,16 @@ export function ComondiMotionEditor({
       <h3>Entwurf</h3>
       <Field
         label="Standard-Entwurf der Website"
-        hint="Kosmos zeigt die dunkle Weltraumszene, Atlas den hellen Kartenentwurf. Im Entwurfsmodus lässt sich auf der Website zusätzlich zwischen beiden wechseln."
+        hint={`${comondiDesigns[settings.design ?? "kosmos"].note}. Im Entwurfsmodus lässt sich auf der Website zusätzlich zwischen allen Entwürfen wechseln.`}
       >
         <Select
           aria-label="Standard-Entwurf der Website"
           value={settings.design ?? "kosmos"}
           onChange={event => update({ design: event.target.value as ComondiDesign })}
         >
-          {(Object.keys(comondiDesignNames) as ComondiDesign[]).map(design => (
+          {COMONDI_DESIGNS.map(design => (
             <option key={design} value={design}>
-              {comondiDesignNames[design]}
+              {comondiDesigns[design].name}
             </option>
           ))}
         </Select>

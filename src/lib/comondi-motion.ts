@@ -1,5 +1,7 @@
 import type { ComondiMotionSettings } from "./types";
 
+export { comondiDesignNames } from "./comondi-designs";
+
 export const defaultComondiMotion: ComondiMotionSettings = {
   enabled: true,
   background: true,
@@ -13,8 +15,6 @@ export const defaultComondiMotion: ComondiMotionSettings = {
   revealDuration: 850,
   starDensity: "balanced",
 };
-
-export const comondiDesignNames = { kosmos: "Kosmos", atlas: "Atlas" } as const;
 
 export function comondiMotion(settings?: Partial<ComondiMotionSettings>): ComondiMotionSettings {
   return { ...defaultComondiMotion, ...settings };

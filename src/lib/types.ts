@@ -382,10 +382,10 @@ export interface ComondiMotionSettings {
   parallaxStrength: number;
   revealDuration: number;
   starDensity: "sparse" | "balanced" | "dense";
-  /** Which co:mondi design the site shows by default: the dark space scene or the daylight atlas. */
+  /** Which co:mondi design the site shows by default (names and short notes: src/lib/comondi-designs.ts). */
   design?: ComondiDesign;
 }
-export type ComondiDesign = "kosmos" | "atlas";
+export type ComondiDesign = "kosmos" | "atlas" | "gipfel" | "miniwelten" | "kugelbahn";
 export interface LiquidGlassSettings {
   enabled: boolean;
   background: "aurora" | "space" | "none";

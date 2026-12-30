@@ -109,7 +109,7 @@ test("the CMS has the editing fields and every on-demand part in its own bundle,
   const parts = [
     "src/components/site/site-view.tsx",
     "src/components/site/content-icon.tsx",
-    "src/components/site/comondi/comondi.tsx",
+    "src/components/site/comondi/contact-part.tsx",
   ].flatMap(file =>
     [...read(file).matchAll(/sectionPart\(\s*"(\w+)",\s*dynamic\(\s*\(\) =>\s*import\(/g)].map(match => match[1]),
   );
