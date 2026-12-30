@@ -1,0 +1,660 @@
+/* ------------------------------------------------------------------ opening: the whole model */
+.hero {
+  padding-block: 0 !important;
+  background: var(--s-ground, linear-gradient(180deg, #e1ebf6 0%, #cfdff0 46%, #f7fafd 100%));
+}
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  min-height: min(calc(100svh - 8rem), 60rem);
+  width: min(100% - 2 * var(--gutter), 90rem) !important;
+}
+.heroText {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block: 2rem 4rem;
+}
+.heroText h1 {
+  font-size: calc(clamp(3.1rem, 1.2rem + 5.6cqi, 7rem) * var(--s-scale, 1));
+  line-height: 0.98;
+}
+.heroStage {
+  --p: 0.42;
+  position: relative;
+  align-self: end;
+  margin: 0.5rem -3.5cqi 2.6cqi -5cqi;
+}
+.mountain.mountain {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100svh - 11rem);
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.heroOwn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  margin-bottom: 3rem;
+}
+.heroOwn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cloudA.cloudA,
+.cloudB.cloudB {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+}
+.cloudA.cloudA {
+  left: 10%;
+  top: 41%;
+  width: 34%;
+  transform: translate3d(calc((0.42 - var(--p)) * 42cqi), 0, 0);
+}
+.cloudB.cloudB {
+  right: -3%;
+  top: 24%;
+  width: 27%;
+  transform: translate3d(calc((var(--p) - 0.42) * 46cqi), 0, 0);
+}
+.plate {
+  position: absolute;
+  left: 14%;
+  bottom: 3.2cqi;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.9rem;
+  padding: 0.5rem 1rem 0.55rem;
+  color: var(--gp-fir);
+  background: #fff;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  font-stretch: 86%;
+  line-height: 1.3;
+}
+.plate > :first-child:not(:last-child)::after {
+  content: "";
+  display: inline-block;
+  width: 1.3rem;
+  height: 0.8rem;
+  margin-left: 0.9rem;
+  background: linear-gradient(90deg, var(--gp-pink) 50%, #fff 50%);
+  box-shadow: 0 0 0 1.5px #10302a;
+}
+
+/* ------------------------------------------------------------------ signpost */
+.proof {
+  padding-block: clamp(4rem, 7cqi, 6.5rem) 0 !important;
+}
+.proofGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 2rem clamp(2rem, 5cqi, 5rem);
+  align-items: start;
+}
+.proof .proofGrid > header {
+  position: sticky;
+  top: 7rem;
+  padding-bottom: clamp(5rem, 9cqi, 8rem);
+}
+.post {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  padding: 3.25rem 0 clamp(6.5rem, 10cqi, 10rem);
+}
+.post::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.7rem);
+  top: 1rem;
+  bottom: 0;
+  width: 1.4rem;
+  background: linear-gradient(90deg, #5d3823 0 22%, #7a4d30 22% 68%, #94623f 68%);
+}
+.post::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 1.1rem);
+  top: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: var(--gp-pink);
+  border-radius: 50%;
+}
+.post > li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 72%;
+}
+.post > li[data-side="right"] {
+  margin-left: calc(50% - 3.4rem);
+  width: calc(50% + 3.4rem);
+}
+.post > li[data-side="left"] {
+  justify-content: flex-end;
+  width: calc(50% + 3.4rem);
+}
+.arm {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: center;
+  min-width: 78%;
+  min-height: 4.6rem;
+  padding: 0.6rem 3.6rem 0.65rem 1.5rem;
+  color: #fff;
+}
+.arm::before,
+.arm::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--s-panel, var(--gp-fir));
+  clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 50%, calc(100% - 2rem) 100%, 0 100%);
+}
+.arm::after {
+  background: linear-gradient(90deg, transparent calc(100% - 2.6rem), var(--gp-pink) 0);
+}
+.post > li[data-side="left"] .arm {
+  padding: 0.6rem 1.5rem 0.65rem 3.6rem;
+  text-align: right;
+}
+.post > li[data-side="left"] .arm::before {
+  clip-path: polygon(100% 0, 2rem 0, 0 50%, 2rem 100%, 100% 100%);
+}
+.post > li[data-side="left"] .arm::after {
+  background: linear-gradient(270deg, transparent calc(100% - 2.6rem), var(--gp-pink) 0);
+  clip-path: polygon(100% 0, 2rem 0, 0 50%, 2rem 100%, 100% 100%);
+}
+.post > li:nth-child(3n + 1) .arm {
+  transform: rotate(-1.4deg);
+}
+.post > li:nth-child(3n + 2) .arm {
+  transform: rotate(1.1deg);
+}
+.arm h3 {
+  font-size: clamp(1.5rem, 1.2rem + 1.1cqi, 2.15rem);
+}
+.arm p {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------------ four places on the way up */
+.worlds {
+  padding-bottom: 0 !important;
+}
+.worldsHead {
+  padding-bottom: clamp(1rem, 2cqi, 2rem);
+}
+.worldsHead header {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 1rem clamp(2rem, 6cqi, 6rem);
+  max-width: none;
+  align-items: end;
+}
+.worldsHead header > :first-child {
+  grid-row: span 2;
+}
+.worldsHead header > p {
+  align-self: end;
+}
+.band {
+  padding-block: clamp(3.5rem, 6cqi, 6rem);
+}
+.band[data-first] {
+  padding-top: 1rem;
+}
+.bandGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 2rem clamp(2rem, 5cqi, 5.5rem);
+  align-items: center;
+}
+.band[data-flip] .bandGrid {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.band[data-flip] .bandPicture {
+  order: 2;
+}
+.bandPicture {
+  position: relative;
+  z-index: 2;
+}
+.bandPicture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bandPicture[data-place="ort-weg"] {
+  margin: 0 -1cqi 0 -5cqi;
+}
+.bandPicture[data-place="ort-wand"] {
+  width: 88%;
+  margin-inline: auto;
+  margin-top: -9cqi;
+}
+.bandPicture[data-place="ort-grat"] {
+  margin: 0 -2cqi 0 -6cqi;
+}
+.bandPicture[data-place="ort-warte"] {
+  margin: -8cqi 0 0;
+}
+.bandText {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+}
+.worlds .bandTitle {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+.bandTitle h3 {
+  font-size: clamp(2.1rem, 1.35rem + 1.8cqi, 3rem);
+  line-height: 1;
+}
+.bandTitle > svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0.7rem;
+  color: #fff;
+  background: var(--s-button, var(--gp-pink));
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@media (hover: hover) {
+  .bandTitle:hover h3 {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.14em;
+  }
+  .bandTitle:hover > svg {
+    transform: translateX(5px);
+  }
+}
+.claim {
+  font-size: 1.3rem;
+  font-weight: 650;
+  font-stretch: 88%;
+  line-height: 1.3;
+}
+.bandCopy {
+  color: var(--muted);
+}
+.bandList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0 1.75rem;
+  width: 100%;
+  margin-top: 0.4rem !important;
+}
+.bandList li {
+  padding-block: 0.6rem;
+  font-weight: 600;
+  font-stretch: 90%;
+  line-height: 1.35;
+  border-top: 2px solid var(--line);
+}
+.worldsEnd {
+  display: flow-root;
+  margin-top: -1px;
+  padding-bottom: clamp(5rem, 9cqi, 8.5rem);
+}
+
+/* ------------------------------------------------------------------ intro (hidden by default) */
+.introGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3rem clamp(2rem, 7cqi, 7rem);
+}
+.introList {
+  display: grid;
+  align-content: start;
+}
+/* the three thoughts are stops on one way */
+.introList li {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0 2.6rem 3rem;
+}
+.introList li::before {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  top: 0.9rem;
+  bottom: -0.9rem;
+  width: 0.5rem;
+  background: var(--gp-pink);
+}
+.introList li:last-child::before {
+  display: none;
+}
+.introList li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: #fff;
+  border: 5px solid var(--gp-pink);
+  border-radius: 50%;
+}
+.introList p {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ people */
+.teamLines {
+  mask-image: linear-gradient(90deg, transparent 20%, #000 70%);
+}
+.teamGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 3rem clamp(2rem, 6cqi, 6.5rem);
+  align-items: start;
+}
+.persons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem clamp(1.25rem, 3cqi, 3rem);
+}
+.persons[data-count="1"] {
+  grid-template-columns: minmax(0, 22rem);
+}
+.persons > li {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+.persons:not([data-count="1"]) > li:nth-child(2n) {
+  margin-top: clamp(2rem, 6cqi, 5.5rem);
+}
+.team .portrait {
+  max-width: 21.25rem; /* the originals are 522 and 342 pixels wide */
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  margin-bottom: 0.9rem;
+  color: var(--gp-fir);
+  font-size: 3rem;
+  font-weight: 700;
+}
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.personName {
+  font-size: clamp(1.75rem, 1.3rem + 1.4cqi, 2.4rem) !important;
+}
+.personText {
+  margin-top: 0.4rem !important;
+}
+
+/* ------------------------------------------------------------------ culture: four people, one map */
+.culture {
+  padding-block: 0 !important;
+}
+.cultureGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
+}
+.culturePicture {
+  position: relative;
+  min-height: 34rem;
+}
+.culturePicture > img,
+.cultureOwn {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cultureOwn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cultureText {
+  display: grid;
+  gap: 2rem;
+  max-width: 44rem;
+  padding: clamp(4rem, 8cqi, 7.5rem) var(--gutter) clamp(4rem, 8cqi, 7.5rem) clamp(2rem, 5cqi, 5.5rem);
+}
+.culture[data-image-side="left"] .culturePicture {
+  order: 2;
+}
+.culture[data-image-side="left"] .cultureText {
+  justify-self: end;
+  padding-inline: var(--gutter) clamp(2rem, 5cqi, 5.5rem);
+}
+.cultureList li {
+  display: grid;
+  gap: 0.4rem;
+  padding-block: 1.2rem;
+  border-top: 2px solid var(--line);
+}
+.cultureList h3 {
+  font-size: 1.6rem;
+}
+.cultureList p {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ alpenglow */
+.glow {
+  overflow: hidden;
+  min-height: clamp(38rem, 64cqi, 60rem);
+  background: var(
+    --s-ground,
+    linear-gradient(178deg, #8c0a63 0%, #b90a6c 26%, #e10686 48%, #f0573f 68%, #f59401 84%, #ffc98a 100%)
+  );
+}
+.glowGrid {
+  z-index: 2;
+}
+.glow .glowGrid header {
+  max-width: 36rem;
+}
+.glow h2 {
+  font-size: calc(clamp(2.8rem, 1.2rem + 5.4cqi, 6.2rem) * var(--s-scale, 1));
+  line-height: 0.98;
+}
+.goat.goat {
+  position: absolute;
+  right: -5cqi;
+  bottom: 0;
+  width: 66cqi;
+  max-width: 78rem;
+  height: auto;
+}
+
+@container ws-site (max-width: 1100px) {
+  .heroStage {
+    margin-left: -1cqi;
+  }
+  .heroGrid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .teamGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .persons {
+    max-width: 46rem;
+  }
+}
+@container ws-site (max-width: 900px) {
+  .heroGrid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+  }
+  .heroText {
+    gap: 1.1rem;
+    padding-block: 2rem 0;
+  }
+  .heroText h1 {
+    font-size: calc(clamp(2.75rem, 13.2cqi, 5.5rem) * var(--s-scale, 1));
+  }
+  .heroStage {
+    width: calc(100% + 2 * var(--gutter));
+    max-width: 46rem;
+    margin: 0.75rem auto 0 calc(-1 * var(--gutter));
+    padding-bottom: 3.4rem;
+  }
+  .plate {
+    left: var(--gutter);
+    bottom: 1.4rem;
+  }
+  .proofGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .proof .proofGrid > header {
+    position: static;
+    padding-bottom: 0;
+  }
+  .worldsHead header,
+  .introGrid,
+  .teamGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bandGrid,
+  .band[data-flip] .bandGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  .band[data-flip] .bandPicture {
+    order: 0;
+  }
+  .bandPicture[data-place] {
+    width: min(100%, 36rem);
+    margin: 0 auto;
+  }
+  .bandPicture[data-place="ort-weg"],
+  .bandPicture[data-place="ort-grat"] {
+    width: min(112%, 40rem);
+    margin-inline: -6%;
+  }
+  .cultureGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .culturePicture {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+  .culture[data-image-side="left"] .culturePicture {
+    order: 0;
+  }
+  .culture .cultureText {
+    justify-self: stretch;
+    max-width: none;
+    padding: 2.75rem var(--gutter) 4rem !important;
+  }
+  .glow {
+    min-height: 0;
+    padding-bottom: 0 !important;
+  }
+  .goat.goat {
+    position: relative;
+    right: auto;
+    left: -18cqi;
+    display: block;
+    width: 136cqi;
+    max-width: none;
+    margin-top: 1rem;
+  }
+}
+@container ws-site (max-width: 520px) {
+  .plate {
+    gap: 0 0.55rem;
+    padding-inline: 0.8rem;
+    font-size: 1rem;
+    font-stretch: 78%;
+  }
+  .plate > :first-child:not(:last-child)::after {
+    width: 1.1rem;
+    margin-left: 0.55rem;
+  }
+  .bandTitle h3 {
+    font-size: 1.85rem;
+  }
+  .worlds .bandTitle {
+    gap: 0.7rem;
+  }
+  .bandTitle > svg {
+    padding: 0.6rem;
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .post::before {
+    left: 1.6rem;
+    width: 1.1rem;
+  }
+  .post::after {
+    left: 1.15rem;
+    width: 2rem;
+    height: 2rem;
+  }
+  .post > li[data-side] {
+    justify-content: flex-start;
+    width: 100%;
+    margin-left: 0;
+  }
+  .post > li[data-side="left"] {
+    padding-left: 0.9rem;
+  }
+  .post > li[data-side="left"] .arm {
+    padding: 0.6rem 3.2rem 0.65rem 1.4rem;
+    text-align: left;
+  }
+  .post > li[data-side="left"] .arm::before {
+    clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 50%, calc(100% - 2rem) 100%, 0 100%);
+  }
+  .post > li[data-side="left"] .arm::after {
+    background: linear-gradient(90deg, transparent calc(100% - 2.6rem), var(--gp-pink) 0);
+    clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 50%, calc(100% - 2rem) 100%, 0 100%);
+  }
+  .arm {
+    min-height: 3.9rem;
+  }
+  .bandList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .persons,
+  .persons[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .persons:not([data-count="1"]) > li:nth-child(2n) {
+    margin-top: 0;
+  }
+  .team .portrait {
+    width: min(100%, 20rem);
+  }
+}

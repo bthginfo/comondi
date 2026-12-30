@@ -1,0 +1,444 @@
+/* The way up. Without scripts, with reduced motion and in the CMS the camps stand below each other with a still each.
+   Riding (second half of the file): the stage is pinned, camera and texts follow the scroll. */
+.ride {
+  padding-bottom: 0 !important;
+}
+.head {
+  padding-bottom: clamp(2rem, 4cqi, 3.5rem);
+}
+.head header {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 1rem clamp(2rem, 6cqi, 6rem);
+  max-width: none;
+  align-items: end;
+}
+.head header > :first-child {
+  grid-row: span 2;
+}
+.track {
+  --day: 0;
+  --way: 0.02;
+  --height: 0.95;
+  position: relative;
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.sky,
+.film {
+  display: none;
+}
+.stations {
+  order: 2;
+  display: grid;
+  gap: clamp(2rem, 4cqi, 3.5rem);
+  width: min(100% - 2 * var(--gutter), 78rem);
+  margin: 0 auto;
+  padding-top: 2.5rem !important;
+}
+.station {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+}
+.station:nth-child(even) {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.station:nth-child(even) .still {
+  order: 2;
+}
+.still {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: linear-gradient(180deg, #b7cfeb, #edf3f9);
+}
+.station:nth-child(n + 5) .still {
+  background: linear-gradient(180deg, #7d62ad, #d9659f 45%, #fb9a72);
+}
+.board {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.6rem 1.75rem 1.75rem 2.35rem;
+  color: var(--s-ink, var(--gp-fir));
+  background: var(--s-panel, #fff);
+}
+.board::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.6rem;
+  height: 100%;
+  background: linear-gradient(180deg, var(--gp-pink) 62%, #fff 62% 82%, var(--gp-pink) 82%);
+}
+.board h3 {
+  font-size: clamp(1.9rem, 1.2rem + 2cqi, 2.9rem);
+  line-height: 1;
+}
+.claim {
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-stretch: 88%;
+  line-height: 1.3;
+}
+.copy {
+  color: #38544f;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ elevation profile */
+.profile {
+  position: relative;
+  z-index: 3;
+  order: 1;
+  color: #fff;
+}
+.slider {
+  position: relative;
+  height: clamp(9rem, 22svh, 12.5rem);
+}
+.slider[data-live] {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.slider[data-live]:active {
+  cursor: grabbing;
+}
+.section .slider:focus-visible {
+  outline: 3px solid var(--gp-pink-ink);
+  outline-offset: -4px;
+}
+.slider svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mass {
+  fill: var(--gp-fir);
+}
+.line,
+.done {
+  fill: none;
+  stroke: #ffffff8f;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.done {
+  stroke: var(--gp-pink);
+  stroke-width: 7;
+  clip-path: inset(-10px calc((1 - var(--way)) * 100%) -10px -10px);
+}
+.camp {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.camp::before {
+  content: "";
+  position: absolute;
+  left: -0.5rem;
+  top: -0.5rem;
+  width: 1rem;
+  height: 1rem;
+  background: #fff;
+  border: 3px solid var(--gp-fir);
+  border-radius: 50%;
+}
+.camp[data-state="done"]::before,
+.camp[data-state="here"]::before {
+  background: var(--gp-pink);
+  border-color: #fff;
+}
+.camp b {
+  position: absolute;
+  top: 0.95rem;
+  left: 0;
+  width: max-content;
+  max-width: 8.6rem;
+  padding: 0.05rem 0.3rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  font-stretch: 80%;
+  line-height: 1.15;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.camp[data-edge="start"] b {
+  left: -0.6rem;
+  transform: none;
+  text-align: left;
+}
+.camp[data-edge="end"] b {
+  transform: translateX(-88%);
+}
+.camp[data-state="here"] b {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--gp-pink-light);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+.walker {
+  position: absolute;
+  left: calc(var(--way) * 100%);
+  top: calc(var(--height) * 100%);
+  width: 0;
+  height: 0;
+}
+.walker::before {
+  content: "";
+  position: absolute;
+  left: -0.1rem;
+  bottom: 0;
+  width: 0.2rem;
+  height: 3rem;
+  background: var(--gp-fir);
+}
+.walker::after {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  bottom: 1.45rem;
+  width: 2.3rem;
+  height: 1.5rem;
+  background: var(--gp-pink);
+  clip-path: polygon(0 0, 100% 0, 76% 50%, 100% 100%, 0 100%);
+}
+.ride .here {
+  position: relative;
+  justify-self: start;
+  margin-top: 0.4rem;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 2.2rem 0.55rem 1.2rem;
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-stretch: 84%;
+  text-decoration: none;
+}
+.ride .here::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--gp-fir);
+  clip-path: polygon(0 0, calc(100% - 1.15rem) 0, 100% 50%, calc(100% - 1.15rem) 100%, 0 100%);
+}
+@media (hover: hover) {
+  .ride .here:hover span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--gp-pink-light);
+    text-underline-offset: 0.25em;
+  }
+}
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  padding-block: clamp(3rem, 6cqi, 5.5rem);
+}
+.motto {
+  font-size: clamp(1.7rem, 1.1rem + 2.2cqi, 3rem);
+  font-weight: 700;
+  font-stretch: 76%;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+@container ws-site (max-width: 1200px) {
+  .camp b {
+    max-width: 5.4rem;
+  }
+  .camp[data-edge="start"] b {
+    left: -1.2rem;
+    max-width: none;
+  }
+}
+@container ws-site (max-width: 900px) {
+  .head header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .station:nth-child(n) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .station:nth-child(even) .still {
+    order: 0;
+  }
+  /* the strip of sky on top leaves room for the flag at the highest camp */
+  .slider {
+    height: 7.4rem;
+    margin: 0;
+    border-top: 1.9rem solid transparent;
+  }
+  .camp b {
+    display: none;
+  }
+  .camp::before {
+    left: -0.6rem;
+    top: -0.6rem;
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .walker::before {
+    height: 2rem;
+  }
+  .walker::after {
+    bottom: 0.85rem;
+    width: 1.7rem;
+    height: 1.15rem;
+  }
+}
+
+/* ------------------------------------------------------------------ riding */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .ride[data-riding] .track {
+    height: calc(var(--stops) * 88svh);
+  }
+  .ride[data-riding] .stage {
+    position: sticky;
+    top: 4.5rem;
+    display: block;
+    height: calc(100svh - 4.5rem);
+    overflow: hidden;
+  }
+  .ride[data-riding] :is(.sky, .sky i, .film) {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .sky i:first-child {
+    background: linear-gradient(180deg, #b7cfeb 0%, #edf3f9 75%);
+  }
+  .sky i:last-child {
+    background: linear-gradient(180deg, #7d62ad 0%, #d9659f 34%, #fb9a72 64%, #ffdcb4 100%);
+    opacity: clamp(0, (var(--day) - 0.5) * 2.6, 1);
+  }
+  .film :is(img, canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 62% 30%;
+  }
+  .film canvas {
+    opacity: 0;
+  }
+  .film[data-film-ready] canvas {
+    opacity: 1;
+  }
+  .film[data-film-ready] picture {
+    visibility: hidden;
+  }
+  .ride[data-riding] .stations {
+    position: absolute;
+    z-index: 2;
+    left: max(var(--gutter), calc((100% - 90rem) / 2));
+    top: clamp(1.5rem, 7svh, 5rem);
+    gap: 0;
+    width: min(25rem, 34cqi);
+    margin: 0;
+    padding: 0 !important;
+  }
+  /* all texts stay in the document order for screen readers; only the current one is painted */
+  .ride[data-riding] .station {
+    grid-area: 1 / 1;
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .ride[data-riding] .station[data-active] {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.3s 0.12s;
+  }
+  .ride[data-riding] .still {
+    display: none;
+  }
+  .ride[data-riding] .profile {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+  .ride[data-riding] .profile > * {
+    pointer-events: auto;
+  }
+  .ride[data-riding] .walker::before {
+    background: #fff;
+  }
+
+  @container ws-site (max-width: 900px) {
+    /* scene above, text below, the profile as a bar on top */
+    .ride[data-riding] .stage {
+      top: 4rem;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      height: calc(100svh - 4rem);
+    }
+    .ride[data-riding] .profile {
+      display: contents;
+    }
+    .ride[data-riding] .slider {
+      grid-row: 1;
+      height: 6.4rem;
+      background: #dbe7f3;
+    }
+    .ride[data-riding] .line {
+      stroke: #ffffff70;
+    }
+    .ride[data-riding] .walker::before {
+      background: var(--gp-fir);
+    }
+    .ride[data-riding] .stage > :is(.sky, .film) {
+      position: relative;
+      grid-area: 2 / 1;
+      inset: auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .film :is(img, canvas) {
+      object-position: 50% 40%;
+    }
+    .ride[data-riding] .stations {
+      position: relative;
+      grid-area: 3 / 1;
+      left: auto;
+      top: auto;
+      width: auto;
+      background: var(--s-panel, #fff);
+    }
+    .ride[data-riding] .board {
+      gap: 0.45rem;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      height: 100%;
+      padding: 1.1rem var(--gutter) 0.9rem calc(var(--gutter) + 0.9rem);
+      background: none;
+    }
+    .board h3 {
+      font-size: 1.9rem;
+    }
+    .copy {
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+  }
+}
